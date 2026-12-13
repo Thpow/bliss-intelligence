@@ -26,7 +26,10 @@ async function load(force=true){
     const next=await api('state')
     const changed=!state||JSON.stringify(next)!==JSON.stringify(state)
     state=next
-    $('#health').textContent=`Local  /  ${state.jobs.filter(active).length} active`
+    const n=state.jobs.filter(active).length
+    const fresh=state.pulse?.lastRun&&Date.now()-new Date(state.pulse.lastRun)<4e6
+    $('#health').innerHTML=[['DESK','mint'],[`JOBS ${n}`,n?'mint':'dim'],[`PULSE ${state.pulse?.lastRun?(fresh?'ON':'STALE'):'OFF'}`,state.pulse?.lastRun?(fresh?'mint':'gold'):'dim'],[`MAIL ${state.mailbox?.length||0}`,state.mailbox?.length?'gold':'dim']]
+      .map(([t,c])=>`<span class="led ${c}">${t}</span>`).join('')
     if(force||changed) render()
   }catch(e){$('#health').textContent='Disconnected';error(e)}
 }
@@ -221,7 +224,8 @@ function unified(canvas){
   const palette=['#87efc0','#81bdf7','#f7ba7c','#df8c88','#ece5ad','#bba1ff']
   const themes={}
   for(const e of d.events)if(!(e.theme in themes))themes[e.theme]=palette[Object.keys(themes).length%6]
-  $('#themes').innerHTML=Object.entries(themes).map(([t,color])=>`<span style="color:${color}">&#9679; ${esc(t)}</span>`).join('')
+  $('#themes').innerHTML=Object.entries(themes).map(([t,color])=>`<span data-c="${color}">&#9679; ${esc(t)}</span>`).join('')
+  document.querySelectorAll('#themes [data-c]').forEach(el=>el.style.color=el.dataset.c)
   const pts=d.events.map(e=>({...e,p:proj(e.coords)})).filter(e=>e.p)
   const hub={x:w*.5,y:h*.52}
   const ring=state.notes.slice(0,70).map((n,i)=>{
@@ -247,9 +251,10 @@ function unified(canvas){
     }
     if(layers.mind){
       for(const r of ring){
-        c.strokeStyle=r.color+'16';c.lineWidth=.6
+        c.strokeStyle=r.color+'22';c.lineWidth=.6
         c.beginPath();c.moveTo(r.x,r.y);c.lineTo(hub.x,hub.y);c.stroke()
-        c.fillStyle=r.color+'55';c.beginPath();c.arc(r.x,r.y,1.6,0,Math.PI*2);c.fill()
+        c.fillStyle=c.shadowColor=r.color+'88';c.shadowBlur=4
+        c.beginPath();c.arc(r.x,r.y,2,0,Math.PI*2);c.fill();c.shadowBlur=0
       }
       for(const [r,e] of mindlinks){
         c.strokeStyle=(themes[e.theme]||'#fff')+'40';c.setLineDash([2,4])

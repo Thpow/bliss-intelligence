@@ -52,6 +52,12 @@ canvas{display:block;width:100%;height:238px;touch-action:pan-y}
 .status.running,.status.queued{color:#81bdf7}
 .status.failed,.status.blocked,.status.cancelled,.status.interrupted{color:var(--red,#ff607e)}
 #unified{height:380px}
+.led{display:inline-block;margin-left:14px}
+.led:before{content:"";display:inline-block;width:6px;height:6px;margin:0 6px 1px 0;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
+.led.mint{color:var(--mint)}
+.led.gold{color:var(--gold)}
+.led.dim{color:var(--muted);opacity:.55}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;background:repeating-linear-gradient(0deg,transparent 0 3px,#00000010 3px 4px)}
 .layer{cursor:pointer;opacity:.45}
 .layer.on{opacity:1}
 #steer{display:flex;gap:10px;align-items:center}
