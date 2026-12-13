@@ -62,3 +62,14 @@ export function recall(query){
   const code=neighbors.find(n=>n.kind==='Graphify')||best('Graphify')
   return [...roots,linked,code].filter(Boolean).map(n=>({name:n.name,text:n.text.slice(0,450)}))
 }
+
+export function search(query,limit=8){
+  const entries=notes()
+  const terms=[...new Set(key(query).match(/[a-z0-9]{3,}/g)||[])].filter(t=>!['the','and','for','with','from','this','that'].includes(t))
+  if(!terms.length)return[]
+  const match=s=>terms.filter(t=>key(s).includes(t)).length
+  return entries.map(n=>({n,score:4*match(n.name)+match(n.text)})).filter(x=>x.score)
+    .sort((a,b)=>b.score-a.score).slice(0,limit)
+    .map(({n,score})=>({name:n.name,kind:n.kind,time:n.time,score,
+      snippet:n.text.replace(/^#+ /gm,'').replace(/\[\[([^\]|]+)\|?[^\]]*\]\]/g,'$1').replace(/\s+/g,' ').trim().slice(0,180)}))
+}

@@ -4,7 +4,7 @@ const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
 const pct=n=>(n*100).toFixed(2)+'%'
 const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
 const active=j=>['waiting','running','queued'].includes(j.status)
-let state,graph,borders,view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets'})[location.hash.slice(1)]||'Overview',timer
+let state,graph,borders,view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind'})[location.hash.slice(1)]||'Overview',timer
 async function api(path,data){
   const r=await fetch('/'+path,{method:data?'POST':'GET',headers:{'X-Meridian':'desk','Content-Type':'application/json'},body:JSON.stringify(data)})
   const result=await r.json()
@@ -307,6 +307,107 @@ function markets(){
   return `<div class="grid">${performance()}<article><h2>Geo Intelligence</h2><small class="gold">ARCHIVE / ${esc(desk.date||'Unavailable')}</small><div class="scroll">${desk.signals.map(s=>`<div class="line">${esc(s)}</div>`).join('')||'No archived signals.'}</div></article></div>
     <article class="stack"><h2>Simulated fills / ${m.symbol}</h2><p>Yahoo Finance adjusted daily closes. $10,000 starting cash. Signal from the previous close, filled at the next close. All in or cash; 5 bps each way. No taxes or interest. In-sample only.</p><div class="scroll">${[...m.trades].reverse().map(t=>`<div class="line row">${t.date} <b class="${t.side==='Buy'?'mint':'gold'}">${t.side}</b> ${usd(t.close)} <small>Fee ${usd(t.fee)}</small></div>`).join('')}</div></article>`
 }
+const kindColor={Notebook:'#bba1ff',Agents:'#70eeb6',Corpus:'#f7ba7c',Feed:'#df8c88',Graphify:'#62d8ff'}
+let mindcam={k:1,x:0,y:0},mindmatches=new Set(),mindsel=null,mindnodes,mindedges
+function mindView(){
+  const n=state.notes.length
+  return `<div class="grid mind"><article><div class="row"><h2>Mind corpus</h2><small>${n} NOTES &middot; DRAG PAN &middot; WHEEL ZOOM</small></div>
+  <canvas id="mindgraph" aria-label="Vault note graph"></canvas>
+  <div class="key" id="mkinds"></div><small id="mprobe">Hover a node &middot; click to open it</small></article>
+  <article><div class="row"><h2>Second mind</h2><small>RANKED RECALL</small></div>
+  <form id="ask" class="row"><input name="q" required maxlength="300" placeholder="Ask across every session, note and feed item" aria-label="Ask the mind"><button class="primary">Query</button></form>
+  <div class="scroll" id="askout"><small>Ranked matches across Notebook, Agents, Corpus, Feed and Graphify notes. Querying highlights nodes in the graph.</small></div>
+  <div id="mindnote" class="scroll"></div></article></div>`
+}
+function layoutMind(cw,ch){
+  const nodes=state.notes.map(n=>({n,deg:0}))
+  const byname=new Map(nodes.map(x=>[x.n.name.toLowerCase(),x]))
+  const edges=[]
+  for(const x of nodes)for(const l of x.n.links){const t=byname.get(l.toLowerCase());if(t&&t!==x){edges.push([x,t]);x.deg++;t.deg++}}
+  const kinds=['Notebook','Agents','Corpus','Feed','Graphify'],W=1500,H=1000,cx=W/2,cy=H/2
+  const anchor=k=>{const a=Math.max(0,kinds.indexOf(k))/5*Math.PI*2-Math.PI/2;return {x:cx+460*Math.cos(a),y:cy+290*Math.sin(a)}}
+  nodes.forEach((x,i)=>{const an=anchor(x.n.kind),a=i*2.4;x.x=an.x+120*Math.cos(a);x.y=an.y+95*Math.sin(a)})
+  for(let it=0;it<200;it++){
+    const alpha=1-it/200
+    for(let a=0;a<nodes.length;a++)for(let b=a+1;b<nodes.length;b++){
+      const A=nodes[a],B=nodes[b]
+      let dx=B.x-A.x,dy=B.y-A.y,d2=dx*dx+dy*dy||1
+      const rep=1600*alpha/Math.sqrt(d2)/d2
+      A.x-=dx*rep;A.y-=dy*rep;B.x+=dx*rep;B.y+=dy*rep
+    }
+    for(const [A,B] of edges){
+      const rest=A.n.kind==='Graphify'&&B.n.kind==='Graphify'?46:26
+      const dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1,f=(d-rest)*.025*alpha
+      A.x+=dx/d*f;A.y+=dy/d*f;B.x-=dx/d*f;B.y-=dy/d*f
+    }
+    for(const x of nodes){const an=anchor(x.n.kind);x.x+=(an.x-x.x)*.05;x.y+=(an.y-x.y)*.05}
+  }
+  mindnodes=nodes;mindedges=edges
+  const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y)
+  const bx=(Math.max(...xs)+Math.min(...xs))/2,by=(Math.max(...ys)+Math.min(...ys))/2
+  mindcam={k:Math.min(cw*.9/(Math.max(...xs)-Math.min(...xs)||1),ch*.9/(Math.max(...ys)-Math.min(...ys)||1)),x:0,y:0}
+  mindcam.x=cw*.5-cw*.06-mindcam.k*bx
+  mindcam.y=-mindcam.k*by
+}
+function mindgraph(canvas){
+  const {ctx:c,w,h}=surface(canvas)
+  if(!mindnodes||mindnodes.length!==state.notes.length)layoutMind(w,h)
+  const kc=n=>kindColor[n.kind]||'#62d8ff'
+  const counts={}
+  for(const x of mindnodes)counts[x.n.kind]=(counts[x.n.kind]||0)+1
+  $('#mkinds').innerHTML=Object.entries(counts).map(([k,v])=>`<span data-c="${kindColor[k]}">&#9679; ${k} ${v}</span>`).join('')
+  document.querySelectorAll('#mkinds [data-c]').forEach(el=>el.style.color=el.dataset.c)
+  let hover=null,drag=null
+  const toWorld=e=>({x:(e.offsetX-w*.06-mindcam.x)/mindcam.k,y:(e.offsetY-h*.5-mindcam.y)/mindcam.k})
+  function paint(){
+    c.clearRect(0,0,w,h)
+    c.save();c.translate(w*.06+mindcam.x,h*.5+mindcam.y);c.scale(mindcam.k,mindcam.k)
+    c.lineWidth=.6/mindcam.k
+    for(const [A,B] of mindedges){
+      c.strokeStyle=kindColor[A.n.kind]+'22'
+      c.beginPath();c.moveTo(A.x,A.y);c.lineTo(B.x,B.y);c.stroke()
+    }
+    for(const x of mindnodes){
+      const hot=mindmatches.has(x.n.name.toLowerCase()),sel=mindsel===x.n.name
+      const r=Math.min(7,(1.4+Math.sqrt(x.deg)*1.2)*(hot?1.9:1)*(sel?1.7:1))
+      c.fillStyle=c.shadowColor=kc(x.n)+(hot||sel?'ff':'b0');c.shadowBlur=hot||sel?10:2
+      c.beginPath();c.arc(x.x,x.y,r,0,Math.PI*2);c.fill();c.shadowBlur=0
+      if(x.deg>=7||hot||sel||x===hover){
+        c.fillStyle=x===hover||sel?'#eaf6f4':kc(x.n);c.font=`${Math.max(9,10/mindcam.k)}px Consolas,monospace`
+        c.fillText(x.n.name.slice(0,38),x.x+r+2,x.y+3)
+      }
+    }
+    c.restore()
+  }
+  paint()
+  canvas.onpointermove=e=>{
+    if(drag){mindcam.x+=e.offsetX-drag.x;mindcam.y+=e.offsetY-drag.y;drag={x:e.offsetX,y:e.offsetY};paint();return}
+    const p=toWorld(e)
+    const near=mindnodes.map(x=>({x,d:Math.hypot(x.x-p.x,x.y-p.y)})).sort((a,b)=>a.d-b.d)[0]
+    const hit=near&&near.d<12/mindcam.k?near.x:null
+    if(hit!==hover){hover=hit;$('#mprobe').textContent=hit?`${hit.n.name} — ${hit.n.kind} · ${hit.deg} links`:'Hover a node · click to open it';paint()}
+    canvas.style.cursor=hit?'pointer':drag?'grabbing':'grab'
+  }
+  canvas.onpointerdown=e=>{drag={x:e.offsetX,y:e.offsetY}}
+  canvas.onpointerup=e=>{
+    const moved=drag&&Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)>4
+    drag=null
+    if(moved||!hover)return
+    mindsel=hover.n.name
+    const n=hover.n
+    $('#mindnote').innerHTML=`<div class="row"><small>${n.kind} / ${esc(n.name)}.md</small><a href="${esc(n.uri)}">Obsidian &#8599;</a></div>
+      <div class="page">${markdown(n.text)}</div><h3>Linked</h3><div class="refs">${[...n.links,...n.back].map(name=>ref(name)).join('')||'<p>None</p>'}</div>`
+    paint()
+  }
+  canvas.onpointerleave=()=>{drag=null}
+  canvas.onwheel=e=>{
+    e.preventDefault()
+    const p=toWorld(e),f=e.deltaY<0?1.15:0.87
+    mindcam.k=Math.min(8,Math.max(.15,mindcam.k*f))
+    mindcam.x=e.offsetX-w*.06-p.x*mindcam.k;mindcam.y=e.offsetY-h*.5-p.y*mindcam.k
+    paint()
+  }
+}
 let current=localStorage.getItem('meridian-note')||'Meridian',filter=''
 const noteByName=name=>state.notes.find(n=>n.name===name)
 function ref(name,label=name){
@@ -385,13 +486,24 @@ function editNote(n){
   }
 }
 function render(){
-  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
+  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
   $('#stamp').textContent='MERIDIAN  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
   $('#content').innerHTML=view==='Overview'?`${flow()}<div class="grid">${performance()}${steer()}${network()}</div>${jobs()}`:
-    view==='Atlas'?atlasView():view==='Outlets'?outletsView():
+    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Outlets'?outletsView():
     view==='Agents'?jobs():view==='Markets'?markets():
     notebook()
+  if($('#ask'))$('#ask').onsubmit=async e=>{
+    e.preventDefault()
+    const q=e.target.q.value
+    try{
+      const r=await api('ask',{q})
+      mindmatches=new Set(r.notes.map(n=>n.name.toLowerCase()))
+      $('#askout').innerHTML=r.notes.map(n=>`<button class="line row hit" data-mind="${esc(n.name)}"><b>${esc(n.name)}</b> <span class="tag">${n.kind}</span><br><small>${esc(n.snippet)}</small></button>`).join('')||'<p>No matches.</p>'
+        +(r.graph.length?`<small>GRAPH REFS &middot; ${r.graph.map(esc).join(' · ')}</small>`:'')
+      draw()
+    }catch(err){error(err)}
+  }
   if($('#steer'))$('#steer').onsubmit=async e=>{
     e.preventDefault()
     const text=e.target.text.value
@@ -482,6 +594,7 @@ function draw(){
   if($('#chart'))chart($('#chart'))
   if($('#network'))map($('#network'))
   if($('#unified'))unified($('#unified'))
+  if($('#mindgraph'))mindgraph($('#mindgraph'))
 }
 window.onresize=draw
 $('#close').onclick=()=>$('#modal').close()
@@ -493,6 +606,14 @@ document.onclick=e=>{
   if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());render();scrollTo(0,0)}
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
   if(b.note!=null){current=b.note;render();if(innerWidth<760)$('.reader').scrollIntoView()}
+  if(b.mind!=null){
+    const n=noteByName(b.mind)
+    if(!n)return
+    mindsel=n.name
+    $('#mindnote').innerHTML=`<div class="row"><small>${n.kind} / ${esc(n.name)}.md</small><a href="${esc(n.uri)}">Obsidian &#8599;</a></div>
+      <div class="page">${markdown(n.text)}</div><h3>Linked</h3><div class="refs">${[...n.links,...n.back].map(name=>ref(name)).join('')||'<p>None</p>'}</div>`
+    draw()
+  }
 }
 await load()
 setInterval(()=>{if(!document.hidden&&!$('#modal').open&&document.activeElement!==$('#search'))load(false)},5000)

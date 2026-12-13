@@ -4,7 +4,7 @@ import {execFile} from 'node:child_process'
 import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,readdirSync,statSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {atlas,desk,history,replay,symbols} from './market.mjs'
-import {notes,saveNote,recall} from './memory.mjs'
+import {notes,saveNote,recall,search} from './memory.mjs'
 import {outlets} from './outlets.mjs'
 import {chain,command,parse,providers} from './router.mjs'
 import {pulse} from './pulse.mjs'
@@ -196,6 +196,10 @@ async function action(path,data){
   }
   if(path==='/note')return saveNote(data)
   if(path==='/pulse')return runPulse()
+  if(path==='/ask'){
+    if(typeof data.q!=='string'||!data.q.trim()||data.q.length>300)throw Error('Query must be 1-300 characters')
+    return {notes:search(data.q),graph:related(data.q).graph}
+  }
   if(path==='/corpus')return buildCorpus()
   if(path==='/steer'){
     if(typeof data.text!=='string'||!data.text.trim()||data.text.length>2000)throw Error('Steering note must be 1-2,000 characters')
