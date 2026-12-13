@@ -8,9 +8,11 @@ Canonical objective ledger for [[Meridian]]. The operator steers via
 - [x] Steering harness — `mailbox/inbox` + `/steer` + Slack `steer:` + [[AGENTS protocol]] (done 2026-12-13)
 - [x] Catalyst Atlas view — world map, located events, quotes, desk theories
 - [x] Revenue Outlets view — 5 paper outlets, gate policy, skipped-trade accounting
-- [x] Omni provider router — `devin → ollama → rules` fallback chain (needs end-to-end verification)
-- [ ] Mind corpus — ingest Devin CLI session summaries (2,076 files) + wolc sibling projects into vault/Graphify as a "second mind"
-- [ ] RSI pulse — recurring self-research: web sources (HN/arxiv) → vault notes → graph → fresh Research jobs; project stays current on its own
+- [x] Omni provider router — verified live: ollama failure → rules fallback, attempts logged in job output (`devin` stage reserved for Builder; Devin CLI out_of_quota until billing fixed)
+- [x] Mind corpus — 258 corpus notes digesting 2,075 sources (Devin session summaries Aug–Dec + sibling projects); 26 credential-bearing transcripts skipped; idempotent via `corpus.mjs`, `/corpus` endpoint
+- [x] RSI pulse — `pulse.mjs`: HN + arXiv signals → `vault/feed/` notes → rotating-topic Research jobs every 30 min (`PULSE_MS`, `/pulse` manual trigger); 31 feed notes filed
+- [x] Unified Atlas — world substrate + memory constellation + routed event pulses + market core; layer toggles (world/mind/routes)
+- [x] Private repo — local git init'd `main`, root commit b70ff73; `runtime/` + `jcode.exe` gitignored (DPAPI secrets safe). Remote push needs GitHub auth (no `gh` CLI installed)
 - [ ] Research cutting-edge patterns (social/TikTok-inspired): mind corpus, memory graphs, multi-agent desks, replay UX — fold best ideas back in
 
 ## Guardrails

@@ -51,7 +51,9 @@ canvas{display:block;width:100%;height:238px;touch-action:pan-y}
 .status.draft,.status.holdout{color:var(--gold)}
 .status.running,.status.queued{color:#81bdf7}
 .status.failed,.status.blocked,.status.cancelled,.status.interrupted{color:var(--red,#ff607e)}
-#worldmap{height:300px}
+#unified{height:380px}
+.layer{cursor:pointer;opacity:.45}
+.layer.on{opacity:1}
 #steer{display:flex;gap:10px;align-items:center}
 #steer input{flex:1;margin:6px 0}
 form#steer .primary{width:auto;white-space:nowrap}

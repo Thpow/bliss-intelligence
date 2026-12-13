@@ -200,37 +200,94 @@ function steer(){
     <form id="steer" class="row"><input name="text" required maxlength="2000" placeholder="Directive for the agent — checked before every phase" aria-label="Steering directive"><button class="primary">File</button></form>
     <div class="scroll">${box.map(m=>`<div class="line"><small>${m.priority?'<b class="gold">HIGH</b> ':''}${time(m.time)}</small> ${esc(m.preview)}</div>`).join('')||'<small>Inbox empty. File here, drop a .md in mailbox/inbox/, or use “@Meridian steer: …” in Slack.</small>'}</div></article>`
 }
+const layers={world:true,mind:true,routes:true}
 function atlasView(){
   const d=state.desk
-  return `<div class="grid"><article><div class="row"><h2>Catalyst atlas</h2><small class="gold">ARCHIVE / ${esc(d.date?.slice(0,10)||'Unavailable')}</small></div>
-    <canvas id="worldmap" aria-label="World map of located geo events"></canvas>
+  return `<article class="stack"><div class="row"><h2>Catalyst atlas</h2><div class="tools">
+    ${Object.keys(layers).map(l=>`<button class="tag layer${layers[l]?' on':''}" data-layer="${l}">${l}</button>`).join('')}
+    <span class="tag">ARCHIVE / ${esc(d.date?.slice(0,10)||'Unavailable')}</span></div></div>
+    <canvas id="unified" aria-label="Unified view: geo events, memory constellation and market core"></canvas>
     <div class="key" id="themes"></div>
     <small id="probe">${d.events.length} located events &middot; ${d.unmatched} unmatched headlines &middot; ${esc(d.issues[0]||'')}</small></article>
-    <article><h2>Quotes <small class="gold">${esc(d.date?.slice(0,10)||'')}</small></h2><div class="scroll">${d.quotes.map(q=>`<div class="line row">${q.ticker} <b>${q.price}</b> <small class="${q.change<0?'negative':'mint'}">${q.change>0?'+':''}${q.change}%</small></div>`).join('')||'No archived quotes.'}</div>
-    <h2>Desk theories</h2><div class="scroll">${d.theories.map(t=>`<div class="line row" title="${esc(t.title)}">${t.id} <b>${esc(t.underlying||'')}</b> ${esc(t.structure||'')} <small class="${t.verdict==='APPROVED'?'mint':t.verdict==='REJECTED'?'negative':'gold'}">${t.verdict}</small></div>`).join('')||'No theories archived.'}</div></article></div>
-    <article class="stack"><h2>Located events</h2><div class="scroll">${d.events.map(e=>`<div class="line"><b>${esc(e.ticker)}</b> ${esc(e.title)}<br><small>${esc(e.city)} &middot; ${esc(e.theme)} &middot; ${esc(e.source)} &middot; sev ${e.severity??'—'}</small></div>`).join('')||'No located events.'}</div></article>`
+  <div class="grid"><article><h2>Quotes <small class="gold">${esc(d.date?.slice(0,10)||'')}</small></h2><div class="scroll">${d.quotes.map(q=>`<div class="line row">${q.ticker} <b>${q.price}</b> <small class="${q.change<0?'negative':'mint'}">${q.change>0?'+':''}${q.change}%</small></div>`).join('')||'No archived quotes.'}</div>
+    <h2>Desk theories</h2><div class="scroll">${d.theories.map(t=>`<div class="line row" title="${esc(t.title)}">${t.id} <b>${esc(t.underlying||'')}</b> ${esc(t.structure||'')} <small class="${t.verdict==='APPROVED'?'mint':t.verdict==='REJECTED'?'negative':'gold'}">${t.verdict}</small></div>`).join('')||'No theories archived.'}</div></article>
+    <article><h2>Located events</h2><div class="scroll">${d.events.map(e=>`<div class="line"><b>${esc(e.ticker)}</b> ${esc(e.title)}<br><small>${esc(e.city)} &middot; ${esc(e.theme)} &middot; ${esc(e.source)} &middot; sev ${e.severity??'—'}</small></div>`).join('')||'No located events.'}</div></article></div>`
 }
-function worldmap(canvas){
+function unified(canvas){
   const {ctx:c,w,h}=surface(canvas)
+  const d=state.desk,m=state.market
   const proj=d3.geoNaturalEarth1().fitExtent([[10,10],[w-10,h-10]],{type:'Sphere'})
   const path=d3.geoPath(proj,c)
-  c.strokeStyle='#2c3e46';c.lineWidth=1;c.beginPath();path({type:'Sphere'});c.stroke()
-  for(const f of borders||[]){c.beginPath();path(f.geometry);c.strokeStyle='#22333c';c.lineWidth=.55;c.stroke()}
   const palette=['#87efc0','#81bdf7','#f7ba7c','#df8c88','#ece5ad','#bba1ff']
   const themes={}
-  for(const e of state.desk.events)if(!(e.theme in themes))themes[e.theme]=palette[Object.keys(themes).length%6]
+  for(const e of d.events)if(!(e.theme in themes))themes[e.theme]=palette[Object.keys(themes).length%6]
   $('#themes').innerHTML=Object.entries(themes).map(([t,color])=>`<span style="color:${color}">&#9679; ${esc(t)}</span>`).join('')
-  const pts=state.desk.events.map(e=>({...e,p:proj(e.coords)})).filter(e=>e.p)
-  for(const e of pts){
-    c.fillStyle=c.shadowColor=themes[e.theme];c.shadowBlur=7
-    c.beginPath();c.arc(e.p[0],e.p[1],3,0,Math.PI*2);c.fill();c.shadowBlur=0
-    c.fillStyle='#0a2429';c.font='bold 8px Consolas,monospace';c.fillText(e.ticker,e.p[0]+5,e.p[1]+3)
-    c.font='11px Consolas,monospace'
+  const pts=d.events.map(e=>({...e,p:proj(e.coords)})).filter(e=>e.p)
+  const hub={x:w*.5,y:h*.52}
+  const ring=state.notes.slice(0,70).map((n,i)=>{
+    const a=i*2.4,r=Math.min(w,h)*(.2+.26*Math.sqrt((i+1)/70))
+    return {n,x:hub.x+r*Math.cos(a)*1.35,y:hub.y+r*Math.sin(a)*.62,color:{Corpus:'#f7ba7c',Feed:'#df8c88',Agents:'#70eeb6',Notebook:'#bba1ff'}[n.kind]||'#62d8ff'}
+  })
+  const mindlinks=[]
+  for(const r of ring){
+    const terms=r.n.name.toLowerCase().match(/[a-z]{4,}/g)||[]
+    const hit=pts.find(e=>terms.some(t=>(e.theme+' '+e.city+' '+e.ticker+' '+e.title).toLowerCase().includes(t)))
+    if(hit)mindlinks.push([r,hit])
   }
+  const delta=m.points.at(-1).equity-10000
   canvas.onpointermove=e=>{
     const near=pts.map(p=>({p,d:Math.hypot(p.p[0]-e.offsetX,p.p[1]-e.offsetY)})).sort((a,b)=>a.d-b.d)[0]
-    $('#probe').textContent=near&&near.d<14?`${near.p.title} — ${near.p.city} / ${near.p.ticker} / ${near.p.source}`:`${state.desk.events.length} located events · ${state.desk.unmatched} unmatched headlines`
+    $('#probe').textContent=near&&near.d<14?`${near.p.title} — ${near.p.city} / ${near.p.ticker} / ${near.p.source}`:`${d.events.length} located events · ${d.unmatched} unmatched headlines · ${ring.length} memory nodes`
   }
+  function paint(now){
+    c.clearRect(0,0,w,h)
+    if(layers.world){
+      c.strokeStyle='#2c3e46';c.lineWidth=1;c.beginPath();path({type:'Sphere'});c.stroke()
+      for(const f of borders||[]){c.beginPath();path(f.geometry);c.strokeStyle='#20313a';c.lineWidth=.55;c.stroke()}
+    }
+    if(layers.mind){
+      for(const r of ring){
+        c.strokeStyle=r.color+'16';c.lineWidth=.6
+        c.beginPath();c.moveTo(r.x,r.y);c.lineTo(hub.x,hub.y);c.stroke()
+        c.fillStyle=r.color+'55';c.beginPath();c.arc(r.x,r.y,1.6,0,Math.PI*2);c.fill()
+      }
+      for(const [r,e] of mindlinks){
+        c.strokeStyle=(themes[e.theme]||'#fff')+'40';c.setLineDash([2,4])
+        c.beginPath();c.moveTo(r.x,r.y);c.lineTo(e.p[0],e.p[1]);c.stroke()
+        c.setLineDash([])
+      }
+    }
+    if(layers.routes){
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+      pts.forEach((e,i)=>{
+        const [x,y]=e.p,mx=(x+hub.x)/2,my=Math.min(y,hub.y)-Math.abs(x-hub.x)*.18-14
+        c.strokeStyle=themes[e.theme]+(e.ticker===m.symbol?'7a':'30');c.lineWidth=e.ticker===m.symbol?1.2:.7
+        c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(mx,my,hub.x,hub.y);c.stroke()
+        if(!reduced){
+          const u=(now/1600+i*.13)%1,v=1-u
+          c.fillStyle='#fff';c.shadowColor=themes[e.theme];c.shadowBlur=8
+          c.beginPath();c.arc(v*v*x+2*u*v*mx+u*u*hub.x,v*v*y+2*u*v*my+u*u*hub.y,1.8,0,Math.PI*2);c.fill()
+          c.shadowBlur=0
+        }
+      })
+    }
+    for(const e of pts){
+      c.fillStyle=c.shadowColor=themes[e.theme];c.shadowBlur=7
+      c.beginPath();c.arc(e.p[0],e.p[1],3,0,Math.PI*2);c.fill();c.shadowBlur=0
+      c.fillStyle='#8fa7ac';c.font='bold 8px Consolas,monospace';c.fillText(e.ticker,e.p[0]+5,e.p[1]+3)
+      c.font='11px Consolas,monospace'
+    }
+    const pulse=matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.sin(now/900)*4
+    c.fillStyle=c.shadowColor=delta<0?'#ff607e':'#53fac0';c.shadowBlur=16
+    c.beginPath();c.arc(hub.x,hub.y,17+pulse,0,Math.PI*2);c.fill();c.shadowBlur=0
+    c.fillStyle='#0a2429';c.beginPath();c.arc(hub.x,hub.y,15.5+pulse,0,Math.PI*2);c.fill()
+    c.fillStyle=delta<0?'#ff607e':'#53fac0';c.textAlign='center';c.font='bold 13px Consolas,monospace'
+    c.fillText(m.symbol,hub.x,hub.y+1)
+    c.font='10px Consolas,monospace';c.fillText((delta<0?'':'+')+usd(delta),hub.x,hub.y+13)
+    c.textAlign='left'
+    frame=requestAnimationFrame(paint)
+  }
+  frame=requestAnimationFrame(paint)
 }
 function outletsView(){
   const r=state.revenue
@@ -279,7 +336,7 @@ function localGraph(n){
       const [a,b]=pos.get(dest)
       lines+=`<line x1="${x}" y1="${y}" x2="${a}" y2="${b}" stroke="#566377" stroke-opacity=".65"/>`
     }
-    const color={Notebook:'#bba1ff',Graphify:'#62d8ff',Agents:'#70eeb6'}[item.kind]
+    const color={Notebook:'#bba1ff',Graphify:'#62d8ff',Agents:'#70eeb6',Corpus:'#f7ba7c',Feed:'#df8c88'}[item.kind]
     dots+=`<g data-note="${esc(name)}"><title>${esc(name)}</title><circle cx="${x}" cy="${y}" r="${name===n.name?10:5}" fill="${color}"/><circle cx="${x}" cy="${y}" r="12" fill="transparent"/></g>`
   }
   return `<svg viewBox="0 0 280 218" id="localGraph" aria-label="Local note connections">${lines}${dots}</svg>`
@@ -302,7 +359,7 @@ function notebook(){
 function tree(){
   filter=$('#search').value
   const matches=state.notes.filter(n=>(n.name+' '+n.text).toLowerCase().includes(filter.toLowerCase()))
-  $('#notes').innerHTML=['Notebook','Agents','Graphify'].map(kind=>{
+  $('#notes').innerHTML=['Notebook','Agents','Corpus','Feed','Graphify'].map(kind=>{
     const group=matches.filter(n=>n.kind===kind)
     return group.length?`<details ${filter||kind==='Notebook'||noteByName(current)?.kind===kind?'open':''}><summary>${kind} <small>${group.length}</small></summary>
       ${group.map(n=>`<button class="file ${n.name===current?'chosen':''}" data-note="${esc(n.name)}" title="${esc(n.name)}">${esc(n.name)}</button>`).join('')}</details>`:''
@@ -419,7 +476,7 @@ function draw(){
   if($('#radar'))playFlow()
   if($('#chart'))chart($('#chart'))
   if($('#network'))map($('#network'))
-  if($('#worldmap'))worldmap($('#worldmap'))
+  if($('#unified'))unified($('#unified'))
 }
 window.onresize=draw
 $('#close').onclick=()=>$('#modal').close()
@@ -427,6 +484,7 @@ $('#new').onclick=()=>mission()
 document.onclick=e=>{
   const b=e.target.closest('button,[data-note]')?.dataset
   if(!b)return
+  if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);return}
   if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());render();scrollTo(0,0)}
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
   if(b.note!=null){current=b.note;render();if(innerWidth<760)$('.reader').scrollIntoView()}

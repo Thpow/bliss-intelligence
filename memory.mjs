@@ -7,7 +7,7 @@ const cache=new Map()
 const key=name=>name.toLowerCase()
 export function notes(){
   const entries=[]
-  for(const folder of ['vault','vault/Graphify']){
+  for(const folder of ['vault','vault/Graphify','vault/corpus','vault/feed']){
     if(!existsSync(folder))continue
     for(const f of readdirSync(folder,{withFileTypes:true})){
       if(!f.isFile()||!f.name.endsWith('.md'))continue
@@ -15,7 +15,7 @@ export function notes(){
       let n=cache.get(file)
       if(!n||n.time!==time||n.size!==size){
         const text=readFileSync(file,'utf8'),name=f.name.slice(0,-3)
-        const kind=folder.endsWith('Graphify')?'Graphify':/-[a-f0-9]{8}-[a-f0-9]{3}$/.test(name)?'Agents':'Notebook'
+        const kind={Graphify:'Graphify',corpus:'Corpus',feed:'Feed'}[folder.split('/').at(-1)]||(/-[a-f0-9]{8}-[a-f0-9]{3}$/.test(name)?'Agents':'Notebook')
         const links=[...text.matchAll(/\[\[([^\]\n|#]+)(?:[|#][^\]\n]*)?\]\]/g)].map(m=>m[1].split('/').at(-1).replace(/\.md$/i,''))
         n={name,time,size,text,kind,version:hash(text),links:[...new Set(links)],uri:'obsidian://open?path='+encodeURIComponent(file)}
         cache.set(file,n)

@@ -22,7 +22,8 @@ export function command(kind,job,prompt,cwd){
     return {file:'devin.exe',args:['--config',resolve(cwd,'devin.config.json'),'--permission-mode','accept-edits','--model',model,'-p',prompt]}
   }
   const provider=kind==='jcode'?'auto':kind
-  return {file:resolve('jcode.exe'),args:['--quiet','--no-update','--no-selfdev','--no-serverless','--tool-profile','none','--provider',provider,'--model',job.model,'run','--json',prompt]}
+  const model=job.model==='auto'?'qwen3.5:9b':job.model
+  return {file:resolve('jcode.exe'),args:['--quiet','--no-update','--no-selfdev','--no-serverless','--tool-profile','none','--provider',provider,'--model',model,'run','--json',prompt]}
 }
 
 export function parse(kind,out){
