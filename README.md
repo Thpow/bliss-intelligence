@@ -1,0 +1,80 @@
+# Meridian / local research desk
+
+Run `Launch Meridian.cmd` for the Edge app or `node server.mjs` with Node 24.
+Open http://127.0.0.1:4317/#memory for the notebook. `Open Vault.cmd` opens
+the same files in Obsidian. If an existing Obsidian profile does not know
+the vault, choose **Open folder as vault** and select `meridian\vault`.
+
+## Memory
+
+- Create personal notes in the vault root. Use unique titles and `[[links]]`.
+  The web editor stores Markdown directly; prior versions from web edits
+  are in `runtime/revisions`. Obsidian edits appear on the next dashboard
+  refresh. Close any modal and leave the search field to resume polling.
+- `vault/Graphify` is generated, not a place for personal notes. Open
+  `Graphify/graph.canvas` in Obsidian. `Refresh Graph.cmd` uses Graphify
+  0.9.130 to reindex the sibling Geo Intelligence broker crate and export
+  its code graph. Restart the server after refreshing. No model is used for
+  code extraction. For a CLI query from this directory:
+  `.venv\Scripts\graphify.exe query "ExitDecision" --budget 500`.
+- Each worker receives excerpts from up to four matching or neighboring
+  notes, plus code references. Retrieval uses keyword ranking and one-hop
+  links, not embeddings. Inspect `runtime/<job-id>/input.json` for the exact
+  selected material. Completed reports link back to their source notes.
+- Keep secrets out of notes. Back up `vault` and `runtime` privately; they
+  are local, unencrypted and ignored by Git. Provider profiles may contain
+  credentials. This is not cloud sync.
+
+## Runs
+
+Default: local JCode 1.7.0 with Ollama `qwen3.5:9b`. `rules` produces fixed
+reports without inference. Up to three jobs run together; Risk waits for
+the other roles. Jobs have individual working folders, a five-minute limit
+and no JCode tools. These are processes under your account, not VMs.
+Interrupted runs are marked on restart and can be run again.
+
+External providers are off by default. To opt in to a JCode provider, set
+`$env:JCODE_HOME="$pwd\runtime\providers\openrouter"` in PowerShell here,
+run `.\jcode.exe login --provider openrouter`, set
+`$env:MERIDIAN_PROVIDERS="openrouter"` and start `node server.mjs`.
+Use the provider ID and model in New mission. These jobs share their
+provider profile. The enabled provider receives prompt context including
+private note excerpts. Only local Ollama and rules were tested.
+
+The market lab caches Yahoo Finance daily adjusted closes. The archive is
+read from the sibling trading desk's `intelligence/latest.md`, without
+starting or changing its live runtime. Historical replays, not orders.
+
+## Private access
+
+Loopback only. No app login or public endpoint. For another device with
+an existing trusted SSH connection to this PC, forward the same port:
+`ssh -N -L 127.0.0.1:4317:127.0.0.1:4317 user@private-host`.
+Open http://127.0.0.1:4317 on that device. SSH hosting and cloud deployment
+are not configured by this project. Do not forward this port publicly.
+
+## Slack (optional)
+
+1. Sign into https://api.slack.com/apps. Create New App > From a manifest.
+   Choose your workspace and paste the JSON from `slack/manifest.json`.
+   Review and create it. Install to Workspace under OAuth & Permissions.
+2. Basic Information > App-Level Tokens > Generate Token and Scopes:
+   select `connections:write`. This gives an `xapp-` token. The Bot User OAuth
+   Token (`xoxb-`) is under OAuth & Permissions. Keep both out of chat.
+3. Create a private channel, invite Meridian, copy the channel ID from channel
+   details and your own member ID from your profile menu.
+4. Start Meridian. Run `Connect Slack.cmd`, enter IDs and tokens locally,
+   and type CONNECT to opt in. Keep one bridge running. On Windows the
+   SecureString fields in `runtime/slack-profile.xml` use user-bound DPAPI.
+   To change settings, close the bridge and move that file aside privately.
+5. Mention the bot using Slack autocomplete. `@Meridian run all: Review the
+   current ticker` runs all five roles. `@Meridian run research,risk: Evaluate
+   turnover` selects two. Reply in a completed thread with `@Meridian ask
+   editorial: Draft a brief` to pass the last batch's findings. `@Meridian
+   status` checks jobs. The ticker is selected in the local dashboard.
+
+One shared bot, one operator and one channel. No history or DM scopes.
+The bridge only posts replies to Slack missions, not other dashboard jobs.
+Reports can include private notes and research; only invite trusted readers.
+The local broker is not connected. Run `node --test slack/team.test.mjs`
+for offline tests. Reinstall bridge packages via `npm ci` in `slack`.

@@ -1,0 +1,435 @@
+const $=s=>document.querySelector(s)
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
+const pct=n=>(n*100).toFixed(2)+'%'
+const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
+const active=j=>['waiting','running','queued'].includes(j.status)
+let state,graph,borders,view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets'})[location.hash.slice(1)]||'Overview',timer
+async function api(path,data){
+  const r=await fetch('/'+path,{method:data?'POST':'GET',headers:{'X-Meridian':'desk','Content-Type':'application/json'},body:JSON.stringify(data)})
+  const result=await r.json()
+  if(!r.ok)throw Error(result.error)
+  return result
+}
+function error(e){
+  const el=$('#modal').open?$('#detail'):document.body
+  el.append($('#error'))
+  $('#error').textContent=e.message
+  $('#error').hidden=false
+  clearTimeout(timer)
+  timer=setTimeout(()=>$('#error').hidden=true,6000)
+}
+async function load(force=true){
+  try{
+    graph??=await api('graph')
+    borders??=await api('atlas')
+    const next=await api('state')
+    const changed=!state||JSON.stringify(next)!==JSON.stringify(state)
+    state=next
+    $('#health').textContent=`Local  /  ${state.jobs.filter(active).length} active`
+    if(force||changed) render()
+  }catch(e){$('#health').textContent='Disconnected';error(e)}
+}
+async function action(path,data){
+  try{await api(path,data);$('#modal').close();await load()}catch(e){error(e)}
+}
+function modal(html){
+  document.body.append($('#error'))
+  $('#error').hidden=true
+  $('#detail').innerHTML=html
+  $('#modal').showModal()
+}
+function mission(j){
+  const list=[...(state.providers||[]).map(p=>p.id),'openai-api','anthropic-api','openrouter','gemini','openai-compatible']
+  modal(`<h2>${j?'Run again':'New mission'}</h2><form id="mission">
+    <label>Research brief / ${state.market.symbol}<textarea required maxlength="600" name="brief">${esc(j?.brief||`Stress-test the ${state.market.symbol} trend rule against passive exposure. Identify one low-cost product experiment.`)}</textarea></label>
+    ${Object.entries(state.roles).map(([role,text])=>`<label><input type="checkbox" name="team" value="${role}" ${(j?role===j.role:true)?'checked':''}> <b>${role}</b> &middot; ${text}</label>`).join('')}
+    <div class="grid"><label>Provider<input list="providers" name="provider" required value="${esc(j?.provider||'omni')}"></label>
+    <label>Model<input name="model" required value="${esc(j?.model||'auto')}"></label></div>
+    <datalist id="providers">${list.map(p=>`<option>${p}</option>`).join('')}</datalist>
+    <p>${(state.providers||[]).map(p=>`<b>${p.id}</b>: ${p.detail}`).join(' &middot; ')}. External JCode providers require local setup and receive the brief, selected notes and desk excerpts. Risk waits for the other roles.</p>
+    <button class="primary">Launch team &rarr;</button></form>`)
+  $('#mission [name=provider]').oninput=e=>{e.target.form.model.value={omni:'auto',devin:'swe-2-1',ollama:'qwen3.5:9b',rules:'none'}[e.target.value]||''}
+  $('#mission').onsubmit=async e=>{
+    e.preventDefault()
+    const f=new FormData(e.target)
+    e.submitter.disabled=true
+    await action('run',{...Object.fromEntries(f),team:f.getAll('team')})
+    e.submitter.disabled=false
+  }
+}
+function jobDetail(j){
+  modal(`<h2>${j.role} / ${j.symbol}</h2><small>${esc(j.provider)} &middot; ${esc(j.model)} &middot; ${j.status}</small>
+    <h3>MISSION ${j.batch}</h3><p>${esc(j.brief)}</p><h3>WORKSPACE</h3><p>runtime/${j.id} &middot; ${new Date(j.created).toLocaleString()}${j.worker?` &middot; via ${esc(j.worker)}`:''}</p>
+    <pre>${esc(j.output||'Processing. Reopen this report for the latest result.')}</pre>
+    <button id="jobAction">${active(j)?'Cancel job':'Run again'}</button>`)
+  $('#jobAction').onclick=()=>active(j)?action('cancel',{id:j.id}):mission(j)
+}
+function jobs(){
+  const list=view==='Overview'?state.jobs.slice(0,5):state.jobs
+  return `<article class="stack"><div class="row"><h2>Agent activity</h2>${view==='Overview'?'<button class="link" data-view="Agents">All runs &rarr;</button>':`<small>${list.length} runs / 3 slots</small>`}</div><div class="jobs">
+    ${list.map(j=>`<button class="job" data-job="${j.id}"><b>${j.role}</b><small>${esc(j.provider==='rules'?'Rules engine':j.worker?`${j.provider} → ${j.worker}`:j.model)}</small><em>${esc(j.brief)}</em><span class="status ${j.status}">${j.status}</span><small>${time(j.created)}</small></button>`).join('')||'<p>Launch a mission to provision your first workers.</p>'}</div></article>`
+}
+let frame, replayKey, cursor, playing=false
+function flow(){
+  const m=state.market,key=`${m.symbol}-${m.window}-${m.updated}`
+  if(key!==replayKey){cursor=m.points.length-1;playing=false;replayKey=key}
+  const stations=Object.keys(state.roles).map((role,i)=>{
+    const j=state.jobs.find(j=>j.role===role&&j.symbol===m.symbol)
+    return `<button class="station" ${j?`data-job="${j.id}"`:'data-view="Agents"'}><small>0${i+1}</small> ${role} <span class="status ${j?.status||''}">${j?.status||'idle'}</span></button>`
+  }).join('')
+  return `<article class="flow">
+    <div class="row flowbar"><h2><span class="mint">&#9678;</span> &nbsp;Signal flow <small>/ ${m.symbol} &middot; MA ${m.window}</small></h2>
+    <div class="tools"><span class="tag">HISTORICAL REPLAY</span><button id="play"></button></div></div>
+    <div class="console">
+      <div class="result"><small>NET P&amp;L &nbsp;/&nbsp; $10K BASE</small><div id="pnl"></div><div id="stats"></div>
+      <small>MONTHLY P&amp;L</small><div id="months"></div></div>
+      <div class="orbit"><canvas id="radar" aria-label="Daily returns and routes to the five most recent simulated fills"></canvas><div id="tape"></div></div>
+    </div>
+    <div class="timeline"><small>${m.points[0].date}</small><input id="seek" type="range" min="0" max="${m.points.length-1}" value="${cursor}" aria-label="Replay date"><output id="asof"></output></div>
+    <div class="stations">${stations}</div>
+  </article>`
+}
+function playFlow(){
+  const {points,trades,symbol}=state.market
+  const canvas=$('#radar'),{ctx:c,w,h}=surface(canvas)
+  const cx=(w-$('#tape').offsetWidth)*.47,cy=h/2,r=Math.min(cx*.77,h*.384)
+  const pos=new Map(points.map((p,i)=>[p.date,i]))
+  const green='#53fac0',red='#ff607e',blue='#56c9ff'
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  const signed=n=>(n>=0?'+':'')+usd(n)
+  let recent,idx=-1,tick=0,last=0
+  function sync(){
+    idx=cursor
+    const p=points[idx],delta=p.equity-10000
+    const fills=trades.filter(t=>t.date<=p.date)
+    recent=fills.slice(-5).reverse()
+    const closed=fills.filter(t=>t.side==='Sell')
+    const wins=closed.filter((t,i)=>t.close*.9995*.9995>fills[i*2].close).length
+    $('#pnl').textContent=signed(delta)
+    $('#pnl').className=delta<0?'negative':'mint'
+    $('#stats').innerHTML=`<div><small>FILLS</small>${fills.length}</div><div class="mint"><small>WINS</small>${wins}</div><div class="negative"><small>LOSSES</small>${closed.length-wins}</div><div class="gold"><small>WIN %</small>${closed.length?Math.round(100*wins/closed.length):'--'}</div>`
+    const monthly={}
+    points.slice(0,idx+1).forEach((q,i)=>{
+      const month=q.date.slice(0,7)
+      monthly[month]=(monthly[month]||0)+q.equity-(points[i-1]?.equity??10000)
+    })
+    const peak=Math.max(1,...Object.values(monthly).map(Math.abs))
+    $('#months').innerHTML=Object.entries(monthly).map(([month,v])=>`<div title="${month}: ${signed(v)}"><meter min="0" max="${peak}" value="${Math.abs(v)}" class="${v<0?'down':'up'}"></meter><small>${'JFMAMJJASOND'[+month.slice(-2)-1]}</small></div>`).join('')
+    $('#tape').innerHTML=recent.map(t=>`<div class="${t.side==='Buy'?'mint':'negative'}"><b>${t.side.toUpperCase()}</b><small>${t.date.slice(5)}</small>${usd(t.close)}</div>`).join('')||'<small>No fills yet</small>'
+    $('#seek').value=idx
+    $('#asof').textContent=p.date
+    $('#play').textContent=playing?'Ⅱ Pause':'▶ Replay'
+  }
+  function dot(x,y,size,color){
+    c.fillStyle=color;c.beginPath();c.arc(x,y,size,0,Math.PI*2);c.fill()
+  }
+  function paint(now){
+    if(playing&&now-tick>135){
+      cursor=Math.min(cursor+1,points.length-1)
+      if(cursor===points.length-1)playing=false
+      tick=now
+    }
+    if(idx!==cursor)sync()
+    if(now-last>40||!last){
+      last=now
+      const phase=reduced?0:now/1000
+      c.clearRect(0,0,w,h)
+      c.lineWidth=1
+      for(const f of [.36,.57,.8,1,1.1]){
+        c.beginPath();c.arc(cx,cy,r*f,0,Math.PI*2)
+        c.setLineDash(f===1?[]:[2,5]);c.strokeStyle='#47738765';c.stroke()
+      }
+      c.setLineDash([])
+      const angle=i=>i/points.length*Math.PI*2-Math.PI/2
+      for(let i=0;i<points.length;i++){
+        const a=angle(i),p=points[i],move=p.close/(points[i-1]?.close||p.close)-1
+        const color=i>idx?'#334050':move>=0?green:red
+        const x=Math.cos(a),y=Math.sin(a),distance=r*(.81+Math.min(.36,Math.abs(move)*12))
+        c.strokeStyle=color+'88';c.beginPath();c.moveTo(cx+x*r*.8,cy+y*r*.8);c.lineTo(cx+x*distance,cy+y*distance);c.stroke()
+        dot(cx+x*distance,cy+y*distance,i===idx?3:1,color)
+        if(i<=idx){
+          const radius=r*(.41+.31*Math.abs(Math.sin(i*13.44)))
+          dot(cx+x*radius,cy+y*radius,1,color+'90')
+        }
+      }
+      const end=w-$('#tape').offsetWidth
+      recent.forEach((t,i)=>{
+        const a=angle(pos.get(t.date)),x=cx+Math.cos(a)*r*.8,y=cy+Math.sin(a)*r*.8
+        const ty=$('#tape').children[i].offsetTop+$('#tape').children[i].offsetHeight/2
+        const color=t.side==='Buy'?green:red
+        const bx=cx+r*1.4
+        c.beginPath();c.moveTo(cx,cy);c.quadraticCurveTo(cx+r*.45,cy,x,y)
+        c.bezierCurveTo(bx,y,bx,ty,end,ty)
+        c.strokeStyle=color+'a0';c.stroke()
+        c.shadowColor=color;c.shadowBlur=9;dot(x,y,3,color)
+        const u=(phase*.38+i*.23)%1,v=1-u
+        dot(v**3*x+3*v*u*bx+u**3*end,v*v*(1+2*u)*y+u*u*(1+2*v)*ty,2.5,'#ffffff')
+        c.shadowBlur=0
+      })
+      const core=Math.max(20,r*.29)
+      dot(cx,cy,core+3,blue+'22');dot(cx,cy,core,green);dot(cx,cy,core-1.3,'#0a2429')
+      c.textAlign='center';c.fillStyle=green;c.font='bold 14px Consolas,monospace';c.fillText(symbol,cx,cy+5)
+    }
+    if(!reduced||playing)frame=requestAnimationFrame(paint)
+  }
+  function update(){
+    cancelAnimationFrame(frame);last=0;tick=window.performance.now();sync();paint(tick)
+  }
+  $('#seek').oninput=e=>{playing=false;cursor=+e.target.value;update()}
+  $('#play').onclick=()=>{playing=!playing;if(cursor===points.length-1)cursor=0;update()}
+  update()
+}
+function performance(){
+  const m=state.market,p=m.points.at(-1),r=p.equity/10000-1
+  const select=(key,options,suffix='')=>`<select aria-label="${key}" id="${key}">${options.map(x=>`<option value="${x}" ${x===m[key]?'selected':''}>${x}${suffix}</option>`).join('')}</select>`
+  return `<article><div class="row"><span class="tag">BACKTEST / USD</span><div class="tools">${select('symbol',state.symbols)}${select('window',[10,20,50],'D MA')}<button id="refresh" title="Refresh Yahoo Finance history" aria-label="Refresh prices">&#8635;</button></div></div>
+    <div class="value">${usd(p.equity)}<span class="${r<0?'negative':'mint'}">${r>0?'+':''}${pct(r)}</span></div>
+    <div class="key"><span class="mint">Trend rule</span><span class="gold">Buy &amp; hold ${pct(p.benchmark/10000-1)}</span></div>
+    <canvas id="chart" aria-label="Equity versus buy and hold"></canvas>
+    <div class="metrics">${Object.entries({'Max drawdown':pct(m.drawdown),'Fills':m.trades.length,'Costs':usd(m.fees),'Last close':p.date}).map(([k,v])=>`<small>${k}<b>${v}</b></small>`).join('')}</div></article>`
+}
+function network(){
+  return `<article><div class="row"><h2>Knowledge graph</h2><small>GRAPHIFY</small></div><canvas id="network" aria-label="Broker code relationships"></canvas>
+    <div class="key"><span class="mint">${graph.nodes.length} nodes</span><span class="gold">${graph.links.length} edges</span>${state.notes.length} notes</div>
+    <small id="node">Geo Intelligence / broker code &middot; Select a node to inspect.</small></article>`
+}
+function steer(){
+  const box=state.mailbox||[]
+  return `<article><div class="row"><h2>Steer the operator</h2><small>MAILBOX ${box.length?`/ ${box.length} PENDING`:''}</small></div>
+    <form id="steer" class="row"><input name="text" required maxlength="2000" placeholder="Directive for the agent — checked before every phase" aria-label="Steering directive"><button class="primary">File</button></form>
+    <div class="scroll">${box.map(m=>`<div class="line"><small>${m.priority?'<b class="gold">HIGH</b> ':''}${time(m.time)}</small> ${esc(m.preview)}</div>`).join('')||'<small>Inbox empty. File here, drop a .md in mailbox/inbox/, or use “@Meridian steer: …” in Slack.</small>'}</div></article>`
+}
+function atlasView(){
+  const d=state.desk
+  return `<div class="grid"><article><div class="row"><h2>Catalyst atlas</h2><small class="gold">ARCHIVE / ${esc(d.date?.slice(0,10)||'Unavailable')}</small></div>
+    <canvas id="worldmap" aria-label="World map of located geo events"></canvas>
+    <div class="key" id="themes"></div>
+    <small id="probe">${d.events.length} located events &middot; ${d.unmatched} unmatched headlines &middot; ${esc(d.issues[0]||'')}</small></article>
+    <article><h2>Quotes <small class="gold">${esc(d.date?.slice(0,10)||'')}</small></h2><div class="scroll">${d.quotes.map(q=>`<div class="line row">${q.ticker} <b>${q.price}</b> <small class="${q.change<0?'negative':'mint'}">${q.change>0?'+':''}${q.change}%</small></div>`).join('')||'No archived quotes.'}</div>
+    <h2>Desk theories</h2><div class="scroll">${d.theories.map(t=>`<div class="line row" title="${esc(t.title)}">${t.id} <b>${esc(t.underlying||'')}</b> ${esc(t.structure||'')} <small class="${t.verdict==='APPROVED'?'mint':t.verdict==='REJECTED'?'negative':'gold'}">${t.verdict}</small></div>`).join('')||'No theories archived.'}</div></article></div>
+    <article class="stack"><h2>Located events</h2><div class="scroll">${d.events.map(e=>`<div class="line"><b>${esc(e.ticker)}</b> ${esc(e.title)}<br><small>${esc(e.city)} &middot; ${esc(e.theme)} &middot; ${esc(e.source)} &middot; sev ${e.severity??'—'}</small></div>`).join('')||'No located events.'}</div></article>`
+}
+function worldmap(canvas){
+  const {ctx:c,w,h}=surface(canvas)
+  const proj=d3.geoNaturalEarth1().fitExtent([[10,10],[w-10,h-10]],{type:'Sphere'})
+  const path=d3.geoPath(proj,c)
+  c.strokeStyle='#2c3e46';c.lineWidth=1;c.beginPath();path({type:'Sphere'});c.stroke()
+  for(const f of borders||[]){c.beginPath();path(f.geometry);c.strokeStyle='#22333c';c.lineWidth=.55;c.stroke()}
+  const palette=['#87efc0','#81bdf7','#f7ba7c','#df8c88','#ece5ad','#bba1ff']
+  const themes={}
+  for(const e of state.desk.events)if(!(e.theme in themes))themes[e.theme]=palette[Object.keys(themes).length%6]
+  $('#themes').innerHTML=Object.entries(themes).map(([t,color])=>`<span style="color:${color}">&#9679; ${esc(t)}</span>`).join('')
+  const pts=state.desk.events.map(e=>({...e,p:proj(e.coords)})).filter(e=>e.p)
+  for(const e of pts){
+    c.fillStyle=c.shadowColor=themes[e.theme];c.shadowBlur=7
+    c.beginPath();c.arc(e.p[0],e.p[1],3,0,Math.PI*2);c.fill();c.shadowBlur=0
+    c.fillStyle='#0a2429';c.font='bold 8px Consolas,monospace';c.fillText(e.ticker,e.p[0]+5,e.p[1]+3)
+    c.font='11px Consolas,monospace'
+  }
+  canvas.onpointermove=e=>{
+    const near=pts.map(p=>({p,d:Math.hypot(p.p[0]-e.offsetX,p.p[1]-e.offsetY)})).sort((a,b)=>a.d-b.d)[0]
+    $('#probe').textContent=near&&near.d<14?`${near.p.title} — ${near.p.city} / ${near.p.ticker} / ${near.p.source}`:`${state.desk.events.length} located events · ${state.desk.unmatched} unmatched headlines`
+  }
+}
+function outletsView(){
+  const r=state.revenue
+  return `<article class="stack"><div class="row"><h2>Revenue outlets</h2><span class="tag">PAPER EXPERIMENTS ONLY</span></div>
+    <p>${esc(r.gate.policy)}</p>
+    <div class="metrics">${Object.entries({'Active jobs':r.gate.active,'Queued':r.gate.queued,'Paper P&amp;L':usd(r.gate.paperPnl),'External spend':usd(r.gate.externalSpend),'Concurrent cap':r.gate.cap}).map(([k,v])=>`<small>${k}<b>${v}</b></small>`).join('')}</div>
+    ${r.outlets.map(o=>`<div class="line row"><div><b>${esc(o.name)}</b> <span class="status ${o.status}">${o.status}</span><br><small>${esc(o.owner)} &middot; ${esc(o.channel)} &middot; ${usd(o.price)}/mo &middot; break-even ${o.breakEven} subs &middot; target MRR ${usd(o.targetMrr)}</small><br><small class="gold">Evidence: ${esc(o.evidence)}</small><br><small>Gate: ${esc(o.gate)} &middot; source: ${esc(o.note)}</small></div></div>`).join('')}
+    ${r.gate.skipped.map(s=>`<div class="line"><small class="negative">SKIPPED</small> ${esc(s)}</div>`).join('')||''}</article>`
+}
+function markets(){
+  const {desk,market:m}=state
+  return `<div class="grid">${performance()}<article><h2>Geo Intelligence</h2><small class="gold">ARCHIVE / ${esc(desk.date||'Unavailable')}</small><div class="scroll">${desk.signals.map(s=>`<div class="line">${esc(s)}</div>`).join('')||'No archived signals.'}</div></article></div>
+    <article class="stack"><h2>Simulated fills / ${m.symbol}</h2><p>Yahoo Finance adjusted daily closes. $10,000 starting cash. Signal from the previous close, filled at the next close. All in or cash; 5 bps each way. No taxes or interest. In-sample only.</p><div class="scroll">${[...m.trades].reverse().map(t=>`<div class="line row">${t.date} <b class="${t.side==='Buy'?'mint':'gold'}">${t.side}</b> ${usd(t.close)} <small>Fee ${usd(t.fee)}</small></div>`).join('')}</div></article>`
+}
+let current=localStorage.getItem('meridian-note')||'Meridian',filter=''
+const noteByName=name=>state.notes.find(n=>n.name===name)
+function ref(name,label=name){
+  const n=noteByName(name)
+  return n?`<button class="wikilink" data-note="${esc(name)}">${esc(label)}</button>`:`<span class="missing">${esc(label)}</span>`
+}
+function markdown(text){
+  const inline=line=>line.split(/(\[\[[^\]\n]+\]\])/g).map(s=>{
+    if(!s.startsWith('[[')||!s.endsWith(']]'))return esc(s)
+    const [target,label]=s.slice(2,-2).split('|')
+    const name=target.split('#')[0].split('/').at(-1).replace(/\.md$/i,'')
+    return ref(state.notes.find(n=>n.name.toLowerCase()===name.toLowerCase())?.name||name,label||name)
+  }).join('')
+  return text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/,'').split(/\r?\n/).map(line=>{
+    if(/^# /.test(line))return `<h1>${inline(line.slice(2))}</h1>`
+    if(/^## /.test(line))return `<h2>${inline(line.slice(3))}</h2>`
+    return `<p>${inline(line.replace(/^- /,'• '))}</p>`
+  }).join('')
+}
+function localGraph(n){
+  const neighbors=[...new Set([...n.links,...n.back])].filter(name=>name!==n.name&&noteByName(name)).slice(0,30)
+  const pos=new Map([[n.name,[140,108]]])
+  neighbors.forEach((name,i)=>{
+    const angle=i*2.4,r=45+53*Math.sqrt((i+1)/neighbors.length)
+    pos.set(name,[140+1.15*r*Math.cos(angle),108+r*Math.sin(angle)])
+  })
+  let lines='',dots=''
+  for(const [name,[x,y]] of pos){
+    const item=noteByName(name)
+    for(const dest of item.links){
+      if(!pos.has(dest))continue
+      const [a,b]=pos.get(dest)
+      lines+=`<line x1="${x}" y1="${y}" x2="${a}" y2="${b}" stroke="#566377" stroke-opacity=".65"/>`
+    }
+    const color={Notebook:'#bba1ff',Graphify:'#62d8ff',Agents:'#70eeb6'}[item.kind]
+    dots+=`<g data-note="${esc(name)}"><title>${esc(name)}</title><circle cx="${x}" cy="${y}" r="${name===n.name?10:5}" fill="${color}"/><circle cx="${x}" cy="${y}" r="12" fill="transparent"/></g>`
+  }
+  return `<svg viewBox="0 0 280 218" id="localGraph" aria-label="Local note connections">${lines}${dots}</svg>`
+}
+function notebook(){
+  const n=noteByName(current)||noteByName('Meridian')||state.notes[0]
+  if(!n)return '<button id="write">Create first note</button>'
+  current=n.name
+  localStorage.setItem('meridian-note',current)
+  return `<article class="notebook">
+    <aside><div class="row"><small>FILE EXPLORER</small><button id="write">+ Note</button></div>
+    <input id="search" placeholder="Search ${state.notes.length} notes" aria-label="Search vault" value="${esc(filter)}"><div id="notes"></div></aside>
+    <section class="reader"><div class="row"><small>${n.kind} / ${esc(n.name)}.md</small><div class="tools"><a href="${esc(n.uri)}">Obsidian &#8599;</a>${n.kind==='Notebook'?'<button id="edit">Edit</button>':''}</div></div>
+    <div class="page">${/^# /m.test(n.text)?'':`<h1>${esc(n.name)}</h1>`}${markdown(n.text)}</div></section>
+    <aside><small>LOCAL GRAPH &middot; 1 HOP</small>${localGraph(n)}<div class="key"><span>Notes</span><span class="mint">Agents</span><span>Code</span></div>
+    <h3>Backlinks &middot; ${n.back.length}</h3><div class="refs">${n.back.map(name=>ref(name)).join('')||'<p>No incoming links</p>'}</div>
+    <h3>Outgoing &middot; ${n.links.length}</h3><div class="refs">${n.links.map(name=>ref(name)).join('')}</div></aside>
+  </article>`
+}
+function tree(){
+  filter=$('#search').value
+  const matches=state.notes.filter(n=>(n.name+' '+n.text).toLowerCase().includes(filter.toLowerCase()))
+  $('#notes').innerHTML=['Notebook','Agents','Graphify'].map(kind=>{
+    const group=matches.filter(n=>n.kind===kind)
+    return group.length?`<details ${filter||kind==='Notebook'||noteByName(current)?.kind===kind?'open':''}><summary>${kind} <small>${group.length}</small></summary>
+      ${group.map(n=>`<button class="file ${n.name===current?'chosen':''}" data-note="${esc(n.name)}" title="${esc(n.name)}">${esc(n.name)}</button>`).join('')}</details>`:''
+  }).join('')||'<p>No matches</p>'
+}
+function editNote(n){
+  modal(`<h2>${n?'Edit note':'New note'}</h2><form id="editor">
+    <label>Title<input id="name" maxlength="90" required ${n?'readonly':''} value="${esc(n?.name)}"></label>
+    <label>Markdown &middot; Link notes with [[title]]<textarea id="text" required maxlength="16000">${esc(n?.text??`[[${current}]]\n\n`)}</textarea></label>
+    <button class="primary">Save to vault</button></form>`)
+  $('#editor').onsubmit=async e=>{
+    e.preventDefault()
+    const name=$('#name').value.trim()
+    try{
+      await api('note',{name,text:$('#text').value,version:n?.version})
+      current=name;filter='';$('#modal').close();await load()
+    }catch(err){error(err)}
+  }
+}
+function render(){
+  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
+  $('#stamp').textContent='MERIDIAN  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
+  $('#content').innerHTML=view==='Overview'?`${flow()}<div class="grid">${performance()}${steer()}${network()}</div>${jobs()}`:
+    view==='Atlas'?atlasView():view==='Outlets'?outletsView():
+    view==='Agents'?jobs():view==='Markets'?markets():
+    notebook()
+  if($('#steer'))$('#steer').onsubmit=async e=>{
+    e.preventDefault()
+    const text=e.target.text.value
+    e.target.reset()
+    await action('steer',{text,source:'ui'})
+  }
+  if($('#search')){$('#search').oninput=tree;tree()}
+  if($('#write'))$('#write').onclick=()=>editNote()
+  if($('#edit'))$('#edit').onclick=()=>editNote(noteByName(current))
+  if($('#symbol')){
+    const change=refresh=>action('market',{symbol:$('#symbol').value,window:+$('#window').value,refresh}).then(render)
+    $('#symbol').onchange=$('#window').onchange=()=>change(false)
+    $('#refresh').onclick=()=>{ $('#refresh').disabled=true;change(true) }
+  }
+  draw()
+}
+function surface(canvas){
+  const w=canvas.clientWidth,h=canvas.clientHeight,d=devicePixelRatio
+  canvas.width=w*d;canvas.height=h*d
+  const ctx=canvas.getContext('2d')
+  ctx.scale(d,d)
+  ctx.font='11px Consolas, monospace'
+  return {ctx,w,h}
+}
+function chart(canvas){
+  const {ctx:c,w,h}=surface(canvas)
+  const points=state.market.points
+  const all=points.flatMap(p=>[p.equity,p.benchmark]),lo=Math.min(...all),hi=Math.max(...all)
+  const x=i=>i*(w-56)/(points.length-1),y=v=>h-30-(h-56)*(v-lo)/(hi-lo||1)
+  c.fillStyle='#90a5aa'
+  for(let i=0;i<=4;i++){
+    const v=lo+i*(hi-lo)/4
+    c.fillText('$'+(v/1000).toFixed(1)+'k',w-47,y(v)+4)
+    c.fillText(points[Math.floor(i*(points.length-1)/4)].date.slice(5),Math.max(0,i*(w-56)/4-14),h-5)
+    c.fillStyle='#263538';c.fillRect(0,y(v),w-55,1);c.fillStyle='#90a5aa'
+  }
+  for(const [k,color] of [['benchmark','#efb376'],['equity','#86edc1']]){
+    c.beginPath();points.forEach((p,i)=>c.lineTo(x(i),y(p[k])))
+    c.strokeStyle=color;c.lineWidth=k==='equity'?2:1.2;c.stroke()
+    if(k==='equity'){
+      const g=c.createLinearGradient(0,20,0,h)
+      g.addColorStop(0,'#63deb738');g.addColorStop(1,'#63deb700')
+      c.lineTo(w-56,h-26);c.lineTo(0,h-26);c.fillStyle=g;c.fill()
+    }
+  }
+  const bg=c.getImageData(0,0,canvas.width,canvas.height)
+  canvas.onpointermove=e=>{
+    c.putImageData(bg,0,0)
+    const i=Math.min(points.length-1,Math.max(0,Math.round(e.offsetX/(w-56)*(points.length-1))))
+    c.fillStyle='#cce8e6';c.fillRect(x(i),22,1,h-50)
+    c.fillText(points[i].date+'    '+usd(points[i].equity)+'  /  '+usd(points[i].benchmark),0,12)
+  }
+  canvas.onpointerleave=()=>c.putImageData(bg,0,0)
+}
+function map(canvas){
+  const {ctx:c,w,h}=surface(canvas)
+  const colors=['#87efc0','#81bdf7','#f7ba7c','#df8c88','#9cc4b8','#ece5ad']
+  const groups=[...new Set(graph.nodes.map(n=>n.group))]
+  const coords=new Map(),size=Math.min(w,h)
+  groups.forEach((group,i)=>{
+    const a=i*Math.PI*2/groups.length-.5
+    const set=graph.nodes.filter(n=>n.group===group)
+    set.forEach((n,j)=>{
+      const r=size*.205*Math.sqrt(j/set.length),t=j*2.4
+      coords.set(n.id,{...n,x:w*(.5+.255*Math.cos(a))+r*Math.cos(t),y:h*(.5+.24*Math.sin(a))+r*Math.sin(t),color:colors[i%6],degree:0})
+    })
+  })
+  for(const [a,b] of graph.links){
+    const p=coords.get(a),q=coords.get(b)
+    if(!p||!q)continue
+    p.degree++;q.degree++
+    c.strokeStyle=p.color+(p.group===q.group?'39':'18')
+    c.lineWidth=.7;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke()
+  }
+  for(const p of coords.values()){
+    c.fillStyle=c.shadowColor=p.color;c.shadowBlur=p.degree>8?12:3
+    c.beginPath();c.arc(p.x,p.y,Math.min(6,1.35+Math.sqrt(p.degree)*.59),0,Math.PI*2);c.fill()
+  }
+  canvas.onpointermove=canvas.onclick=e=>{
+    const d=p=>Math.hypot(p.x-e.offsetX,p.y-e.offsetY)
+    const p=[...coords.values()].sort((a,b)=>d(a)-d(b))[0]
+    if(p)$('#node').textContent=`${p.file} / ${p.label} / ${p.degree} connections`
+  }
+}
+function draw(){
+  cancelAnimationFrame(frame)
+  if($('#radar'))playFlow()
+  if($('#chart'))chart($('#chart'))
+  if($('#network'))map($('#network'))
+  if($('#worldmap'))worldmap($('#worldmap'))
+}
+window.onresize=draw
+$('#close').onclick=()=>$('#modal').close()
+$('#new').onclick=()=>mission()
+document.onclick=e=>{
+  const b=e.target.closest('button,[data-note]')?.dataset
+  if(!b)return
+  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());render();scrollTo(0,0)}
+  if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
+  if(b.note!=null){current=b.note;render();if(innerWidth<760)$('.reader').scrollIntoView()}
+}
+await load()
+setInterval(()=>{if(!document.hidden&&!$('#modal').open&&document.activeElement!==$('#search'))load(false)},5000)

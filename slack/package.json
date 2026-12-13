@@ -1,0 +1,10 @@
+{
+  "name": "meridian-slack",
+  "private": true,
+  "type": "module",
+  "scripts": {"test":"node --test"},
+  "dependencies": {
+    "@slack/socket-mode": "3.2.0",
+    "@slack/web-api": "8.8.0"
+  }
+}

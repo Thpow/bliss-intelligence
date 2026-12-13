@@ -1,0 +1,3426 @@
+{
+  "nodes": [
+    {
+      "id": "g0",
+      "type": "group",
+      "label": "Community 0",
+      "x": 0,
+      "y": 0,
+      "width": 1760,
+      "height": 820,
+      "color": "1"
+    },
+    {
+      "id": "n_exit_positionview_dte",
+      "type": "file",
+      "file": "dot-dte().md",
+      "x": 20,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spreadview_dte",
+      "type": "file",
+      "file": "dot-dte()_1.md",
+      "x": 220,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spreadview_max_value_per_unit",
+      "type": "file",
+      "file": "dot-max_value_per_unit().md",
+      "x": 420,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_positionview_pnl_pct",
+      "type": "file",
+      "file": "dot-pnl_pct().md",
+      "x": 620,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spreadview_pnl_pct",
+      "type": "file",
+      "file": "dot-pnl_pct()_1.md",
+      "x": 820,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spreadview_value_per_unit",
+      "type": "file",
+      "file": "dot-value_per_unit().md",
+      "x": 1020,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_rs_datetime",
+      "type": "file",
+      "file": "DateTime.md",
+      "x": 1220,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_exitdecision_exit",
+      "type": "file",
+      "file": "Exit.md",
+      "x": 1420,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_exitdecision",
+      "type": "file",
+      "file": "ExitDecision.md",
+      "x": 20,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_exitdecision_hold",
+      "type": "file",
+      "file": "Hold.md",
+      "x": 220,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_long_id",
+      "type": "file",
+      "file": "LONG_ID.md",
+      "x": 420,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_legquote",
+      "type": "file",
+      "file": "LegQuote.md",
+      "x": 620,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_naivedate",
+      "type": "file",
+      "file": "NaiveDate.md",
+      "x": 820,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_positionview",
+      "type": "file",
+      "file": "PositionView.md",
+      "x": 1020,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_quote_stale_after_secs",
+      "type": "file",
+      "file": "QUOTE_STALE_AFTER_SECS.md",
+      "x": 1220,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_reprice_min_age_secs",
+      "type": "file",
+      "file": "REPRICE_MIN_AGE_SECS.md",
+      "x": 1420,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_short_id",
+      "type": "file",
+      "file": "SHORT_ID.md",
+      "x": 20,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_exitdecision_skip",
+      "type": "file",
+      "file": "Skip.md",
+      "x": 220,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spreadleg",
+      "type": "file",
+      "file": "SpreadLeg.md",
+      "x": 420,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spreadview",
+      "type": "file",
+      "file": "SpreadView.md",
+      "x": 620,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_rs_utc",
+      "type": "file",
+      "file": "Utc.md",
+      "x": 820,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_config",
+      "type": "file",
+      "file": "config().md",
+      "x": 1020,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_decision_label",
+      "type": "file",
+      "file": "decision_label().md",
+      "x": 1220,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_duration",
+      "type": "file",
+      "file": "duration.md",
+      "x": 1420,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_evaluate_exit",
+      "type": "file",
+      "file": "evaluate_exit().md",
+      "x": 20,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_evaluate_spread_exit",
+      "type": "file",
+      "file": "evaluate_spread_exit().md",
+      "x": 220,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit",
+      "type": "file",
+      "file": "exit.rs.md",
+      "x": 420,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_exit_limit_price",
+      "type": "file",
+      "file": "exit_limit_price().md",
+      "x": 620,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_expiry_triggers_even_when_profitable",
+      "type": "file",
+      "file": "expiry_triggers_even_when_profitable().md",
+      "x": 820,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_holds_within_bands",
+      "type": "file",
+      "file": "holds_within_bands().md",
+      "x": 1020,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_limit_price_prefers_sell_fill_and_floors",
+      "type": "file",
+      "file": "limit_price_prefers_sell_fill_and_floors().md",
+      "x": 1220,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_needs_reprice",
+      "type": "file",
+      "file": "needs_reprice().md",
+      "x": 1420,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_no_reprice_when_new_price_equal_or_higher",
+      "type": "file",
+      "file": "no_reprice_when_new_price_equal_or_higher().md",
+      "x": 20,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_no_reprice_when_order_is_young",
+      "type": "file",
+      "file": "no_reprice_when_order_is_young().md",
+      "x": 220,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_no_reprice_without_new_limit",
+      "type": "file",
+      "file": "no_reprice_without_new_limit().md",
+      "x": 420,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_reprices_stale_overpriced_close",
+      "type": "file",
+      "file": "reprices_stale_overpriced_close().md",
+      "x": 620,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_skips_missing_mark",
+      "type": "file",
+      "file": "skips_missing_mark().md",
+      "x": 820,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_skips_stale_quote",
+      "type": "file",
+      "file": "skips_stale_quote().md",
+      "x": 1020,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_skips_suspicious_pnl_unit_mismatch",
+      "type": "file",
+      "file": "skips_suspicious_pnl_unit_mismatch().md",
+      "x": 1220,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_skips_when_exit_already_pending",
+      "type": "file",
+      "file": "skips_when_exit_already_pending().md",
+      "x": 1420,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spread_close_limit",
+      "type": "file",
+      "file": "spread_close_limit().md",
+      "x": 20,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spread_close_limit_math",
+      "type": "file",
+      "file": "spread_close_limit_math().md",
+      "x": 220,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spread_expiry_triggers",
+      "type": "file",
+      "file": "spread_expiry_triggers().md",
+      "x": 420,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spread_holds_within_bands",
+      "type": "file",
+      "file": "spread_holds_within_bands().md",
+      "x": 620,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spread_math_value_pnl_max",
+      "type": "file",
+      "file": "spread_math_value_pnl_max().md",
+      "x": 820,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spread_max_capture_triggers",
+      "type": "file",
+      "file": "spread_max_capture_triggers().md",
+      "x": 1020,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spread_skips_pending_short_leg",
+      "type": "file",
+      "file": "spread_skips_pending_short_leg().md",
+      "x": 1220,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spread_skips_stale_short_quote",
+      "type": "file",
+      "file": "spread_skips_stale_short_quote().md",
+      "x": 1420,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spread_stop_loss_triggers",
+      "type": "file",
+      "file": "spread_stop_loss_triggers().md",
+      "x": 20,
+      "y": 560,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spread_take_profit_triggers",
+      "type": "file",
+      "file": "spread_take_profit_triggers().md",
+      "x": 220,
+      "y": 560,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spread_view",
+      "type": "file",
+      "file": "spread_view().md",
+      "x": 420,
+      "y": 560,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_stop_loss_triggers",
+      "type": "file",
+      "file": "stop_loss_triggers().md",
+      "x": 620,
+      "y": 560,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_take_profit_triggers",
+      "type": "file",
+      "file": "take_profit_triggers().md",
+      "x": 820,
+      "y": 560,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_validate_vertical",
+      "type": "file",
+      "file": "validate_vertical().md",
+      "x": 1020,
+      "y": 560,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_validate_vertical_orientation",
+      "type": "file",
+      "file": "validate_vertical_orientation().md",
+      "x": 1220,
+      "y": 560,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_view",
+      "type": "file",
+      "file": "view().md",
+      "x": 1420,
+      "y": 560,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "g1",
+      "type": "group",
+      "label": "Community 1",
+      "x": 1840,
+      "y": 0,
+      "width": 1760,
+      "height": 820,
+      "color": "2"
+    },
+    {
+      "id": "n_lib_brokerruntime_begin_robinhood_oauth",
+      "type": "file",
+      "file": "dot-begin_robinhood_oauth().md",
+      "x": 1860,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_store_pgbrokerstore_delete_credential",
+      "type": "file",
+      "file": "dot-delete_credential().md",
+      "x": 2060,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_store_pgbrokerstore_load_credential",
+      "type": "file",
+      "file": "dot-load_credential().md",
+      "x": 2260,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_store_pgbrokerstore_load_recent_audit",
+      "type": "file",
+      "file": "dot-load_recent_audit().md",
+      "x": 2460,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_store_pgbrokerstore_load_recent_orders",
+      "type": "file",
+      "file": "dot-load_recent_orders().md",
+      "x": 2660,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_store_pgbrokerstore_new",
+      "type": "file",
+      "file": "dot-new().md",
+      "x": 2860,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_store_pgbrokerstore_save_audit",
+      "type": "file",
+      "file": "dot-save_audit().md",
+      "x": 3060,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_store_pgbrokerstore_save_credential",
+      "type": "file",
+      "file": "dot-save_credential().md",
+      "x": 3260,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_store_pgbrokerstore_save_order",
+      "type": "file",
+      "file": "dot-save_order().md",
+      "x": 1860,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_set_autonomy_enabled",
+      "type": "file",
+      "file": "dot-set_autonomy_enabled().md",
+      "x": 2060,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerauditevent",
+      "type": "file",
+      "file": "BrokerAuditEvent.md",
+      "x": 2260,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerexecutionstate",
+      "type": "file",
+      "file": "BrokerExecutionState.md",
+      "x": 2460,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_rs_datetime",
+      "type": "file",
+      "file": "DateTime_1.md",
+      "x": 2660,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_oauthbegin",
+      "type": "file",
+      "file": "OAuthBegin.md",
+      "x": 2860,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_pendingoauth",
+      "type": "file",
+      "file": "PendingOAuth.md",
+      "x": 3060,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_store_pgbrokerstore",
+      "type": "file",
+      "file": "PgBrokerStore.md",
+      "x": 3260,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_pgpool",
+      "type": "file",
+      "file": "PgPool.md",
+      "x": 1860,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_refresh_skew_sec",
+      "type": "file",
+      "file": "REFRESH_SKEW_SEC.md",
+      "x": 2060,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_robinhood_authorize_url",
+      "type": "file",
+      "file": "ROBINHOOD_AUTHORIZE_URL.md",
+      "x": 2260,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_robinhood_register_url",
+      "type": "file",
+      "file": "ROBINHOOD_REGISTER_URL.md",
+      "x": 2460,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_robinhood_scope",
+      "type": "file",
+      "file": "ROBINHOOD_SCOPE.md",
+      "x": 2660,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_robinhood_token_url",
+      "type": "file",
+      "file": "ROBINHOOD_TOKEN_URL.md",
+      "x": 2860,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_store_robinhoodcredential",
+      "type": "file",
+      "file": "RobinhoodCredential.md",
+      "x": 3060,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_rwlock",
+      "type": "file",
+      "file": "RwLock.md",
+      "x": 3260,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_rs_utc",
+      "type": "file",
+      "file": "Utc_1.md",
+      "x": 1860,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_working_order_states",
+      "type": "file",
+      "file": "WORKING_ORDER_STATES.md",
+      "x": 2060,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_aead",
+      "type": "file",
+      "file": "aead.md",
+      "x": 2260,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_aes256gcm",
+      "type": "file",
+      "file": "aes256gcm.md",
+      "x": 2460,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_arc",
+      "type": "file",
+      "file": "arc.md",
+      "x": 2660,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_datetime",
+      "type": "file",
+      "file": "datetime_2.md",
+      "x": 2860,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_store_decrypt_secret",
+      "type": "file",
+      "file": "decrypt_secret().md",
+      "x": 3060,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_deserialize",
+      "type": "file",
+      "file": "deserialize.md",
+      "x": 3260,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_digest",
+      "type": "file",
+      "file": "digest.md",
+      "x": 1860,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_store_encrypt_secret",
+      "type": "file",
+      "file": "encrypt_secret().md",
+      "x": 2060,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_store_encryption_key",
+      "type": "file",
+      "file": "encryption_key().md",
+      "x": 2260,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_engine",
+      "type": "file",
+      "file": "engine.md",
+      "x": 2460,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_keyinit",
+      "type": "file",
+      "file": "keyinit.md",
+      "x": 2660,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib",
+      "type": "file",
+      "file": "lib.rs.md",
+      "x": 2860,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_mask_account",
+      "type": "file",
+      "file": "mask_account().md",
+      "x": 3060,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_nonce",
+      "type": "file",
+      "file": "nonce.md",
+      "x": 3260,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_push_audit",
+      "type": "file",
+      "file": "push_audit().md",
+      "x": 1860,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_rh_order_created_at",
+      "type": "file",
+      "file": "rh_order_created_at().md",
+      "x": 2060,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_serialize",
+      "type": "file",
+      "file": "serialize.md",
+      "x": 2260,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_sha256",
+      "type": "file",
+      "file": "sha256.md",
+      "x": 2460,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_standard_as_base64",
+      "type": "file",
+      "file": "standard_as_base64.md",
+      "x": 2660,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_store",
+      "type": "file",
+      "file": "store.rs.md",
+      "x": 2860,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_url_safe_no_pad",
+      "type": "file",
+      "file": "url_safe_no_pad.md",
+      "x": 3060,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_urlencoding",
+      "type": "file",
+      "file": "urlencoding().md",
+      "x": 3260,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_utc",
+      "type": "file",
+      "file": "utc_2.md",
+      "x": 1860,
+      "y": 560,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_uuid",
+      "type": "file",
+      "file": "uuid.md",
+      "x": 2060,
+      "y": 560,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "g2",
+      "type": "group",
+      "label": "Community 2",
+      "x": 3680,
+      "y": 0,
+      "width": 1760,
+      "height": 820,
+      "color": "3"
+    },
+    {
+      "id": "n_lib_brokerruntime_agent_enter_position",
+      "type": "file",
+      "file": "dot-agent_enter_position().md",
+      "x": 3700,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_agent_enter_spread",
+      "type": "file",
+      "file": "dot-agent_enter_spread().md",
+      "x": 3900,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_agent_exit_position",
+      "type": "file",
+      "file": "dot-agent_exit_position().md",
+      "x": 4100,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_tradingmode_as_str",
+      "type": "file",
+      "file": "dot-as_str().md",
+      "x": 4300,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_attach_store",
+      "type": "file",
+      "file": "dot-attach_store().md",
+      "x": 4500,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_audit",
+      "type": "file",
+      "file": "dot-audit().md",
+      "x": 4700,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_broker_probe",
+      "type": "file",
+      "file": "dot-broker_probe().md",
+      "x": 4900,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_cancel_robinhood_order",
+      "type": "file",
+      "file": "dot-cancel_robinhood_order().md",
+      "x": 5100,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_close_orphan_short",
+      "type": "file",
+      "file": "dot-close_orphan_short().md",
+      "x": 3700,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_close_position",
+      "type": "file",
+      "file": "dot-close_position().md",
+      "x": 3900,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_close_spread",
+      "type": "file",
+      "file": "dot-close_spread().md",
+      "x": 4100,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_complete_robinhood_oauth",
+      "type": "file",
+      "file": "dot-complete_robinhood_oauth().md",
+      "x": 4300,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_config",
+      "type": "file",
+      "file": "dot-config().md",
+      "x": 4500,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_counts_toward_daily_premium",
+      "type": "file",
+      "file": "dot-counts_toward_daily_premium().md",
+      "x": 4700,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_disconnect_robinhood",
+      "type": "file",
+      "file": "dot-disconnect_robinhood().md",
+      "x": 4900,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_execute_robinhood_inner",
+      "type": "file",
+      "file": "dot-execute_robinhood_inner().md",
+      "x": 5100,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_exit_engine_payloads",
+      "type": "file",
+      "file": "dot-exit_engine_payloads().md",
+      "x": 3700,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_fresh_robinhood_access_token",
+      "type": "file",
+      "file": "dot-fresh_robinhood_access_token().md",
+      "x": 3900,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_manage_positions",
+      "type": "file",
+      "file": "dot-manage_positions().md",
+      "x": 4100,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_mcp_call",
+      "type": "file",
+      "file": "dot-mcp_call().md",
+      "x": 4300,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_order_has_position_effect",
+      "type": "file",
+      "file": "dot-order_has_position_effect().md",
+      "x": 4500,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_persist_audit",
+      "type": "file",
+      "file": "dot-persist_audit().md",
+      "x": 4700,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_position_report",
+      "type": "file",
+      "file": "dot-position_report().md",
+      "x": 4900,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_record_exit",
+      "type": "file",
+      "file": "dot-record_exit().md",
+      "x": 5100,
+      "y": 240,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_risk_budget_allows",
+      "type": "file",
+      "file": "dot-risk_budget_allows().md",
+      "x": 3700,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_robinhood_connected",
+      "type": "file",
+      "file": "dot-robinhood_connected().md",
+      "x": 3900,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_save_credential",
+      "type": "file",
+      "file": "dot-save_credential()_1.md",
+      "x": 4100,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_select_agentic_account",
+      "type": "file",
+      "file": "dot-select_agentic_account().md",
+      "x": 4300,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_select_option_chain",
+      "type": "file",
+      "file": "dot-select_option_chain().md",
+      "x": 4500,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_set_error",
+      "type": "file",
+      "file": "dot-set_error().md",
+      "x": 4700,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_snapshot",
+      "type": "file",
+      "file": "dot-snapshot().md",
+      "x": 4900,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_token_grant",
+      "type": "file",
+      "file": "dot-token_grant().md",
+      "x": 5100,
+      "y": 320,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_working_open_entry_count",
+      "type": "file",
+      "file": "dot-working_open_entry_count().md",
+      "x": 3700,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime",
+      "type": "file",
+      "file": "BrokerRuntime.md",
+      "x": 3900,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_rs_client",
+      "type": "file",
+      "file": "Client.md",
+      "x": 4100,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_mutex",
+      "type": "file",
+      "file": "Mutex.md",
+      "x": 4300,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_rs_value",
+      "type": "file",
+      "file": "Value.md",
+      "x": 4500,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_chain_underlying_type",
+      "type": "file",
+      "file": "chain_underlying_type().md",
+      "x": 4700,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_collect_instrument_ids",
+      "type": "file",
+      "file": "collect_instrument_ids().md",
+      "x": 4900,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_credential_from",
+      "type": "file",
+      "file": "credential_from().md",
+      "x": 5100,
+      "y": 400,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_data_object",
+      "type": "file",
+      "file": "data_object().md",
+      "x": 3700,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_fill_tick_round",
+      "type": "file",
+      "file": "fill_tick_round().md",
+      "x": 3900,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_internal_order_option_ids",
+      "type": "file",
+      "file": "internal_order_option_ids().md",
+      "x": 4100,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_object_array",
+      "type": "file",
+      "file": "object_array().md",
+      "x": 4300,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_order_checks_error",
+      "type": "file",
+      "file": "order_checks_error().md",
+      "x": 4500,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_parse_number",
+      "type": "file",
+      "file": "parse_number().md",
+      "x": 4700,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_rh_order_legs",
+      "type": "file",
+      "file": "rh_order_legs().md",
+      "x": 4900,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_rh_order_working",
+      "type": "file",
+      "file": "rh_order_working().md",
+      "x": 5100,
+      "y": 480,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_working_close_order",
+      "type": "file",
+      "file": "working_close_order().md",
+      "x": 3700,
+      "y": 560,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_working_group_close_order",
+      "type": "file",
+      "file": "working_group_close_order().md",
+      "x": 3900,
+      "y": 560,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "g3",
+      "type": "group",
+      "label": "Community 3",
+      "x": 0,
+      "y": 900,
+      "width": 1320,
+      "height": 720,
+      "color": "4"
+    },
+    {
+      "id": "n_exit_exitreason_as_str",
+      "type": "file",
+      "file": "dot-as_str()_1.md",
+      "x": 20,
+      "y": 980,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_exitmode_parse",
+      "type": "file",
+      "file": "dot-parse().md",
+      "x": 220,
+      "y": 980,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_exitreason",
+      "type": "file",
+      "file": "ExitReason.md",
+      "x": 420,
+      "y": 980,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_exitreason_expiry",
+      "type": "file",
+      "file": "Expiry.md",
+      "x": 620,
+      "y": 980,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_exitreason_maxcapture",
+      "type": "file",
+      "file": "MaxCapture.md",
+      "x": 820,
+      "y": 980,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_positionrow",
+      "type": "file",
+      "file": "PositionRow.md",
+      "x": 1020,
+      "y": 980,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_exitreason_stoploss",
+      "type": "file",
+      "file": "StopLoss.md",
+      "x": 20,
+      "y": 1060,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_exitreason_takeprofit",
+      "type": "file",
+      "file": "TakeProfit.md",
+      "x": 220,
+      "y": 1060,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_unmanagedleg",
+      "type": "file",
+      "file": "UnmanagedLeg.md",
+      "x": 420,
+      "y": 1060,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_rs_value",
+      "type": "file",
+      "file": "Value_1.md",
+      "x": 620,
+      "y": 1060,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_credit_spread_is_unmanaged",
+      "type": "file",
+      "file": "credit_spread_is_unmanaged().md",
+      "x": 820,
+      "y": 1060,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_fixture",
+      "type": "file",
+      "file": "fixture().md",
+      "x": 1020,
+      "y": 1060,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_group_spreads",
+      "type": "file",
+      "file": "group_spreads().md",
+      "x": 20,
+      "y": 1140,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_grouped_count_spread_single_working",
+      "type": "file",
+      "file": "grouped_count_spread_single_working().md",
+      "x": 220,
+      "y": 1140,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_grouped_open_position_count",
+      "type": "file",
+      "file": "grouped_open_position_count().md",
+      "x": 420,
+      "y": 1140,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_groups_held_debit_vertical",
+      "type": "file",
+      "file": "groups_held_debit_vertical().md",
+      "x": 620,
+      "y": 1140,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_leg_detail_map",
+      "type": "file",
+      "file": "leg_detail_map().md",
+      "x": 820,
+      "y": 1140,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_long_row",
+      "type": "file",
+      "file": "long_row().md",
+      "x": 1020,
+      "y": 1140,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_mixed_holding_excess_is_unmanaged",
+      "type": "file",
+      "file": "mixed_holding_excess_is_unmanaged().md",
+      "x": 20,
+      "y": 1220,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_orphan_short_is_unmanaged",
+      "type": "file",
+      "file": "orphan_short_is_unmanaged().md",
+      "x": 220,
+      "y": 1220,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_parse_positions",
+      "type": "file",
+      "file": "parse_positions().md",
+      "x": 420,
+      "y": 1220,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_parse_positions_from_real_probe_payload",
+      "type": "file",
+      "file": "parse_positions_from_real_probe_payload().md",
+      "x": 620,
+      "y": 1220,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_payload_array",
+      "type": "file",
+      "file": "payload_array().md",
+      "x": 820,
+      "y": 1220,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_position_rows",
+      "type": "file",
+      "file": "position_rows().md",
+      "x": 1020,
+      "y": 1220,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_quote_map",
+      "type": "file",
+      "file": "quote_map().md",
+      "x": 20,
+      "y": 1300,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_short_row",
+      "type": "file",
+      "file": "short_row().md",
+      "x": 220,
+      "y": 1300,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spread_leg_without_pair_is_unmanaged",
+      "type": "file",
+      "file": "spread_leg_without_pair_is_unmanaged().md",
+      "x": 420,
+      "y": 1300,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spread_legs_never_appear_as_singles",
+      "type": "file",
+      "file": "spread_legs_never_appear_as_singles().md",
+      "x": 620,
+      "y": 1300,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spread_order",
+      "type": "file",
+      "file": "spread_order().md",
+      "x": 820,
+      "y": 1300,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spread_positions",
+      "type": "file",
+      "file": "spread_positions().md",
+      "x": 1020,
+      "y": 1300,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_spread_quotes",
+      "type": "file",
+      "file": "spread_quotes().md",
+      "x": 20,
+      "y": 1380,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "g4",
+      "type": "group",
+      "label": "Community 4",
+      "x": 1840,
+      "y": 900,
+      "width": 1320,
+      "height": 720,
+      "color": "5"
+    },
+    {
+      "id": "n_exit_exitmode_as_str",
+      "type": "file",
+      "file": "dot-as_str()_2.md",
+      "x": 1860,
+      "y": 980,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerexecutionstate_default",
+      "type": "file",
+      "file": "dot-default().md",
+      "x": 2060,
+      "y": 980,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_default",
+      "type": "file",
+      "file": "dot-default()_1.md",
+      "x": 2260,
+      "y": 980,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_executionconfig_default",
+      "type": "file",
+      "file": "dot-default()_2.md",
+      "x": 2460,
+      "y": 980,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_evaluate_signal",
+      "type": "file",
+      "file": "dot-evaluate_signal().md",
+      "x": 2660,
+      "y": 980,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_execute_paper",
+      "type": "file",
+      "file": "dot-execute_paper().md",
+      "x": 2860,
+      "y": 980,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_execute_robinhood",
+      "type": "file",
+      "file": "dot-execute_robinhood().md",
+      "x": 1860,
+      "y": 1060,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_executionconfig_from_env",
+      "type": "file",
+      "file": "dot-from_env().md",
+      "x": 2060,
+      "y": 1060,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_has_active_signal",
+      "type": "file",
+      "file": "dot-has_active_signal().md",
+      "x": 2260,
+      "y": 1060,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_new",
+      "type": "file",
+      "file": "dot-new()_1.md",
+      "x": 2460,
+      "y": 1060,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_tradingmode_parse",
+      "type": "file",
+      "file": "dot-parse()_1.md",
+      "x": 2660,
+      "y": 1060,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_persist_order",
+      "type": "file",
+      "file": "dot-persist_order().md",
+      "x": 2860,
+      "y": 1060,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_process_signals",
+      "type": "file",
+      "file": "dot-process_signals().md",
+      "x": 1860,
+      "y": 1140,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_record_order",
+      "type": "file",
+      "file": "dot-record_order().md",
+      "x": 2060,
+      "y": 1140,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerruntime_update_risk_config",
+      "type": "file",
+      "file": "dot-update_risk_config().md",
+      "x": 2260,
+      "y": 1140,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_brokerorderrecord",
+      "type": "file",
+      "file": "BrokerOrderRecord.md",
+      "x": 2460,
+      "y": 1140,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_exitmode_dryrun",
+      "type": "file",
+      "file": "DryRun.md",
+      "x": 2660,
+      "y": 1140,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_executionconfig",
+      "type": "file",
+      "file": "ExecutionConfig.md",
+      "x": 2860,
+      "y": 1140,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_executionconfigpatch",
+      "type": "file",
+      "file": "ExecutionConfigPatch.md",
+      "x": 1860,
+      "y": 1220,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_exitmode",
+      "type": "file",
+      "file": "ExitMode.md",
+      "x": 2060,
+      "y": 1220,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_exitmode_live",
+      "type": "file",
+      "file": "Live.md",
+      "x": 2260,
+      "y": 1220,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_exit_exitmode_off",
+      "type": "file",
+      "file": "Off.md",
+      "x": 2460,
+      "y": 1220,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_tradingmode_off",
+      "type": "file",
+      "file": "Off_1.md",
+      "x": 2660,
+      "y": 1220,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_tradingmode_paper",
+      "type": "file",
+      "file": "Paper.md",
+      "x": 2860,
+      "y": 1220,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_tradingmode_robinhood",
+      "type": "file",
+      "file": "Robinhood.md",
+      "x": 1860,
+      "y": 1300,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_tradesignal",
+      "type": "file",
+      "file": "TradeSignal.md",
+      "x": 2060,
+      "y": 1300,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_tradingmode",
+      "type": "file",
+      "file": "TradingMode.md",
+      "x": 2260,
+      "y": 1300,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_confidence_threshold_blocks_order",
+      "type": "file",
+      "file": "confidence_threshold_blocks_order().md",
+      "x": 2460,
+      "y": 1300,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_duplicate_signal_is_not_traded_twice",
+      "type": "file",
+      "file": "duplicate_signal_is_not_traded_twice().md",
+      "x": 2660,
+      "y": 1300,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_paper_execution_creates_defined_risk_order",
+      "type": "file",
+      "file": "paper_execution_creates_defined_risk_order().md",
+      "x": 2860,
+      "y": 1300,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_lib_signal",
+      "type": "file",
+      "file": "signal().md",
+      "x": 1860,
+      "y": 1380,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "g5",
+      "type": "group",
+      "label": "Community 5",
+      "x": 3680,
+      "y": 900,
+      "width": 1100,
+      "height": 620,
+      "color": "6"
+    },
+    {
+      "id": "n_mcp_robinhoodmcpclient_call_tool",
+      "type": "file",
+      "file": "dot-call_tool().md",
+      "x": 3700,
+      "y": 980,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_mcp_robinhoodmcpclient_default",
+      "type": "file",
+      "file": "dot-default()_3.md",
+      "x": 3900,
+      "y": 980,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_mcp_robinhoodmcpclient_initialize",
+      "type": "file",
+      "file": "dot-initialize().md",
+      "x": 4100,
+      "y": 980,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_mcp_robinhoodmcpclient_list_tools",
+      "type": "file",
+      "file": "dot-list_tools().md",
+      "x": 4300,
+      "y": 980,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_mcp_robinhoodmcpclient_rpc",
+      "type": "file",
+      "file": "dot-rpc().md",
+      "x": 4500,
+      "y": 980,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_mcp_rs_client",
+      "type": "file",
+      "file": "Client_1.md",
+      "x": 3700,
+      "y": 1060,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_headermap",
+      "type": "file",
+      "file": "HeaderMap.md",
+      "x": 3900,
+      "y": 1060,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_mcp_robinhood_mcp_url",
+      "type": "file",
+      "file": "ROBINHOOD_MCP_URL.md",
+      "x": 4100,
+      "y": 1060,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_mcp_robinhoodmcpclient",
+      "type": "file",
+      "file": "RobinhoodMcpClient.md",
+      "x": 4300,
+      "y": 1060,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_mcp_rs_value",
+      "type": "file",
+      "file": "Value_2.md",
+      "x": 4500,
+      "y": 1060,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_accept",
+      "type": "file",
+      "file": "accept.md",
+      "x": 3700,
+      "y": 1140,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_authorization",
+      "type": "file",
+      "file": "authorization.md",
+      "x": 3900,
+      "y": 1140,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_content_type",
+      "type": "file",
+      "file": "content_type.md",
+      "x": 4100,
+      "y": 1140,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_mcp_extract_tool_payload",
+      "type": "file",
+      "file": "extract_tool_payload().md",
+      "x": 4300,
+      "y": 1140,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_mcp_headers",
+      "type": "file",
+      "file": "headers().md",
+      "x": 4500,
+      "y": 1140,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_headervalue",
+      "type": "file",
+      "file": "headervalue.md",
+      "x": 3700,
+      "y": 1220,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_json",
+      "type": "file",
+      "file": "json.md",
+      "x": 3900,
+      "y": 1220,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_mcp",
+      "type": "file",
+      "file": "mcp.rs.md",
+      "x": 4100,
+      "y": 1220,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_mcp_parse_mcp_body",
+      "type": "file",
+      "file": "parse_mcp_body().md",
+      "x": 4300,
+      "y": 1220,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_mcp_parses_sse_json_response",
+      "type": "file",
+      "file": "parses_sse_json_response().md",
+      "x": 4500,
+      "y": 1220,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_mcp_rpc_error",
+      "type": "file",
+      "file": "rpc_error().md",
+      "x": 3700,
+      "y": 1300,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_super",
+      "type": "file",
+      "file": "super.md",
+      "x": 3900,
+      "y": 1300,
+      "width": 180,
+      "height": 60
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_exit_exitdecision_exit_exitreason",
+      "fromNode": "n_exit_exitdecision",
+      "toNode": "n_exit_exitreason",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_exit_exitdecision",
+      "fromNode": "n_lib",
+      "toNode": "n_exit_exitdecision",
+      "label": "imports_from [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_decision_label_exit_exitdecision",
+      "fromNode": "n_exit_decision_label",
+      "toNode": "n_exit_exitdecision",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_evaluate_exit_exit_exitdecision",
+      "fromNode": "n_exit_evaluate_exit",
+      "toNode": "n_exit_exitdecision",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_evaluate_spread_exit_exit_exitdecision",
+      "fromNode": "n_exit_evaluate_spread_exit",
+      "toNode": "n_exit_exitdecision",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exitdecision_exit_exitdecision_hold",
+      "fromNode": "n_exit_exitdecision",
+      "toNode": "n_exit_exitdecision_hold",
+      "label": "case_of [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exitdecision_exit_exitdecision_exit",
+      "fromNode": "n_exit_exitdecision",
+      "toNode": "n_exit_exitdecision_exit",
+      "label": "case_of [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exitdecision_exit_exitdecision_skip",
+      "fromNode": "n_exit_exitdecision",
+      "toNode": "n_exit_exitdecision_skip",
+      "label": "case_of [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exit_exitdecision",
+      "fromNode": "n_exit",
+      "toNode": "n_exit_exitdecision",
+      "label": "contains [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_legquote_exit_rs_datetime",
+      "fromNode": "n_exit_legquote",
+      "toNode": "n_exit_rs_datetime",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_legquote_exit_rs_utc",
+      "fromNode": "n_exit_legquote",
+      "toNode": "n_exit_rs_utc",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_quote_map_exit_legquote",
+      "fromNode": "n_exit_quote_map",
+      "toNode": "n_exit_legquote",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exit_legquote",
+      "fromNode": "n_exit",
+      "toNode": "n_exit_legquote",
+      "label": "contains [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_positionview_naivedate",
+      "fromNode": "n_exit_positionview",
+      "toNode": "n_naivedate",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_group_spreads_exit_positionview",
+      "fromNode": "n_exit_group_spreads",
+      "toNode": "n_exit_positionview",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_parse_positions_exit_positionview",
+      "fromNode": "n_exit_parse_positions",
+      "toNode": "n_exit_positionview",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_positionview_exit_rs_datetime",
+      "fromNode": "n_exit_positionview",
+      "toNode": "n_exit_rs_datetime",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_positionview_exit_rs_utc",
+      "fromNode": "n_exit_positionview",
+      "toNode": "n_exit_rs_utc",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_exit_positionview",
+      "fromNode": "n_lib",
+      "toNode": "n_exit_positionview",
+      "label": "imports_from [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_evaluate_exit_exit_positionview",
+      "fromNode": "n_exit_evaluate_exit",
+      "toNode": "n_exit_positionview",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exit_limit_price_exit_positionview",
+      "fromNode": "n_exit_exit_limit_price",
+      "toNode": "n_exit_positionview",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_close_position_exit_positionview",
+      "fromNode": "n_lib_brokerruntime_close_position",
+      "toNode": "n_exit_positionview",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_view_exit_positionview",
+      "fromNode": "n_exit_view",
+      "toNode": "n_exit_positionview",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exit_positionview",
+      "fromNode": "n_exit",
+      "toNode": "n_exit_positionview",
+      "label": "contains [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_positionview_exit_positionview_pnl_pct",
+      "fromNode": "n_exit_positionview",
+      "toNode": "n_exit_positionview_pnl_pct",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_positionview_exit_positionview_dte",
+      "fromNode": "n_exit_positionview",
+      "toNode": "n_exit_positionview_dte",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_spreadview_exit_spreadleg",
+      "fromNode": "n_exit_spreadview",
+      "toNode": "n_exit_spreadleg",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_spreadleg_exit_rs_datetime",
+      "fromNode": "n_exit_spreadleg",
+      "toNode": "n_exit_rs_datetime",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_spreadleg_exit_rs_utc",
+      "fromNode": "n_exit_spreadleg",
+      "toNode": "n_exit_rs_utc",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exit_spreadleg",
+      "fromNode": "n_exit",
+      "toNode": "n_exit_spreadleg",
+      "label": "contains [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_spreadview_naivedate",
+      "fromNode": "n_exit_spreadview",
+      "toNode": "n_naivedate",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_group_spreads_exit_spreadview",
+      "fromNode": "n_exit_group_spreads",
+      "toNode": "n_exit_spreadview",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_exit_spreadview",
+      "fromNode": "n_lib",
+      "toNode": "n_exit_spreadview",
+      "label": "imports_from [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_evaluate_spread_exit_exit_spreadview",
+      "fromNode": "n_exit_evaluate_spread_exit",
+      "toNode": "n_exit_spreadview",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_spread_close_limit_exit_spreadview",
+      "fromNode": "n_exit_spread_close_limit",
+      "toNode": "n_exit_spreadview",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_close_spread_exit_spreadview",
+      "fromNode": "n_lib_brokerruntime_close_spread",
+      "toNode": "n_exit_spreadview",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_spread_view_exit_spreadview",
+      "fromNode": "n_exit_spread_view",
+      "toNode": "n_exit_spreadview",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exit_spreadview",
+      "fromNode": "n_exit",
+      "toNode": "n_exit_spreadview",
+      "label": "contains [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_spreadview_exit_spreadview_value_per_unit",
+      "fromNode": "n_exit_spreadview",
+      "toNode": "n_exit_spreadview_value_per_unit",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_spreadview_exit_spreadview_max_value_per_unit",
+      "fromNode": "n_exit_spreadview",
+      "toNode": "n_exit_spreadview_max_value_per_unit",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_spreadview_exit_spreadview_pnl_pct",
+      "fromNode": "n_exit_spreadview",
+      "toNode": "n_exit_spreadview_pnl_pct",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_spreadview_exit_spreadview_dte",
+      "fromNode": "n_exit_spreadview",
+      "toNode": "n_exit_spreadview_dte",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerauditevent_lib_rs_value",
+      "fromNode": "n_lib_brokerauditevent",
+      "toNode": "n_lib_rs_value",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerauditevent_lib_rs_datetime",
+      "fromNode": "n_lib_brokerauditevent",
+      "toNode": "n_lib_rs_datetime",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerauditevent_lib_rs_utc",
+      "fromNode": "n_lib_brokerauditevent",
+      "toNode": "n_lib_rs_utc",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerexecutionstate_lib_brokerauditevent",
+      "fromNode": "n_lib_brokerexecutionstate",
+      "toNode": "n_lib_brokerauditevent",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_store_pgbrokerstore_load_recent_audit_lib_brokerauditevent",
+      "fromNode": "n_store_pgbrokerstore_load_recent_audit",
+      "toNode": "n_lib_brokerauditevent",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_store_lib_brokerauditevent",
+      "fromNode": "n_store",
+      "toNode": "n_lib_brokerauditevent",
+      "label": "imports_from [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_persist_audit_lib_brokerauditevent",
+      "fromNode": "n_lib_brokerruntime_persist_audit",
+      "toNode": "n_lib_brokerauditevent",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_store_pgbrokerstore_save_audit_lib_brokerauditevent",
+      "fromNode": "n_store_pgbrokerstore_save_audit",
+      "toNode": "n_lib_brokerauditevent",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_push_audit_lib_brokerauditevent",
+      "fromNode": "n_lib_push_audit",
+      "toNode": "n_lib_brokerauditevent",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_lib_brokerauditevent",
+      "fromNode": "n_lib",
+      "toNode": "n_lib_brokerauditevent",
+      "label": "contains [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerexecutionstate_lib_tradingmode",
+      "fromNode": "n_lib_brokerexecutionstate",
+      "toNode": "n_lib_tradingmode",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerexecutionstate_lib_brokerorderrecord",
+      "fromNode": "n_lib_brokerexecutionstate",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerexecutionstate_lib_rs_datetime",
+      "fromNode": "n_lib_brokerexecutionstate",
+      "toNode": "n_lib_rs_datetime",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerexecutionstate_lib_rs_utc",
+      "fromNode": "n_lib_brokerexecutionstate",
+      "toNode": "n_lib_rs_utc",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerexecutionstate",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerexecutionstate",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_push_audit_lib_brokerexecutionstate",
+      "fromNode": "n_lib_push_audit",
+      "toNode": "n_lib_brokerexecutionstate",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_snapshot_lib_brokerexecutionstate",
+      "fromNode": "n_lib_brokerruntime_snapshot",
+      "toNode": "n_lib_brokerexecutionstate",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_lib_brokerexecutionstate",
+      "fromNode": "n_lib",
+      "toNode": "n_lib_brokerexecutionstate",
+      "label": "contains [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerexecutionstate_lib_brokerexecutionstate_default",
+      "fromNode": "n_lib_brokerexecutionstate",
+      "toNode": "n_lib_brokerexecutionstate_default",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_oauthbegin_lib_rs_datetime",
+      "fromNode": "n_lib_oauthbegin",
+      "toNode": "n_lib_rs_datetime",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_begin_robinhood_oauth_lib_oauthbegin",
+      "fromNode": "n_lib_brokerruntime_begin_robinhood_oauth",
+      "toNode": "n_lib_oauthbegin",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_oauthbegin_lib_rs_utc",
+      "fromNode": "n_lib_oauthbegin",
+      "toNode": "n_lib_rs_utc",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_lib_oauthbegin",
+      "fromNode": "n_lib",
+      "toNode": "n_lib_oauthbegin",
+      "label": "contains [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_pendingoauth_lib_rs_datetime",
+      "fromNode": "n_lib_pendingoauth",
+      "toNode": "n_lib_rs_datetime",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_pendingoauth",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_pendingoauth",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_pendingoauth_lib_rs_utc",
+      "fromNode": "n_lib_pendingoauth",
+      "toNode": "n_lib_rs_utc",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_lib_pendingoauth",
+      "fromNode": "n_lib",
+      "toNode": "n_lib_pendingoauth",
+      "label": "contains [EXTRACTED]"
+    },
+    {
+      "id": "e_store_pgbrokerstore_pgpool",
+      "fromNode": "n_store_pgbrokerstore",
+      "toNode": "n_pgpool",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_store_pgbrokerstore",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_store_pgbrokerstore",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_store_pgbrokerstore",
+      "fromNode": "n_lib",
+      "toNode": "n_store_pgbrokerstore",
+      "label": "imports_from [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_attach_store_store_pgbrokerstore",
+      "fromNode": "n_lib_brokerruntime_attach_store",
+      "toNode": "n_store_pgbrokerstore",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_store_store_pgbrokerstore",
+      "fromNode": "n_store",
+      "toNode": "n_store_pgbrokerstore",
+      "label": "contains [EXTRACTED]"
+    },
+    {
+      "id": "e_store_pgbrokerstore_store_pgbrokerstore_delete_credential",
+      "fromNode": "n_store_pgbrokerstore",
+      "toNode": "n_store_pgbrokerstore_delete_credential",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_store_pgbrokerstore_store_pgbrokerstore_save_order",
+      "fromNode": "n_store_pgbrokerstore",
+      "toNode": "n_store_pgbrokerstore_save_order",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_store_pgbrokerstore_store_pgbrokerstore_save_audit",
+      "fromNode": "n_store_pgbrokerstore",
+      "toNode": "n_store_pgbrokerstore_save_audit",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_store_pgbrokerstore_store_pgbrokerstore_load_recent_orders",
+      "fromNode": "n_store_pgbrokerstore",
+      "toNode": "n_store_pgbrokerstore_load_recent_orders",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_store_pgbrokerstore_store_pgbrokerstore_load_recent_audit",
+      "fromNode": "n_store_pgbrokerstore",
+      "toNode": "n_store_pgbrokerstore_load_recent_audit",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_store_pgbrokerstore_store_pgbrokerstore_new",
+      "fromNode": "n_store_pgbrokerstore",
+      "toNode": "n_store_pgbrokerstore_new",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_store_pgbrokerstore_store_pgbrokerstore_load_credential",
+      "fromNode": "n_store_pgbrokerstore",
+      "toNode": "n_store_pgbrokerstore_load_credential",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_store_pgbrokerstore_store_pgbrokerstore_save_credential",
+      "fromNode": "n_store_pgbrokerstore",
+      "toNode": "n_store_pgbrokerstore_save_credential",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_store_robinhoodcredential",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_store_robinhoodcredential",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_credential_from_store_robinhoodcredential",
+      "fromNode": "n_lib_credential_from",
+      "toNode": "n_store_robinhoodcredential",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_store_pgbrokerstore_load_credential_store_robinhoodcredential",
+      "fromNode": "n_store_pgbrokerstore_load_credential",
+      "toNode": "n_store_robinhoodcredential",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_store_robinhoodcredential",
+      "fromNode": "n_lib",
+      "toNode": "n_store_robinhoodcredential",
+      "label": "imports_from [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_save_credential_store_robinhoodcredential",
+      "fromNode": "n_lib_brokerruntime_save_credential",
+      "toNode": "n_store_robinhoodcredential",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_store_pgbrokerstore_save_credential_store_robinhoodcredential",
+      "fromNode": "n_store_pgbrokerstore_save_credential",
+      "toNode": "n_store_robinhoodcredential",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_store_store_robinhoodcredential",
+      "fromNode": "n_store",
+      "toNode": "n_store_robinhoodcredential",
+      "label": "contains [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_rwlock",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_rwlock",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_mutex",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_mutex",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_rs_client",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_rs_client",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_executionconfig",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_executionconfig",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_mcp_robinhoodmcpclient",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_mcp_robinhoodmcpclient",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_rs_datetime",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_rs_datetime",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_rs_utc",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_rs_utc",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_lib_brokerruntime",
+      "fromNode": "n_lib",
+      "toNode": "n_lib_brokerruntime",
+      "label": "contains [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_complete_robinhood_oauth",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_complete_robinhood_oauth",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_token_grant",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_token_grant",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_save_credential",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_save_credential",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_disconnect_robinhood",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_disconnect_robinhood",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_fresh_robinhood_access_token",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_fresh_robinhood_access_token",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_mcp_call",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_mcp_call",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_select_agentic_account",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_select_agentic_account",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_broker_probe",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_broker_probe",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_select_option_chain",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_select_option_chain",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_working_open_entry_count",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_working_open_entry_count",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_exit_engine_payloads",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_exit_engine_payloads",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_manage_positions",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_manage_positions",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_close_position",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_close_position",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_close_spread",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_close_spread",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_close_orphan_short",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_close_orphan_short",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_record_exit",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_record_exit",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_position_report",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_position_report",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_agent_enter_position",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_agent_enter_position",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_agent_enter_spread",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_agent_enter_spread",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_default",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_default",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_agent_exit_position",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_agent_exit_position",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_new",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_new",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_cancel_robinhood_order",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_cancel_robinhood_order",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_execute_robinhood",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_execute_robinhood",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_execute_robinhood_inner",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_execute_robinhood_inner",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_config",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_config",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_snapshot",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_snapshot",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_set_autonomy_enabled",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_set_autonomy_enabled",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_persist_order",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_persist_order",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_persist_audit",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_persist_audit",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_update_risk_config",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_update_risk_config",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_process_signals",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_process_signals",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_evaluate_signal",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_evaluate_signal",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_execute_paper",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_execute_paper",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_order_has_position_effect",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_order_has_position_effect",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_counts_toward_daily_premium",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_counts_toward_daily_premium",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_has_active_signal",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_has_active_signal",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_risk_budget_allows",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_risk_budget_allows",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_record_order",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_record_order",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_set_error",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_set_error",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_audit",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_audit",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_attach_store",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_attach_store",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_robinhood_connected",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_robinhood_connected",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_lib_brokerruntime_begin_robinhood_oauth",
+      "fromNode": "n_lib_brokerruntime",
+      "toNode": "n_lib_brokerruntime_begin_robinhood_oauth",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exitreason_exit_exitreason_stoploss",
+      "fromNode": "n_exit_exitreason",
+      "toNode": "n_exit_exitreason_stoploss",
+      "label": "case_of [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exitreason_exit_exitreason_takeprofit",
+      "fromNode": "n_exit_exitreason",
+      "toNode": "n_exit_exitreason_takeprofit",
+      "label": "case_of [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exitreason_exit_exitreason_expiry",
+      "fromNode": "n_exit_exitreason",
+      "toNode": "n_exit_exitreason_expiry",
+      "label": "case_of [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exitreason_exit_exitreason_maxcapture",
+      "fromNode": "n_exit_exitreason",
+      "toNode": "n_exit_exitreason_maxcapture",
+      "label": "case_of [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exit_exitreason",
+      "fromNode": "n_exit",
+      "toNode": "n_exit_exitreason",
+      "label": "contains [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exitreason_exit_exitreason_as_str",
+      "fromNode": "n_exit_exitreason",
+      "toNode": "n_exit_exitreason_as_str",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_positionrow_naivedate",
+      "fromNode": "n_exit_positionrow",
+      "toNode": "n_naivedate",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_position_rows_exit_positionrow",
+      "fromNode": "n_exit_position_rows",
+      "toNode": "n_exit_positionrow",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exit_positionrow",
+      "fromNode": "n_exit",
+      "toNode": "n_exit_positionrow",
+      "label": "contains [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_group_spreads_exit_unmanagedleg",
+      "fromNode": "n_exit_group_spreads",
+      "toNode": "n_exit_unmanagedleg",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_exit_unmanagedleg",
+      "fromNode": "n_lib",
+      "toNode": "n_exit_unmanagedleg",
+      "label": "imports_from [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_close_orphan_short_exit_unmanagedleg",
+      "fromNode": "n_lib_brokerruntime_close_orphan_short",
+      "toNode": "n_exit_unmanagedleg",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exit_unmanagedleg",
+      "fromNode": "n_exit",
+      "toNode": "n_exit_unmanagedleg",
+      "label": "contains [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_executionconfig_exit_exitmode",
+      "fromNode": "n_lib_executionconfig",
+      "toNode": "n_exit_exitmode",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_executionconfigpatch_exit_exitmode",
+      "fromNode": "n_lib_executionconfigpatch",
+      "toNode": "n_exit_exitmode",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_exit_exitmode",
+      "fromNode": "n_lib",
+      "toNode": "n_exit_exitmode",
+      "label": "imports_from [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exitmode_exit_exitmode_off",
+      "fromNode": "n_exit_exitmode",
+      "toNode": "n_exit_exitmode_off",
+      "label": "case_of [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exitmode_exit_exitmode_dryrun",
+      "fromNode": "n_exit_exitmode",
+      "toNode": "n_exit_exitmode_dryrun",
+      "label": "case_of [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exitmode_exit_exitmode_live",
+      "fromNode": "n_exit_exitmode",
+      "toNode": "n_exit_exitmode_live",
+      "label": "case_of [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exit_exitmode",
+      "fromNode": "n_exit",
+      "toNode": "n_exit_exitmode",
+      "label": "contains [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exitmode_exit_exitmode_parse",
+      "fromNode": "n_exit_exitmode",
+      "toNode": "n_exit_exitmode_parse",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_exitmode_exit_exitmode_as_str",
+      "fromNode": "n_exit_exitmode",
+      "toNode": "n_exit_exitmode_as_str",
+      "label": "method [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerorderrecord_lib_rs_value",
+      "fromNode": "n_lib_brokerorderrecord",
+      "toNode": "n_lib_rs_value",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerorderrecord_lib_rs_datetime",
+      "fromNode": "n_lib_brokerorderrecord",
+      "toNode": "n_lib_rs_datetime",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerorderrecord_lib_rs_utc",
+      "fromNode": "n_lib_brokerorderrecord",
+      "toNode": "n_lib_rs_utc",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerorderrecord_lib_tradingmode",
+      "fromNode": "n_lib_brokerorderrecord",
+      "toNode": "n_lib_tradingmode",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_close_orphan_short_lib_brokerorderrecord",
+      "fromNode": "n_lib_brokerruntime_close_orphan_short",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_close_position_lib_brokerorderrecord",
+      "fromNode": "n_lib_brokerruntime_close_position",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_close_spread_lib_brokerorderrecord",
+      "fromNode": "n_lib_brokerruntime_close_spread",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_evaluate_signal_lib_brokerorderrecord",
+      "fromNode": "n_lib_brokerruntime_evaluate_signal",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_execute_robinhood_lib_brokerorderrecord",
+      "fromNode": "n_lib_brokerruntime_execute_robinhood",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_execute_robinhood_inner_lib_brokerorderrecord",
+      "fromNode": "n_lib_brokerruntime_execute_robinhood_inner",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_manage_positions_lib_brokerorderrecord",
+      "fromNode": "n_lib_brokerruntime_manage_positions",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_process_signals_lib_brokerorderrecord",
+      "fromNode": "n_lib_brokerruntime_process_signals",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_store_pgbrokerstore_load_recent_orders_lib_brokerorderrecord",
+      "fromNode": "n_store_pgbrokerstore_load_recent_orders",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_store_lib_brokerorderrecord",
+      "fromNode": "n_store",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "imports_from [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_counts_toward_daily_premium_lib_brokerorderrecord",
+      "fromNode": "n_lib_brokerruntime_counts_toward_daily_premium",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_order_has_position_effect_lib_brokerorderrecord",
+      "fromNode": "n_lib_brokerruntime_order_has_position_effect",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_persist_order_lib_brokerorderrecord",
+      "fromNode": "n_lib_brokerruntime_persist_order",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_record_exit_lib_brokerorderrecord",
+      "fromNode": "n_lib_brokerruntime_record_exit",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_record_order_lib_brokerorderrecord",
+      "fromNode": "n_lib_brokerruntime_record_order",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_internal_order_option_ids_lib_brokerorderrecord",
+      "fromNode": "n_lib_internal_order_option_ids",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_store_pgbrokerstore_save_order_lib_brokerorderrecord",
+      "fromNode": "n_store_pgbrokerstore_save_order",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_execute_paper_lib_brokerorderrecord",
+      "fromNode": "n_lib_brokerruntime_execute_paper",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_lib_brokerorderrecord",
+      "fromNode": "n_lib",
+      "toNode": "n_lib_brokerorderrecord",
+      "label": "contains [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_executionconfig_lib_tradingmode",
+      "fromNode": "n_lib_executionconfig",
+      "toNode": "n_lib_tradingmode",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_lib_executionconfig",
+      "fromNode": "n_exit",
+      "toNode": "n_lib_executionconfig",
+      "label": "imports_from [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_evaluate_exit_lib_executionconfig",
+      "fromNode": "n_exit_evaluate_exit",
+      "toNode": "n_lib_executionconfig",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_evaluate_spread_exit_lib_executionconfig",
+      "fromNode": "n_exit_evaluate_spread_exit",
+      "toNode": "n_lib_executionconfig",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_evaluate_signal_lib_executionconfig",
+      "fromNode": "n_lib_brokerruntime_evaluate_signal",
+      "toNode": "n_lib_executionconfig",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_execute_robinhood_lib_executionconfig",
+      "fromNode": "n_lib_brokerruntime_execute_robinhood",
+      "toNode": "n_lib_executionconfig",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_execute_robinhood_inner_lib_executionconfig",
+      "fromNode": "n_lib_brokerruntime_execute_robinhood_inner",
+      "toNode": "n_lib_executionconfig",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_new_lib_executionconfig",
+      "fromNode": "n_lib_brokerruntime_new",
+      "toNode": "n_lib_executionconfig",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_risk_budget_allows_lib_executionconfig",
+      "fromNode": "n_lib_brokerruntime_risk_budget_allows",
+      "toNode": "n_lib_executionconfig",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_exit_config_lib_executionconfig",
+      "fromNode": "n_exit_config",
+      "toNode": "n_lib_executionconfig",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_config_lib_executionconfig",
+      "fromNode": "n_lib_brokerruntime_config",
+      "toNode": "n_lib_executionconfig",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_brokerruntime_update_risk_config_lib_executionconfig",
+      "fromNode": "n_lib_brokerruntime_update_risk_config",
+      "toNode": "n_lib_executionconfig",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_lib_executionconfig",
+      "fromNode": "n_lib",
+      "toNode": "n_lib_executionconfig",
+      "label": "contains [EXTRACTED]"
+    },
+    {
+      "id": "e_lib_executionconfig_lib_executionconfig_from_env",
+      "fromNode": "n_lib_executionconfig",
+      "toNode": "n_lib_executionconfig_from_env",
+      "label": "method [EXTRACTED]"
+    }
+  ]
+}
