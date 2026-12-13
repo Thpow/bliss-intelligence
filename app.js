@@ -156,6 +156,19 @@ function playFlow(){
           dot(cx+x*radius,cy+y*radius,1,color+'90')
         }
       }
+      const names=Object.keys(state.roles)
+      names.forEach((role,i)=>{
+        const a=i/names.length*Math.PI*2-Math.PI/2+(reduced?0:now/60000)
+        const x=cx+Math.cos(a)*r*1.3,y=cy+Math.sin(a)*r*1.3
+        const j=state.jobs.find(j=>j.role===role)
+        const color={complete:green,running:blue,queued:blue,failed:red,waiting:'#efb376'}[j?.status]||'#3a4a52'
+        c.strokeStyle=color+'55';c.beginPath();c.moveTo(cx+Math.cos(a)*r*1.02,cy+Math.sin(a)*r*1.02);c.lineTo(x,y);c.stroke()
+        c.fillStyle=c.shadowColor=color;c.shadowBlur=j&&j.status!=='complete'?12:6
+        c.beginPath();c.arc(x,y,j?3.4:2.2,0,Math.PI*2);c.fill();c.shadowBlur=0
+        c.fillStyle=j?'#dcebe8':'#54646c';c.font='bold 9px Consolas,monospace';c.textAlign='center'
+        c.fillText(role.toUpperCase().slice(0,8),x,y-7)
+        c.textAlign='left'
+      })
       const end=w-$('#tape').offsetWidth
       recent.forEach((t,i)=>{
         const a=angle(pos.get(t.date)),x=cx+Math.cos(a)*r*.8,y=cy+Math.sin(a)*r*.8
@@ -367,11 +380,19 @@ function mindgraph(canvas){
       c.strokeStyle=kindColor[A.n.kind]+'22'
       c.beginPath();c.moveTo(A.x,A.y);c.lineTo(B.x,B.y);c.stroke()
     }
+    c.globalCompositeOperation='lighter'
     for(const x of mindnodes){
       const hot=mindmatches.has(x.n.name.toLowerCase()),sel=mindsel===x.n.name
       const r=Math.min(7,(1.4+Math.sqrt(x.deg)*1.2)*(hot?1.9:1)*(sel?1.7:1))
-      c.fillStyle=c.shadowColor=kc(x.n)+(hot||sel?'ff':'b0');c.shadowBlur=hot||sel?10:2
-      c.beginPath();c.arc(x.x,x.y,r,0,Math.PI*2);c.fill();c.shadowBlur=0
+      c.fillStyle=kc(x.n)+(hot||sel?'55':'1e')
+      c.beginPath();c.arc(x.x,x.y,r*3.2,0,Math.PI*2);c.fill()
+      c.fillStyle=kc(x.n)+(hot||sel?'ff':'c8')
+      c.beginPath();c.arc(x.x,x.y,r,0,Math.PI*2);c.fill()
+    }
+    c.globalCompositeOperation='source-over'
+    for(const x of mindnodes){
+      const hot=mindmatches.has(x.n.name.toLowerCase()),sel=mindsel===x.n.name
+      const r=Math.min(7,(1.4+Math.sqrt(x.deg)*1.2)*(hot?1.9:1)*(sel?1.7:1))
       if(x.deg>=7||hot||sel||x===hover){
         c.fillStyle=x===hover||sel?'#eaf6f4':kc(x.n);c.font=`${Math.max(9,10/mindcam.k)}px Consolas,monospace`
         c.fillText(x.n.name.slice(0,38),x.x+r+2,x.y+3)

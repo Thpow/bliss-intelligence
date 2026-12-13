@@ -19,6 +19,7 @@ small,.tag,.key,footer,.status{font:12px/1.5 var(--mono);color:var(--muted);lett
 h1,h2,h3,p{margin:0}
 h1{font-size:clamp(30px,3vw,44px);line-height:1.2;letter-spacing:-.045em;font-weight:500;margin-top:5px}
 h2{font-size:19px;font-weight:550;letter-spacing:-.025em}
+article h2{font:600 12px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 h3{font:14px var(--mono);color:var(--muted);margin:18px 0 4px}
 .primary{background:var(--mint);color:#082419;border-color:transparent;font-weight:650;padding:11px 18px}
 .primary:hover{background:#b1ffdb;color:#10251b}
@@ -87,7 +88,7 @@ header{background:#070d14}
 nav button{padding:17px 12px}
 .heading{margin:18px 0}
 h1{font-size:30px}
-article{padding:18px;background:linear-gradient(130deg,#0d1722,#080f17);border-radius:8px}
+article{padding:18px;background:linear-gradient(130deg,#0d1722,#080f17);border-radius:10px;box-shadow:inset 0 1px 0 #ffffff07,0 2px 14px #0000004d}
 .flow{padding:0;margin-bottom:14px;background:radial-gradient(ellipse at 51% 45%,#0c2430,transparent 53%),#080f17}
 .flowbar,.timeline{padding:10px 18px;border-bottom:1px solid var(--line)}
 .flowbar h2{font:600 16px var(--mono)}
