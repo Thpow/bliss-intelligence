@@ -169,12 +169,12 @@ function launch({brief,provider,model,team,parent,eventId,outlet}){
   if(!['rules','ollama','devin','omni'].includes(provider)&&!process.env.MERIDIAN_PROVIDERS?.split(',').includes(provider)) throw Error('Enable this provider locally first. See README.')
   if(outlet!==undefined&&!Object.hasOwn(outletNames,outlet)) throw Error('Unknown outlet')
   if(state.jobs.filter(active).length+team.length>15) throw Error('Queue full')
-  const quotaDecision=governorDecision(quotaFile,'agent-job',{manual:true})
-  if(!quotaDecision.allow||!canSpendUnits(quotaDecision.status,team.length))throw Error(quotaDecision.reason==='daily agent budget exhausted'?quotaDecision.reason:'daily agent budget exhausted')
-  recordCycle(quotaFile,'agent-job',{units:team.length})
   const batch=randomUUID().slice(0,12), after=[], snapshot=market(), geo=desk()
   const previous=parent?state.jobs.filter(j=>j.batch===parent):[]
   if(parent&&(!previous.length||previous.some(j=>active(j)||j.symbol!==snapshot.symbol)))throw Error('Wait for the previous team and check ticker')
+  const quotaDecision=governorDecision(quotaFile,'agent-job',{manual:true})
+  if(!quotaDecision.allow||!canSpendUnits(quotaDecision.status,team.length))throw Error(quotaDecision.reason==='daily agent budget exhausted'?quotaDecision.reason:'daily agent budget exhausted')
+  recordCycle(quotaFile,'agent-job',{units:team.length})
   const handoff=previous.filter(j=>j.status==='complete').map(j=>j.id)
   for(const role of team.sort((a,b)=>Number(a==='Risk')-Number(b==='Risk'))){
     const id=randomUUID().slice(0,12),symbol=snapshot.symbol
