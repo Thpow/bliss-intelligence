@@ -1,0 +1,146 @@
+const colors={research:'#62d8ff',trading:'#70eeb6',operations:'#f7ba7c',outlets:'#df8c88',human:'#bba1ff'}
+const regionOrder=['operations','research','trading','outlets','human']
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+
+export function brainView(brain){
+ const count=brain?.count||0
+ return `<div class="grid brain"><article class="braincanvas"><div class="row"><h2>Growing brain</h2><small>SEALED CORPUS &middot; DRAG PAN &middot; WHEEL ZOOM</small></div>
+ <canvas id="braingraph" aria-label="Growing brain visualization of sealed corpus entries"></canvas>
+ <div class="key" id="brainkey">${Object.entries(brain?.counts||{}).map(([k,v])=>`<span style="color:${colors[k]}">&#9679; ${k} ${v}</span>`).join('')}</div>
+ <small id="brainprobe">${count} sealed entries &middot; head ${esc(brain?.head?.slice(0,12)||'empty')} &middot; hover/click a neuron</small></article>
+ <article><div class="row"><h2>Entry reader</h2><small>CLICK-TO-READ</small></div><div id="braindetail" class="scroll"><p>Select a neuron to inspect its sealed memory entry, provenance, parents and source references.</p></div></article></div>`
+}
+
+function noise(id,salt=0){
+ return parseInt(id.slice(salt*2,salt*2+2),16)/255
+}
+
+function layout(entries,w,h){
+ const n=Math.max(entries.length,1),golden=Math.PI*(3-Math.sqrt(5))
+ return entries.map((entry,i)=>{
+  const chain=n===1?0:i/(n-1),vertical=chain*2-1
+  const spineX=Math.sin(vertical*Math.PI*2.25)*w*.045
+  const spineY=vertical*h*.72
+  const region=Math.max(0,regionOrder.indexOf(entry.region))
+  const theta=i*golden+noise(entry.id,3)*.35
+  const side=noise(entry.id,1)>.5?1:-1
+  const spreadX=w*(.245+region*.028+noise(entry.id,2)*.095)
+  const spreadY=Math.min(w,h)*(.16+region*.02+noise(entry.id,2)*.075)
+  const x=w/2+spineX+side*Math.abs(Math.cos(theta))*spreadX+(noise(entry.id,4)-.5)*w*.026
+  const y=h/2+spineY+Math.sin(theta)*spreadY+(noise(entry.id,5)-.5)*h*.026
+  return {entry,x,y,chain}
+ })
+}
+
+function neuron(c,node,active=false,fresh=false){
+ const entry=node.entry,color=colors[entry.region]||'#62d8ff'
+ const r=(active?4.6:fresh?3.8:2.15+noise(entry.id,6)*1.5)
+ c.fillStyle=color+(active?'66':'24')
+ c.beginPath();c.arc(node.x,node.y,r*3.7,0,Math.PI*2);c.fill()
+ c.fillStyle=color+(active?'ff':'c9')
+ c.beginPath();c.arc(node.x,node.y,r,0,Math.PI*2);c.fill()
+}
+
+function renderScene(nodes,w,h,scale){
+ const scene=document.createElement('canvas')
+ scene.width=Math.ceil(w*scale);scene.height=Math.ceil(h*scale)
+ const c=scene.getContext('2d')
+ c.scale(scale,scale)
+ c.clearRect(0,0,w,h)
+ c.lineWidth=.7
+ c.strokeStyle='#67d6ff22'
+ c.beginPath()
+ for(let i=1;i<nodes.length;i++){c.moveTo(nodes[i-1].x,nodes[i-1].y);c.lineTo(nodes[i].x,nodes[i].y)}
+ c.stroke()
+ c.strokeStyle='#e8fbff3f';c.lineWidth=2.8;c.beginPath()
+ for(let i=0;i<=80;i++){
+  const p=i/80,v=p*2-1,x=w/2+Math.sin(v*Math.PI*2.25)*w*.045,y=h/2+v*h*.72
+  i?c.lineTo(x,y):c.moveTo(x,y)
+ }
+ c.stroke()
+ c.globalCompositeOperation='lighter'
+ for(const node of nodes)neuron(c,node)
+ c.globalCompositeOperation='source-over'
+ return scene
+}
+
+export function paintBrain(canvas,brain,onSelect,selectedId){
+ const d=devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight
+ canvas.width=w*d;canvas.height=h*d
+ const c=canvas.getContext('2d')
+ const nodes=layout(brain?.entries||[],w,h)
+ let cam={k:1,x:0,y:0},hover=null,drag=null,selected=selectedId?nodes.find(node=>node.entry.id===selectedId)?.entry||null:null
+ const key=`${w}x${h}:${brain?.count||0}:${brain?.head||''}`
+ let scene=renderScene(nodes,w,h,Math.max(2,d)),sceneKey=key
+ function transform(){c.setTransform(d,0,0,d,0,0);c.translate(w/2+cam.x,h/2+cam.y);c.scale(cam.k,cam.k);c.translate(-w/2,-h/2)}
+ function freshNodes(){return nodes.filter(node=>Date.now()-new Date(node.entry.at)<5*60e3)}
+ function paint(){
+  if(!canvas.isConnected)return
+  if(sceneKey!==key){scene=renderScene(nodes,w,h,Math.max(2,d));sceneKey=key}
+  c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h)
+  transform()
+  c.drawImage(scene,0,0,w,h)
+  c.globalCompositeOperation='lighter'
+  const pulse=1+Math.sin(performance.now()/190)*.16
+  for(const node of freshNodes()){
+   c.save();c.translate(node.x,node.y);c.scale(pulse,pulse);c.translate(-node.x,-node.y)
+   neuron(c,node,false,true)
+   c.restore()
+  }
+  for(const node of [hover,selected?nodes.find(x=>x.entry===selected):null])if(node)neuron(c,node,true)
+  c.globalCompositeOperation='source-over'
+  if(hover){
+   c.fillStyle='#eaf6f4';c.font=`${Math.max(10,11/cam.k)}px Consolas,monospace`
+   c.fillText(`${hover.entry.shortId} · ${hover.entry.region}`,hover.x+8/cam.k,hover.y-8/cam.k)
+  }
+  c.setTransform(d,0,0,d,0,0)
+  c.fillStyle='#67d6ff88';c.font='10px Consolas,monospace'
+  c.fillText(`BRAINSTEM / HASH CHAIN — ${nodes.length}/${nodes.length}`,14,18)
+  if(freshNodes().length)requestAnimationFrame(paint)
+ }
+ function point(e){return{x:(e.offsetX-w/2-cam.x)/cam.k+w/2,y:(e.offsetY-h/2-cam.y)/cam.k+h/2}}
+ function nearest(e){
+  const p=point(e)
+  let best=null
+  for(const node of nodes){
+   const d=Math.hypot(node.x-p.x,node.y-p.y)
+   if(!best||d<best.d)best={node,d}
+  }
+  return best
+ }
+ function hit(e){
+  const near=nearest(e)
+  return near&&near.d<14/cam.k?near.node:null
+ }
+ canvas.onpointermove=e=>{
+  if(drag){cam.x+=e.offsetX-drag.x;cam.y+=e.offsetY-drag.y;drag={x:e.offsetX,y:e.offsetY,sx:drag.sx,sy:drag.sy};paint();return}
+  const next=hit(e)
+  if(next!==hover){hover=next;document.querySelector('#brainprobe').textContent=hover?`${hover.entry.shortId} · ${hover.entry.region} · ${hover.entry.provenance} · ${new Date(hover.entry.at).toLocaleString()}`:'Hover/click a neuron';paint()}
+  canvas.style.cursor=hover?'pointer':'grab'
+ }
+ canvas.onwheel=e=>{
+  e.preventDefault()
+  const before=point(e),old=cam.k
+  cam.k=Math.min(8,Math.max(.35,cam.k*(e.deltaY<0?1.14:.88)))
+  cam.x+=(old-cam.k)*(before.x-w/2)
+  cam.y+=(old-cam.k)*(before.y-h/2)
+  paint()
+ }
+ canvas.onpointerdown=e=>{drag={x:e.offsetX,y:e.offsetY,sx:e.offsetX,sy:e.offsetY};canvas.setPointerCapture(e.pointerId)}
+ canvas.onpointerup=e=>{
+  const moved=drag&&Math.hypot(e.offsetX-drag.sx,e.offsetY-drag.sy)>4
+  drag=null
+  const target=hit(e)||hover
+  if(!moved&&target){selected=target.entry;onSelect?.(target.entry);paint()}
+ }
+ paint()
+}
+
+export function brainDetail(entry){
+ if(!entry)return '<p>Select a neuron to inspect its sealed memory entry.</p>'
+ return `<div class="row"><small>ENTRY ${esc(entry.shortId)} &middot; ${esc(entry.region)} &middot; ${esc(entry.provenance)}</small><span class="tag">${new Date(entry.at).toLocaleString()}</span></div>
+ <div class="page"><p>${esc(entry.body||entry.excerpt)}</p></div>
+ <h3>Provenance</h3><div class="line">source refs: ${entry.sourceRefs.map(esc).join(' · ')||'none'}</div>
+ <div class="line">previous chain hash: ${esc(entry.prev||'genesis')}</div>
+ <div class="line">parent revisions: ${entry.parents.map(id=>esc(id.slice(0,12))).join(' · ')||'none'}</div>`
+}

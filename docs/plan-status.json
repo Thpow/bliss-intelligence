@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-14T06:06:21.852713Z",
+  "updated": "2026-12-14T06:26:02.406574Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -179,9 +179,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M4.1": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "Growing-brain cockpit implemented with deterministic bilateral golden-angle layout, brainstem hash-chain spine, additive glow, pan/zoom, persistent click-to-read entry inspection, live corpus polling and fresh-entry pulse. Locally verified with 626 sealed entries visibly extending in real time; synthetic 5k-node canvas benchmark rendered at 60.3 fps; zero copied assets.",
+      "updated": "2026-12-14T06:26:02.406574Z"
     },
     "M4.2": {
       "status": "pending",

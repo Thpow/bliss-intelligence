@@ -11,6 +11,7 @@ import {pulse} from './pulse.mjs'
 import {buildCorpus} from './corpus.mjs'
 import {relate,relateFeed} from './relate.mjs'
 import {writeCanvas} from './canvas.mjs'
+import {brainPayload} from './corpus/brain.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -279,7 +280,7 @@ function importSecret(req,res,nonce){
 }
 const port=Number(process.env.PORT||4317)
 const coastlines=JSON.stringify(atlas())
-const assets={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/style.css':['style.css','text/css'],
+const assets={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/brain.js':['brain.js','text/javascript'],'/style.css':['style.css','text/css'],
   '/globe.js':['globe.js','text/javascript'],'/array.js':['node_modules/d3-array/dist/d3-array.min.js','text/javascript'],
   '/geo.js':['node_modules/d3-geo/dist/d3-geo.min.js','text/javascript']}
 createServer(async(req,res)=>{
@@ -303,6 +304,7 @@ createServer(async(req,res)=>{
     }
     if(req.headers['x-meridian']!=='desk') return res.writeHead(403).end()
     if(req.method==='GET'&&path==='/graph') return res.end(JSON.stringify({nodes,links}))
+    if(req.method==='GET'&&path==='/brain')return res.end(JSON.stringify(brainPayload('runtime/corpus')))
     if(req.method==='GET'&&path==='/atlas')return res.end(coastlines)
     if(req.method==='GET'&&path==='/jobs') return res.end(JSON.stringify({jobs:state.jobs.filter(j=>j.eventId),symbol:state.symbol}))
     if(req.method==='GET'&&path==='/state'){
