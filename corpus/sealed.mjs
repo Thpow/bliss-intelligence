@@ -82,7 +82,9 @@ export function verifyCorpus(dir){
 export function readEntries(dir){
  const file=corpusFile(dir)
  if(!existsSync(file))return []
- const entries=parseEntries(readFileSync(file,'utf8'))
+ const text=readFileSync(file,'utf8')
+ if(text&&!text.endsWith('\n'))throw Error('entries.jsonl: trailing partial line')
+ const entries=parseEntries(text)
  verifyEntries(entries)
  return entries
 }

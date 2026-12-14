@@ -64,6 +64,17 @@ test('trailing partial lines are detected',t=>{
  assert.throws(()=>verifyCorpus(dir),/trailing partial line/)
 })
 
+test('append rejects a final valid entry missing only its newline',t=>{
+ const {dir,cleanup}=fixture()
+ t.after(cleanup)
+ appendEntry(dir,{body:'first'})
+ const file=corpusFile(dir)
+ const intact=readFileSync(file,'utf8')
+ writeFileSync(file,intact.trimEnd())
+ assert.throws(()=>appendEntry(dir,{body:'second'}),/trailing partial line/)
+ assert.equal(readFileSync(file,'utf8'),intact.trimEnd())
+})
+
 test('concurrent writers serialize onto one valid chain',async t=>{
  const {dir,cleanup}=fixture()
  t.after(cleanup)
