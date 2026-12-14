@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797237470876-318a69c3",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "where claude {\"status\":1,\"stdout\":\"\",\"stderr\":\"INFO: Could not find files for the given pattern(s).\\r\\n\"}\nclaude --version {\"status\":1,\"stdout\":\"\",\"stderr\":\"'claude' is not recognized as an internal or external command,\\r\\noperable program or batch file.\\r\\n\"}\n",
+  "err": ""
+ }
+}

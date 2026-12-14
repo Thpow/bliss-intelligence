@@ -1,6 +1,6 @@
 # local-link status
 
-- updated: 2026-12-14T08:37:00.281Z
+- updated: 2026-12-14T08:38:00.718Z
 - tunnel: https://materials-endless-absence-press.trycloudflare.com
 - http: http://127.0.0.1:4318 (bearer token required)
 - sessions: 7 total, 0 running
