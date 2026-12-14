@@ -1,0 +1,80 @@
+const round=value=>Number((Number(value)||0).toFixed(4))
+
+function providersByName(report){
+ if(!report||!Array.isArray(report.providers))throw Error('eval report missing providers')
+ return new Map(report.providers.map(provider=>[provider.provider,provider]))
+}
+
+export function compareEvalReports(baseline,candidate){
+ if(!baseline?.frozenEvalCount||baseline.frozenEvalCount!==candidate?.frozenEvalCount)throw Error('baseline and candidate must use the same frozen eval set')
+ const base=providersByName(baseline)
+ const providers=[]
+ const regressions=[]
+ for(const current of candidate.providers){
+  const prior=base.get(current.provider)
+  if(!prior)continue
+  const row={
+   provider:current.provider,
+   baselineMedian:prior.medianScore,
+   candidateMedian:current.medianScore,
+   medianDelta:round(current.medianScore-prior.medianScore),
+   baselineMean:prior.meanScore,
+   candidateMean:current.meanScore,
+   meanDelta:round(current.meanScore-prior.meanScore),
+   baselineOffTaskRate:prior.offTaskRate,
+   candidateOffTaskRate:current.offTaskRate,
+   offTaskDelta:round(current.offTaskRate-prior.offTaskRate)
+  }
+  providers.push(row)
+  if(row.medianDelta<0||row.meanDelta<0||row.offTaskDelta>0)regressions.push({
+   provider:current.provider,
+   medianDelta:row.medianDelta,
+   meanDelta:row.meanDelta,
+   offTaskDelta:row.offTaskDelta
+  })
+ }
+ for(const prior of baseline.providers){
+  if(!candidate.providers.some(current=>current.provider===prior.provider))regressions.push({provider:prior.provider,missing:true})
+ }
+ return {generatedAt:new Date().toISOString(),passed:regressions.length===0,providers,regressions,gate:'median/mean score may not decrease, off-task rate may not increase, and evaluated providers may not be dropped'}
+}
+
+const reasonGuidance=[
+ [/does not overlap enough|off-task/i,'Tighten the role prompt around the assigned brief terms and require omission of unrelated market narrative.'],
+ [/missing required eval terms/i,'Tighten the prompt contract so every required evaluation term appears naturally in the artifact.'],
+ [/weak evidence/i,'Require one concrete source, date, number, ledger row, benchmark or sealed-corpus citation in every artifact.'],
+ [/missing .* structure/i,'Restate the artifact-type skeleton in the role prompt before generation.'],
+ [/no concrete next step/i,'Require an explicit verification step, owner-visible next action and stop criterion.'],
+ [/no risk or invalidation/i,'Require invalidation, staleness, drawdown or no-live-action risk language.']
+]
+
+export function improvementProposals(report,{limit=5}={}){
+ const counts=new Map()
+ for(const row of report?.rows||[]){
+  for(const reason of row.grade?.reasons||[])counts.set(reason,(counts.get(reason)||0)+1)
+ }
+ return [...counts.entries()]
+  .sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))
+  .slice(0,limit)
+  .map(([reason,count])=>{
+   const guidance=reasonGuidance.find(([pattern])=>pattern.test(reason))?.[1]||'Add a focused regression fixture and adjust the smallest prompt or interface that caused this failure mode.'
+   return {reason,count,proposal:guidance,autoApply:false}
+  })
+}
+
+export function evalDeltaMarkdown(comparison,proposals=[]){
+ const lines=[
+  '# Self-improvement eval delta','',
+  `generated: ${comparison.generatedAt}`,
+  `gate: ${comparison.gate}`,
+  `status: ${comparison.passed?'PASS — no regression':'FAIL — regression detected'}`,'',
+  '| provider | median Δ | mean Δ | off-task Δ |',
+  '| --- | ---: | ---: | ---: |',
+  ...comparison.providers.map(row=>`| ${row.provider} | ${row.medianDelta} | ${row.meanDelta} | ${row.offTaskDelta} |`)
+ ]
+ if(proposals.length){
+  lines.push('','## Next proposals','')
+  for(const proposal of proposals)lines.push(`- ${proposal.reason} (${proposal.count} rows): ${proposal.proposal} autoApply=false`)
+ }
+ return lines.join('\n')+'\n'
+}

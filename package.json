@@ -18,7 +18,8 @@
     "import:sas-ledger": "node tools/import-sas-ledger.mjs",
     "import:mooney-ledger": "node tools/import-mooney-ledger.mjs",
     "eval:grader": "node tools/grader-eval.mjs --provider=rules --report=runtime/grader-eval.json",
-    "eval:grader:all": "node tools/grader-eval.mjs --provider=all --report=runtime/grader-eval.json"
+    "eval:grader:all": "node tools/grader-eval.mjs --provider=all --report=runtime/grader-eval.json",
+    "eval:delta": "node tools/eval-delta.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
