@@ -1,6 +1,7 @@
 # Mission control
 
 Long-term plan: [[Roadmap]]
+Bliss execution status: `docs/plan-status.json` (validated by `node tools/validate-plan-status.mjs` against `docs/master-plan.html#task-graph`)
 
 Canonical objective ledger for [[Meridian]]. The operator steers via
 `mailbox/inbox/`; this note is the durable record of what we're building and why.

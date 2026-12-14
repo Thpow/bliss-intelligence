@@ -4,9 +4,18 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test slack/team.test.mjs"
+    "test": "node --test tests/*.test.mjs slack/team.test.mjs",
+    "validate:plan": "node tools/validate-plan-status.mjs",
+    "scan:secrets": "python3 tools/secret_scan.py --check",
+    "benchmark:recall": "node tools/recall-benchmark.mjs",
+    "import:captures": "node tools/import-captures.mjs",
+    "link:local": "node tools/local-link.mjs",
+    "verify:migration": "node tools/verify-vault-migration.mjs",
+    "export:proof": "node tools/export-proof.mjs",
+    "verify:proof": "node tools/verify-proof.mjs"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "d3-array": "3.2.4",
     "d3-geo": "3.1.1"
   }

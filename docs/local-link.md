@@ -7,6 +7,21 @@ in the workspace, and running allowlisted commands.
 Workspace root: `C:\Users\thoma\Documents\wolc` — all paths are relative to it.
 Repos inside: `meridian/` (bliss seed), `sas-geo-intelligence/`, `_analysis/` clones.
 
+## Cloud-side helper
+
+Cloud sessions should normally use `tools/local-link.mjs` instead of hand-rolled
+curl/git commands. It rediscovers the current tunnel every call, uses direct HTTP
+when `LOCAL_LINK_TOKEN` is present, and otherwise uses the git-poll fallback:
+
+```
+node tools/local-link.mjs health
+node tools/local-link.mjs spawn "draft a test matrix" --provider=ollama --wait
+node tools/local-link.mjs result <session-id>
+node tools/local-link.mjs read meridian/server.mjs
+node tools/local-link.mjs write meridian/note.md ./local-note.md
+node tools/local-link.mjs exec git -C meridian status -sb
+```
+
 ## Transports
 
 **A. Direct HTTP (fast, preferred)** — a cloudflared quick tunnel forwards to
