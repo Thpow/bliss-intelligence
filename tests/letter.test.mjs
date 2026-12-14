@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,readFileSync} from 'node:fs'
+import {mkdtempSync,readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {fileVigilLetter,isFriday,vigilDisclaimer,vigilLetter,weekKey} from '../letter.mjs'
@@ -41,6 +41,27 @@ test('weekly filing creates one sealed publish approval on Friday only',()=>{
  const again=fileVigilLetter(file,corpus,letter,{now:friday})
  assert.equal(again.created,false)
  assert.equal(JSON.parse(readFileSync(file,'utf8')).length,1)
+})
+test('expired letters can be refiled while decided letters stay deduped',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'letter-expired-'))
+ const file=join(dir,'approvals.json')
+ const corpus=join(dir,'corpus')
+ const letter=vigilLetter(input)
+ const filed=fileVigilLetter(file,corpus,letter,{now:friday})
+ assert.equal(filed.created,true)
+ const rows=JSON.parse(readFileSync(file,'utf8'))
+ rows[0].status='expired'
+ rows[0].expiredAt=friday.toISOString()
+ writeFileSync(file,JSON.stringify(rows))
+ const refiled=fileVigilLetter(file,corpus,letter,{now:new Date('2026-12-11T17:20:00Z')})
+ assert.equal(refiled.created,true)
+ assert.notEqual(refiled.approval.id,filed.approval.id)
+ const refiledRows=JSON.parse(readFileSync(file,'utf8'))
+ refiledRows[1].status='rejected'
+ writeFileSync(file,JSON.stringify(refiledRows))
+ const rejected=fileVigilLetter(file,corpus,letter,{now:friday})
+ assert.equal(rejected.created,false)
+ assert.equal(rejected.approval.id,refiled.approval.id)
 })
 test('week keys are stable ISO week labels',()=>{
  assert.equal(weekKey(new Date('2026-01-01T00:00:00Z')),'2026-W01')

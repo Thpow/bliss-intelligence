@@ -93,7 +93,7 @@ export function fileVigilLetter(approvalFile,corpusDir,letter,{now=new Date(),fo
  if(!force&&!isFriday(now,timeZone))return {created:false,skipped:'not-friday'}
  if(!letter.markdown.includes(vigilDisclaimer))throw Error('Vigil Letter disclaimer missing')
  const actionRef=`vigil-letter:${letter.week}`
- const existing=loadApprovals(approvalFile).find(approval=>approval.actionRef===actionRef)
+ const existing=loadApprovals(approvalFile).find(approval=>approval.actionRef===actionRef&&approval.status!=='expired')
  if(existing)return {approval:existing,created:false,deduped:true}
  return requestApproval(approvalFile,corpusDir,vigilApprovalPayload(letter),{now})
 }
