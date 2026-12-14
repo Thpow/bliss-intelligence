@@ -1,11 +1,12 @@
 import {brainView,paintBrain,brainDetail} from './brain.js'
+import {torusPoint,spiralPoint} from './nebula.mjs'
 const $=s=>document.querySelector(s)
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
 const pct=n=>(n*100).toFixed(2)+'%'
 const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
 const active=j=>['waiting','running','queued'].includes(j.status)
-let state,graph,borders,brain,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,selectedBrainId,workspaceChat=[],workspaceTerms=[],view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
+let state,graph,borders,brain,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,nebulaData,selectedBrainId,workspaceChat=[],workspaceTerms=[],view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
 async function api(path,data){
   const r=await fetch('/'+path,{method:data?'POST':'GET',headers:{'X-Meridian':'desk','Content-Type':'application/json'},body:JSON.stringify(data)})
   const result=await r.json()
@@ -29,6 +30,7 @@ async function load(force=true){
     costs=await api('costs')
     if(view==='Strata')strataJournal=await api('strata')
     if(view==='Mindstream')mindstreamData=await api('mindstream')
+    if(view==='Nebula')nebulaData=await api('nebula')
     if(view==='Pipeline')pipeline=await api('pipeline')
     if(view==='Budget')budgetGate=await api('budgets')
     if(view==='Pnl')pnlBoard=await api('pnl')
@@ -343,6 +345,89 @@ function paintMindstream(canvas){
   if(!reduced)frame=requestAnimationFrame(paint)
  }
  paint(window.performance.now())
+}
+function nebulaView(){
+ const report=nebulaData||{points:[],days:[],summary:{}}
+ return `<article class="nebulaview"><div class="row"><h2>Nebula execution field</h2><small>15M CRYPTO TORUS + DAILY P&amp;L SPIRAL</small></div>
+ <div class="nebulasummary"><section><small>FILLS</small><b>${report.summary.pointCount||0}</b></section><section><small>DAYS</small><b>${report.summary.dayCount||0}</b></section><section><small>GROSS NOTIONAL</small><b>${usd(report.summary.grossNotionalUsd||0)}</b></section><section><small>REALIZED P&amp;L</small><b class="${(report.summary.realizedPnlUsd||0)>=0?'up':'down'}">${usd(report.summary.realizedPnlUsd||0)}</b></section></div>
+ <div class="nebulagrid"><section class="nebulapanel"><div class="row"><h3>15-minute crypto torus</h3><small>YES MINT / NO RED</small></div><canvas id="nebulatorus"></canvas></section><section class="nebulapanel"><div class="row"><h3>Daily P&amp;L spiral</h3><small>ONE LOOP PER DAY · MIDNIGHT AT TOP</small></div><canvas id="nebulaspiral"></canvas></section><aside class="nebuladays" data-preserve-scroll="nebula-days"><h3>Execution days</h3>${report.days.map(day=>`<div class="nebuladay"><b>${esc(day.day)}</b><span>${day.pointCount} fills</span><em class="${day.pnlUsd>=0?'up':'down'}">${usd(day.pnlUsd)}</em></div>`).join('')||'<small>No PC4 fills yet.</small>'}</aside></div></article>`
+}
+function paintTorus(canvas){
+ const report=nebulaData||{points:[]}
+ const {ctx:c,w,h}=surface(canvas)
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const paint=now=>{
+  const rotation=reduced?0:now/48000
+  c.fillStyle='#03080d';c.fillRect(0,0,w,h)
+  const cx=w/2,cy=h/2
+  const projectGrid=(phase,minor)=>{
+   const R=Math.min(w,h)*.25,r=Math.min(w,h)*.105
+   const x0=(R+r*Math.cos(minor))*Math.cos(phase),y0=(R+r*Math.cos(minor))*Math.sin(phase),z=r*Math.sin(minor)
+   const scale=Math.min(w,h)*.7/(Math.min(w,h)*.7+z+R*.18)
+   return [cx+x0*scale,cy+(y0*.58+z*.72)*scale]
+  }
+  for(let ring=0;ring<18;ring++){
+   const phase=ring/18*Math.PI*2+rotation*Math.PI*2
+   c.strokeStyle='rgba(86,201,255,.12)';c.beginPath()
+   for(let step=0;step<=72;step++){
+    const [x,y]=projectGrid(phase,step/72*Math.PI*2)
+    step?c.lineTo(x,y):c.moveTo(x,y)
+   }
+   c.stroke()
+  }
+  for(let band=0;band<8;band++){
+   const minor=band/8*Math.PI*2
+   c.strokeStyle='rgba(86,244,183,.1)';c.beginPath()
+   for(let step=0;step<=96;step++){
+    const [x,y]=projectGrid(step/96*Math.PI*2+rotation*Math.PI*2,minor)
+    step?c.lineTo(x,y):c.moveTo(x,y)
+   }
+   c.stroke()
+  }
+  const projected=report.points.map(point=>({point,position:torusPoint(point,{width:w,height:h,rotation})})).sort((a,b)=>a.position.z-b.position.z)
+  c.lineWidth=1
+  for(let index=1;index<projected.length;index++){
+   const a=projected[index-1],b=projected[index]
+   c.strokeStyle='rgba(216,237,243,.1)';c.beginPath();c.moveTo(a.position.x,a.position.y);c.lineTo(b.position.x,b.position.y);c.stroke()
+  }
+  for(const {point,position} of projected){
+   const color=point.side==='yes'?'#56f4b7':'#ff607e'
+   c.fillStyle=c.shadowColor=color;c.shadowBlur=12
+   c.beginPath();c.arc(position.x,position.y,(1.8+Math.min(4,point.count*.22))*position.scale,0,Math.PI*2);c.fill();c.shadowBlur=0
+  }
+  c.fillStyle='#d8edf3';c.textAlign='center';c.fillText(`${report.points.length} hand-projected fills`,cx,22);c.textAlign='left'
+  if(!reduced)frame=requestAnimationFrame(paint)
+ }
+ paint(window.performance.now())
+}
+function paintSpiral(canvas){
+ const report=nebulaData||{points:[],days:[]}
+ const {ctx:c,w,h}=surface(canvas)
+ c.fillStyle='#03080d';c.fillRect(0,0,w,h)
+ const cx=w/2,cy=h/2
+ c.strokeStyle='rgba(216,237,243,.12)';c.beginPath();c.moveTo(cx,cy-Math.min(w,h)*.33);c.lineTo(cx,cy-Math.min(w,h)*.39);c.stroke()
+ c.fillStyle='#89aab7';c.fillText('MIDNIGHT',cx+6,cy-Math.min(w,h)*.35)
+ const dayIndex=new Map(report.days.map((day,index)=>[day.day,index]))
+ const grouped=new Map()
+ for(const point of report.points){
+  const day=new Date(point.at).toISOString().slice(0,10)
+  if(!grouped.has(day))grouped.set(day,[])
+  grouped.get(day).push(point)
+ }
+ report.days.forEach((day,index)=>{
+  const points=(grouped.get(day.day)||[]).map(point=>({point,position:spiralPoint(point,{width:w,height:h,dayIndex:index,dayCount:report.days.length})}))
+  const color=day.pnlUsd>=0?'#56f4b7':'#ff607e'
+  c.strokeStyle=color+'88';c.lineWidth=1.5;c.beginPath()
+  const start=spiralPoint({at:Math.floor(points[0]?.point.at/86400000)*86400000||Date.now()},{width:w,height:h,dayIndex:index,dayCount:report.days.length})
+  c.arc(cx,cy,start.radius,0,Math.PI*2);c.stroke()
+  for(const {point,position} of points){
+   c.fillStyle=c.shadowColor=point.side==='yes'?'#56f4b7':'#ff607e';c.shadowBlur=8
+   c.beginPath();c.arc(position.x,position.y,3,0,Math.PI*2);c.fill();c.shadowBlur=0
+  }
+  const noon=spiralPoint({at:(Math.floor((points[0]?.point.at||Date.now())/86400000)+.5)*86400000},{width:w,height:h,dayIndex:index,dayCount:report.days.length})
+  c.fillStyle=color;c.fillText(`${day.day.slice(5)} ${usd(day.pnlUsd)}`,noon.x+7,noon.y)
+ })
+ c.fillStyle='#d8edf3';c.textAlign='center';c.fillText(`${report.days.length} daily loops`,cx,cy+4);c.textAlign='left'
 }
 
 function pipelineView(){
@@ -708,11 +793,11 @@ function render(){
   const scrollMemory={}
   document.querySelectorAll('[data-preserve-scroll]').forEach(el=>scrollMemory[el.dataset.preserveScroll]=el.scrollTop)
   const focusKey=document.activeElement?.dataset?.focusKey
-  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Mindstream:'Mindstream',Brain:'Living mind corpus',Workspace:'Obsidian workspace',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
+  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Mindstream:'Mindstream',Nebula:'Nebula',Brain:'Living mind corpus',Workspace:'Obsidian workspace',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
   $('#stamp').textContent='MERIDIAN  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
   $('#content').innerHTML=view==='Overview'?`${flow()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
-    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Workspace'?workspaceView():view==='Mindstream'?mindstreamView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
+    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Workspace'?workspaceView():view==='Mindstream'?mindstreamView():view==='Nebula'?nebulaView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
     view==='Agents'?jobs():view==='Markets'?markets():
     notebook()
   Object.entries(scrollMemory).forEach(([key,top])=>{const el=document.querySelector(`[data-preserve-scroll="${key}"]`);if(el)el.scrollTop=top})
@@ -848,6 +933,8 @@ function draw(){
    const selectedEntry=brain?.entries.find(entry=>entry.id===selectedBrainId)
    if(selectedEntry)$('#workspacenote').innerHTML=workspaceNote(selectedEntry)
   }
+  if($('#nebulatorus'))paintTorus($('#nebulatorus'))
+  if($('#nebulaspiral'))paintSpiral($('#nebulaspiral'))
   if($('#mindstreamring'))paintMindstream($('#mindstreamring'))
   if($('#strataorbit'))paintStrata($('#strataorbit'))
   if($('#braingraph')){
@@ -863,7 +950,7 @@ document.onclick=e=>{
   const b=e.target.closest('button,[data-note],[data-mk]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);return}
-  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Mindstream')mindstreamData=null;if(view==='Strata')strataJournal=null;if(view==='Pipeline')pipeline=null;if(view==='Budget')budgetGate=null;if(view==='Pnl')pnlBoard=null;if(view==='Approvals')approvalInbox=null;load(true);scrollTo(0,0)}
+  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Mindstream')mindstreamData=null;if(view==='Nebula')nebulaData=null;if(view==='Strata')strataJournal=null;if(view==='Pipeline')pipeline=null;if(view==='Budget')budgetGate=null;if(view==='Pnl')pnlBoard=null;if(view==='Approvals')approvalInbox=null;load(true);scrollTo(0,0)}
   if(b.cite){selectedBrainId=b.cite;render();return}
   if(b.theory)openTheory(b.theory)
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
