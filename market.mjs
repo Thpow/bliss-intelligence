@@ -113,6 +113,6 @@ export function desk(){
   const world=section(text,'World events (severity >= 0.7)').split('\n').map(line=>line.match(/^- \[([^\]]+)\]\s+(.+?)\s*\(sev ([\d.]+)\)$/)).filter(Boolean)
   world.forEach(m=>add(m[1],m[2],+m[3],'World events'))
   section(text,'Top news').split('\n').filter(l=>l.startsWith('- ')).forEach(l=>add('news',l.slice(2),null,'Top news'))
-  return {date,source:'trading-desk/intelligence/latest.md',signals,signalDetails,quotes,events:located.slice(0,36),theories:theories(),unmatched:unlocated,
+  return {date,source:'trading-desk/intelligence/latest.md',signals,signalDetails,quotes,events:located.slice(0,10000),theories:theories(),unmatched:unlocated,
     issues:['Archive is a point-in-time desk snapshot, not a live feed','World-event labels are known to misclassify some Polymarket and conflict items']}
 }
