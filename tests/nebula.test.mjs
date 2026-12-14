@@ -21,6 +21,8 @@ test('nebula derives 15m crypto points and daily pnl loops',()=>{
  const day0=spiralPoint({at:1800000000*1000},{width:600,height:500,dayIndex:0,dayCount:2})
  const day1=spiralPoint({at:(1800000000+86400)*1000},{width:600,height:500,dayIndex:1,dayCount:2})
  assert.ok(day1.radius>day0.radius)
+ const packed=spiralPoint({at:(1800000000+7*86400+6*3600)*1000},{width:300,height:500,dayIndex:7,dayCount:8})
+ assert.ok(packed.x<=300&&packed.x>=0,`packed x ${packed.x}`)
 })
 test('5k hand-projected points stay in animation-frame budget',()=>{
  const many=Array.from({length:5000},(_,index)=>({...orders[0],trade_id:String(index),timestamp:1800000000+index,index}))
