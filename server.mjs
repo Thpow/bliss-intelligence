@@ -24,6 +24,7 @@ import {workspaceAnswer} from './workspace.mjs'
 import {attributeRoundTrips} from './ledger/attribution.mjs'
 import {expectancyVerdicts,fileExpectancyRecommendations} from './ledger/expectancy.mjs'
 import {fileVigilLetter,vigilLetter} from './letter.mjs'
+import {trackRecordFromLedger,writeTrackRecord} from './track-record.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -264,6 +265,19 @@ function maybeFileVigilLetter(){
   if(result.created)console.log(`Vigil Letter approval requested: ${result.approval.id}`)
  }catch(error){console.error(`Vigil Letter filing skipped: ${error.message}`)}
 }
+function trackRecordReport(now=new Date()){
+ return trackRecordFromLedger('runtime/ledger.sqlite',{now})
+}
+function regenerateTrackRecord(){
+ try{
+  const result=writeTrackRecord('docs/research/track-record.html',trackRecordReport())
+  console.log(`Track record regenerated: ${result.file}`)
+  return result
+ }catch(error){
+  console.error(`Track record regeneration skipped: ${error.message}`)
+  return {error:error.message}
+ }
+}
 
 async function action(path,data){
   if(path==='/run') return launch(data)
@@ -305,6 +319,7 @@ async function action(path,data){
    return {requests:fileExpectancyRecommendations(approvalStore,approvalCorpus,report),report}
   }
   if(path==='/workspace-chat')return workspaceAnswer(readEntries('runtime/corpus'),data.query)
+  if(path==='/track-record/regenerate')return regenerateTrackRecord()
   if(path==='/corpus')return buildCorpus()
   if(path==='/steer'){
     if(typeof data.text!=='string'||!data.text.trim()||data.text.length>2000)throw Error('Steering note must be 1-2,000 characters')
@@ -379,6 +394,7 @@ createServer(async(req,res)=>{
       return res.end(JSON.stringify(result))
     }
     if(req.method==='GET'&&path==='/letter/preview')return res.end(JSON.stringify(vigilDraft()))
+    if(req.method==='GET'&&path==='/track-record')return res.end(JSON.stringify(trackRecordReport()))
     if(req.method==='GET'&&path==='/expectancy')return res.end(JSON.stringify(expectancyReport()))
     if(req.method==='GET'&&path==='/attribution'){
       const db=openLedger('runtime/ledger.sqlite')
@@ -416,4 +432,6 @@ setInterval(runPulse,pulseMs).unref()
 setTimeout(sweepOutlets,300000)
 setTimeout(maybeFileVigilLetter,30000)
 setInterval(maybeFileVigilLetter,3600e3).unref()
+setTimeout(regenerateTrackRecord,20000)
+setInterval(regenerateTrackRecord,24*3600e3).unref()
 setInterval(sweepOutlets,6*3600e3).unref()

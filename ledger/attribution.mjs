@@ -93,6 +93,7 @@ export function attributeRoundTrips(orders,{through=null,theoryAudit=false,cente
   trips.push({
    id:`${entry.id}->${exit.id}`,
    centerId,
+   mode:attributionMode(entry),
    theoryId:theoryIdFor(entry,exit),
    underlying:entry.underlying,
    strategy:entry.strategy,
