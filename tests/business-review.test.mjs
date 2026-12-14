@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
-import {businessReview,businessReviewMarkdown,fileBusinessReview,monthlyCenterPnl,reviewMonthFor} from '../business-review.mjs'
+import {businessReview,businessReviewMarkdown,fileBusinessReview,monthlyCenterPnl,monthTrips,reviewMonthFor} from '../business-review.mjs'
 import {openLedger,upsertCashflow,upsertCenter} from '../ledger/index.mjs'
 import {loadApprovals} from '../approvals.mjs'
 import {verifyCorpus} from '../corpus/sealed.mjs'
@@ -29,6 +29,16 @@ test('monthly center pnl is month-scoped and reconciled',()=>{
  assert.equal(rows[0].net,-60)
  assert.equal(rows[0].reconciles,true)
  assert.equal(reviewMonthFor(new Date('2026-12-01T00:00:00Z')),'2026-11')
+})
+test('trading evidence is scoped to closes inside the review month',()=>{
+ const attribution={trips:[
+  {closedAt:'2026-11-30T20:00:00Z',outcome:'loss',netPnlUsd:-10,r:-.2,initialRiskUsd:50},
+  {closedAt:'2026-12-01T20:00:00Z',outcome:'win',netPnlUsd:20,r:.4,initialRiskUsd:50}
+ ]}
+ const scoped=monthTrips(attribution,'2026-11')
+ assert.equal(scoped.summary.count,1)
+ assert.equal(scoped.summary.losses,1)
+ assert.equal(scoped.summary.netPnlUsd,-10)
 })
 test('business review cites corpus evidence and creates approval-gated recommendations',()=>{
  const db=reviewInput()

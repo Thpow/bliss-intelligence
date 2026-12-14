@@ -1,6 +1,7 @@
 import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
 import {dirname} from 'node:path'
 import {rows} from './ledger/index.mjs'
+import {summarizeTrips} from './ledger/attribution.mjs'
 import {packRecall} from './corpus/recall.mjs'
 import {requestApproval} from './approvals.mjs'
 
@@ -10,6 +11,11 @@ const fmt=value=>`${Number(value)<0?'-':''}$${Math.abs(Number(value)||0).toFixed
 
 export function reviewMonthFor(now=new Date()){
  return new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)-864e5).toISOString().slice(0,7)
+}
+
+export function monthTrips(attribution,month){
+ const trips=(attribution?.trips||[]).filter(trip=>String(trip.closedAt||'').startsWith(month))
+ return {...(attribution||{}),trips,summary:summarizeTrips(trips)}
 }
 
 export function monthlyCenterPnl(db,month){

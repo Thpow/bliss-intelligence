@@ -26,7 +26,7 @@ import {expectancyVerdicts,fileExpectancyRecommendations} from './ledger/expecta
 import {fileVigilLetter,vigilLetter} from './letter.mjs'
 import {trackRecordFromLedger,writeTrackRecord} from './track-record.mjs'
 import {allocateAgentTime,chooseOutlet,ensureWeeklyAllocationNote,readAllocatorOverrides} from './allocation.mjs'
-import {businessReview,fileBusinessReview} from './business-review.mjs'
+import {businessReview,fileBusinessReview,monthTrips,reviewMonthFor} from './business-review.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -304,7 +304,10 @@ function writeWeeklyAllocation({force=false}={}){
 function businessReviewReport(now=new Date()){
  const db=openLedger('runtime/ledger.sqlite')
  try{
-  return businessReview({db,allocation:allocationReport(now),attribution:attributionReport(),expectancy:expectancyReport(),entries:readEntries('runtime/corpus'),now})
+  const month=reviewMonthFor(now)
+  const orderRows=db.prepare("select raw_json from orders where center_id='PC3' order by placed_at").all().map(row=>JSON.parse(row.raw_json))
+  const monthlyAttribution=monthTrips(attributeRoundTrips(orderRows),month)
+  return businessReview({db,allocation:allocationReport(now),attribution:monthlyAttribution,expectancy:expectancyVerdicts(monthlyAttribution.trips),entries:readEntries('runtime/corpus'),now})
  }finally{db.close()}
 }
 function writeMonthlyBusinessReview({force=false,now=new Date()}={}){
