@@ -192,12 +192,16 @@ export function approvedPublishRefs(approvals,{now=new Date()}={}){
  return new Set((approvals||[]).filter(approval=>approval.kind==='publish'&&approval.status==='approved'&&+new Date(approval.expiresAt)>+now).map(approval=>approval.actionRef))
 }
 
-export async function deliverAlertWebhooks({dir='runtime/atlas-alerts',alerts,approvals,webhookUrl=process.env.ATLAS_WEBHOOK_URL,secret=process.env.ATLAS_WEBHOOK_SECRET,fetchImpl=fetch,now=new Date(),limit=20,maxAttempts=4,baseBackoffMs=30e3}={}){
+function approvedPublishExpiries(approvals,{now=new Date()}={}){
+ return new Map((approvals||[]).filter(approval=>approval.kind==='publish'&&approval.status==='approved'&&+new Date(approval.expiresAt)>+now).map(approval=>[approval.actionRef,approval.expiresAt]))
+}
+
+export async function deliverAlertWebhooks({dir='runtime/atlas-alerts',alerts,approvals,webhookUrl=process.env.ATLAS_WEBHOOK_URL,secret=process.env.ATLAS_WEBHOOK_SECRET,fetchImpl=fetch,now=new Date(),clock=()=>new Date(),limit=20,maxAttempts=4,baseBackoffMs=30e3}={}){
  const file=join(dir,'deliveries.json')
  const deliveries=loadDeliveries(file)
  const result={considered:0,approved:0,attempted:0,delivered:0,failed:0,deferred:0,skipped:false}
  if(!webhookUrl||!secret){result.skipped=true;return {...result,reason:'webhook url or secret not configured'}}
- const approved=approvedPublishRefs(approvals,{now})
+ const approved=approvedPublishExpiries(approvals,{now:clock()})
  for(const alert of (alerts||[]).slice(-limit)){
   result.considered++
   const actionRef=`atlas-alert:${alert.id}`
@@ -206,9 +210,11 @@ export async function deliverAlertWebhooks({dir='runtime/atlas-alerts',alerts,ap
   const current=deliveries[alert.id]||{status:'pending',attempts:0}
   if(current.status==='delivered')continue
   if(current.status==='failed')continue
-  if(current.nextAttemptAt&&+new Date(current.nextAttemptAt)>+now){result.deferred++;continue}
+  const attemptNow=clock()
+  if(current.nextAttemptAt&&+new Date(current.nextAttemptAt)>+attemptNow){result.deferred++;continue}
+  if(+new Date(approved.get(actionRef))<=+attemptNow)continue
   result.attempted++
-  const timestamp=now.toISOString()
+  const timestamp=attemptNow.toISOString()
   const body=JSON.stringify({schemaVersion:1,type:'atlas-alert',approvalRef:actionRef,sentAt:timestamp,alert})
   try{
    const response=await fetchImpl(webhookUrl,{method:'POST',signal:AbortSignal.timeout(10e3),headers:{...jsonHeaders,'x-atlas-alert-id':alert.id,'x-atlas-timestamp':timestamp,'x-atlas-signature':webhookSignature(secret,body,timestamp)},body})
@@ -218,7 +224,7 @@ export async function deliverAlertWebhooks({dir='runtime/atlas-alerts',alerts,ap
   }catch(error){
    const attempts=current.attempts+1
    const exhausted=attempts>=maxAttempts
-   deliveries[alert.id]={status:exhausted?'failed':'pending',attempts,lastError:String(error.message||error).slice(0,240),lastAttemptAt:timestamp,...(exhausted?{}:{nextAttemptAt:new Date(+now+baseBackoffMs*2**(attempts-1)).toISOString()})}
+   deliveries[alert.id]={status:exhausted?'failed':'pending',attempts,lastError:String(error.message||error).slice(0,240),lastAttemptAt:timestamp,...(exhausted?{}:{nextAttemptAt:new Date(+attemptNow+baseBackoffMs*2**(attempts-1)).toISOString()})}
    result.failed++
   }
  }

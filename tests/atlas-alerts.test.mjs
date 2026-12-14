@@ -89,7 +89,7 @@ test('webhook delivery waits for approval, signs HMAC, retries and stays idempot
   const unapproved=await deliverAlertWebhooks({dir,alerts,approvals:[],webhookUrl:'http://hook.test/path',secret:'shh',fetchImpl:async()=>({ok:true,status:200}),now})
   assert.equal(unapproved.attempted,0)
   const calls=[]
-  const first=await deliverAlertWebhooks({dir,alerts,approvals:approved,webhookUrl:'http://hook.test/path',secret:'shh',now,fetchImpl:async(url,options)=>{
+  const first=await deliverAlertWebhooks({dir,alerts,approvals:approved,webhookUrl:'http://hook.test/path',secret:'shh',now,clock:()=>now,fetchImpl:async(url,options)=>{
    calls.push({url,options})
    return {ok:true,status:200}
   }})
@@ -98,7 +98,7 @@ test('webhook delivery waits for approval, signs HMAC, retries and stays idempot
   const body=calls[0].options.body
   assert.equal(calls[0].options.headers['x-atlas-signature'],webhookSignature('shh',body,now.toISOString()))
   assert.equal(JSON.parse(body).alert.id,alert.id)
-  const second=await deliverAlertWebhooks({dir,alerts,approvals:approved,webhookUrl:'http://hook.test/path',secret:'shh',now:new Date('2026-12-14T12:31:00Z'),fetchImpl:async()=>({ok:true,status:200})})
+  const second=await deliverAlertWebhooks({dir,alerts,approvals:approved,webhookUrl:'http://hook.test/path',secret:'shh',now:new Date('2026-12-14T12:31:00Z'),clock:()=>new Date('2026-12-14T12:31:00Z'),fetchImpl:async()=>({ok:true,status:200})})
   assert.equal(second.attempted,0)
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
@@ -112,11 +112,11 @@ test('webhook failures backoff before retry and eventually succeed',async()=>{
   let calls=0
   const fetchImpl=async()=>{calls++;return {ok:calls>1,status:calls>1?200:500}}
   const t0=new Date('2026-12-14T12:30:00Z')
-  const first=await deliverAlertWebhooks({dir,alerts,approvals,webhookUrl:'http://hook.test',secret:'shh',fetchImpl,now:t0,baseBackoffMs:1000})
+  const first=await deliverAlertWebhooks({dir,alerts,approvals,webhookUrl:'http://hook.test',secret:'shh',fetchImpl,now:t0,clock:()=>t0,baseBackoffMs:1000})
   assert.equal(first.failed,1)
-  const early=await deliverAlertWebhooks({dir,alerts,approvals,webhookUrl:'http://hook.test',secret:'shh',fetchImpl,now:new Date(+t0+500),baseBackoffMs:1000})
+  const early=await deliverAlertWebhooks({dir,alerts,approvals,webhookUrl:'http://hook.test',secret:'shh',fetchImpl,now:new Date(+t0+500),clock:()=>new Date(+t0+500),baseBackoffMs:1000})
   assert.equal(early.deferred,1)
-  const retry=await deliverAlertWebhooks({dir,alerts,approvals,webhookUrl:'http://hook.test',secret:'shh',fetchImpl,now:new Date(+t0+1000),baseBackoffMs:1000})
+  const retry=await deliverAlertWebhooks({dir,alerts,approvals,webhookUrl:'http://hook.test',secret:'shh',fetchImpl,now:new Date(+t0+1000),clock:()=>new Date(+t0+1000),baseBackoffMs:1000})
   assert.equal(retry.delivered,1)
   assert.equal(calls,2)
  }finally{rmSync(dir,{recursive:true,force:true})}
@@ -130,4 +130,22 @@ test('server wires atlas api, operator endpoints and scheduled delivery',()=>{
  assert.match(docs,/default-deny/)
  assert.match(docs,/HMAC/)
  assert.match(docs,/60 requests per minute/)
+})
+
+test('approval expiry is rechecked immediately before each webhook post',async()=>{
+ const dir=tmpdirPath()
+ try{
+  const {alerts}=deriveAtlasAlerts({worldEvents:[allowedEvent,{...allowedEvent,entityId:'entity-second'}],correlations:[]},{policy})
+  assert.equal(alerts.length,2)
+  const approvals=alerts.map(alert=>({kind:'publish',status:'approved',actionRef:`atlas-alert:${alert.id}`,expiresAt:'2026-12-14T12:30:01.000Z'}))
+  let current=+new Date('2026-12-14T12:30:00.500Z')
+  let posts=0
+  const result=await deliverAlertWebhooks({dir,alerts,approvals,webhookUrl:'http://hook.test',secret:'shh',clock:()=>new Date(current),fetchImpl:async()=>{
+   posts++
+   current+=1500
+   return {ok:true,status:200}
+  }})
+  assert.equal(posts,1)
+  assert.equal(result.delivered,1)
+ }finally{rmSync(dir,{recursive:true,force:true})}
 })
