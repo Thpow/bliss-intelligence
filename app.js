@@ -361,7 +361,7 @@ function mindstreamView(){
  <small>${esc(event.role)} · ${esc(event.provider)}${event.worker?' · '+esc(event.worker):''} · ${time(event.created)}</small><p>${esc((event.brief||'').slice(0,220))}</p>
  <div class="streamgrade"><span>GRADE ${event.grade?`${event.grade.score}/10`:'—'}</span><span>DECISION ${esc(event.decision.toUpperCase())}</span>${event.grade?.offTask?'<span class="down">OFF TASK</span>':''}</div>${event.grade?.reasons?.length?`<small>${esc(event.grade.reasons.join(' · '))}</small>`:''}</article>`).join('')
  return `<article class="mindstreamview"><div class="row"><h2>Mindstream</h2><small>RADIAL LIVE EVENTS · ${report.events.length||0} CARDS</small></div>
- <div class="streamgrid"><section class="streamringpanel"><canvas id="mindstreamring"></canvas><div class="streamcounts">${Object.entries(report.counts).map(([key,count])=>`<span><i class="${key}"></i>${esc(key.toUpperCase())} ${count}</span>`).join('')}</div></section>
+ <div class="streamgrid"><section class="streamringpanel"><canvas id="mindstreamring" aria-label="Radial live event field"></canvas><small id="streamprobe">Hover or tap a node to inspect the linked card.</small><div class="streamcounts">${Object.entries(report.counts).map(([key,count])=>`<span><i class="${key}"></i>${esc(key.toUpperCase())} ${count}</span>`).join('')}</div></section>
  <section class="streamcards" data-preserve-scroll="mindstream-cards">${cards||'<small>No live pulse or outlet events yet.</small>'}</section></div></article>`
 }
 function paintMindstream(canvas){
@@ -370,21 +370,23 @@ function paintMindstream(canvas){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const cx=w*.5,cy=h*.5,radius=Math.min(w,h)*.37
  const colors={'in-flight':'#56c9ff',accepted:'#56f4b7',review:'#ffbc61','retry-required':'#ff607e',ungraded:'#a8b6c2','high-confidence':'#f7ba7c',observed:'#81bdf7'}
- let positioned=[],hoverId=null
+ let positioned=[],hoverId=null,pointer=null,shownHoverId=null
  const hit=e=>positioned.map(event=>({event,distance:Math.hypot(event.x-e.offsetX,event.y-e.offsetY)})).sort((a,b)=>a.distance-b.distance)[0]
  const repaintIfStill=()=>{if(reduced)paint(window.performance.now())}
  canvas.onpointermove=e=>{
+  pointer={x:e.offsetX,y:e.offsetY}
   const target=hit(e)
-  hoverId=target?.distance<16?target.event.id:null
+  hoverId=target?.distance<18?target.event.id:null
   canvas.style.cursor=hoverId?'pointer':'default'
   repaintIfStill()
  }
- canvas.onpointerleave=()=>{hoverId=null;canvas.style.cursor='default';repaintIfStill()}
+ canvas.onpointerleave=()=>{pointer=null;hoverId=null;canvas.style.cursor='default';repaintIfStill()}
  canvas.onclick=e=>{
   const target=hit(e)
-  if(!target||target.distance>=16)return
+  if(!target||target.distance>=18)return
   const card=document.querySelector(`[data-stream-id="${CSS.escape(target.event.id)}"]`)
   card?.scrollIntoView({behavior:reduced?'auto':'smooth',block:'center'})
+  card?.focus({preventScroll:true})
   card?.classList.add('tracepulse')
   setTimeout(()=>card?.classList.remove('tracepulse'),1400)
  }
@@ -395,12 +397,18 @@ function paintMindstream(canvas){
   for(let ring=0;ring<4;ring++){
    c.strokeStyle=`rgba(86,201,255,${.08+ring*.025})`;c.lineWidth=1;c.beginPath();c.arc(cx,cy,radius*(.35+ring*.2),0,Math.PI*2);c.stroke()
   }
-  const events=report.events.map((event,index)=>{
-   const angle=index*2.399963+drift
-   const rr=radius*(.62+(index%4)*.1)
+  const events=report.events.map(event=>{
+   const seed=[...String(event.id)].reduce((value,char)=>((value*33+char.charCodeAt(0))>>>0),5381)
+   const angle=seed*2.399963+drift
+   const rr=radius*(.62+(seed%4)*.1)
    return {...event,x:cx+Math.cos(angle)*rr,y:cy+Math.sin(angle)*rr,angle}
   })
   positioned=events
+  if(pointer){
+   const target=hit({offsetX:pointer.x,offsetY:pointer.y})
+   hoverId=target?.distance<18?target.event.id:null
+   canvas.style.cursor=hoverId?'pointer':'default'
+  }
   const glow=c.createRadialGradient(cx,cy,0,cx,cy,62)
   glow.addColorStop(0,'#eaf6f4');glow.addColorStop(.22,'#56f4b766');glow.addColorStop(1,'#56f4b700')
   c.fillStyle=glow;c.beginPath();c.arc(cx,cy,62,0,Math.PI*2);c.fill()
@@ -415,6 +423,11 @@ function paintMindstream(canvas){
    c.fillStyle='#d8edf3';c.fillText(event.grade?`G${event.grade.score}`:'G—',event.x+8,event.y+3)
   }
   const hover=positioned.find(event=>event.id===hoverId)
+  if(shownHoverId!==hoverId){
+   shownHoverId=hoverId
+   const probe=document.querySelector('#streamprobe')
+   if(probe)probe.textContent=hover?`${hover.source} · ${hover.decision}${hover.grade?` · grade ${hover.grade.score}/10`:''}`:'Hover or tap a node to inspect the linked card.'
+  }
   if(hover){
    const color=colors[hover.decision]||'#a8b6c2'
    c.strokeStyle=color;c.lineWidth=1.6;c.beginPath();c.arc(hover.x,hover.y,11,0,Math.PI*2);c.stroke()

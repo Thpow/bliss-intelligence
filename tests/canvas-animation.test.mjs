@@ -25,3 +25,13 @@ test('reduced-motion atlas layers can still repaint after toggles',()=>{
  assert.ok(app.includes('canvas.repaint=()=>paint(window.performance.now())'))
  assert.ok(app.includes("$('#unified')?.repaint?.()"))
 })
+
+test('mindstream nodes keep stable seeded positions and expose a text probe',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const mindstream=app.slice(app.indexOf('function paintMindstream(canvas)'),app.indexOf('function nebulaView()'))
+ assert.ok(mindstream.includes('seed*2.399963'))
+ assert.equal(mindstream.includes('index*2.399963'),false)
+ assert.ok(mindstream.includes('if(pointer)'))
+ assert.ok(mindstream.includes('streamprobe'))
+ assert.ok(app.includes('Hover or tap a node to inspect the linked card.'))
+})
