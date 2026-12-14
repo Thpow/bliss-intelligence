@@ -3,7 +3,7 @@ import {mkdtempSync,readFileSync,rmSync,writeFileSync,mkdirSync,existsSync} from
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import test from 'node:test'
-import {appendSignalEvents,ingestMindstream,kalshiMarketSignals,makeSignal,polymarketMarketSignals,readSignalEvents,wwvOptionSignals} from '../mindstream-ingest.mjs'
+import {appendSignalEvents,ingestMindstream,kalshiMarketSignals,pulseFeedSignals,makeSignal,polymarketMarketSignals,readSignalEvents,wwvOptionSignals} from '../mindstream-ingest.mjs'
 import {validateContract} from '../contracts/index.mjs'
 
 function fixture(t){
@@ -45,6 +45,15 @@ test('freshness acceptance uses newly added events rather than already deduped h
  assert.equal(first.sources.find(source=>source.name==='sas-desk').newestLatencyMs,1820000)
  const second=await ingestMindstream({dir,now,deskPath:desk,vaultDir:vault,fetchImpl,remote:false})
  assert.equal(second.sources.find(source=>source.name==='sas-desk').newestLatencyMs,null)
+})
+
+test('pulse bursts larger than one page are not skipped before dedupe',t=>{
+ const root=fixture(t)
+ const vault=join(root,'feed')
+ mkdirSync(vault)
+ for(let index=0;index<30;index++)writeFileSync(join(vault,`item-${index}.md`),`# item ${index}\n\nsource: lobsters\nurl: https://example.test/${index}\npoints: 1\ndate: 2026-12-14T12:29:${String(index).padStart(2,'0')}Z\n`)
+ assert.equal(pulseFeedSignals(vault).length,30)
+ assert.equal(pulseFeedSignals(vault,{limit:25}).length,25)
 })
 
 test('remote source normalizers emit schema-valid signal events',()=>{

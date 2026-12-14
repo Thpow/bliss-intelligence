@@ -71,7 +71,7 @@ export function deskFileSignals(path){
   })
  })
 }
-export function pulseFeedSignals(vaultDir,{limit=25}={}){
+export function pulseFeedSignals(vaultDir,{limit}={}){
  if(!existsSync(vaultDir))return []
  return readdirSync(vaultDir).filter(file=>file.endsWith('.md')).map(file=>{
   const text=readFileSync(join(vaultDir,file),'utf8')
@@ -79,7 +79,7 @@ export function pulseFeedSignals(vaultDir,{limit=25}={}){
   const discovered=text.match(/Filed by pulse\.mjs on ([^\s]+)/)?.[1]
   const date=dateIso(discovered,value('date')||statSync(join(vaultDir,file)).mtime)
   return {file,text,date,title:text.match(/^# (.+)$/m)?.[1]||file,source:value('source')||'pulse',url:value('url')||file,points:+value('points')||0}
- }).filter(item=>item.date).sort((a,b)=>+new Date(b.date)-+new Date(a.date)).slice(0,limit).map(item=>makeSignal({
+ }).filter(item=>item.date).sort((a,b)=>+new Date(b.date)-+new Date(a.date)).slice(0,limit||undefined).map(item=>makeSignal({
   at:item.date,centerId:'PC2',mode:'paper',source:`pulse-${item.source}`,sourceRef:`pulse:${item.url}`,
   symbol:item.source,direction:'neutral',confidence:clamp(.35+item.points/50,.35,.9),
   thesis:item.title
