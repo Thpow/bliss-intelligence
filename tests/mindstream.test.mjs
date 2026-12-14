@@ -34,6 +34,10 @@ test('ingested signal quality changes visible grade and decision',()=>{
  assert.equal(thin.decision,'observed')
  assert.equal(empty.decision,'review')
  assert.ok(empty.grade.score<5)
+ const prefixed=mindstreamReport([],{signalEvents:[{...base,id:'sig_p',sourceRef:'kalshi:p',thesis:'put spread: '}]}).events[0]
+ assert.equal(prefixed.decision,'observed')
+ assert.ok(prefixed.grade.score<7)
+ assert.ok(prefixed.grade.reasons.includes('thin thesis evidence')||prefixed.grade.reasons.includes('missing thesis evidence'))
 })
 
 test('mindstream signal decisions have visible card and legend colors',()=>{

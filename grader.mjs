@@ -61,6 +61,7 @@ export function summarizeGrades(rows){
 
 export function gradeSignalEvent(signal={}){
  const thesis=String(signal.thesis||'')
+ const evidenceText=thesis.replace(/^\s*[a-z][a-z ]{1,40}:\s*/i,'')
  const confidence=Number(signal.confidence)
  const direction=String(signal.direction||'')
  const atMs=Date.parse(signal.at)
@@ -71,11 +72,11 @@ export function gradeSignalEvent(signal={}){
  if(signal.symbol&&['bullish','bearish','volatility','neutral'].includes(direction))completeness+=1
  if(Number.isFinite(confidence)&&confidence>=0&&confidence<=1&&Number.isFinite(atMs))completeness+=1
  let evidence=0
- if(thesis.trim().length>=100)evidence+=1.5
- else if(thesis.trim().length>=35)evidence+=1
- else if(thesis.trim().length>=10)evidence+=.5
- if(/\b\d+(?:\.\d+)?\b/.test(thesis))evidence+=1
- if(/\b(volume|open interest|implied vol|iv|spread|bid|ask|price|probability|ledger|dataset|fill|order|source)\b/i.test(thesis))evidence+=.5
+ if(evidenceText.trim().length>=100)evidence+=1.5
+ else if(evidenceText.trim().length>=35)evidence+=1
+ else if(evidenceText.trim().length>=10)evidence+=.5
+ if(/\b\d+(?:\.\d+)?\b/.test(evidenceText))evidence+=1
+ if(/\b(volume|open interest|implied vol|iv|spread|bid|ask|price|probability|ledger|dataset|fill|order|source)\b/i.test(evidenceText))evidence+=.5
  evidence=bounded(evidence,3)
  let calibration=0
  if(Number.isFinite(confidence)&&confidence>=0&&confidence<=1){
@@ -101,8 +102,9 @@ export function gradeSignalEvent(signal={}){
  const offTask=completeness<1.5
  if(completeness<3)reasons.push('incomplete signal structure')
  if(!thesis.trim())reasons.push('missing thesis evidence')
+ else if(evidence<2)reasons.push('thin thesis evidence')
  let score=Math.round(completeness+evidence+calibration+horizon)
- if(!evidence)score=Math.min(score,6)
+ if(evidence<2)score=Math.min(score,6)
  if(!thesis.trim())score=Math.min(score,4)
  if(offTask)score=Math.min(score,3)
  return {score:bounded(score,10),offTask,dimensions:{completeness,evidence,calibration,horizon},reasons:[...new Set(reasons)]}
