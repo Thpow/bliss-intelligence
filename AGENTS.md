@@ -46,3 +46,12 @@ Risk. Providers: `rules` (no inference), `ollama` (JCode+qwen3.5:9b),
 
 ## Long-term plan
 `vault/Roadmap.md` holds the phased roadmap, autonomy ladder and open operator decisions. Work the current phase unless the mailbox says otherwise.
+
+## local-link (cloud → this PC)
+
+`node linkd.mjs` — detached, port 4318. Lets cloud sessions spawn local
+sub-agents (free ollama workers), read/write the workspace, run allowlisted
+commands. Transports: cloudflared quick tunnel (URL in `runtime/link-url.txt`
+and `link/STATUS.md` on branch `agent-link`) + git-poll fallback on that branch.
+Token: `runtime/link-token.txt` (gitignored; cloud side = secret
+`LOCAL_LINK_TOKEN`). Docs: `docs/local-link.md`, kickoff: `docs/cloud-kickoff.md`.
