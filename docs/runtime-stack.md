@@ -20,7 +20,7 @@ cd bliss-intelligence
 cp infra/stack.env.example infra/stack.env
 ```
 
-Fill `infra/stack.env` from the secrets manager. Never commit or paste real tokens. `POSTGRES_PASSWORD` and `BETTER_AUTH_SECRET` must be random local values even though PostgreSQL is not exposed outside the compose network. Slack tokens remain environment-only; the container does not use the Windows DPAPI profile.
+Fill `infra/stack.env` from the secrets manager. Never commit or paste real tokens. `POSTGRES_PASSWORD` and `BETTER_AUTH_SECRET` must be random local values even though PostgreSQL is not exposed outside the compose network; neither has a fallback. Slack tokens remain environment-only; the container does not use the Windows DPAPI profile.
 
 ## Start and verify
 

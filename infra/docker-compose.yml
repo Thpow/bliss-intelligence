@@ -10,7 +10,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: wwv
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wwv-local-only}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the environment}
       POSTGRES_DB: wwv
     volumes:
       - postgres-data:/var/lib/postgresql/data
@@ -44,7 +44,7 @@ services:
       WWV_ENABLE_LIVE_INGEST: "true"
       WWV_EDITION: ${WWV_EDITION:-local}
       RUST_LOG: ${RUST_LOG:-info}
-      DATABASE_URL: postgres://wwv:${POSTGRES_PASSWORD:-wwv-local-only}@postgres:5432/wwv
+      DATABASE_URL: postgres://wwv:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the environment}@postgres:5432/wwv
       REDIS_URL: redis://redis:6379
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in infra/stack.env}
     ports:

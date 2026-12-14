@@ -28,5 +28,6 @@ test('runtime stack does not bake secrets or live trading into images',()=>{
  assert.match(readFileSync('.gitignore','utf8'),/infra\/stack\.env/)
  assert.match(compose,/mooney paper/)
  assert.doesNotMatch(compose,/mooney live/)
+ assert.doesNotMatch(compose,/wwv-local-only/)
  assert.match(docs,/No live trading autonomy/)
 })
