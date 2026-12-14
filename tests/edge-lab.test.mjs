@@ -100,3 +100,11 @@ test('kalshi adapter skips unsettled contracts instead of booking losses',()=>{
  assert.equal(adapter.evaluate([row]).trades,0)
  assert.equal(adapter.evaluate([{...row,outcome:'no'}]).trades,1)
 })
+
+test('invalid spy warm-up rows do not shift out-of-sample decision indexes',()=>{
+ const adapter=defaultEdgeAdapters().find(item=>item.id==='spy-rules')
+ const rows=Array.from({length:14},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
+ const corrupt=rows.map((row,index)=>index===2?{...row,close:null}:row)
+ assert.equal(adapter.evaluate(rows,{tradesFrom:8}).trades,5)
+ assert.equal(adapter.evaluate(corrupt,{tradesFrom:8}).trades,5)
+})

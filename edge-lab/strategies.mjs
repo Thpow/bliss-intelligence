@@ -111,13 +111,17 @@ export function spyMomentumAdapter(genome={}){
   genome:config,
   hypothesis:'short-horizon SPY momentum persists after explicit transaction cost',
   evaluate(rows,{tradesFrom=0}={}){
-   const closes=(rows||[]).map(row=>({at:row.at,close:num(row.close)})).filter(row=>row.close!==null&&row.close>0)
+   const closes=(rows||[]).map(row=>({at:row.at,close:num(row.close)}))
+   const valid=value=>value!==null&&value>0
    const trades=[]
    for(let index=Math.max(config.lookback,tradesFrom);index+1<closes.length;index++){
     const basis=closes[index-config.lookback].close
-    const momentum=closes[index].close/basis-1
+    const current=closes[index].close
+    const next=closes[index+1].close
+    if(!valid(basis)||!valid(current)||!valid(next))continue
+    const momentum=current/basis-1
     if(momentum<=config.threshold)continue
-    const forward=closes[index+1].close/closes[index].close-1
+    const forward=next/current-1
     trades.push({at:closes[index].at,pnl:forward-config.costBps/10000})
    }
    return summarizeTrades(trades)
