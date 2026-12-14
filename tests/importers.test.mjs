@@ -104,6 +104,16 @@ test('Obsidian scan preserves note dates and provenance, and watch imports edits
  assert.deepEqual(verifyCorpus(corpus).count,2)
 })
 
+test('dated note headings may include titles without aborting import',t=>{
+ const {dir,cleanup}=fixture()
+ t.after(cleanup)
+ const vault=join(dir,'vault')
+ write(join(vault,'Dated.md'),'# Notes\n\n## 2026-12-14 Research notes\nbody\n')
+ const records=obsidianRecords(vault)
+ assert.equal(records.length,1)
+ assert.equal(records[0].at,'2026-12-14T00:00:00.000Z')
+})
+
 test('Obsidian imports are idempotent across relative and absolute vault paths',t=>{
  const corpus=mkdtempSync(join(tmpdir(),'bliss-import-corpus-'))
  const vault=mkdtempSync(join(process.cwd(),'tmp-vault-'))

@@ -272,7 +272,7 @@ export function obsidianRecords(vaultDir){
   const stable=stableNotePath(file)
   const stat=statSync(file)
   const attrs=frontmatter(body)
-  const dateHeading=body.match(/^##\s+((?:19|20)\d\d-\d\d-\d\d(?:[T ][^\n]+)?)/m)?.[1]
+  const dateHeading=body.match(/^##\s+((?:19|20)\d\d-\d\d-\d\d(?:[T ]\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:?\d\d)?)?)/m)?.[1]
   const gitDate=git.modified.has(absolute)?null:git.dates.get(absolute)
   const at=attrs.updated||attrs.created||attrs.date||dateHeading||gitDate||stat.mtime
   records.push({
