@@ -47,7 +47,7 @@ async function direct(action,params,tunnel,token){
   method:'POST',
   headers:{authorization:`Bearer ${token}`,'content-type':'application/json'},
   body:JSON.stringify(params||{}),
-  signal:AbortSignal.timeout(20000)
+  signal:AbortSignal.timeout(75000)
  })
  const data=await response.json().catch(()=>({}))
  if(!response.ok||data.error){
