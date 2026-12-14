@@ -194,7 +194,8 @@ function sweepOutlets(){
     if(!armed.length)return
     const count=id=>{try{return readFileSync(`vault/outlets/${id}.md`,'utf8').split('\n').filter(l=>l.startsWith('- ')).length}catch{return 0}}
     const pick=armed.sort((a,b)=>count(a.id)-count(b.id))[0]
-    const {batch}=launch({brief:`Advance outlet "${pick.name}" (${pick.channel}, $${pick.price}/mo, target MRR $${pick.targetMrr}). Evidence: ${pick.evidence}. Gate: ${pick.gate}. Produce the next concrete artifact or validation step.`,provider:'omni',model:'auto',team:[pick.owner],outlet:pick.id,eventId:`sweep:${pick.id}:${date}`})
+    const team=pick.owner==='Risk'?['Risk']:[pick.owner,'Risk']
+    const {batch}=launch({brief:`Advance outlet "${pick.name}" (${pick.channel}, $${pick.price}/mo, target MRR $${pick.targetMrr}). Evidence: ${pick.evidence}. Gate: ${pick.gate}. Produce the next concrete artifact or validation step.`,provider:'omni',model:'auto',team,outlet:pick.id,eventId:`sweep:${pick.id}:${date}`})
     Object.assign(sweepInfo,{lastRun:new Date().toISOString(),outlet:pick.id,batch,error:null})
   }catch(e){sweepInfo.error=e.message}
   return sweepInfo

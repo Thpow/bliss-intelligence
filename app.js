@@ -342,8 +342,16 @@ function layoutMind(cw,ch){
   const edges=[]
   for(const x of nodes)for(const l of x.n.links){const t=byname.get(l.toLowerCase());if(t&&t!==x){edges.push([x,t]);x.deg++;t.deg++}}
   const kinds=['Notebook','Agents','Corpus','Feed','Graphify'],W=1500,H=1000,cx=W/2,cy=H/2
-  const anchor=k=>{const a=Math.max(0,kinds.indexOf(k))/5*Math.PI*2-Math.PI/2;return {x:cx+460*Math.cos(a),y:cy+290*Math.sin(a)}}
-  nodes.forEach((x,i)=>{const an=anchor(x.n.kind),a=i*2.4;x.x=an.x+120*Math.cos(a);x.y=an.y+95*Math.sin(a)})
+  const anchor=(k,name='')=>{
+    const a=Math.max(0,kinds.indexOf(k))/5*Math.PI*2-Math.PI/2
+    let x=cx+460*Math.cos(a),y=cy+290*Math.sin(a)
+    if(k==='Graphify'){
+      const h=[...name].reduce((s,c)=>s+c.charCodeAt(0),0)%4,sa=h/4*Math.PI*2
+      x+=180*Math.cos(sa);y+=115*Math.sin(sa)
+    }
+    return {x,y}
+  }
+  nodes.forEach((x,i)=>{const an=anchor(x.n.kind,x.n.name),a=i*2.4;x.x=an.x+120*Math.cos(a);x.y=an.y+95*Math.sin(a)})
   for(let it=0;it<200;it++){
     const alpha=1-it/200
     for(let a=0;a<nodes.length;a++)for(let b=a+1;b<nodes.length;b++){
@@ -357,7 +365,7 @@ function layoutMind(cw,ch){
       const dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1,f=(d-rest)*.025*alpha
       A.x+=dx/d*f;A.y+=dy/d*f;B.x-=dx/d*f;B.y-=dy/d*f
     }
-    for(const x of nodes){const an=anchor(x.n.kind);x.x+=(an.x-x.x)*.05;x.y+=(an.y-x.y)*.05}
+    for(const x of nodes){const an=anchor(x.n.kind,x.n.name);x.x+=(an.x-x.x)*.05;x.y+=(an.y-x.y)*.05}
   }
   mindnodes=nodes;mindedges=edges
   const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y)

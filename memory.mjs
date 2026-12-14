@@ -60,7 +60,8 @@ export function recall(query){
   const neighbors=entries.filter(n=>adjacent.has(n.name)&&!roots.includes(n))
   const linked=neighbors.filter(n=>n.kind!=='Graphify').sort((a,b)=>match(b.text)-match(a.text))[0]
   const code=neighbors.find(n=>n.kind==='Graphify')||best('Graphify')
-  return [...roots,linked,code].filter(Boolean).map(n=>({name:n.name,text:n.text.slice(0,450)}))
+  return [...new Set([...roots,linked,best('Feed'),best('Corpus'),code].filter(Boolean))]
+    .slice(0,5).map(n=>({name:n.name,text:n.text.slice(0,450)}))
 }
 
 export function search(query,limit=8){
