@@ -14,7 +14,8 @@
     "export:proof": "node tools/export-proof.mjs",
     "verify:proof": "node tools/verify-proof.mjs",
     "validate:contracts": "node --test tests/contracts.test.mjs",
-    "validate:ledger": "node --test tests/ledger.test.mjs"
+    "validate:ledger": "node --test tests/ledger.test.mjs tests/sas-ledger-adapter.test.mjs",
+    "import:sas-ledger": "node tools/import-sas-ledger.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
