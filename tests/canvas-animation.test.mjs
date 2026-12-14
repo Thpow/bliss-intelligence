@@ -79,3 +79,8 @@ test('nebula spiral is pc4-labeled animated and inspectable',()=>{
  assert.ok(app.includes('<button type="button" class="nebuladay" data-nebuladay'))
  assert.ok(app.includes('PC4 execution day'))
 })
+
+test('browser hash edits re-enter the matching cockpit route',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ for(const needle of ['const viewForHash=()=>hashViews','window.onhashchange','resetViewData()','view=viewForHash()'])assert.ok(app.includes(needle),needle)
+})

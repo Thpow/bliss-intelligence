@@ -7,7 +7,20 @@ const pct=n=>(n*100).toFixed(2)+'%'
 const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
 const stableJson=value=>JSON.stringify(value,(key,item)=>['asOf','generatedAt'].includes(key)?undefined:item)
 const active=j=>['waiting','running','queued'].includes(j.status)
-let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,nebulaData,engineData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
+const hashViews={memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'}
+const viewForHash=()=>hashViews[location.hash.slice(1)]||'Overview'
+let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,nebulaData,engineData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer
+function resetViewData(){
+ if(view==='Brain')brain=null
+ if(view==='Mindstream')mindstreamData=null
+ if(view==='Nebula')nebulaData=null
+ if(view==='Engines')engineData=null
+ if(view==='Strata')strataJournal=null
+ if(view==='Pipeline')pipeline=null
+ if(view==='Budget')budgetGate=null
+ if(view==='Pnl')pnlBoard=null
+ if(view==='Approvals')approvalInbox=null
+}
 async function api(path,data){
   const r=await fetch('/'+path,{method:data?'POST':'GET',headers:{'X-Meridian':'desk','Content-Type':'application/json'},body:JSON.stringify(data)})
   const result=await r.json()
@@ -1109,6 +1122,14 @@ function draw(){
   }
 }
 window.onresize=draw
+window.onhashchange=()=>{
+ const next=viewForHash()
+ if(next===view)return
+ view=next
+ resetViewData()
+ load(true)
+ scrollTo(0,0)
+}
 $('#close').onclick=()=>$('#modal').close()
 $('#new').onclick=()=>mission()
 document.onkeydown=e=>{
@@ -1121,7 +1142,7 @@ document.onclick=e=>{
   const b=e.target.closest('button,[data-note],[data-mk],[data-stream-id]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);$('#unified')?.repaint?.();return}
-  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Mindstream')mindstreamData=null;if(view==='Nebula')nebulaData=null;if(view==='Engines')engineData=null;if(view==='Strata')strataJournal=null;if(view==='Pipeline')pipeline=null;if(view==='Budget')budgetGate=null;if(view==='Pnl')pnlBoard=null;if(view==='Approvals')approvalInbox=null;load(true);scrollTo(0,0)}
+  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());resetViewData();load(true);scrollTo(0,0)}
   if(b.cite){selectedBrainId=b.cite;render();return}
   if(b.theory)openTheory(b.theory)
   if(b.atlasEntity!=null)openAtlasEntity(state.desk.events[+b.atlasEntity])
