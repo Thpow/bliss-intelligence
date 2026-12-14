@@ -1,0 +1,11 @@
+{
+ "id": "cloud-health-1797222502",
+ "ok": true,
+ "result": {
+  "ok": true,
+  "uptime": 2762.9156472,
+  "sessions": 2,
+  "pending": 0,
+  "workroot": "C:\\Users\\thoma\\Documents\\wolc"
+ }
+}
