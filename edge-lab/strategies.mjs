@@ -70,9 +70,10 @@ export function kalshiMakerAdapter(genome={}){
     const price=price01(row.yesPrice??row.price)
     const fair=price01(row.fairProbability??row.modelProbability)
     if(price===null||fair===null||fair-price<config.minEdge)continue
-    const outcomeKnown=typeof row.settledYes==='boolean'||['yes','no'].includes(String(row.outcome||'').toLowerCase())
+    const outcomeText=typeof row.outcome==='string'?row.outcome.toLowerCase():''
+    const outcomeKnown=typeof row.settledYes==='boolean'||['yes','no'].includes(outcomeText)
     if(!outcomeKnown)continue
-    const outcome=row.settledYes===true||String(row.outcome||'').toLowerCase()==='yes'
+    const outcome=row.settledYes===true||outcomeText==='yes'
     const cost=price*config.contracts
     const payout=outcome?config.contracts:0
     trades.push({at:row.at,pnl:payout-cost-config.feePerContract*config.contracts})

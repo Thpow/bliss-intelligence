@@ -99,6 +99,7 @@ test('kalshi adapter skips unsettled contracts instead of booking losses',()=>{
  const row={at:'2026-01-01T00:00:00Z',yesPrice:.4,fairProbability:.8}
  assert.equal(adapter.evaluate([row]).trades,0)
  assert.equal(adapter.evaluate([{...row,outcome:'no'}]).trades,1)
+ assert.equal(adapter.evaluate([{...row,outcome:['yes']}]).trades,0)
 })
 
 test('invalid spy warm-up rows do not shift out-of-sample decision indexes',()=>{
