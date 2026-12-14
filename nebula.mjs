@@ -42,7 +42,7 @@ export function spiralPoint(point,{width,height,dayIndex=0,dayCount=1}={}){
  const angle=-Math.PI/2+fraction*Math.PI*2
  const base=Math.min(width,height)*.17
  const spacing=Math.min(width,height)*.052
- const radius=base+(dayCount-dayIndex-1)*spacing+fraction*spacing*.72
+ const radius=base+dayIndex*spacing+fraction*spacing*.72
  return {x:width/2+Math.cos(angle)*radius,y:height/2+Math.sin(angle)*radius,angle,radius}
 }
 
