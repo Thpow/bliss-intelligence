@@ -26,6 +26,9 @@ export function signalEventCard(signal){
  return {
   id:signal.id,
   eventId:signal.sourceRef,
+  centerId:signal.centerId,
+  mode:signal.mode,
+  symbol:signal.symbol,
   role:'Signal',
   provider:signal.source,
   worker:null,
@@ -38,10 +41,29 @@ export function signalEventCard(signal){
   confidence
  }
 }
+export function mindstreamTrace(events=[],id){
+ const focus=(events||[]).find(event=>event.id===id)
+ if(!focus)return null
+ const chain=events.filter(event=>event.eventId===focus.eventId).sort((a,b)=>a.created-b.created)
+ const jobs=chain.filter(event=>event.role!=='Signal')
+ const hasSignal=chain.some(event=>event.role==='Signal')
+ const graded=jobs.filter(event=>event.grade)
+ const stages=[
+  {key:'ingest',label:'Ingest',state:hasSignal?'exact':'missing',detail:hasSignal?'A schema-valid Signal contract carries this event reference.':'No linked Signal contract is present; upstream ingest is not exported for this event.'},
+  {key:'ai-decision',label:'AI decision',state:jobs.length?'exact':'missing',detail:jobs.length?`${jobs.length} downstream agent job${jobs.length===1?'':'s'} carry this exact event reference.`:'No downstream agent job carries this exact event reference.'},
+  {key:'execution',label:'Order / execution',state:'missing',detail:'No exact order or execution linkage is recorded yet.'},
+  {key:'outcome',label:'Payout / P&L',state:'missing',detail:'No exact payout or ledger linkage is recorded yet.'}
+ ]
+ return {focus,chain,stages,summary:{eventId:focus.eventId,jobCount:jobs.length,gradedJobCount:graded.length,exactStages:stages.filter(stage=>stage.state==='exact').length,totalStages:stages.length}}
+}
+
 export function mindstreamReport(jobs=[],{limit=18,now=new Date(),signalEvents=[]}={}){
  const jobEvents=jobs.filter(job=>job.eventId).map(job=>({
   id:job.id,
   eventId:job.eventId,
+  centerId:null,
+  mode:null,
+  symbol:job.symbol||null,
   role:job.role,
   provider:job.provider,
   worker:job.worker||null,

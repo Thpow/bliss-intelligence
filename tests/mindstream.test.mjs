@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {eventDecision,mindstreamReport,signalSource} from '../mindstream.mjs'
+import {eventDecision,mindstreamReport,mindstreamTrace,signalSource} from '../mindstream.mjs'
 
 const jobs=[
  {id:'a',eventId:'pulse:x',role:'Research',provider:'omni',worker:'rules',brief:'Research pulse: alpha. Fresh signals: Fed shock v2.1 / oil / rates',status:'complete',grade:{score:8,offTask:false,reasons:['evidence']},created:3},
@@ -59,4 +59,26 @@ test('mindstream merges ingested signal events ahead of stale job cards',()=>{
  assert.equal(report.events[0].role,'Signal')
  assert.equal(report.counts['high-confidence'],1)
  assert.equal(report.counts.observed,0)
+})
+
+test('mindstream trace exposes exact lineage and missing chain stages honestly',()=>{
+ const report=mindstreamReport([...jobs,{id:'d',eventId:'pulse:x',role:'Strategy',provider:'omni',brief:'followup',status:'complete',grade:{score:7,offTask:false,reasons:[]},created:4}],{limit:20})
+ const trace=mindstreamTrace(report.events,'a')
+ assert.equal(trace.focus.id,'a')
+ assert.deepEqual(trace.chain.map(event=>event.id),['a','d'])
+ assert.equal(trace.stages.find(stage=>stage.key==='ai-decision').state,'exact')
+ assert.equal(trace.stages.find(stage=>stage.key==='ingest').state,'missing')
+ assert.equal(trace.stages.find(stage=>stage.key==='execution').state,'missing')
+ assert.equal(trace.stages.find(stage=>stage.key==='outcome').state,'missing')
+ assert.equal(mindstreamTrace(report.events,'missing'),null)
+})
+
+test('mindstream trace ui and endpoint are wired without inferred causality',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
+ for(const needle of ['data-stream-id','openStreamTrace','tracepulse','paintMindstream'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['/mindstream-trace','mindstreamTrace','No exact order or execution linkage'])assert.ok(server.includes(needle)||readFileSync(new URL('../mindstream.mjs',import.meta.url),'utf8').includes(needle),needle)
+ assert.match(app,/Missing links are shown rather than inferred/)
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ for(const needle of ['.tracestage.exact','.tracestage.missing','.alertcard.tracepulse'])assert.ok(css.includes(needle),needle)
 })
