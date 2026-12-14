@@ -58,6 +58,10 @@ test('proof exports verify standalone and corrupted copies fail',t=>{
  const proof=JSON.parse(readFileSync(proofFile,'utf8'))
  assert.equal(proof.day.date,'2026-12-10')
  assert.equal(proof.chain.suffix.length,1)
+ proof.day.date='2026-12-11'
+ writeFileSync(proofFile,JSON.stringify(proof,null,2))
+ assert.throws(()=>run(verifierCopy,[proofFile],{stdio:'pipe'}),/day date mismatch|Command failed/)
+ proof.day.date='2026-12-10'
  proof.entry.body='corrupted copy'
  writeFileSync(proofFile,JSON.stringify(proof,null,2))
  assert.throws(()=>run(verifierCopy,[proofFile],{stdio:'pipe'}),/proof verification failed|Command failed/)

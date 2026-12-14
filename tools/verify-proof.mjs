@@ -57,6 +57,8 @@ for(const [index,next] of proof.chain.suffix.entries()){
 if(proof.chain.head!==current.hash)fail('chain head mismatch')
 if(expectedHead&&proof.chain.head!==expectedHead)fail('chain head differs from expected head')
 if(!proof.day||!Array.isArray(proof.day.path))fail('day merkle proof missing')
+const entryDay=new Date(proof.entry.at).toISOString().slice(0,10)
+if(proof.day.date!==entryDay)fail(`day date mismatch: entry is ${entryDay}, proof says ${proof.day.date}`)
 const root=merkle(proof.entry.id,proof.day.path)
 if(root!==proof.day.merkleRoot)fail('day merkle root mismatch')
 if(expectedRoot&&root!==expectedRoot)fail('day merkle root differs from expected root')
