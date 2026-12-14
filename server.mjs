@@ -465,8 +465,9 @@ createServer(async(req,res)=>{
   res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
   res.setHeader('Content-Type','application/json; charset=utf-8')
   const host=req.headers.host
+  const hostName=typeof host==='string'?host.replace(/:\d+$/,''):''
   const path=req.url
-  if(![`127.0.0.1:${port}`,`localhost:${port}`].includes(host)){
+  if(!['127.0.0.1','localhost'].includes(hostName)){
     res.writeHead(403).end();return
   }
   if(req.method==='POST'&&path.startsWith('/secret/'))return importSecret(req,res,path.slice(8))
