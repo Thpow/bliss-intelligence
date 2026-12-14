@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-14T06:26:02.406574Z",
+  "updated": "2026-12-14T06:33:42.827382Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -119,9 +119,9 @@
       "updated": "2026-12-14T06:06:21.852713Z"
     },
     "M2.7": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "ledger/costs.mjs plus tools/import-cost-ledger.mjs import LLM/API/hosting/data costs as idempotent negative cashflows from CSV, provider-cost JSON, or an operator-supplied provider cost endpoint using environment-held keys. Missing centers default to OPS; monthly provider/type/center groupings are exposed at /costs and visible on the Overview cost-ledger card. Verified twice-import idempotence: 2 rows then 0 new cashflows, monthly OPS/PC5 totals correct.",
+      "updated": "2026-12-14T06:33:42.827382Z"
     },
     "M2.8": {
       "status": "completed",

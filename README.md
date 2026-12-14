@@ -45,6 +45,26 @@ The market lab caches Yahoo Finance daily adjusted closes. The archive is
 read from the sibling trading desk's `intelligence/latest.md`, without
 starting or changing its live runtime. Historical replays, not orders.
 
+
+## Unified ledger and costs
+
+The local SQLite ledger is `runtime/ledger.sqlite` (ignored by Git). Import
+sas or mooney records with the tools in `tools/import-*-ledger.mjs`. Import
+LLM, API, hosting and data expenses as cashflows with:
+
+```bash
+node tools/import-cost-ledger.mjs --csv=costs.csv
+```
+
+CSV headers: `date,provider,cost_type,amount,center,description` (plus optional
+`currency,mode,source_ref,account_id`). Positive cost amounts are stored as
+negative cashflows. Missing `center` defaults to the `OPS` center. Re-running
+an import is idempotent. API-derived provider cost JSON can be imported with
+`--provider-json=file --provider=name`; a provider cost endpoint can be read
+with `--provider-url=... --provider=name`, using `<PROVIDER>_API_KEY` from the
+environment when present. Monthly grouped costs are visible on the Overview
+cost-ledger card and at `/costs`.
+
 ## Private access
 
 Loopback only. No app login or public endpoint. For another device with
