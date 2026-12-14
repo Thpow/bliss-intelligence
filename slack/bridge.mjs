@@ -40,7 +40,7 @@ async function main(){
     blocks:[{type:'section',text:{type:'mrkdwn',text}}]
   })
   const watchdog=createWatchdog({file:'../runtime/loop-heartbeats.json',post:pagePost,operator:user})
-  await watchdog.tick().catch(()=>console.error('Heartbeat watchdog check failed; retrying.'))
+  watchdog.tick().catch(()=>console.error('Heartbeat watchdog check failed; retrying.'))
   setInterval(()=>watchdog.tick().catch(()=>console.error('Heartbeat watchdog check failed; retrying.')),30000)
   let queue=Promise.resolve()
   socket.on('app_mention',async({event,ack,body})=>{
