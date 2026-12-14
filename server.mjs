@@ -199,8 +199,12 @@ function sweepOutlets(){
     if(!armed.length)return
     const count=id=>{try{return readFileSync(`vault/outlets/${id}.md`,'utf8').split('\n').filter(l=>l.startsWith('- ')).length}catch{return 0}}
     const pick=armed.sort((a,b)=>count(a.id)-count(b.id))[0]
+    const linked=existsSync('vault/feed')?readdirSync('vault/feed')
+      .filter(f=>f.endsWith('.md')&&readFileSync(`vault/feed/${f}`,'utf8').includes(`[[${pick.id}]]`))
+      .map(f=>readFileSync(`vault/feed/${f}`,'utf8').split('\n')[0].replace(/^#\s*/,'')).slice(-3):[]
+    const feedHint=linked.length?` Tagged signals: ${linked.join(' / ')}.`:''
     const team=pick.owner==='Risk'?['Risk']:[pick.owner,'Risk']
-    const {batch}=launch({brief:`Advance outlet "${pick.name}" (${pick.channel}, $${pick.price}/mo, target MRR $${pick.targetMrr}). Evidence: ${pick.evidence}. Gate: ${pick.gate}. Produce the next concrete artifact or validation step.`,provider:'omni',model:'auto',team,outlet:pick.id,eventId:`sweep:${pick.id}:${date}`})
+    const {batch}=launch({brief:`Advance outlet "${pick.name}" (${pick.channel}, $${pick.price}/mo, target MRR $${pick.targetMrr}). Evidence: ${pick.evidence}.${feedHint} Gate: ${pick.gate}. Produce the next concrete artifact or validation step.`,provider:'omni',model:'auto',team,outlet:pick.id,eventId:`sweep:${pick.id}:${date}`})
     Object.assign(sweepInfo,{lastRun:new Date().toISOString(),outlet:pick.id,batch,error:null})
   }catch(e){sweepInfo.error=e.message}
   return sweepInfo
