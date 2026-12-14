@@ -6,7 +6,6 @@ import {randomUUID} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 
 const repo=resolve(fileURLToPath(new URL('..',import.meta.url)))
-const pollWorktree=join(repo,'runtime','agent-link-wt')
 
 function usage(){
  console.log(`usage: node tools/local-link.mjs <action> [args]
@@ -59,29 +58,34 @@ async function direct(action,params,tunnel,token){
  return data
 }
 
-function ensurePollWorktree(){
+function ensurePollWorktree(worktree){
  mkdirSync(join(repo,'runtime'),{recursive:true})
- if(existsSync(join(pollWorktree,'.git')))return
- if(existsSync(pollWorktree))throw Error(`${pollWorktree} exists but is not a git worktree`)
- git(['worktree','add','--detach',pollWorktree,'origin/agent-link'])
+ if(existsSync(join(worktree,'.git')))return
+ if(existsSync(worktree))throw Error(`${worktree} exists but is not a git worktree`)
+ git(['worktree','add','--detach',worktree,'origin/agent-link'])
 }
 
 function commitAndPush(file,payload){
- ensurePollWorktree()
- for(let attempt=0;attempt<5;attempt++){
-  git(['fetch','origin','agent-link'],pollWorktree)
-  git(['reset','--hard','origin/agent-link'],pollWorktree)
-  mkdirSync(join(pollWorktree,'link','inbox'),{recursive:true})
-  mkdirSync(join(pollWorktree,'link','outbox'),{recursive:true})
-  writeFileSync(join(pollWorktree,'link','inbox',file),JSON.stringify(payload))
-  git(['add',`link/inbox/${file}`],pollWorktree)
-  git(['commit','-qm',`link: cloud ${payload.action} ${file.replace(/\.json$/,'')}`],pollWorktree)
-  try{
-   git(['push','origin','HEAD:agent-link'],pollWorktree)
-   return
-  }catch(error){
-   if(attempt===4)throw error
+ const worktree=join(repo,'runtime',`agent-link-wt-${process.pid}-${randomUUID().slice(0,8)}`)
+ try{
+  ensurePollWorktree(worktree)
+  for(let attempt=0;attempt<5;attempt++){
+   git(['fetch','origin','agent-link'],worktree)
+   git(['reset','--hard','origin/agent-link'],worktree)
+   mkdirSync(join(worktree,'link','inbox'),{recursive:true})
+   mkdirSync(join(worktree,'link','outbox'),{recursive:true})
+   writeFileSync(join(worktree,'link','inbox',file),JSON.stringify(payload))
+   git(['add',`link/inbox/${file}`],worktree)
+   git(['commit','-qm',`link: cloud ${payload.action} ${file.replace(/\.json$/,'')}`],worktree)
+   try{
+    git(['push','origin','HEAD:agent-link'],worktree)
+    return
+   }catch(error){
+    if(attempt===4)throw error
+   }
   }
+ }finally{
+  git(['worktree','remove','--force',worktree],repo,true)
  }
 }
 
