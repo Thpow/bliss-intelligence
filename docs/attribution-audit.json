@@ -1,8 +1,9 @@
 {
-  "generatedAt": "2026-12-14T07:53:27.451Z",
+  "generatedAt": "2026-12-14T08:08:01.592Z",
   "trips": [
     {
       "id": "6b0d9b09-2547-416b-9d54-5ebf1f7c0124->6b0f0908-5db6-415e-be36-8441b41474df",
+      "centerId": "PC3",
       "theoryId": "T-2026-003",
       "underlying": "TLT",
       "strategy": "long_put",
@@ -30,6 +31,7 @@
     },
     {
       "id": "6b0d9c92-71cb-410c-bffe-603e89e2c867->6b0f0955-41aa-44c1-8fac-85d9f8767c12",
+      "centerId": "PC3",
       "theoryId": "T-2026-001",
       "underlying": "HYG",
       "strategy": "long_put",
@@ -57,6 +59,7 @@
     },
     {
       "id": "6b0db023-ad68-4150-9cc1-0757350f3ea4->6b0eea1b-bc8c-4fdf-9826-6b80ce07e25d",
+      "centerId": "PC3",
       "theoryId": "T-2026-004",
       "underlying": "USO",
       "strategy": "long_call_spread",
@@ -84,6 +87,7 @@
     },
     {
       "id": "6b0dc1a9-9793-4bd1-92ff-7f84fef0fc19->6b0ee4d7-e151-4a25-a945-7c7ae15cedd7",
+      "centerId": "PC3",
       "theoryId": "T-2026-006",
       "underlying": "XLE",
       "strategy": "long_call_spread",
@@ -111,6 +115,7 @@
     },
     {
       "id": "6b0eecc9-27f3-43e5-84f5-bdac1cc6d444->6b0efb2b-496b-4352-a204-e139eb3df7f7",
+      "centerId": "PC3",
       "theoryId": "T-2026-009",
       "underlying": "UNG",
       "strategy": "long_call_spread",
@@ -138,6 +143,7 @@
     },
     {
       "id": "6b0efb54-f4d9-4964-a9ed-99e29195d1a4->6b0efcf2-fa93-46bd-8cdd-46146da943d8",
+      "centerId": "PC3",
       "theoryId": "T-2026-010",
       "underlying": "USO",
       "strategy": "long_call_spread",
@@ -165,6 +171,7 @@
     },
     {
       "id": "6b0f0abe-c2ae-4d14-b649-1e7d81a0c690->6b0f123b-eca9-4c48-9d0f-2977570a9968",
+      "centerId": "PC3",
       "theoryId": "T-2026-011",
       "underlying": "GLD",
       "strategy": "long_put_spread",
@@ -192,6 +199,7 @@
     },
     {
       "id": "6b103a2c-f3ff-4213-8d58-192065ea7cc5->6b1040b3-6c70-4297-8c49-227ae2577940",
+      "centerId": "PC3",
       "theoryId": "T-2026-016",
       "underlying": "XLE",
       "strategy": "long_call_spread",
@@ -219,6 +227,7 @@
     },
     {
       "id": "6b11803e-58d8-44cd-8e70-cbbb32a4d5fa->6b118069-696d-4294-a886-f517eacf75cb",
+      "centerId": "PC3",
       "theoryId": "T-2026-021",
       "underlying": "SLV",
       "strategy": "long_call_spread",
@@ -246,6 +255,7 @@
     },
     {
       "id": "6b119585-31b2-4407-a5fa-e2cae14d2c4e->6b119d37-4cca-44a5-9fc5-dd05f923b52d",
+      "centerId": "PC3",
       "theoryId": "T-2026-029",
       "underlying": "SLV",
       "strategy": "long_call_spread",
@@ -283,10 +293,11 @@
   "theoryAudit": true,
   "methodology": "Historical exits are reconstructed from the latest close order per contract. Most sas close records are unconfirmed, so values are conservative order-intent audits, not broker fill truth. Gross edge is mark value minus entry debit; haircut is execution shortfall plus recorded review fees; thesis/timing/exit split the gross edge with transparent deterministic weights and reconcile exactly to net P&L.",
   "all": {
-    "generatedAt": "2026-12-14T07:53:27.452Z",
+    "generatedAt": "2026-12-14T08:08:01.593Z",
     "trips": [
       {
         "id": "6b0d7c47-66cd-4375-a8ac-6c0f91f69cdc->6b0d93df-2400-444f-81c5-f26cf4c74e6c",
+        "centerId": "PC3",
         "theoryId": "LEGACY-C85829EDC8E1",
         "underlying": "TLT",
         "strategy": "long_call",
@@ -314,6 +325,7 @@
       },
       {
         "id": "6b0d9897-db92-4686-9fdb-7d242cb60ee5->6b0dc18c-bbd3-4e49-8c44-8a268037f8f2",
+        "centerId": "PC3",
         "theoryId": "T-2026-004",
         "underlying": "XLE",
         "strategy": "long_call",
@@ -341,6 +353,7 @@
       },
       {
         "id": "6b0d9b09-2547-416b-9d54-5ebf1f7c0124->6b0f0908-5db6-415e-be36-8441b41474df",
+        "centerId": "PC3",
         "theoryId": "T-2026-003",
         "underlying": "TLT",
         "strategy": "long_put",
@@ -368,6 +381,7 @@
       },
       {
         "id": "6b0d9c92-71cb-410c-bffe-603e89e2c867->6b0f0955-41aa-44c1-8fac-85d9f8767c12",
+        "centerId": "PC3",
         "theoryId": "T-2026-001",
         "underlying": "HYG",
         "strategy": "long_put",
@@ -395,6 +409,7 @@
       },
       {
         "id": "6b0db023-ad68-4150-9cc1-0757350f3ea4->6b0eea1b-bc8c-4fdf-9826-6b80ce07e25d",
+        "centerId": "PC3",
         "theoryId": "T-2026-004",
         "underlying": "USO",
         "strategy": "long_call_spread",
@@ -422,6 +437,7 @@
       },
       {
         "id": "6b0dc1a9-9793-4bd1-92ff-7f84fef0fc19->6b0ee4d7-e151-4a25-a945-7c7ae15cedd7",
+        "centerId": "PC3",
         "theoryId": "T-2026-006",
         "underlying": "XLE",
         "strategy": "long_call_spread",
@@ -449,6 +465,7 @@
       },
       {
         "id": "6b0eecc9-27f3-43e5-84f5-bdac1cc6d444->6b0efb2b-496b-4352-a204-e139eb3df7f7",
+        "centerId": "PC3",
         "theoryId": "T-2026-009",
         "underlying": "UNG",
         "strategy": "long_call_spread",
@@ -476,6 +493,7 @@
       },
       {
         "id": "6b0efb54-f4d9-4964-a9ed-99e29195d1a4->6b0efcf2-fa93-46bd-8cdd-46146da943d8",
+        "centerId": "PC3",
         "theoryId": "T-2026-010",
         "underlying": "USO",
         "strategy": "long_call_spread",
@@ -503,6 +521,7 @@
       },
       {
         "id": "6b0f0abe-c2ae-4d14-b649-1e7d81a0c690->6b0f123b-eca9-4c48-9d0f-2977570a9968",
+        "centerId": "PC3",
         "theoryId": "T-2026-011",
         "underlying": "GLD",
         "strategy": "long_put_spread",
@@ -530,6 +549,7 @@
       },
       {
         "id": "6b103a2c-f3ff-4213-8d58-192065ea7cc5->6b1040b3-6c70-4297-8c49-227ae2577940",
+        "centerId": "PC3",
         "theoryId": "T-2026-016",
         "underlying": "XLE",
         "strategy": "long_call_spread",
@@ -557,6 +577,7 @@
       },
       {
         "id": "6b11803e-58d8-44cd-8e70-cbbb32a4d5fa->6b118069-696d-4294-a886-f517eacf75cb",
+        "centerId": "PC3",
         "theoryId": "T-2026-021",
         "underlying": "SLV",
         "strategy": "long_call_spread",
@@ -584,6 +605,7 @@
       },
       {
         "id": "6b119585-31b2-4407-a5fa-e2cae14d2c4e->6b119d37-4cca-44a5-9fc5-dd05f923b52d",
+        "centerId": "PC3",
         "theoryId": "T-2026-029",
         "underlying": "SLV",
         "strategy": "long_call_spread",
