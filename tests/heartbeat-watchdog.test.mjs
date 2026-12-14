@@ -37,6 +37,32 @@ test('simulated stall pages once within six market minutes and repages after rec
  }finally{cleanup()}
 })
 
+test('overlapping watchdog ticks are serialized without duplicate pages',async()=>{
+ const {file,cleanup}=fixture()
+ try{
+  recordLoopHeartbeat(file,{desk:'PC3',loop:'exit-engine',at:'2026-12-14T15:00:00.000Z'})
+  recordLoopHeartbeat(file,{desk:'PC3',loop:'desk_loop',at:'2026-12-14T15:00:00.000Z'})
+  let release
+  const gate=new Promise(resolve=>{release=resolve})
+  let calls=0
+  const post=async(root,text)=>{
+   calls++
+   if(calls===1)await gate
+  }
+  const watchdog=createWatchdog({file,now:()=>new Date('2026-12-14T15:06:00.000Z'),post})
+  const first=watchdog.tick()
+  const skipped=await watchdog.tick()
+  assert.equal(skipped.skipped,true)
+  release()
+  const done=await first
+  assert.deepEqual(done.posted.sort(),['PC3:desk_loop','PC3:exit-engine'])
+  assert.equal(calls,2)
+  const after=await watchdog.tick()
+  assert.deepEqual(after.posted,[])
+  assert.equal(calls,2)
+ }finally{cleanup()}
+})
+
 test('off-hours and fresh heartbeats do not page',async()=>{
  const {file,cleanup}=fixture()
  try{

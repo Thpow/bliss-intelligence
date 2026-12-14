@@ -59,19 +59,23 @@ export function watchdogStatus({heartbeats={loops:{}},now=new Date(),staleMs=sta
 export function createWatchdog({file,post,operator,now=()=>new Date(),staleMs=staleAfterMs}){
  const alerted=new Map()
  const missingSince=new Map()
+ let ticking=false
  async function tick(){
-  const current=now()
-  const status=watchdogStatus({heartbeats:readLoopHeartbeats(file),now:current,staleMs})
-  const posted=[]
-  for(const target of status.targets){
+  if(ticking)return {status:null,posted:[],skipped:true}
+  ticking=true
+  try{
+   const current=now()
+   const status=watchdogStatus({heartbeats:readLoopHeartbeats(file),now:current,staleMs})
+   const posted=[]
+   for(const target of status.targets){
     if(!target.alertable){
-      alerted.delete(target.key)
-      missingSince.delete(target.key)
-      continue
+     alerted.delete(target.key)
+     missingSince.delete(target.key)
+     continue
     }
     if(target.age===null){
-      if(!missingSince.has(target.key))missingSince.set(target.key,+current)
-      if(+current-missingSince.get(target.key)<staleMs)continue
+     if(!missingSince.has(target.key))missingSince.set(target.key,+current)
+     if(+current-missingSince.get(target.key)<staleMs)continue
     }else missingSince.delete(target.key)
     if(!status.marketHours||alerted.has(target.key))continue
     const age=target.state==='blocked'?'reported blocked':target.age===null?'no heartbeat recorded':target.future?'heartbeat timestamp is in the future':`stale ${Math.floor(target.age/60000)}m ${Math.floor((target.age%60000)/1000)}s`
@@ -79,8 +83,9 @@ export function createWatchdog({file,post,operator,now=()=>new Date(),staleMs=st
     await post(undefined,`PAGE ${operator?`<@${operator}> `:''}· ${target.label}: ${age}${detail}`)
     alerted.set(target.key,status.generatedAt)
     posted.push(target.key)
-  }
-  return {status,posted}
+   }
+   return {status,posted,skipped:false}
+  }finally{ticking=false}
  }
  return {tick,alerted}
 }
