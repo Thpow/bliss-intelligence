@@ -20,7 +20,8 @@ export function nebulaReport({orders=[],cashflows=[],now=new Date()}={}){
   if(day==='1970-01-01')continue
   flowByDay.set(day,(flowByDay.get(day)||0)+Number(flow.amount||0))
  }
- const days=[...new Set(points.map(point=>new Date(point.at).toISOString().slice(0,10)))].sort().map(day=>({day,pointCount:points.filter(point=>new Date(point.at).toISOString().slice(0,10)===day).length,pnlUsd:money(flowByDay.get(day)||0)}))
+ const dayNames=new Set([...points.map(point=>new Date(point.at).toISOString().slice(0,10)),...flowByDay.keys()])
+ const days=[...dayNames].sort().map(day=>({day,pointCount:points.filter(point=>new Date(point.at).toISOString().slice(0,10)===day).length,pnlUsd:money(flowByDay.get(day)||0)}))
  return {generatedAt:now.toISOString(),points,days,summary:{pointCount:points.length,dayCount:days.length,grossNotionalUsd:money(points.reduce((sum,point)=>sum+point.notionalUsd,0)),realizedPnlUsd:money(cashflows.filter(flow=>flow.kind==='pnl').reduce((sum,flow)=>sum+Number(flow.amount||0),0))}}
 }
 
