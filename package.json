@@ -13,7 +13,8 @@
     "verify:migration": "node tools/verify-vault-migration.mjs",
     "export:proof": "node tools/export-proof.mjs",
     "verify:proof": "node tools/verify-proof.mjs",
-    "validate:contracts": "node --test tests/contracts.test.mjs"
+    "validate:contracts": "node --test tests/contracts.test.mjs",
+    "validate:ledger": "node --test tests/ledger.test.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
