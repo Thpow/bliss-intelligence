@@ -697,7 +697,7 @@ function markets(){
     <article class="stack"><h2>Simulated fills / ${m.symbol}</h2><p>Yahoo Finance adjusted daily closes. $10,000 starting cash. Signal from the previous close, filled at the next close. All in or cash; 5 bps each way. No taxes or interest. In-sample only.</p><div class="scroll">${[...m.trades].reverse().map(t=>`<div class="line row">${t.date} <b class="${t.side==='Buy'?'mint':'gold'}">${t.side}</b> ${usd(t.close)} <small>Fee ${usd(t.fee)}</small></div>`).join('')}</div></article>`
 }
 const kindColor={Notebook:'#bba1ff',Agents:'#70eeb6',Corpus:'#f7ba7c',Feed:'#df8c88',Graphify:'#62d8ff'}
-let mindcam={k:1,x:0,y:0},mindmatches=new Set(),mindsel=null,mindnodes,mindedges,mindhidden=new Set(),mindrepaint=null
+let mindcam={k:1,x:0,y:0},mindmatches=new Set(),mindsel=null,mindnodes,mindedges,mindhidden=new Set(),mindrepaint=null,mindLayoutKey=''
 function mindView(){
   const n=state.notes.length
   return `<div class="grid mind"><article><div class="row"><h2>Mind corpus</h2><small>${n} NOTES &middot; DRAG PAN &middot; WHEEL ZOOM</small></div>
@@ -748,7 +748,8 @@ function layoutMind(cw,ch){
 }
 function mindgraph(canvas){
   const {ctx:c,w,h}=surface(canvas)
-  if(!mindnodes||mindnodes.length!==state.notes.length)layoutMind(w,h)
+  const layoutKey=`${w}x${h}:`+state.notes.map(n=>`${n.name}:${n.version}`).join('|')
+  if(!mindnodes||mindLayoutKey!==layoutKey){layoutMind(w,h);mindLayoutKey=layoutKey}
   const kc=n=>kindColor[n.kind]||'#62d8ff'
   const counts={}
   for(const x of mindnodes)counts[x.n.kind]=(counts[x.n.kind]||0)+1
@@ -796,9 +797,9 @@ function mindgraph(canvas){
     if(hit!==hover){hover=hit;$('#mprobe').textContent=hit?`${hit.n.name} — ${hit.n.kind} · ${hit.deg} links`:'Hover a node · click to open it';paint()}
     canvas.style.cursor=hit?'pointer':drag?'grabbing':'grab'
   }
-  canvas.onpointerdown=e=>{drag={x:e.offsetX,y:e.offsetY}}
+  canvas.onpointerdown=e=>{drag={x:e.offsetX,y:e.offsetY,sx:e.offsetX,sy:e.offsetY}}
   canvas.onpointerup=e=>{
-    const moved=drag&&Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)>4
+    const moved=drag&&Math.hypot(e.offsetX-drag.sx,e.offsetY-drag.sy)>4
     drag=null
     if(moved||!hover)return
     mindsel=hover.n.name
