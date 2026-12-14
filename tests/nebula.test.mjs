@@ -7,7 +7,7 @@ const orders=[
  {trade_id:'b',ticker:'KXBTC15M-SIM-0',side:'no',count:1,price_cents:'55',fee_cents:'1',timestamp:1800000060}
 ]
 test('nebula derives 15m crypto points and daily pnl loops',()=>{
- const report=nebulaReport({orders,cashflows:[{kind:'pnl',amount:-3.65,occurred_at:new Date(1800000000*1000).toISOString()},{kind:'pnl',amount:2,occurred_at:new Date((1800000000+86400)*1000).toISOString()}]})
+ const report=nebulaReport({orders,cashflows:[{kind:'pnl',amount:-3.65,occurred_at:new Date(1800000000*1000).toISOString()},{kind:'pnl',amount:2,occurred_at:new Date((1800000000+86400)*1000).toISOString()},{kind:'fee',amount:-9,occurred_at:new Date((1800000000+172800)*1000).toISOString()}]})
  assert.equal(report.points.length,2)
  assert.equal(report.points[0].notionalUsd,.8)
  assert.equal(report.summary.realizedPnlUsd,-1.65)

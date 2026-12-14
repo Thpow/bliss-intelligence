@@ -15,7 +15,7 @@ export function nebulaReport({orders=[],cashflows=[],now=new Date()}={}){
   return {id:order.trade_id||order.id||`order-${index}`,ticker:order.ticker||order.symbol||'unknown',side,at,price,count,fee:Number(order.fee_cents??0)/100,notionalUsd:money(price*count),index}
  }).filter(point=>point.at).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id))
  const flowByDay=new Map()
- for(const flow of cashflows){
+ for(const flow of cashflows.filter(flow=>flow.kind==='pnl')){
   const day=new Date(flow.occurred_at||flow.occurredAt||0).toISOString().slice(0,10)
   if(day==='1970-01-01')continue
   flowByDay.set(day,(flowByDay.get(day)||0)+Number(flow.amount||0))
