@@ -14,10 +14,21 @@ for repo in sas-geo-intelligence Compositum-Evolute; do
   fi
 done
 
-if [[ ! -f "$ENV_FILE" ]]; then
-  echo "Missing $ENV_FILE" >&2
-  echo "Copy infra/stack.env.example, fill values from the secrets manager, then rerun this command." >&2
+required=(POSTGRES_PASSWORD BETTER_AUTH_SECRET SLACK_CHANNEL SLACK_OPERATOR SLACK_BOT_TOKEN SLACK_APP_TOKEN)
+missing=()
+for name in "${required[@]}"; do
+  if [[ -z "${!name:-}" ]]; then
+    missing+=("$name")
+  fi
+done
+if ((${#missing[@]})); then
+  echo "Missing required environment variables: ${missing[*]}" >&2
+  echo "Inject them from the secrets manager; do not write token or password values to infra/stack.env." >&2
   exit 1
 fi
 
-exec docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up --build -d "$@"
+compose=(docker compose -f "$COMPOSE_FILE")
+if [[ -f "$ENV_FILE" ]]; then
+  compose=(docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE")
+fi
+exec "${compose[@]}" up --build -d "$@"

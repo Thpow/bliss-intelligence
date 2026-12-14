@@ -17,10 +17,10 @@ workspace/
 
 ```bash
 cd bliss-intelligence
-cp infra/stack.env.example infra/stack.env
+cp infra/stack.env.example infra/stack.env   # optional non-secret tunables
 ```
 
-Fill `infra/stack.env` from the secrets manager. Never commit or paste real tokens. `POSTGRES_PASSWORD` and `BETTER_AUTH_SECRET` must be random local values even though PostgreSQL is not exposed outside the compose network; neither has a fallback. Slack tokens remain environment-only; the container does not use the Windows DPAPI profile.
+Inject `POSTGRES_PASSWORD`, `BETTER_AUTH_SECRET`, `SLACK_CHANNEL`, `SLACK_OPERATOR`, `SLACK_BOT_TOKEN` and `SLACK_APP_TOKEN` into the shell from the secrets manager before starting the stack. Never write those values to `infra/stack.env`, commit them, or paste them into chat. `POSTGRES_PASSWORD` and `BETTER_AUTH_SECRET` must be random local values even though PostgreSQL is not exposed outside the compose network; neither has a fallback. Slack tokens remain process environment only; the container does not use the Windows DPAPI profile.
 
 ## Start and verify
 

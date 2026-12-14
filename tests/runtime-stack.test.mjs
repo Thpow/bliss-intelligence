@@ -12,7 +12,7 @@ test('runtime stack starts every required service with restart policy',()=>{
   assert.match(compose,new RegExp(`^  ${service}:`,'m'))
  }
  assert.equal((compose.match(/restart: unless-stopped/g)||[]).length,7)
- assert.match(entrypoint,/docker compose .*up --build -d/)
+ assert.match(entrypoint,/up --build -d/)
  assert.match(compose,/networks:\n  runtime-internal:\n  bliss-net:/)
 })
 
@@ -26,6 +26,9 @@ test('runtime stack does not bake secrets or live trading into images',()=>{
  assert.match(dockerfile,/USER meridian/)
  assert.match(readFileSync('.dockerignore','utf8'),/infra\/stack\.env/)
  assert.match(readFileSync('.gitignore','utf8'),/infra\/stack\.env/)
+ const envExample=readFileSync('infra/stack.env.example','utf8')
+ assert.doesNotMatch(envExample,/PASSWORD=|TOKEN=|SECRET=/)
+ assert.match(entrypoint,/Missing required environment variables/)
  assert.match(compose,/mooney paper/)
  assert.doesNotMatch(compose,/mooney live/)
  assert.doesNotMatch(compose,/wwv-local-only/)
