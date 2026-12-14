@@ -76,6 +76,6 @@ test('nebula spiral is pc4-labeled animated and inspectable',()=>{
  const spiral=app.slice(app.indexOf('function paintSpiral(canvas)'),app.indexOf('function enginesView(){'))
  for(const needle of ['if(!reduced)scheduleCanvasFrame(canvas,paint)','canvas.nebulaHits=hits','canvas.onpointermove','canvas.onclick','spiralprobe','PC4 fill'])assert.ok(spiral.includes(needle),needle)
  assert.ok(app.includes('PC4 · ONE LOOP PER DAY'))
- assert.ok(app.includes('data-nebuladay'))
+ assert.ok(app.includes('<button type="button" class="nebuladay" data-nebuladay'))
  assert.ok(app.includes('PC4 execution day'))
 })
