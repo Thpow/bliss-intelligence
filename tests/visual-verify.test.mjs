@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {visualViews} from '../tools/visual-verify.mjs'
 
 test('visual verification covers every routed cockpit exactly once',()=>{
@@ -10,4 +11,14 @@ test('visual verification covers every routed cockpit exactly once',()=>{
   assert.ok(view.title.length>3,view.id)
   assert.ok(view.need.length>=3,view.id)
  }
+})
+
+test('visual verification isolates workspace state and handles CLI paths robustly',()=>{
+ const source=readFileSync(new URL('../tools/visual-verify.mjs',import.meta.url),'utf8')
+ assert.ok(source.includes('copyVerificationWorkspace'))
+ assert.ok(source.includes('cwd:workspace'))
+ const verifyBody=source.slice(source.indexOf('export async function verifyVisualCockpits'))
+ assert.ok(verifyBody.indexOf('const chrome=chromePath()')<verifyBody.indexOf('copyVerificationWorkspace(cwd,outDir)'))
+ assert.ok(source.includes('fileURLToPath(import.meta.url)===resolve(process.argv[1])'))
+ assert.ok(source.includes('rmSync(workspace'))
 })

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import {spawn,spawnSync} from 'node:child_process'
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from 'node:fs'
-import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {closeSync,cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from 'node:fs'
+import {join,relative,resolve,sep} from 'node:path'
 import {tmpdir} from 'node:os'
 
 export const visualViews=[
@@ -30,6 +31,22 @@ function chromePath(){
   if(!probe.error&&probe.status===0)return candidate
  }
  throw Error('Chrome/Chromium not found; set CHROME_BIN')
+}
+
+
+function copyVerificationWorkspace(cwd,outDir){
+ const workspace=mkdtempSync(join(tmpdir(),'bliss-visual-workspace-'))
+ const excludedOutput=resolve(cwd,outDir)
+ cpSync(cwd,workspace,{recursive:true,filter:source=>{
+  const rel=relative(cwd,source)
+  if(!rel)return true
+  const root=rel.split(sep)[0]
+  if(root==='.git')return false
+  const sourcePath=resolve(source)
+  if(sourcePath===excludedOutput||sourcePath.startsWith(`${excludedOutput}${sep}`))return false
+  return true
+ }})
+ return workspace
 }
 
 function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
@@ -64,8 +81,13 @@ export async function verifyVisualCockpits({port=4391,outDir='runtime/visual-ver
  const serverLog=join(outDir,'server.log')
  const serverErr=join(outDir,'server.err.log')
  const {openSync}=await import('node:fs')
- const child=spawn(process.execPath,['server.mjs'],{cwd,env:{...process.env,PORT:String(port)},stdio:['ignore',openSync(serverLog,'w'),openSync(serverErr,'w')],detached:false})
  const chrome=chromePath()
+ const workspace=copyVerificationWorkspace(cwd,outDir)
+ const outFd=openSync(serverLog,'w')
+ const errFd=openSync(serverErr,'w')
+ const child=spawn(process.execPath,['server.mjs'],{cwd:workspace,env:{...process.env,PORT:String(port)},stdio:['ignore',outFd,errFd],detached:false})
+ closeSync(outFd)
+ closeSync(errFd)
  try{
   await waitForServer(port,child)
   const views=[]
@@ -91,11 +113,12 @@ export async function verifyVisualCockpits({port=4391,outDir='runtime/visual-ver
   return report
  }finally{
   child.kill('SIGTERM')
+  rmSync(workspace,{recursive:true,force:true})
   if(!keepProfile)rmSync(profile,{recursive:true,force:true})
  }
 }
 
-if(import.meta.url===`file://${process.argv[1]}`){
+if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
  const arg=name=>{const prefix=`--${name}=`;const hit=process.argv.find(item=>item.startsWith(prefix));return hit?hit.slice(prefix.length):null}
  const report=await verifyVisualCockpits({port:Number(arg('port'))||4391,outDir:arg('out')||'runtime/visual-verification',timeoutMs:Number(arg('timeout-ms'))||5000})
  console.log(`visual verification: ${report.passed}/${report.total} views passed; report ${arg('out')||'runtime/visual-verification'}/index.html`)
