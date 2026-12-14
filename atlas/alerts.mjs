@@ -201,17 +201,23 @@ export async function deliverAlertWebhooks({dir='runtime/atlas-alerts',alerts,ap
  const deliveries=loadDeliveries(file)
  const result={considered:0,approved:0,attempted:0,delivered:0,failed:0,deferred:0,skipped:false}
  if(!webhookUrl||!secret){result.skipped=true;return {...result,reason:'webhook url or secret not configured'}}
- const approved=approvedPublishExpiries(approvals,{now:clock()})
- for(const alert of (alerts||[]).slice(-limit)){
-  result.considered++
+ const startedAt=clock()
+ const approved=approvedPublishExpiries(approvals,{now:startedAt})
+ const rows=alerts||[]
+ result.considered=rows.length
+ const candidates=rows.filter(alert=>{
   const actionRef=`atlas-alert:${alert.id}`
-  if(!approved.has(actionRef))continue
-  result.approved++
+  if(!approved.has(actionRef))return false
   const current=deliveries[alert.id]||{status:'pending',attempts:0}
-  if(current.status==='delivered')continue
-  if(current.status==='failed')continue
+  if(current.status==='delivered'||current.status==='failed')return false
+  if(current.nextAttemptAt&&+new Date(current.nextAttemptAt)>+startedAt){result.deferred++;return false}
+  return true
+ })
+ result.approved=candidates.length
+ for(const alert of candidates.slice(0,limit)){
+  const actionRef=`atlas-alert:${alert.id}`
+  const current=deliveries[alert.id]||{status:'pending',attempts:0}
   const attemptNow=clock()
-  if(current.nextAttemptAt&&+new Date(current.nextAttemptAt)>+attemptNow){result.deferred++;continue}
   if(+new Date(approved.get(actionRef))<=+attemptNow)continue
   result.attempted++
   const timestamp=attemptNow.toISOString()

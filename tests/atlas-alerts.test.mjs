@@ -149,3 +149,19 @@ test('approval expiry is rechecked immediately before each webhook post',async()
   assert.equal(result.delivered,1)
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
+
+test('approved backlog outside the newest batch is drained oldest first',async()=>{
+ const dir=tmpdirPath()
+ try{
+  const events=Array.from({length:25},(_,index)=>({...allowedEvent,entityId:`entity-${index}`}))
+  const {alerts}=deriveAtlasAlerts({worldEvents:events,correlations:[]},{policy})
+  const approvals=[{kind:'publish',status:'approved',actionRef:`atlas-alert:${alerts[0].id}`,expiresAt:'2026-12-14T13:00:00Z'}]
+  let posts=0
+  const result=await deliverAlertWebhooks({dir,alerts,approvals,webhookUrl:'http://hook.test',secret:'shh',clock:()=>new Date('2026-12-14T12:00:00Z'),limit:20,fetchImpl:async()=>{posts++;return {ok:true,status:200}}})
+  assert.equal(posts,1)
+  assert.equal(result.attempted,1)
+  assert.equal(result.delivered,1)
+  const stored=JSON.parse(readFileSync(join(dir,'deliveries.json'),'utf8'))
+  assert.equal(stored[alerts[0].id].status,'delivered')
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
