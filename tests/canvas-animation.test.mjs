@@ -19,3 +19,9 @@ test('ambient canvas loops stop entirely when reduced motion is preferred',()=>{
  const mindstream=app.slice(app.indexOf('function paintMindstream(canvas)'),app.indexOf('function nebulaView()'))
  assert.ok(mindstream.includes('if(!reduced)scheduleCanvasFrame(canvas,paint)'))
 })
+
+test('reduced-motion atlas layers can still repaint after toggles',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ assert.ok(app.includes('canvas.repaint=()=>paint(window.performance.now())'))
+ assert.ok(app.includes("$('#unified')?.repaint?.()"))
+})

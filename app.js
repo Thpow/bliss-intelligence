@@ -612,6 +612,7 @@ function unified(canvas){
   }
   const delta=m.points.at(-1).equity-10000
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  canvas.repaint=()=>paint(window.performance.now())
   canvas.onpointermove=e=>{
     const near=pts.map(p=>({p,d:Math.hypot(p.p[0]-e.offsetX,p.p[1]-e.offsetY)})).sort((a,b)=>a.d-b.d)[0]
     $('#probe').textContent=near&&near.d<14?`${near.p.title} — ${near.p.city} / ${near.p.ticker} / ${near.p.source}`:`${d.events.length} located events · ${d.unmatched} unmatched headlines · ${ring.length} memory nodes`
@@ -1044,7 +1045,7 @@ document.onkeydown=e=>{
 document.onclick=e=>{
   const b=e.target.closest('button,[data-note],[data-mk],[data-stream-id]')?.dataset
   if(!b)return
-  if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);return}
+  if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);$('#unified')?.repaint?.();return}
   if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Mindstream')mindstreamData=null;if(view==='Nebula')nebulaData=null;if(view==='Engines')engineData=null;if(view==='Strata')strataJournal=null;if(view==='Pipeline')pipeline=null;if(view==='Budget')budgetGate=null;if(view==='Pnl')pnlBoard=null;if(view==='Approvals')approvalInbox=null;load(true);scrollTo(0,0)}
   if(b.cite){selectedBrainId=b.cite;render();return}
   if(b.theory)openTheory(b.theory)
