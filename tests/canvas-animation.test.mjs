@@ -42,3 +42,11 @@ test('mindstream probe has a fixed single-line layout under the canvas',()=>{
  assert.match(css,/#streamprobe\{[^}]*white-space:nowrap/)
  assert.match(css,/#streamprobe\{[^}]*overflow:hidden/)
 })
+
+test('mindstream rotation pauses while the pointer is over the canvas',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const mindstream=app.slice(app.indexOf('function paintMindstream(canvas)'),app.indexOf('function nebulaView()'))
+ assert.ok(mindstream.includes('frozenDrift=window.performance.now()/26000'))
+ assert.ok(mindstream.includes('pointer?frozenDrift??now/26000'))
+ assert.ok(mindstream.includes('frozenDrift=null'))
+})

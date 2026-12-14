@@ -370,17 +370,18 @@ function paintMindstream(canvas){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const cx=w*.5,cy=h*.5,radius=Math.min(w,h)*.37
  const colors={'in-flight':'#56c9ff',accepted:'#56f4b7',review:'#ffbc61','retry-required':'#ff607e',ungraded:'#a8b6c2','high-confidence':'#f7ba7c',observed:'#81bdf7'}
- let positioned=[],hoverId=null,pointer=null,shownHoverId=null
+ let positioned=[],hoverId=null,pointer=null,shownHoverId=null,frozenDrift=null
  const hit=e=>positioned.map(event=>({event,distance:Math.hypot(event.x-e.offsetX,event.y-e.offsetY)})).sort((a,b)=>a.distance-b.distance)[0]
  const repaintIfStill=()=>{if(reduced)paint(window.performance.now())}
  canvas.onpointermove=e=>{
+  if(!pointer)frozenDrift=window.performance.now()/26000
   pointer={x:e.offsetX,y:e.offsetY}
   const target=hit(e)
   hoverId=target?.distance<18?target.event.id:null
   canvas.style.cursor=hoverId?'pointer':'default'
   repaintIfStill()
  }
- canvas.onpointerleave=()=>{pointer=null;hoverId=null;canvas.style.cursor='default';repaintIfStill()}
+ canvas.onpointerleave=()=>{pointer=null;frozenDrift=null;hoverId=null;canvas.style.cursor='default';repaintIfStill()}
  canvas.onclick=e=>{
   const target=hit(e)
   if(!target||target.distance>=18)return
@@ -393,7 +394,7 @@ function paintMindstream(canvas){
  const paint=now=>{
   c.clearRect(0,0,w,h)
   c.fillStyle='#03080d';c.fillRect(0,0,w,h)
-  const drift=reduced?0:now/26000
+  const drift=reduced?0:pointer?frozenDrift??now/26000:now/26000
   for(let ring=0;ring<4;ring++){
    c.strokeStyle=`rgba(86,201,255,${.08+ring*.025})`;c.lineWidth=1;c.beginPath();c.arc(cx,cy,radius*(.35+ring*.2),0,Math.PI*2);c.stroke()
   }
