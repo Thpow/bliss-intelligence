@@ -45,6 +45,7 @@ export const topics=[
 ]
 
 const phrases=['large language model agents','retrieval augmented generation','multi agent systems','language model tool use','agent memory','algorithmic trading']
+const tags=['ai','llm','agents','webdev','opensource','devops','productivity','saas','rust','javascript']
 
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60).replace(/-+$/,'')
 const titleOf=s=>(s||'Untitled').replace(/\s+/g,' ').trim()
@@ -69,6 +70,18 @@ export async function fetchSignals(){
       const e=m[1],id=e.match(/<id>([^<]+)<\/id>/)?.[1],title=titleOf(e.match(/<title>([\s\S]*?)<\/title>/)?.[1])
       if(id&&title)items.push({id:`arxiv:${id.split('/abs/')[1]||id}`,title,url:id,source:'arxiv',points:null,date:e.match(/<published>([^<]+)<\/published>/)?.[1]})
     }
+  }))
+  jobs.push((async()=>{
+    const res=await fetch('https://lobste.rs/hottest.json',{headers:agent,signal:AbortSignal.timeout(12000)})
+    if(!res.ok)throw Error(`Lobsters: ${res.status}`)
+    for(const p of (await res.json()).slice(0,8))
+      items.push({id:`lobsters:${p.short_id}`,title:titleOf(p.title),url:p.url||p.comments_url,source:'lobsters',points:p.score||0,date:p.created_at})
+  })())
+  jobs.push(...[tags[day%tags.length],tags[(day+4)%tags.length]].map(async tag=>{
+    const res=await fetch(`https://dev.to/api/articles?tag=${tag}&top=7&per_page=6`,{headers:agent,signal:AbortSignal.timeout(12000)})
+    if(!res.ok)throw Error(`DEV ${tag}: ${res.status}`)
+    for(const p of await res.json())
+      items.push({id:`devto:${p.id}`,title:titleOf(p.title),url:p.url,source:`dev.to/${tag}`,points:p.public_reactions_count||0,date:p.published_at})
   }))
   const settled=await Promise.allSettled(jobs)
   const errors=settled.filter(s=>s.status==='rejected').map(s=>String(s.reason?.message||s.reason))
