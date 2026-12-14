@@ -27,6 +27,19 @@ h3{font:14px var(--mono);color:var(--muted);margin:18px 0 4px}
 article{min-width:0;background:linear-gradient(135deg,#121e21,#10181b);border-radius:13px;border:1px solid var(--line);padding:23px;overflow:hidden}
 article+article,.stack{margin-top:18px}
 .grid>article{margin:0}
+.systemloop{padding:0}
+.loophead{padding:18px 20px 0}
+.loophead small{color:#89aab7;letter-spacing:.08em;font-size:10px}
+.loopgrid{display:grid;grid-template-columns:repeat(5,1fr);margin-top:12px;border-top:1px solid var(--line)}
+.loopstep{position:relative;text-align:left;border:0;border-right:1px solid var(--line);background:linear-gradient(180deg,#0d1722cc,#081119);color:#d8edf3;padding:19px 15px 16px;display:grid;gap:7px;min-height:132px}
+.loopstep:last-child{border-right:0}
+.loopstep:not(:last-child)::after{content:'›';position:absolute;right:-5px;top:44%;z-index:2;color:#56c9ff;font-size:24px;text-shadow:0 0 14px #56c9ff}
+.loopstep small{color:#56c9ff;font-size:9px;letter-spacing:.15em}
+.loopstep b{font-size:15px}
+.loopstep strong{font-size:21px}.loopstep strong.mint{color:var(--mint)}.loopstep strong.negative{color:var(--red)}.loopstep strong.gold{color:var(--gold)}.loopstep strong.dim{color:#627b88}
+.loopstep em{color:#89aab7;font-size:11px;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loopstep:hover{background:linear-gradient(180deg,#132638,#0a1420)}
+@media(max-width:960px){.loopgrid{grid-template-columns:1fr}.loopstep{border-right:0;border-bottom:1px solid var(--line);min-height:0}.loopstep:not(:last-child)::after{content:''}}
 .tag{color:var(--gold);background:#eaa55a10;border:1px solid #efb37640;padding:4px 8px;border-radius:5px;white-space:nowrap}
 .tools{gap:7px;flex-wrap:wrap}
 .tools>*{font:13px var(--mono);padding:7px 10px}

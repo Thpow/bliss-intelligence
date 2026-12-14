@@ -6,7 +6,7 @@ const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
 const pct=n=>(n*100).toFixed(2)+'%'
 const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
 const active=j=>['waiting','running','queued'].includes(j.status)
-let state,graph,borders,brain,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,nebulaData,engineData,selectedBrainId,workspaceChat=[],workspaceTerms=[],view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
+let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,nebulaData,engineData,selectedBrainId,workspaceChat=[],workspaceTerms=[],view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
 async function api(path,data){
   const r=await fetch('/'+path,{method:data?'POST':'GET',headers:{'X-Meridian':'desk','Content-Type':'application/json'},body:JSON.stringify(data)})
   const result=await r.json()
@@ -28,13 +28,14 @@ async function load(force=true){
     const next=await api('state')
     if(view==='Brain'||view==='Workspace')brain=await api('brain')
     costs=await api('costs')
+    if(view==='Overview')brainInfo=await api('brain-summary')
     if(view==='Strata')strataJournal=await api('strata')
     if(view==='Mindstream')mindstreamData=await api('mindstream')
     if(view==='Nebula')nebulaData=await api('nebula')
     if(view==='Engines')engineData=await api('engines')
     if(view==='Pipeline')pipeline=await api('pipeline')
     if(view==='Budget')budgetGate=await api('budgets')
-    if(view==='Pnl')pnlBoard=await api('pnl')
+    if(view==='Overview'||view==='Pnl')pnlBoard=await api('pnl')
     if(view==='Approvals')approvalInbox=await api('approvals')
     const changed=!state||JSON.stringify(next)!==JSON.stringify(state)
     state=next
@@ -219,6 +220,22 @@ function performance(){
     <div class="key"><span class="mint">Trend rule</span><span class="gold">Buy &amp; hold ${pct(p.benchmark/10000-1)}</span></div>
     <canvas id="chart" aria-label="Equity versus buy and hold"></canvas>
     <div class="metrics">${Object.entries({'Max drawdown':pct(m.drawdown),'Fills':m.trades.length,'Costs':usd(m.fees),'Last close':p.date}).map(([k,v])=>`<small>${k}<b>${v}</b></small>`).join('')}</div></article>`
+}
+function operatingLoop(){
+  const graded=state.jobs.filter(j=>j.grade)
+  const meanGrade=graded.length?(graded.reduce((sum,j)=>sum+j.grade.score,0)/graded.length).toFixed(1):'--'
+  const total=mode=>pnlBoard?.totals?.find(row=>row.mode===mode&&row.currency==='USD')||{}
+  const pulseFresh=state.pulse?.lastRun&&Date.now()-new Date(state.pulse.lastRun)<4e6
+  const steps=[
+    ['01','SENSE','Signals enter',`${state.pulse?.newCount??0} new`,state.pulse?.topic||'pulse idle','Mindstream',pulseFresh?'mint':'dim'],
+    ['02','REMEMBER','Evidence is sealed',`${brainInfo?.count??state.notes.length} sealed`,`${graph.nodes.length} graph nodes`,'Brain','mint'],
+    ['03','DECIDE','Graded agents act',`${state.jobs.filter(active).length} active`,`mean grade ${meanGrade}/10`,'Agents',state.jobs.some(active)?'mint':'dim'],
+    ['04','PROVE','Ledger separates truth',`${usd(total('live').net??0)} live`,`${usd(total('paper').net??0)} paper`,'Pnl',(total('live').net??0)<0?'negative':'mint'],
+    ['05','ALLOCATE','Capital follows gates',`${state.quota?.unitsUsed??0}/${state.quota?.dailyUnitCap??40} units`,'approval-gated scale','Engines',state.quota?.alert?'gold':'mint']
+  ]
+  return `<article class="systemloop"><div class="row loophead"><div><h2>Operating loop</h2><small>MEMORY BEFORE AUTOMATION · EVIDENCE BEFORE DISTRIBUTION · SAFETY BEFORE SCALE</small></div><span class="tag">END-TO-END PURPOSE</span></div><div class="loopgrid">
+    ${steps.map(([num,verb,title,metric,detail,target,tone])=>`<button class="loopstep" data-view="${target}" data-focus-key="loop-${num}"><small>${num} · ${verb}</small><b>${title}</b><strong class="${esc(tone)}">${esc(metric)}</strong><em>${esc(detail)}</em></button>`).join('')}
+  </div></article>`
 }
 function costLedger(){
   const items=costs?.monthlyCosts||[]
@@ -803,7 +820,7 @@ function render(){
   $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Mindstream:'Mindstream',Nebula:'Nebula',Engines:'Profit engines',Brain:'Living mind corpus',Workspace:'Obsidian workspace',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
   $('#stamp').textContent='MERIDIAN  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
-  $('#content').innerHTML=view==='Overview'?`${flow()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
+  $('#content').innerHTML=view==='Overview'?`${flow()}${operatingLoop()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
     view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Workspace'?workspaceView():view==='Mindstream'?mindstreamView():view==='Nebula'?nebulaView():view==='Engines'?enginesView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
     view==='Agents'?jobs():view==='Markets'?markets():
     notebook()
