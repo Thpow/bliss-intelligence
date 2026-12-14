@@ -132,7 +132,7 @@ function pump(){
 }
 function launch({brief,provider,model,team,parent,eventId,outlet}){
   if(eventId){
-    if(typeof eventId!=='string'||!/^(slack:[A-Z0-9]+:\d+\.\d+|pulse:[a-z0-9-]{1,64})$/.test(eventId))throw Error('Invalid event ID')
+    if(typeof eventId!=='string'||!/^(slack:[A-Z0-9]+:\d+\.\d+|pulse:[a-z0-9-]{1,64}|sweep:[a-z0-9:-]{1,80})$/.test(eventId))throw Error('Invalid event ID')
     const existing=state.jobs.find(j=>j.eventId===eventId)
     if(existing)return {batch:existing.batch}
   }
@@ -185,6 +185,20 @@ async function runPulse(launchJob=true){
   }catch(e){pulseInfo.error=e.message}
   return pulseInfo
 }
+const sweepInfo={lastRun:null,outlet:null,batch:null,error:null}
+function sweepOutlets(){
+  try{
+    const r=outlets({market:market(),desk:desk(),jobs:state.jobs})
+    const date=new Date().toISOString().slice(0,10)
+    const armed=r.outlets.filter(o=>o.status==='armed'&&!state.jobs.some(j=>j.eventId===`sweep:${o.id}:${date}`))
+    if(!armed.length)return
+    const count=id=>{try{return readFileSync(`vault/outlets/${id}.md`,'utf8').split('\n').filter(l=>l.startsWith('- ')).length}catch{return 0}}
+    const pick=armed.sort((a,b)=>count(a.id)-count(b.id))[0]
+    const {batch}=launch({brief:`Advance outlet "${pick.name}" (${pick.channel}, $${pick.price}/mo, target MRR $${pick.targetMrr}). Evidence: ${pick.evidence}. Gate: ${pick.gate}. Produce the next concrete artifact or validation step.`,provider:'omni',model:'auto',team:[pick.owner],outlet:pick.id,eventId:`sweep:${pick.id}:${date}`})
+    Object.assign(sweepInfo,{lastRun:new Date().toISOString(),outlet:pick.id,batch,error:null})
+  }catch(e){sweepInfo.error=e.message}
+  return sweepInfo
+}
 function mailbox(){
   if(!existsSync('mailbox/inbox'))return[]
   return readdirSync('mailbox/inbox').filter(f=>f.endsWith('.md')).map(f=>{
@@ -220,6 +234,7 @@ async function action(path,data){
   }
   if(path==='/note')return saveNote(data)
   if(path==='/pulse')return runPulse()
+  if(path==='/sweep')return sweepOutlets()
   if(path==='/ask'){
     if(typeof data.q!=='string'||!data.q.trim()||data.q.length>300)throw Error('Query must be 1-300 characters')
     return {notes:search(data.q),graph:related(data.q).graph}
@@ -282,7 +297,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/jobs') return res.end(JSON.stringify({jobs:state.jobs.filter(j=>j.eventId),symbol:state.symbol}))
     if(req.method==='GET'&&path==='/state'){
       const m=market(),geo=desk()
-      return res.end(JSON.stringify({jobs:state.jobs,market:m,desk:geo,revenue:outlets({market:m,desk:geo,jobs:state.jobs}),symbols,roles,providers,notes:notes(),mailbox:mailbox(),pulse:pulseInfo}))
+      return res.end(JSON.stringify({jobs:state.jobs,market:m,desk:geo,revenue:outlets({market:m,desk:geo,jobs:state.jobs}),symbols,roles,providers,notes:notes(),mailbox:mailbox(),pulse:pulseInfo,sweep:sweepInfo}))
     }
     if(req.method!=='POST'||req.headers.origin!==`http://${host}`) return res.writeHead(403).end()
     let body=''
@@ -295,3 +310,5 @@ createServer(async(req,res)=>{
 const pulseMs=Math.max(120000,+process.env.PULSE_MS||1800000)
 setTimeout(runPulse,90000)
 setInterval(runPulse,pulseMs).unref()
+setTimeout(sweepOutlets,300000)
+setInterval(sweepOutlets,6*3600e3).unref()
