@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-14T05:52:35.364467Z",
+  "updated": "2026-12-14T05:55:55.801207Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -104,9 +104,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M2.4": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "ledger/migrations/0001-unified-ledger.sql creates centers, accounts, orders, fills, positions and cashflows with paper/live checks, provenance columns, foreign keys and numeric constraints; node:sqlite helpers perform idempotent upserts and tests cover migration idempotency, provenance and mode isolation.",
+      "updated": "2026-12-14T05:55:55.801207Z"
     },
     "M2.5": {
       "status": "pending",
