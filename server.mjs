@@ -28,6 +28,7 @@ import {trackRecordFromLedger,writeTrackRecord} from './track-record.mjs'
 import {allocateAgentTime,chooseOutlet,ensureWeeklyAllocationNote,readAllocatorOverrides} from './allocation.mjs'
 import {businessReview,fileBusinessReview,monthTrips,reviewMonthFor} from './business-review.mjs'
 import {strataReport,theoryNote} from './strata.mjs'
+import {mindstreamReport} from './mindstream.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -457,6 +458,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/allocation')return res.end(JSON.stringify(allocationReport()))
     if(req.method==='GET'&&path==='/business-review')return res.end(JSON.stringify(businessReviewReport()))
     if(req.method==='GET'&&path==='/expectancy')return res.end(JSON.stringify(expectancyReport()))
+    if(req.method==='GET'&&path==='/mindstream')return res.end(JSON.stringify(mindstreamReport(state.jobs)))
     if(req.method==='GET'&&path==='/strata')return res.end(JSON.stringify(strataData()))
     if(req.method==='GET'&&path==='/attribution'){
       const db=openLedger('runtime/ledger.sqlite')
