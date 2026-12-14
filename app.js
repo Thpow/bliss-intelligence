@@ -697,7 +697,7 @@ function markets(){
     <article class="stack"><h2>Simulated fills / ${m.symbol}</h2><p>Yahoo Finance adjusted daily closes. $10,000 starting cash. Signal from the previous close, filled at the next close. All in or cash; 5 bps each way. No taxes or interest. In-sample only.</p><div class="scroll">${[...m.trades].reverse().map(t=>`<div class="line row">${t.date} <b class="${t.side==='Buy'?'mint':'gold'}">${t.side}</b> ${usd(t.close)} <small>Fee ${usd(t.fee)}</small></div>`).join('')}</div></article>`
 }
 const kindColor={Notebook:'#bba1ff',Agents:'#70eeb6',Corpus:'#f7ba7c',Feed:'#df8c88',Graphify:'#62d8ff'}
-let mindcam={k:1,x:0,y:0},mindmatches=new Set(),mindsel=null,mindnodes,mindedges,mindhidden=new Set(),mindrepaint=null,mindLayoutKey=''
+let mindcam={k:1,x:0,y:0},mindmatches=new Set(),mindsel=null,mindnodes,mindedges,mindhidden=new Set(),mindrepaint=null,mindLayoutKey='',mindFitKey=''
 function mindView(){
   const n=state.notes.length
   return `<div class="grid mind"><article><div class="row"><h2>Mind corpus</h2><small>${n} NOTES &middot; DRAG PAN &middot; WHEEL ZOOM</small></div>
@@ -751,9 +751,9 @@ function fitMindCamera(cw,ch){
 }
 function mindgraph(canvas){
   const {ctx:c,w,h}=surface(canvas)
-  const layoutKey=state.notes.map(n=>`${n.name}:${n.version}`).join('|')
-  if(!mindnodes||mindLayoutKey!==layoutKey){layoutMind(w,h);mindLayoutKey=layoutKey}
-  else fitMindCamera(w,h)
+  const layoutKey=state.notes.map(n=>`${n.name}:${n.version}`).join('|'),fitKey=`${w}x${h}`
+  if(!mindnodes||mindLayoutKey!==layoutKey){layoutMind(w,h);mindLayoutKey=layoutKey;mindFitKey=fitKey}
+  else if(mindFitKey!==fitKey){fitMindCamera(w,h);mindFitKey=fitKey}
   const kc=n=>kindColor[n.kind]||'#62d8ff'
   const counts={}
   for(const x of mindnodes)counts[x.n.kind]=(counts[x.n.kind]||0)+1
