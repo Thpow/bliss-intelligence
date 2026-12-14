@@ -55,14 +55,15 @@ export function createTeam({channel,user,bot,desk,post,threads,save}){
       }
     }
     threads._pulse??={root:null,sent:[]}
-    const next=jobs.find(j=>j.eventId?.startsWith('pulse:')&&j.status==='complete'&&!threads._pulse.sent.includes(j.id))
+    const next=jobs.find(j=>/^(pulse|sweep):/.test(j.eventId||'')&&j.status==='complete'&&!threads._pulse.sent.includes(j.id))
     if(!next)return
     if(!threads._pulse.root){
-      const res=await post(undefined,'Research pulse feed — automatic topic missions file reports here.')
+      const res=await post(undefined,'Research pulse + revenue sweep feed — automatic missions file reports here.')
       if(!res?.ts)return
       threads._pulse.root=res.ts
     }
-    await post(threads._pulse.root,`${next.role} / ${next.symbol} / pulse\n${next.output.slice(0,2000)}`)
+    const tag=next.eventId.startsWith('sweep:')?`sweep → ${next.outlet||'outlet'}`:'pulse'
+    await post(threads._pulse.root,`${next.role} / ${next.symbol} / ${tag}\n${next.output.slice(0,2000)}`)
     threads._pulse.sent.push(next.id)
     save()
   }
