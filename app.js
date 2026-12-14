@@ -779,7 +779,7 @@ function unified(canvas){
     }
   }
   function paint(now){
-    const key=[w,h,pts.length,ring.length,layers.world,layers.mind,layers.routes,dense].join(':')
+    const key=[w,h,d.date,pts.length,ring.length,layers.world,layers.mind,layers.routes,dense].join(':')
     if(key!==staticKey){paintStatic();staticKey=key}
     c.clearRect(0,0,w,h)
     c.drawImage(staticCanvas,0,0)

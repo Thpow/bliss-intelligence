@@ -4,7 +4,7 @@ import {execFile} from 'node:child_process'
 import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,readdirSync,statSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {atlas,desk,deskFromIntelligence,history,replay,symbols} from './market.mjs'
-import {fetchWwvService} from './wwv-service.mjs'
+import {fetchEntitySnapshot,fetchWwvService} from './wwv-service.mjs'
 import {notes,saveNote,recall,search} from './memory.mjs'
 import {outlets,outletNames} from './outlets.mjs'
 import {chain,command,parse,providers} from './router.mjs'
@@ -83,7 +83,13 @@ async function refreshWwvDesk(){
   if(!process.env.CROSS_SERVICE_SECRET)return
   try{
     const snapshot=await fetchWwvService('/api/service/market-intelligence')
-    wwvDeskCache=deskFromIntelligence(snapshot)
+    try{
+      const entitySnapshot=await fetchEntitySnapshot()
+      wwvDeskCache=deskFromIntelligence({...snapshot,worldEvents:entitySnapshot.entities||snapshot.worldEvents})
+    }catch(entityError){
+      snapshot.errors=[...(snapshot.errors||[]),`entity snapshot unavailable: ${entityError.message}`]
+      wwvDeskCache=deskFromIntelligence(snapshot)
+    }
     wwvDeskError=null
   }catch(error){
     wwvDeskError=error.message
