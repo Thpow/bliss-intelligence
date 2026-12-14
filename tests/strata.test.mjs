@@ -10,9 +10,10 @@ const trips=[
 test('strata grades trades and derives a review-only coach proposal',()=>{
  assert.equal(gradeTrip(trips[0]),'A')
  assert.equal(gradeTrip(trips[2]),'C')
- const report=strataReport({attribution:{trips,summary:{count:3,wins:1,losses:2}},expectancy:{verdicts:[]}})
+ const report=strataReport({attribution:{trips,summary:{count:3,wins:1,losses:2}},expectancy:{verdicts:[{strategy:'long_call_spread',verdict:'insufficient-sample'}]}})
  assert.equal(report.trips.length,3)
  assert.match(report.coach.proposal,/Pause fresh XLE long_call_spread/)
+ assert.match(report.coach.verdict,/formal verdict insufficient-sample/)
  assert.equal(report.coach.autoApply,false)
 })
 test('theory notes link every trade with attribution evidence',()=>{
