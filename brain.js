@@ -1,5 +1,6 @@
 const colors={research:'#62d8ff',trading:'#70eeb6',operations:'#f7ba7c',outlets:'#df8c88',human:'#bba1ff'}
 const regionOrder=['operations','research','trading','outlets','human']
+const replayStates=new Map()
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 
 export function brainView(brain){
@@ -7,6 +8,7 @@ export function brainView(brain){
  return `<div class="grid brain"><article class="braincanvas"><div class="row"><h2>Growing brain</h2><small>SEALED CORPUS &middot; DRAG PAN &middot; WHEEL ZOOM</small></div>
  <canvas id="braingraph" aria-label="Growing brain visualization of sealed corpus entries"></canvas>
  <div class="key" id="brainkey">${Object.entries(brain?.counts||{}).map(([k,v])=>`<span style="color:${colors[k]}">&#9679; ${k} ${v}</span>`).join('')}</div>
+ <div class="braintime"><button id="brainplay" type="button">REPLAY</button><input id="braintime" type="range" min="0" max="0" value="0" step="1" aria-label="Replay corpus growth through time"><small id="brainclock">live</small></div>
  <small id="brainprobe">${count} sealed entries &middot; head ${esc(brain?.head?.slice(0,12)||'empty')} &middot; hover/click a neuron</small></article>
  <article><div class="row"><h2>Entry reader</h2><small>CLICK-TO-READ</small></div><div id="braindetail" class="scroll"><p>Select a neuron to inspect its sealed memory entry, provenance, parents and source references.</p></div></article></div>`
 }
@@ -69,25 +71,55 @@ export function paintBrain(canvas,brain,onSelect,selectedId){
  canvas.width=w*d;canvas.height=h*d
  const c=canvas.getContext('2d')
  const nodes=layout(brain?.entries||[],w,h)
+ const times=[...new Set(nodes.map(node=>+new Date(node.entry.at)).filter(Number.isFinite))].sort((a,b)=>a-b)
+ const replayKey=canvas.id||'brain'
+ if(!replayStates.has(replayKey))replayStates.set(replayKey,{index:null,playing:false,lastAdvance:0,followLive:true})
+ const replay=replayStates.get(replayKey)
+ if(replay.index===null||replay.index>=times.length||(replay.followLive&&!replay.playing))replay.index=Math.max(0,times.length-1)
+ const cutoffTime=()=>times.length?times[Math.max(0,Math.min(replay.index,times.length-1))]:Infinity
+ const live=()=>!times.length||replay.index>=times.length-1
+ const visibleNodes=()=>nodes.filter(node=>{const at=+new Date(node.entry.at);return Number.isFinite(at)?at<=cutoffTime():live()})
  let cam={k:1,x:0,y:0},hover=null,drag=null,selected=selectedId?nodes.find(node=>node.entry.id===selectedId)?.entry||null:null
- const key=`${w}x${h}:${brain?.count||0}:${brain?.head||''}`
- let scene=renderScene(nodes,w,h,Math.max(2,d)),sceneKey=key
+ let scene=null,sceneKey=''
+ function ensureScene(visible){
+  const key=`${w}x${h}:${brain?.count||0}:${brain?.head||''}:${visible.length}:${cutoffTime()}:${visible.at(-1)?.entry.id||'empty'}`
+  if(!scene||sceneKey!==key){scene=renderScene(visible,w,h,Math.max(2,d));sceneKey=key}
+ }
  function transform(){c.setTransform(d,0,0,d,0,0);c.translate(w/2+cam.x,h/2+cam.y);c.scale(cam.k,cam.k);c.translate(-w/2,-h/2)}
- function freshNodes(){return nodes.filter(node=>Date.now()-new Date(node.entry.at)<5*60e3)}
- function paint(){
+ function freshNodes(visible){
+  const reference=live()?Date.now():cutoffTime()
+  return visible.filter(node=>reference-+new Date(node.entry.at)>=0&&reference-+new Date(node.entry.at)<5*60e3)
+ }
+ function updateTransport(visible){
+  const slider=document.querySelector('#braintime'),button=document.querySelector('#brainplay'),clock=document.querySelector('#brainclock')
+  if(slider){slider.max=Math.max(0,times.length-1);if(+slider.value!==replay.index)slider.value=replay.index}
+  if(button)button.textContent=replay.playing?'PAUSE':live()?'REPLAY':'RESUME'
+  if(clock)clock.textContent=live()?`live · ${nodes.length} entries`:`${new Date(cutoffTime()).toLocaleString()} · ${visible.length}/${nodes.length} entries`
+ }
+ function advanceReplay(now){
+  if(!replay.playing)return
+  if(replay.index>=times.length-1){replay.playing=false;replay.followLive=true;return}
+  if(now-(replay.lastAdvance||0)<65)return
+  replay.lastAdvance=now
+  replay.index++
+ }
+ function paint(now=performance.now()){
   if(!canvas.isConnected)return
-  if(sceneKey!==key){scene=renderScene(nodes,w,h,Math.max(2,d));sceneKey=key}
+  advanceReplay(now)
+  const visible=visibleNodes()
+  ensureScene(visible)
   c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h)
   transform()
   c.drawImage(scene,0,0,w,h)
   c.globalCompositeOperation='lighter'
-  const pulse=1+Math.sin(performance.now()/190)*.16
-  for(const node of freshNodes()){
+  const pulse=1+Math.sin(now/190)*.16
+  const fresh=freshNodes(visible)
+  for(const node of fresh){
    c.save();c.translate(node.x,node.y);c.scale(pulse,pulse);c.translate(-node.x,-node.y)
    neuron(c,node,false,true)
    c.restore()
   }
-  for(const node of [hover,selected?nodes.find(x=>x.entry===selected):null])if(node)neuron(c,node,true)
+  for(const node of [hover,selected?visible.find(x=>x.entry===selected):null])if(node)neuron(c,node,true)
   c.globalCompositeOperation='source-over'
   if(hover){
    c.fillStyle='#eaf6f4';c.font=`${Math.max(10,11/cam.k)}px Consolas,monospace`
@@ -95,14 +127,15 @@ export function paintBrain(canvas,brain,onSelect,selectedId){
   }
   c.setTransform(d,0,0,d,0,0)
   c.fillStyle='#67d6ff88';c.font='10px Consolas,monospace'
-  c.fillText(`BRAINSTEM / HASH CHAIN — ${nodes.length}/${nodes.length}`,14,18)
-  if(freshNodes().length)requestAnimationFrame(paint)
+  c.fillText(`BRAINSTEM / HASH CHAIN — ${visible.length}/${nodes.length}`,14,18)
+  updateTransport(visible)
+  if(fresh.length||replay.playing)requestAnimationFrame(paint)
  }
  function point(e){return{x:(e.offsetX-w/2-cam.x)/cam.k+w/2,y:(e.offsetY-h/2-cam.y)/cam.k+h/2}}
  function nearest(e){
   const p=point(e)
   let best=null
-  for(const node of nodes){
+  for(const node of visibleNodes()){
    const d=Math.hypot(node.x-p.x,node.y-p.y)
    if(!best||d<best.d)best={node,d}
   }
@@ -132,6 +165,18 @@ export function paintBrain(canvas,brain,onSelect,selectedId){
   drag=null
   const target=hit(e)||hover
   if(!moved&&target){selected=target.entry;onSelect?.(target.entry);paint()}
+ }
+ const slider=document.querySelector('#braintime'),button=document.querySelector('#brainplay')
+ if(slider)slider.oninput=()=>{replay.index=+slider.value;replay.playing=false;replay.followLive=replay.index>=times.length-1;paint()}
+ if(button)button.onclick=()=>{
+  if(replay.playing)replay.playing=false
+  else{
+   if(live())replay.index=0
+   replay.playing=true
+   replay.followLive=false
+   replay.lastAdvance=0
+  }
+  paint()
  }
  paint()
 }
