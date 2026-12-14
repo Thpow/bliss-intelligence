@@ -130,6 +130,8 @@ test('server wires atlas api, operator endpoints and scheduled delivery',()=>{
  assert.match(docs,/default-deny/)
  assert.match(docs,/HMAC/)
  assert.match(docs,/60 requests per minute/)
+ const compose=readFileSync(new URL('../infra/docker-compose.yml',import.meta.url),'utf8')
+ for(const needle of ['ATLAS_API_KEYS','ATLAS_OPERATOR_TOKEN','ATLAS_WEBHOOK_URL','ATLAS_WEBHOOK_SECRET'])assert.ok(compose.includes(needle),needle)
 })
 
 test('approval expiry is rechecked immediately before each webhook post',async()=>{
