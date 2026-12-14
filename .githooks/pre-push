@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+python3 tools/secret_scan.py --check
+node tools/validate-plan-status.mjs

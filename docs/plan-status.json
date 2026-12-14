@@ -1,0 +1,317 @@
+{
+  "version": "2.0",
+  "source": "docs/master-plan.html#task-graph",
+  "updated": "2026-12-14T03:42:00.658132Z",
+  "tasks": {
+    "M0.1": {
+      "status": "completed",
+      "notes": "Private GitHub repo exists and was cloned successfully; runtime/ and secrets are absent from the tracked tree.",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M0.2": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M0.3": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M0.4": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M0.5": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M0.6": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M0.7": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M0.8": {
+      "status": "human_required",
+      "notes": "Requires operator action; prepare inputs before escalation.",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M0.9": {
+      "status": "completed",
+      "notes": "tools/secret_scan.py gates PEM/xox/sk/AKIA/GitHub/JWT/generic secrets; .githooks/pre-push and GitHub CI enforce it; fake-key fixture was detected locally.",
+      "updated": "2026-12-14T03:37:52.128527Z"
+    },
+    "M0.10": {
+      "status": "completed",
+      "notes": "docs/plan-status.json covers all 62 task-graph entries and validates with tools/validate-plan-status.mjs; linked from vault/Mission control.md.",
+      "updated": "2026-12-14T03:35:41.161170Z"
+    },
+    "M1.1": {
+      "status": "completed",
+      "notes": "corpus/sealed.mjs implements append-only hash-chained entries with provenance, source refs and parent revisions; tests cover tamper detection and immutable edits.",
+      "updated": "2026-12-14T03:36:09.207938Z"
+    },
+    "M1.2": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M1.3": {
+      "status": "completed",
+      "notes": "corpus/living.mjs regenerates marked note sections with entry-id citations, verifies citation resolution, preserves human lines, and tools/update-living-notes.mjs scans the vault.",
+      "updated": "2026-12-14T03:39:28.585152Z"
+    },
+    "M1.4": {
+      "status": "completed",
+      "notes": "corpus/recall.mjs implements ranked budget-aware packing with dedupe, recency and diversity; docs/recall-benchmark.json logs 20 exact-answer queries at quality=1, hitRate=1, budget 24.99% of naive tokens.",
+      "updated": "2026-12-14T03:42:00.658132Z"
+    },
+    "M1.5": {
+      "status": "in_progress",
+      "notes": "Implementing MCP tools remember/search/read/cite/list_recent over the sealed corpus.",
+      "updated": "2026-12-14T03:42:00.658132Z"
+    },
+    "M1.6": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M1.7": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M2.1": {
+      "status": "human_required",
+      "notes": "Requires operator action; prepare inputs before escalation.",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M2.2": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M2.3": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M2.4": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M2.5": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M2.6": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M2.7": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M2.8": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M2.9": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M2.10": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M3.1": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M3.2": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M3.3": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M3.4": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M3.5": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M3.6": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M3.7": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M3.8": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M4.1": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M4.2": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M4.3": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M4.4": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M4.5": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M4.6": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M4.7": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M4.8": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M4.9": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M4.10": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M4.11": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M4.12": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M5.1": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M5.2": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M5.3": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M5.4": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M5.5": {
+      "status": "human_required",
+      "notes": "Requires operator action; prepare inputs before escalation.",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M6.1": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M6.2": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M6.3": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M6.4": {
+      "status": "human_required",
+      "notes": "Requires operator action; prepare inputs before escalation.",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M6.5": {
+      "status": "human_required",
+      "notes": "Requires operator action; prepare inputs before escalation.",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M6.6": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M7.1": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M7.2": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M7.3": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    },
+    "M7.4": {
+      "status": "pending",
+      "notes": "",
+      "updated": "2026-12-14T03:34:22.310002Z"
+    }
+  }
+}
