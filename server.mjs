@@ -300,7 +300,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/jobs') return res.end(JSON.stringify({jobs:state.jobs.filter(j=>j.eventId),symbol:state.symbol}))
     if(req.method==='GET'&&path==='/state'){
       const m=market(),geo=desk()
-      return res.end(JSON.stringify({jobs:state.jobs,market:m,desk:geo,revenue:outlets({market:m,desk:geo,jobs:state.jobs}),symbols,roles,providers,notes:notes(),mailbox:mailbox(),pulse:pulseInfo,sweep:sweepInfo}))
+      return res.end(JSON.stringify({jobs:state.jobs,market:m,desk:geo,revenue:outlets({market:m,desk:geo,jobs:state.jobs}),symbols,roles,providers,notes:notes(),mailbox:mailbox(),pulse:pulseInfo,sweep:{...sweepInfo,lastRun:sweepInfo.lastRun||state.jobs.filter(j=>j.eventId?.startsWith('sweep:')).map(j=>j.created).sort().pop()||null}}))
     }
     if(req.method!=='POST'||req.headers.origin!==`http://${host}`) return res.writeHead(403).end()
     let body=''

@@ -1,4 +1,7 @@
+import {readFileSync} from 'node:fs'
+
 const money=n=>Math.round(n*100)/100
+const delivered=id=>{try{return readFileSync(`vault/outlets/${id}.md`,'utf8').split('\n').filter(l=>l.startsWith('- ')).length}catch{return 0}}
 
 export const outletNames={
   'signal-brief':'Signal Brief','replay-pro':'Replay Pro','atlas-api':'Catalyst Atlas',
@@ -27,7 +30,7 @@ export function outlets({market,desk,jobs}){
     {id:'risk-memo',name:'Risk Memo',owner:'Risk',channel:'weekly memo',price:15,fixed:80,target:10,
       evidence:`max drawdown ${(market.drawdown*100).toFixed(1)}% / fees $${money(market.fees)}`,
       gate:'memo flags one decision someone would otherwise miss',status:'armed',note:'Holdout checklist'}
-  ].map(o=>({...o,breakEven:Math.ceil(o.fixed/o.price),targetMrr:o.price*o.target}))
+  ].map(o=>({...o,breakEven:Math.ceil(o.fixed/o.price),targetMrr:o.price*o.target,deliverables:delivered(o.id)}))
   return {
     asOf:new Date().toISOString(),
     gate:{cap:3,active,queued,paperPnl:market.points.at(-1).equity-10000,externalSpend:0,
