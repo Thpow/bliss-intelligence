@@ -27,9 +27,18 @@ jobs:
       - name: Scan tree and pushed history
         run: |
           python3 tools/secret_scan.py --check
-          base_ref="${{ github.base_ref }}"
-          if [ -z "$base_ref" ]; then base_ref=main; fi
-          if git rev-parse --verify -q "origin/$base_ref" >/dev/null; then
-            base=$(git merge-base "origin/$base_ref" HEAD)
+          base=""
+          if [ "${{ github.event_name }}" = "push" ]; then
+            before="${{ github.event.before }}"
+            if [ "$before" != "0000000000000000000000000000000000000000" ] && git rev-parse --verify -q "$before^{commit}" >/dev/null; then
+              base="$before"
+            fi
+          else
+            base_ref="${{ github.base_ref }}"
+            if git rev-parse --verify -q "origin/$base_ref" >/dev/null; then
+              base=$(git merge-base "origin/$base_ref" HEAD)
+            fi
+          fi
+          if [ -n "$base" ]; then
             python3 tools/secret_scan.py --check --range="$base..HEAD"
           fi
