@@ -65,6 +65,19 @@ test('Claude and Codex session logs preserve roles, timestamps and revision pare
  assert.deepEqual(verifyCorpus(corpus).count,4)
 })
 
+test('tool results inside user session messages keep machine provenance',t=>{
+ const {dir,cleanup}=fixture()
+ t.after(cleanup)
+ const file=write(join(dir,'claude.jsonl'),JSON.stringify({
+  uuid:'tool-1',timestamp:'2026-12-01T10:03:00Z',type:'user',
+  message:{role:'user',content:[{type:'tool_result',content:'command output'}]}
+ })+'\n')
+ const records=sessionLogRecords(file,'claude')
+ assert.equal(records.length,1)
+ assert.equal(records[0].body,'command output')
+ assert.equal(records[0].provenance,'machine')
+})
+
 test('web chat exports parse ChatGPT mapping and Claude-style message arrays',t=>{
  const {dir,corpus,cleanup}=fixture()
  t.after(cleanup)

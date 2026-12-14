@@ -39,6 +39,15 @@ function messageText(value){
  return ''
 }
 
+function containsToolResult(value){
+ if(Array.isArray(value))return value.some(containsToolResult)
+ if(value&&typeof value==='object'){
+  if(value.type==='tool_result'||value.type==='function_call_output'||value.tool_use_result)return true
+  return containsToolResult(value.content)||containsToolResult(value.parts)||containsToolResult(value.message)
+ }
+ return false
+}
+
 function normalizeTime(value){
  if(value instanceof Date)return value.toISOString()
  if(typeof value==='number'&&Number.isFinite(value)){
@@ -139,7 +148,9 @@ export function sessionLogRecords(inputs,source){
    try{item=JSON.parse(line)}catch{return}
    const container=item.message||item.payload||item
    const role=container.role||container.type||item.role||item.type
-   const body=messageText(container.content??container.text??item.content??item.text)
+   const content=container.content??container.text??item.content??item.text
+   const body=messageText(content)
+   const toolOutput=containsToolResult(content)||containsToolResult(container)||containsToolResult(item)
    const at=item.timestamp||item.created_at||item.createdAt||container.timestamp||container.created_at
    if(!body.trim()||!at)return
    const id=item.uuid||item.id||container.uuid||container.id||`${file}:${index+1}`
@@ -147,7 +158,7 @@ export function sessionLogRecords(inputs,source){
     id:String(id),
     at,
     body,
-    provenance:roleProvenance(role),
+    provenance:toolOutput?'machine':roleProvenance(role),
     sourceRefs:[`capture:${source}`,`file:${file}`]
    })
   })
