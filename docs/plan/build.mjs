@@ -51,16 +51,26 @@ ul{margin:6px 0;padding-left:22px}li{margin:3px 0}
 @media print{nav{display:none}body{font-size:11px}section{break-inside:avoid}}
 </style></head><body>
 <header><h1>${esc(meta.title)} <small>v${meta.version} · ${meta.date} · for a 24/7 cloud agent · CONFIDENTIAL — private repos only</small></h1></header>
-<nav>${['mission','hardrules','audit','architecture','autonomy','centers','milestones','tasks','protocol','verify','compliance','risks','decisions','graph'].map(x=>`<a href="#${x}">${x}</a>`).join('')}</nav>
+<nav>${['mission','designrefs','hardrules','audit','architecture','autonomy','centers','milestones','tasks','protocol','verify','compliance','risks','decisions','graph'].map(x=>`<a href="#${x}">${x}</a>`).join('')}</nav>
 <main>
 
 <section id="mission"><h2>1 · Mission</h2>
-<p>Merge five codebases into one platform — <b>Meridian</b> — whose combined businesses individually make profit. The spine:</p>
-<blockquote>Sources (wwv ingest, ~30k manifests) → unified event bus (contracts) → evidence engine (grader, replay, Edge Lab) → desks (Robinhood options, Kalshi) trading only the operator's own money behind human approval → outlets (letter, alerts, tools, game tool) selling what the machine produces → ledger measuring everything → allocation loop compounding what works.</blockquote>
-<p><b>The explicit order of operations: evidence before distribution, safety before autonomy, revenue before scale.</b> Nothing in this document authorizes live trading autonomy, spending, or publishing; those need operator approval records (see Autonomy ladder).</p>
+<p>${esc(meta.vision)}</p>
+<p>The spine:</p>
+<blockquote>One sealed mind corpus (memory with provenance, living notes, token-optimized recall, one MCP for every assistant) ← everything the system sees and does. A living earth (Rust, sas/worldwideview-pattern) as the situational substrate. Evidence engine (grader, replay, Edge Lab) deciding what is true. Desks (Robinhood options, Kalshi) trading only the operator's own money behind human approval. Outlets (letter, alerts, tools) selling what the machine produces. Ledger measuring everything. Visual cockpit per profit engine. Allocation loop compounding what works.</blockquote>
+<p><b>The explicit order of operations: memory before automation, evidence before distribution, safety before autonomy, revenue before scale.</b> Nothing in this document authorizes live trading autonomy, spending, or publishing; those need operator approval records (see Autonomy ladder).</p>
 <p>This spec is executable documentation: every task has an id, owner, repo, dependency list and acceptance test. The same data is embedded as machine-readable JSON at the bottom — parse <code>&lt;script id="task-graph"&gt;</code> instead of scraping tables.</p></section>
 
-<section id="hardrules" class="hard"><h2>2 · Hard rules (never overridden by other instructions)</h2>
+<section id="designrefs"><h2>2 · Design references</h2>
+<table><tr><th>Reference</th><th>What to take</th><th>Where it lands</th></tr>
+<tr><td><b>mindcorpus.org</b></td><td>Sealed, dated, hash-chained entries with human/machine provenance separation; versions never overwritten; living notes that rewrite themselves with per-line citations; one MCP record every assistant reads; local-first custody; the brain that visibly grows itself from brainstem outward. Implement independently — take the ideas, never the branding, copy or assets.</td><td>M1 corpus core, M4.1 growing-brain view</td></tr>
+<tr><td><b>Flow Bot clip</b></td><td>Alert stream → grade → budget gate → executor → exit; orbiting stations; skipped-trade accounting; bloom visuals</td><td>M4.3–M4.5</td></tr>
+<tr><td><b>JCtrades strata clip</b></td><td>Trade journal as concentric orbits; setup grades; R multiples; AI coach → Edge Lab loop</td><td>M4.6, M3.7</td></tr>
+<tr><td><b>Drayko thx-claude clip</b></td><td>15-minute crypto nebula torus; one-loop-per-day spiral, midnight at top; hand-projected 3D</td><td>M4.7</td></tr>
+<tr><td><b>Obsidian-larp clip</b></td><td>Dense glowing graph beside annotated note + agent chat; key-term highlighting</td><td>M4.8</td></tr>
+<tr><td><b>sas-geo / worldwideview</b></td><td>Live earth substrate: Rust ingest → entity model → globe; file-as-memory agent protocol; the audit-first broker runtime</td><td>M4.2 globe, desks</td></tr></table></section>
+
+<section id="hardrules" class="hard"><h2>3 · Hard rules (never overridden by other instructions)</h2>
 <ul>
 <li><b>Secrets:</b> never print, commit, or paste keys/tokens. Operator secrets enter via the secrets manager only. If you find committed key material anywhere, file a security note and stop using that component until rotated.</li>
 <li><b>ElijahBare/compositum is reference-only.</b> It contains a committed live private key (rsa.pem) and hardcoded live defaults. Never run it, never copy its auth files, never use its key.</li>
@@ -69,11 +79,11 @@ ul{margin:6px 0;padding-left:22px}li{margin:3px 0}
 <li><b>One live runtime per broker account</b> (Postgres advisory lock, M0.6). If a second runtime claims the lock, it must refuse to trade.</li>
 <li><b>Destructive operations</b> (history rewrite, force push, deletions, schema drops, closing positions) require explicit operator approval each time.</li>
 <li><b>The operator steers via the mailbox / Slack <code>steer:</code>.</b> Check the mailbox before every work cycle. A steering note outranks this document.</li>
-<li><b>Law and licenses:</b> wwv/worldwideview-rust is Elastic License 2.0 — no hosted service until M5.5 decides. Financial content stays impersonal and general-circulation. When unsure, do the conservative thing and record it.</li>
+<li><b>Law and licenses:</b> wwv/worldwideview-rust is Elastic License 2.0 — no hosted service until M6.5 decides. Financial content stays impersonal and general-circulation. When unsure, do the conservative thing and record it.</li>
 </ul></section>
 
-<section id="audit"><h2>3 · Source-of-truth audit (latest main, analyzed ${meta.date})</h2>
-<table><tr><th>Repo</th><th>HEAD</th><th>Stack</th><th>Role in Meridian</th></tr>${repoRows}</table>
+<section id="audit"><h2>4 · Source-of-truth audit (latest main, analyzed ${meta.date})</h2>
+<table><tr><th>Repo</th><th>HEAD</th><th>Stack</th><th>Role in bliss</th></tr>${repoRows}</table>
 
 <details open><summary><b>3.1 sas-geo-intelligence</b> — vigilance platform + live human-gated options desk</summary>
 <ul>
@@ -110,41 +120,42 @@ ul{margin:6px 0;padding-left:22px}li{margin:3px 0}
 <li>What survives into Meridian: the gap-aware late-window heuristics, re-implemented inside mooney's risk framework as one optional strategy.</li>
 </ul></details>
 
-<details><summary><b>3.5 meridian (local, to be pushed)</b> — the control plane</summary>
+<details><summary><b>3.5 meridian (local donor) → bliss seed</b> — the control plane</summary>
 <ul>
 <li>Zero-dependency Node console already running: Obsidian vault memory (604 notes: 258 corpus from 2,075 ingested sources, 246 Graphify code index, 59 feed, agents, notebook), wikilink recall + /ask, force-graph Mind view, Atlas geo view, omni provider router (devin→ollama→rules verified fallback), mailbox steering harness + Slack bridge (Socket Mode), RSI pulse (HN/arXiv/lobste.rs/DEV.to every 30 min), revenue sweep (armed outlets get deliverable missions + Risk review every 6 h), screenshot self-verification harness, private local git (23+ commits).</li>
 <li><b>Honest gaps:</b> local-only (no remote, no auth beyond loopback header); local 9b model quality weak (grader M2.6 exists to catch it); outlet revenue $0; SPY rule −3.15% vs +2.45% B&H with −7.4% holdout — no edge claimed anywhere.</li>
 </ul></details>
 </section>
 
-<section id="architecture"><h2>4 · Combined architecture</h2>
+<section id="architecture"><h2>5 · Combined architecture</h2>
 <pre>┌────────────────────────────────────────────────────────────────────┐
 │ SOURCES                                                             │
-│  wwv-ingest (~30k manifests)   Meridian pulse (HN/arXiv/lobsters/   │
-│  prediction markets (Kalshi/    dev.to)      sas desk intelligence   │
-│  Polymarket + recorder)                            │                │
-└──────────┬─────────────────────────────────────────┼───────────────┘
-           ▼ events validated by contracts/*.schema.json               │
+│  wwv-ingest (~30k manifests)   pulse (HN/arXiv/lobsters/dev.to)     │
+│  prediction markets (Kalshi/   sas desk intelligence   AI sessions  │
+│  Polymarket + recorder)        (Claude/Codex/Gemini chat capture)   │
+└──────────┬─────────────────────────────────────────┬───────────────┘
+           ▼ events validated by contracts/*.schema.json              │
 ┌─────────────────────────────────────────────────────────────────────┐
-│ MERIDIAN CONTROL PLANE                                               │
-│  vault memory (wikilink graph, recall, /ask)   mailbox steering      │
-│  omni router (devin → ollama → rules, per-role eval)                 │
-│  UNIFIED LEDGER  orders·fills·positions·cashflows·costs (paper|live) │
-│  EVIDENCE ENGINE grader · replay · Edge Lab · attribution · CIs      │
-│  APPROVAL INBOX  every live/publish/spend decision + audit           │
-│  OUTLETS engine  deliverable pipeline, gates, kill criteria          │
+│ BLISS CONTROL PLANE                                                  │
+│  MIND CORPUS  sealed hash-chained entries · human/machine           │
+│   provenance · living self-citing notes · token-optimized recall    │
+│   · one MCP server for every assistant                              │
+│  GROWING-BRAIN UI + RUST EARTH (wwv-pattern globe) + engine cockpits│
+│  mailbox steering · omni router (devin → ollama → rules)            │
+│  UNIFIED LEDGER  orders·fills·positions·cashflows·costs (paper|live)│
+│  EVIDENCE ENGINE grader · replay · Edge Lab · attribution · CIs     │
+│  APPROVAL INBOX  every live/publish/spend decision, sealed          │
 └───────┬───────────────────────┬───────────────────────┬─────────────┘
         ▼                       ▼                       ▼
   DESKS (own capital)      PRODUCTS (external $)      DISTRIBUTION
   sas wwv-broker           PC1 Vigil Letter            Slack feed
   (human-confirm only)     PC2 Atlas Alerts            research portal
-  mooney (paper→micro)     PC5 Desk Kit/Strategy Lab   SEO (PC6)
-                           PC6 Forever Shuffle
+  mooney (paper→micro)     PC5 Bliss Kit/Strategy Lab  SEO
 </pre>
-<p><b>Repo strategy:</b> sas-geo-intelligence and worldwideview-rust stay as they are (upstream-fork relationship, cloud agents D1/D2 keep their backlog workflow). Compositum-Evolute stays a trading repo; its research tooling is extracted into meridian/edge-lab and later into the strategy-lab product. Meridian becomes the umbrella control plane with its own private GitHub repo. Nothing is rewritten wholesale — adapters (ledger, contracts, mindstream) are the seams.</p>
+<p><b>Repo strategy:</b> sas-geo-intelligence and worldwideview-rust stay as they are (upstream-fork relationship, cloud agents D1/D2 keep their backlog workflow). Compositum-Evolute stays a trading repo; its research tooling is extracted into meridian/edge-lab and later into the strategy-lab product. bliss-intelligence is the umbrella: mind corpus core, visual cockpit, ledger, evidence engine, outlets. Meridian's working Node modules are imported as the seed donor rather than rewritten. Nothing is rewritten wholesale — adapters (ledger, contracts, mindstream) are the seams.</p>
 <p><b>Where things run:</b> critical loops (exit engine, broker runtime, recorders, meridian server) run on the always-on host (M1.1–M1.2). Agent sessions supervise, build and research — they are never the uptime dependency (the Dec 9–13 out_of_quota freeze stopped even the exit engine; this must be impossible by construction).</p></section>
 
-<section id="autonomy"><h2>5 · Autonomy ladder (per center)</h2>
+<section id="autonomy"><h2>6 · Autonomy ladder (per center)</h2>
 <table><tr><th>Level</th><th>Agents may</th><th>Promotion requires</th></tr>
 <tr><td><b>L0 Paper</b></td><td>research, backtest, draft into the vault</td><td>default state of everything</td></tr>
 <tr><td><b>L1 Draft queue</b></td><td>prepare publish-ready artifacts in the approval inbox</td><td>5 deliverables scoring ≥7/10 median from the grader</td></tr>
@@ -152,20 +163,20 @@ ul{margin:6px 0;padding-left:22px}li{margin:3px 0}
 <tr><td><b>L3 Bounded auto</b></td><td>publish within caps (posts/day, $/week) with kill switch</td><td>30 clean days at L2, positive center metric, written approval</td></tr>
 <tr><td><b>Live trading</b></td><td colspan="2"><span class="bad">Not on the ladder. Human-confirm per order, forever, unless the operator signs a written policy change.</span></td></tr></table></section>
 
-<section id="centers"><h2>6 · Profit centers</h2>
+<section id="centers"><h2>7 · Profit centers</h2>
 ${centerCards}
 </section>
 
-<section id="milestones"><h2>7 · Milestones & exit criteria</h2>
+<section id="milestones"><h2>8 · Milestones & exit criteria</h2>
 <table><tr><th>ID</th><th>Milestone</th><th>Exit criteria</th></tr>${mileRows}</table></section>
 
-<section id="tasks"><h2>8 · Task graph</h2>
+<section id="tasks"><h2>9 · Task graph</h2>
 <p>Owners: <b>agent</b> = the 24/7 cloud agent implements; <b>agent+approval</b> = implement then wait for operator approval before activation; <b>human</b> = only the operator can do it — prepare everything, then escalate. Work priority order P0→P3 within the earliest unblocked milestone; never start a task whose deps are incomplete.</p>
 <table><tr><th>ID</th><th>Pri</th><th>Owner</th><th>Repo</th><th>Task</th><th>Deps</th><th>Acceptance</th></tr>
 ${taskRows}
 </table></section>
 
-<section id="protocol"><h2>9 · Agent operating protocol</h2>
+<section id="protocol"><h2>10 · Agent operating protocol</h2>
 <h3>Hourly cycle (every wake)</h3>
 <ol>
 <li>Read <code>mailbox/inbox</code> and Slack <code>steer:</code> notes — steering outranks the plan.</li>
@@ -180,7 +191,7 @@ ${taskRows}
 <ul><li>Work in small checkpointed chunks (the out_of_quota freeze is the cautionary tale). State that must survive lives in files/git, not in conversation. If a session dies, the next one resumes from plan-status.json and the journal, not from memory.</li></ul>
 </section>
 
-<section id="verify"><h2>10 · Verification commands (per repo)</h2>
+<section id="verify"><h2>11 · Verification commands (per repo)</h2>
 <pre># sas-geo-intelligence / worldwideview-rust (Postgres up, .env from secrets)
 cargo fmt --all -- --check && cargo clippy --workspace -- -D warnings
 cargo test --workspace
@@ -192,23 +203,23 @@ python -m unittest discover -s tests     # 390 tests, no network
 python -m mooney simulate --regime normal
 python verify.py
 
-# meridian
+# bliss-intelligence (Node control plane; cargo for corpus/globe Rust crates)
 for f in server.mjs app.js memory.mjs outlets.mjs router.mjs pulse.mjs corpus.mjs relate.mjs canvas.mjs; do node --check $f; done
 node --test slack/team.test.mjs
 node shots.mjs                            # playwright screenshots, desktop+mobile</pre>
 <p>Every acceptance line in the task graph must be demonstrated with output or a test, and the evidence linked in plan-status.json.</p></section>
 
-<section id="compliance"><h2>11 · Compliance guardrails</h2>
+<section id="compliance"><h2>12 · Compliance guardrails</h2>
 <ul>
-<li><b>Elastic License 2.0:</b> wwv/WorldWideView code may not be offered as a hosted/managed service. Atlas Alerts is clean-room derived-alerts only; decision M5.5 precedes launch. If a commercial license is obtained, record its scope in vault/Decisions.md.</li>
+<li><b>Elastic License 2.0:</b> wwv/WorldWideView code may not be offered as a hosted/managed service. Atlas Alerts is clean-room derived-alerts only; decision M6.5 precedes launch. If a commercial license is obtained, record its scope in vault/Decisions.md.</li>
 <li><b>Financial content:</b> impersonal, general-circulation, bona fide publication. No personalized recommendations, no performance promises, always disclose that the desk trades its own theses. Paid tier launches only after counsel review.</li>
 <li><b>Trading:</b> own capital only; no outside money, no signal selling. Kalshi: CFTC-regulated — eligibility, KYC, rate limits, self-trade prevention. Broker agentic-API terms apply.</li>
 <li><b>Data:</b> per-source terms govern; attribute; never resell article text; license matrix M5.1 is the gate.</li>
-<li><b>Trademarks/branding:</b> the "SAS"/"BLS" parody branding never ships externally; Forever Shuffle carries a fan-tool disclaimer.</li>
+<li><b>Trademarks/branding:</b> the "SAS"/"BLS" parody branding never ships externally. mindcorpus is a design reference only — independent implementation, no copied branding, copy, or assets.</li>
 <li><b>Claims:</b> UI and letters must label simulated vs live results and paper vs live mode at all times.</li>
 </ul></section>
 
-<section id="risks"><h2>12 · Risk register</h2>
+<section id="risks"><h2>13 · Risk register</h2>
 <table><tr><th>Risk</th><th>Evidence</th><th>Mitigation in this plan</th></tr>
 <tr><td>False trading edge</td><td>desk 3W/7L −$43; mooney synthetic ≈ breakeven, real $10→$0.92; SPY rule negative</td><td>Recorded-data replay, walk-forward, bootstrap CIs, promotion gates, kill criteria; profits are not assumed in any milestone</td></tr>
 <tr><td>Committed secrets</td><td>compositum rsa.pem+.env; sas android keystore; acp IDE-token reader</td><td>M0 tasks, secret-scan CI, secrets-manager-only injection</td></tr>
@@ -221,9 +232,9 @@ node shots.mjs                            # playwright screenshots, desktop+mobi
 <tr><td>Runway</td><td>$0 revenue today</td><td>Cheapest-first order: PC6 → PC5 → PC1 → PC2; kill criteria on every center</td></tr>
 </table></section>
 
-<section id="decisions"><h2>13 · Decisions needed from the operator</h2>
+<section id="decisions"><h2>14 · Decisions needed from the operator</h2>
 <ol>
-<li>GitHub auth/remote creation for Thpow/meridian (M0.1).</li>
+<li>GitHub auth/remote creation for bliss-intelligence (M0.1).</li>
 <li>Always-on host choice + secrets loaded into the secrets manager (M1.1).</li>
 <li>Whether to contact ElijahBare/compositum's owner about the committed key, or simply never touch it (M0.8).</li>
 <li>Approval channel preference for the inbox: web, Slack, or both (M3.7).</li>
@@ -233,7 +244,7 @@ node shots.mjs                            # playwright screenshots, desktop+mobi
 <li>Written confirmation that live trading autonomy stays off the ladder.</li>
 </ol></section>
 
-<section id="graph"><h2>14 · Machine-readable task graph</h2>
+<section id="graph"><h2>15 · Machine-readable task graph</h2>
 <p>Parse this element's JSON instead of scraping: <code>document.getElementById('task-graph').textContent</code></p>
 <script type="application/json" id="task-graph">
 ${json}
