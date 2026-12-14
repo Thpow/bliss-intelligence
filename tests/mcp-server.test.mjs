@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {mkdtempSync,rmSync} from 'node:fs'
+import {cpSync,mkdtempSync,rmSync,symlinkSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import test from 'node:test'
@@ -9,10 +9,10 @@ import {verifyCorpus} from '../corpus/sealed.mjs'
 
 const root=new URL('..',import.meta.url).pathname
 
-async function connect(corpusDir,{writable=true}={}){
- const args=['corpus/mcp-server.mjs',`--corpus=${corpusDir}`]
+async function connect(corpusDir,{writable=true,script='corpus/mcp-server.mjs',cwd=root}={}){
+ const args=[script,`--corpus=${corpusDir}`]
  if(writable)args.push('--writable')
- const transport=new StdioClientTransport({command:process.execPath,args,cwd:root,stderr:'pipe'})
+ const transport=new StdioClientTransport({command:process.execPath,args,cwd,stderr:'pipe'})
  const client=new Client({name:'generic-test-client',version:'1.0.0'})
  await client.connect(transport)
  return {client,transport}
@@ -48,6 +48,19 @@ test('generic MCP client connects and memory written by one client is found by a
  assert.equal(recent.entries[0].id,written.id)
  assert.deepEqual(verifyCorpus(dir).count,1)
  await second.client.close()
+})
+
+test('MCP server starts when its script path contains spaces',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'bliss mcp spaced-'))
+ t.after(()=>rmSync(dir,{recursive:true,force:true}))
+ cpSync(join(root,'corpus'),join(dir,'corpus'),{recursive:true})
+ symlinkSync(join(root,'node_modules'),join(dir,'node_modules'),'dir')
+ const corpusDir=join(dir,'runtime corpus')
+ const connection=await connect(corpusDir,{script:join(dir,'corpus','mcp-server.mjs'),cwd:dir,writable:false})
+ t.after(()=>connection.client.close())
+ const tools=await connection.client.listTools()
+ assert.ok(tools.tools.some(tool=>tool.name==='search'))
+ await connection.client.close()
 })
 
 test('MCP corpus writes are read-only by default',async t=>{

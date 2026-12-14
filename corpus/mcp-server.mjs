@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js'
 import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js'
+import {fileURLToPath} from 'node:url'
+import {resolve} from 'node:path'
 import {z} from 'zod'
 import {appendEntry,readEntries,verifyCorpus} from './sealed.mjs'
 import {packRecall} from './recall.mjs'
@@ -104,7 +106,7 @@ export async function startStdioServer({corpusDir=process.env.BLISS_CORPUS_DIR||
  return server
 }
 
-if(import.meta.url===`file://${process.argv[1]}`){
+if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
  const corpusArg=process.argv.find(arg=>arg.startsWith('--corpus='))
  startStdioServer({corpusDir:corpusArg?corpusArg.slice('--corpus='.length):undefined}).catch(error=>{
   console.error(error.message)
