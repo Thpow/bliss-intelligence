@@ -15,6 +15,10 @@ function wikilinks(text){
  return [...text.matchAll(/\[\[([^\]\n|#]+)(?:[|#][^\]\n]*)?\]\]/g)].map(match=>match[1])
 }
 
+function portablePath(file){
+ return file.replace(/\\/g,'/')
+}
+
 function titleCase(file){
  const title=basename(file,'.md')
  return {file,title,query:title}
@@ -34,21 +38,24 @@ const missing=[]
 const mismatched=[]
 const provenance={human:0,machine:0,mixed:0}
 let wikilinkCount=0
-for(const file of files){
- const entry=byFile.get(file)
- const record=recordById.get(file)
+const paths=files.map(portablePath)
+for(let index=0;index<files.length;index++){
+ const file=files[index]
+ const path=paths[index]
+ const entry=byFile.get(path)
+ const record=recordById.get(path)
  const body=readFileSync(file,'utf8')
  wikilinkCount+=wikilinks(body).length
- if(!entry||!record){missing.push(file);continue}
+ if(!entry||!record){missing.push(path);continue}
  provenance[entry.provenance]++
- if(entry.body!==body||entry.at!==record.at||entry.provenance!==record.provenance)mismatched.push(file)
+ if(entry.body!==body||entry.at!==record.at||entry.provenance!==record.provenance)mismatched.push(path)
 }
 
 const groups=[
- files.filter(file=>file.split('/').length===2),
- files.filter(file=>file.includes('/corpus/')),
- files.filter(file=>file.includes('/feed/')),
- files.filter(file=>file.includes('/outlets/'))
+ paths.filter(file=>file.split('/').length===2),
+ paths.filter(file=>file.includes('/corpus/')),
+ paths.filter(file=>file.includes('/feed/')),
+ paths.filter(file=>file.includes('/outlets/'))
 ]
 const cases=[]
 for(const group of groups){
