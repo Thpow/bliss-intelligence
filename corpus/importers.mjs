@@ -1,6 +1,6 @@
 import {execFileSync} from 'node:child_process'
-import {existsSync,readdirSync,readFileSync,statSync} from 'node:fs'
-import {basename,join,relative,resolve} from 'node:path'
+import {existsSync,readdirSync,readFileSync,realpathSync,statSync} from 'node:fs'
+import {basename,isAbsolute,join,relative,resolve} from 'node:path'
 import {appendEntries,readEntries} from './sealed.mjs'
 import {markdownFiles} from './living.mjs'
 
@@ -255,6 +255,13 @@ function gitFileMetadata(vaultDir){
  return {dates,modified}
 }
 
+function stableNotePath(file){
+ const canonical=realpathSync(file)
+ const rel=relative(process.cwd(),canonical)
+ const portable=rel&&!rel.startsWith('..')&&!isAbsolute(rel)?rel:canonical
+ return portable.replace(/\\/g,'/')
+}
+
 export function obsidianRecords(vaultDir){
  const records=[]
  const git=gitFileMetadata(vaultDir)
@@ -262,17 +269,18 @@ export function obsidianRecords(vaultDir){
   const body=readFileSync(file,'utf8')
   if(!body.trim())continue
   const absolute=resolve(file)
+  const stable=stableNotePath(file)
   const stat=statSync(file)
   const attrs=frontmatter(body)
   const dateHeading=body.match(/^##\s+((?:19|20)\d\d-\d\d-\d\d(?:[T ][^\n]+)?)/m)?.[1]
   const gitDate=git.modified.has(absolute)?null:git.dates.get(absolute)
   const at=attrs.updated||attrs.created||attrs.date||dateHeading||gitDate||stat.mtime
   records.push({
-   id:file,
+   id:stable,
    at,
    body,
-   provenance:noteProvenance(file,attrs,body),
-   sourceRefs:['capture:obsidian',`file:${file}`]
+   provenance:noteProvenance(stable,attrs,body),
+   sourceRefs:['capture:obsidian',`file:${stable}`]
   })
  }
  return sortedRecords(records)

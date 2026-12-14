@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
-import {join} from 'node:path'
+import {join,relative} from 'node:path'
 import test from 'node:test'
 import {
  gitHistoryRecords,
@@ -102,6 +102,16 @@ test('Obsidian scan preserves note dates and provenance, and watch imports edits
  const revision=latestByImportRef(entries.filter(entry=>entry.body.includes('edited note body')),`import:obsidian:${note}`)
  assert.ok(revision,'watch should import the edit')
  assert.deepEqual(verifyCorpus(corpus).count,2)
+})
+
+test('Obsidian imports are idempotent across relative and absolute vault paths',t=>{
+ const corpus=mkdtempSync(join(tmpdir(),'bliss-import-corpus-'))
+ const vault=mkdtempSync(join(process.cwd(),'tmp-vault-'))
+ t.after(()=>{rmSync(corpus,{recursive:true,force:true});rmSync(vault,{recursive:true,force:true})})
+ writeFileSync(join(vault,'Path spelling.md'),'same note either way')
+ const rel=relative(process.cwd(),vault)
+ assert.equal(importObsidianVault(corpus,rel).imported,1)
+ assert.equal(importObsidianVault(corpus,vault).skipped,1)
 })
 
 test('Obsidian imports use committed file dates and machine provenance for generated trees',t=>{
