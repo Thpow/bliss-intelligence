@@ -9,3 +9,11 @@ test('atlas entity clicks are wired to bounded sealed-corpus recall',()=>{
  for(const needle of ['/corpus-recall','packRecall(readEntries','Query must be 1-300 characters','Math.min(1600'])assert.ok(server.includes(needle),needle)
  assert.match(app,/not causal proof/)
 })
+
+test('every located atlas event has a keyboard-focusable evidence control',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ assert.ok(app.includes('class="line atlasentity" data-atlas-entity'))
+ assert.ok(app.includes('openAtlasEntity(state.desk.events[+b.atlasEntity])'))
+ assert.match(css,/button\.line:focus-visible/)
+})

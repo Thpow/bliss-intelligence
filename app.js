@@ -600,7 +600,7 @@ function atlasView(){
     <small id="probe">${d.events.length} located events &middot; ${d.unmatched} unmatched headlines &middot; ${esc(d.issues[0]||'')}</small></article>
   <div class="grid"><article><h2>Quotes <small class="gold">${esc(d.date?.slice(0,10)||'')}</small></h2><div class="scroll">${d.quotes.map(q=>`<div class="line row">${q.ticker} <b>${q.price}</b> <small class="${q.change<0?'negative':'mint'}">${q.change>0?'+':''}${q.change}%</small></div>`).join('')||'No archived quotes.'}</div>
     <h2>Desk theories</h2><div class="scroll">${d.theories.map(t=>`<div class="line row" title="${esc(t.title)}">${t.id} <b>${esc(t.underlying||'')}</b> ${esc(t.structure||'')} <small class="${t.verdict==='APPROVED'?'mint':t.verdict==='REJECTED'?'negative':'gold'}">${t.verdict}</small></div>`).join('')||'No theories archived.'}</div></article>
-    <article><h2>Located events</h2><div class="scroll">${d.events.map(e=>`<div class="line"><b>${esc(e.ticker)}</b> ${esc(e.title)}<br><small>${esc(e.city)} &middot; ${esc(e.theme)} &middot; ${esc(e.source)} &middot; sev ${e.severity??'—'}</small></div>`).join('')||'No located events.'}</div></article></div>`
+    <article><h2>Located events</h2><div class="scroll">${d.events.map((e,index)=>`<button type="button" class="line atlasentity" data-atlas-entity="${index}"><b>${esc(e.ticker)}</b> ${esc(e.title)}<br><small>${esc(e.city)} &middot; ${esc(e.theme)} &middot; ${esc(e.source)} &middot; sev ${e.severity??'—'}</small></button>`).join('')||'No located events.'}</div></article></div>`
 }
 async function openAtlasEntity(entity){
  try{
@@ -1085,6 +1085,7 @@ document.onclick=e=>{
   if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Mindstream')mindstreamData=null;if(view==='Nebula')nebulaData=null;if(view==='Engines')engineData=null;if(view==='Strata')strataJournal=null;if(view==='Pipeline')pipeline=null;if(view==='Budget')budgetGate=null;if(view==='Pnl')pnlBoard=null;if(view==='Approvals')approvalInbox=null;load(true);scrollTo(0,0)}
   if(b.cite){selectedBrainId=b.cite;render();return}
   if(b.theory)openTheory(b.theory)
+  if(b.atlasEntity!=null)openAtlasEntity(state.desk.events[+b.atlasEntity])
   if(b.streamId)openStreamTrace(b.streamId)
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
   if(b.outlet){
