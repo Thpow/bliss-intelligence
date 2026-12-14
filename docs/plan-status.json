@@ -304,9 +304,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M7.3": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "business-review.mjs generates vault/Business review.md for the prior calendar month with center-scoped monthly P&L, allocation gates, trading evidence, kill/scale recommendations and [entry:<sha256>] corpus citations. monthlyCenterPnl canonicalizes duplicate center ids and reconciles revenue-cost to cashflow net. server.mjs exposes /business-review and POST /business-review/file; automatic checks run every six hours but file only on UTC day 1 unless explicit force is used. Deterministic positive-expectancy scale reviews and cost-exceeds-revenue kill reviews become clamp-change approval prompts with autoApply:false, never automatic actions. Runtime verification produced the 2026-11 review with 4 corpus citations and deduped PC3/PC4 rows; unit verification created a sealed approval request and valid corpus chain.",
+      "updated": "2026-12-14T08:35:33.179277Z"
     },
     "M7.4": {
       "status": "pending",
