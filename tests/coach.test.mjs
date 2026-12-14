@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,readFileSync,rmSync} from 'node:fs'
+import {appendFileSync,mkdtempSync,readFileSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {verifyCorpus} from '../corpus/sealed.mjs'
@@ -62,6 +62,21 @@ test('coach never fabricates a verdict when the adapter dataset is absent',()=>{
   assert.equal(result.status,'missing-dataset')
   assert.equal(result.missingDataset,'options-spread')
   assert.equal(verifyCorpus(join(dir,'corpus')).count,0)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('same-week coach reruns preserve operator annotations outside the generated block',()=>{
+ const dir=tempdir()
+ try{
+  const attribution={trips:[trip(1,-20,-.5),trip(2,-10,-.25)]}
+  const rows=Array.from({length:10},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,expectedMovePct:.08,atmIvPct:.05,spreadPct:.01,returnPct:.025,underlying:'SPY',strategy:'put_spread'}))
+  const options={attribution,datasets:{'options-spread':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),now:new Date('2026-02-02T00:00:00Z')}
+  const first=runCoachExperiment(options)
+  appendFileSync(first.edgeLab.noteFile,'\nOperator annotation: review before promotion.\n')
+  const second=runCoachExperiment(options)
+  const note=readFileSync(second.edgeLab.noteFile,'utf8')
+  assert.equal(first.edgeLab.noteFile,second.edgeLab.noteFile)
+  assert.match(note,/Operator annotation: review before promotion/)
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 

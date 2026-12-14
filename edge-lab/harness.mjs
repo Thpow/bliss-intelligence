@@ -1,4 +1,4 @@
-import {mkdirSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {dirname,join} from 'node:path'
 import {appendEntry,readEntries} from '../corpus/sealed.mjs'
 import {updateLivingNoteFile} from '../corpus/living.mjs'
@@ -22,7 +22,12 @@ function noteFileName(runId){
 
 export function writeEdgeLabVerdictNote({file,runId,entries}){
  mkdirSync(dirname(file),{recursive:true})
- writeFileSync(file,`# Edge lab verdict — ${runId}\n\n<!-- bliss:generated source="edge-lab:${runId}" limit="20" -->\n<!-- /bliss:generated -->\n`)
+ const generated=`<!-- bliss:generated source="edge-lab:${runId}" limit="20" -->\n<!-- /bliss:generated -->`
+ if(!existsSync(file))writeFileSync(file,`# Edge lab verdict — ${runId}\n\n${generated}\n`)
+ else{
+  const current=readFileSync(file,'utf8')
+  if(!current.includes('bliss:generated'))writeFileSync(file,`${current.trimEnd()}\n\n${generated}\n`)
+ }
  return updateLivingNoteFile(file,entries)
 }
 
