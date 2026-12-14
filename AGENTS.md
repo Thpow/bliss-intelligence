@@ -32,7 +32,8 @@ or commit tokens. New tokens go through `/secret/<nonce>` or `connect.ps1`.
 ## Processes
 
 - Server: `node server.mjs` → http://127.0.0.1:4317
-- Slack bridge: `node slack/bridge.mjs`
+- Slack bridge: `powershell -File slack/run.ps1` (decrypts the DPAPI profile
+  in-process; plain `node bridge.mjs` fails without the env vars)
 - Both run as detached background processes; restart server after editing
   `server.mjs`/`market.mjs`/`memory.mjs`/`router.mjs`/`outlets.mjs` (state.json
   preserves jobs; running jobs mark `interrupted` on boot).
