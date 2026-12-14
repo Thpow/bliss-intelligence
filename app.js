@@ -662,7 +662,7 @@ function atlasView(){
     <small id="probe">${d.events.length} located events &middot; ${d.unmatched} unmatched headlines &middot; ${esc(d.issues[0]||'')}</small></article>
   <div class="grid"><article><h2>Quotes <small class="gold">${esc(d.date?.slice(0,10)||'')}</small></h2><div class="scroll">${d.quotes.map(q=>`<div class="line row">${q.ticker} <b>${q.price}</b> <small class="${q.change<0?'negative':'mint'}">${q.change>0?'+':''}${q.change}%</small></div>`).join('')||'No archived quotes.'}</div>
     <h2>Desk theories</h2><div class="scroll">${d.theories.map(t=>`<div class="line row" title="${esc(t.title)}">${t.id} <b>${esc(t.underlying||'')}</b> ${esc(t.structure||'')} <small class="${t.verdict==='APPROVED'?'mint':t.verdict==='REJECTED'?'negative':'gold'}">${t.verdict}</small></div>`).join('')||'No theories archived.'}</div></article>
-    <article><h2>Source constellation</h2><form id="sourcefilter" class="tools"><input id="sourceq" data-focus-key="sourceq" placeholder="Search 30k+ indexed world sources"><button>Filter</button></form><div class="scroll sourcebrowser" data-preserve-scroll="sources" id="sources"><small>Source catalog loading…</small></div><h2>Located events</h2><div class="scroll">${d.events.slice(0,200).map((e,index)=>`<button type="button" class="line atlasentity" data-atlas-entity="${index}"><b>${esc(e.ticker)}</b> ${esc(e.title)}<br><small>${esc(e.city)} &middot; ${esc(e.theme)} &middot; ${esc(e.source)} &middot; sev ${e.severity??'—'}</small></button>`).join('')||'No located events.'}${d.events.length>200?`<small>Showing first 200 of ${d.events.length}; use the map probe/click for dense entities.</small>`:''}</div></article></div>`
+    <article><h2>Source constellation</h2><form id="sourcefilter" class="tools"><input id="sourceq" data-focus-key="sourceq" placeholder="Search 30k+ indexed world sources"><button>Filter</button></form><div class="scroll sourcebrowser" data-preserve-scroll="sources" id="sources"><small>Source catalog loading…</small></div><h2>Located events</h2><div class="scroll">${d.events.slice(0,200).map((e,index)=>`<button type="button" class="line atlasentity" data-atlas-entity="${index}"><b>${esc(e.ticker||"unmapped")}</b> ${esc(e.title)}<br><small>${esc(e.city)} &middot; ${esc(e.theme)} &middot; ${esc(e.source)} &middot; sev ${e.severity??'—'}</small></button>`).join('')||'No located events.'}${d.events.length>200?`<small>Showing first 200 of ${d.events.length}; use the map probe/click for dense entities.</small>`:''}</div></article></div>`
 }
 async function openAtlasEntity(entity){
  try{
@@ -699,7 +699,7 @@ function unified(canvas){
   const mindlinks=[]
   for(const r of ring){
     const terms=r.n.name.toLowerCase().match(/[a-z]{4,}/g)||[]
-    const hit=pts.find(e=>terms.some(t=>(e.theme+' '+e.city+' '+e.ticker+' '+e.title).toLowerCase().includes(t)))
+    const hit=pts.find(e=>terms.some(t=>(e.theme+' '+e.city+' '+(e.ticker||'')+' '+e.title).toLowerCase().includes(t)))
     if(hit)mindlinks.push([r,hit])
   }
   const routes=pts.map((e,i)=>{
@@ -720,7 +720,7 @@ function unified(canvas){
   canvas.onpointermove=e=>{
     const near=hitEntity(e)
     canvas.style.cursor=near&&near.d<14?'pointer':'default'
-    $('#probe').textContent=near&&near.d<14?`${near.p.title} — ${near.p.city} / ${near.p.ticker} / ${near.p.source} · click for corpus evidence`:`${d.events.length} located events · ${d.unmatched} unmatched headlines · ${ring.length} memory nodes${dense?' · density-optimized rendering':''}`
+    $('#probe').textContent=near&&near.d<14?`${near.p.title} — ${near.p.city} / ${near.p.ticker||"unmapped"} / ${near.p.source} · click for corpus evidence`:`${d.events.length} located events · ${d.unmatched} unmatched headlines · ${ring.length} memory nodes${dense?' · density-optimized rendering':''}`
   }
   canvas.onpointerleave=()=>{canvas.style.cursor='default'}
   canvas.onclick=e=>{
@@ -773,7 +773,7 @@ function unified(canvas){
       for(const e of pts){
         x.fillStyle=x.shadowColor=themes[e.theme]||'#81bdf7';x.shadowBlur=7
         x.beginPath();x.arc(e.p[0],e.p[1],3,0,Math.PI*2);x.fill();x.shadowBlur=0
-        x.fillStyle='#8fa7ac';x.font='bold 8px Consolas,monospace';x.fillText(e.ticker,e.p[0]+5,e.p[1]+3)
+        x.fillStyle='#8fa7ac';x.font='bold 8px Consolas,monospace';if(e.ticker)x.fillText(e.ticker,e.p[0]+5,e.p[1]+3)
         x.font='11px Consolas,monospace'
       }
     }

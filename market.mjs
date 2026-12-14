@@ -113,7 +113,7 @@ export function deskFromIntelligence(snapshot,{source='wwv:market-intelligence'}
       city:event.label||entity,
       coords:[Number(event.longitude),Number(event.latitude)],
       theme:event.kind||'World',
-      ticker:tickerByEntity.get(entity)||'SPY',
+      ticker:tickerByEntity.get(entity)||null,
       source:event.pluginId||event.plugin_id||source,
       date:event.timestamp||snapshot?.generatedAt||snapshot?.generated_at||null
     }
