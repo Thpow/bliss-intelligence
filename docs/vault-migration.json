@@ -1,0 +1,167 @@
+{
+  "generatedAt": "2026-12-14T04:46:48.789Z",
+  "corpus": {
+    "ok": true,
+    "count": 625,
+    "head": "25fe570efdad1dcba92876a89da381a3e8b64e9c213444c20a80a2f998b0c8d1"
+  },
+  "vaultFiles": 625,
+  "importedNotes": 625,
+  "missing": [],
+  "mismatched": [],
+  "provenance": {
+    "human": 35,
+    "machine": 332,
+    "mixed": 258
+  },
+  "wikilinks": 4118,
+  "recallComparison": {
+    "cases": 20,
+    "baselineHits": 15,
+    "corpusHits": 20,
+    "noRegression": true,
+    "results": [
+      {
+        "file": "vault/Desk architecture.md",
+        "title": "Desk architecture",
+        "query": "Desk architecture",
+        "baseline": true,
+        "corpus": true
+      },
+      {
+        "file": "vault/Holdout checklist.md",
+        "title": "Holdout checklist",
+        "query": "Holdout checklist",
+        "baseline": true,
+        "corpus": true
+      },
+      {
+        "file": "vault/Meridian.md",
+        "title": "Meridian",
+        "query": "Meridian",
+        "baseline": true,
+        "corpus": true
+      },
+      {
+        "file": "vault/Mission control.md",
+        "title": "Mission control",
+        "query": "Mission control",
+        "baseline": true,
+        "corpus": true
+      },
+      {
+        "file": "vault/SPY trend study.md",
+        "title": "SPY trend study",
+        "query": "SPY trend study",
+        "baseline": true,
+        "corpus": true
+      },
+      {
+        "file": "vault/corpus/Devin sessions 2026-08 pt10.md",
+        "title": "Devin sessions 2026-08 pt10",
+        "query": "Devin sessions 2026-08 pt10",
+        "baseline": false,
+        "corpus": true
+      },
+      {
+        "file": "vault/corpus/Devin sessions 2026-08 pt11.md",
+        "title": "Devin sessions 2026-08 pt11",
+        "query": "Devin sessions 2026-08 pt11",
+        "baseline": false,
+        "corpus": true
+      },
+      {
+        "file": "vault/corpus/Devin sessions 2026-08 pt12.md",
+        "title": "Devin sessions 2026-08 pt12",
+        "query": "Devin sessions 2026-08 pt12",
+        "baseline": false,
+        "corpus": true
+      },
+      {
+        "file": "vault/corpus/Devin sessions 2026-08 pt13.md",
+        "title": "Devin sessions 2026-08 pt13",
+        "query": "Devin sessions 2026-08 pt13",
+        "baseline": false,
+        "corpus": true
+      },
+      {
+        "file": "vault/corpus/Devin sessions 2026-08 pt14.md",
+        "title": "Devin sessions 2026-08 pt14",
+        "query": "Devin sessions 2026-08 pt14",
+        "baseline": false,
+        "corpus": true
+      },
+      {
+        "file": "vault/feed/a-three-layer-memory-architecture-for-long-running-agents-46097759.md",
+        "title": "a-three-layer-memory-architecture-for-long-running-agents-46097759",
+        "query": "a-three-layer-memory-architecture-for-long-running-agents-46097759",
+        "baseline": true,
+        "corpus": true
+      },
+      {
+        "file": "vault/feed/and-now-we-are-rust-fo3c2p.md",
+        "title": "and-now-we-are-rust-fo3c2p",
+        "query": "and-now-we-are-rust-fo3c2p",
+        "baseline": true,
+        "corpus": true
+      },
+      {
+        "file": "vault/feed/apple-s-free-on-device-model-as-a-strands-agent-backend-cli-5242813.md",
+        "title": "apple-s-free-on-device-model-as-a-strands-agent-backend-cli-5242813",
+        "query": "apple-s-free-on-device-model-as-a-strands-agent-backend-cli-5242813",
+        "baseline": true,
+        "corpus": true
+      },
+      {
+        "file": "vault/feed/ask-hn-computer-science-classes-online-2317393.md",
+        "title": "ask-hn-computer-science-classes-online-2317393",
+        "query": "ask-hn-computer-science-classes-online-2317393",
+        "baseline": true,
+        "corpus": true
+      },
+      {
+        "file": "vault/feed/ask-hn-gpt-real-estate-agent-34923650.md",
+        "title": "ask-hn-gpt-real-estate-agent-34923650",
+        "query": "ask-hn-gpt-real-estate-agent-34923650",
+        "baseline": true,
+        "corpus": true
+      },
+      {
+        "file": "vault/outlets/atlas-api.md",
+        "title": "atlas-api",
+        "query": "atlas-api",
+        "baseline": true,
+        "corpus": true
+      },
+      {
+        "file": "vault/outlets/desk-kit.md",
+        "title": "desk-kit",
+        "query": "desk-kit",
+        "baseline": true,
+        "corpus": true
+      },
+      {
+        "file": "vault/outlets/replay-pro.md",
+        "title": "replay-pro",
+        "query": "replay-pro",
+        "baseline": true,
+        "corpus": true
+      },
+      {
+        "file": "vault/outlets/risk-memo.md",
+        "title": "risk-memo",
+        "query": "risk-memo",
+        "baseline": true,
+        "corpus": true
+      },
+      {
+        "file": "vault/outlets/shuffle-calc.md",
+        "title": "shuffle-calc",
+        "query": "shuffle-calc",
+        "baseline": true,
+        "corpus": true
+      }
+    ]
+  },
+  "passed": true
+}

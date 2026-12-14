@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-14T04:40:05.768700Z",
+  "updated": "2026-12-14T04:47:09.732399Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -84,9 +84,9 @@
       "updated": "2026-12-14T04:40:05.768700Z"
     },
     "M1.7": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "625/625 vault notes migrated into runtime/corpus with hash chain valid, exact bodies/wikilinks preserved, timestamps/provenance matched, and verify:migration recall 20/20 vs meridian baseline 15/20 (no regression). Evidence: docs/vault-migration.json.",
+      "updated": "2026-12-14T04:47:09.732399Z"
     },
     "M2.1": {
       "status": "human_required",
