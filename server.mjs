@@ -566,6 +566,10 @@ async function action(path,data){
   if(path==='/track-record/regenerate')return regenerateTrackRecord()
   if(path==='/allocation/write')return writeWeeklyAllocation({force:true})
   if(path==='/business-review/file')return writeMonthlyBusinessReview({force:data.force===true})
+  if(path==='/wwv-sources/activate'){
+    if(typeof data.id!=='string'||!/^[A-Za-z0-9._-]{1,180}$/.test(data.id))throw Error('Invalid source id')
+    return fetchWwvService(`/api/service/data-sources/${encodeURIComponent(data.id)}/activate`,{method:'POST'})
+  }
   if(path==='/corpus')return buildCorpus()
   if(path==='/steer'){
     if(typeof data.text!=='string'||!data.text.trim()||data.text.length>2000)throw Error('Steering note must be 1-2,000 characters')
@@ -646,6 +650,20 @@ createServer(async(req,res)=>{
       }
     }
     if(req.headers['x-meridian']!=='desk') return res.writeHead(403).end()
+    if(req.method==='GET'&&path?.startsWith('/wwv-sources')){
+      const url=new URL(req.url,'http://localhost')
+      const catalog=await fetchWwvService('/api/service/data-sources/catalog')
+      const query=(url.searchParams.get('q')||'').trim().toLowerCase()
+      const profile=(url.searchParams.get('profile')||'').trim()
+      const limit=Math.min(200,Math.max(1,Number(url.searchParams.get('limit'))||40))
+      const offset=Math.max(0,Number(url.searchParams.get('offset'))||0)
+      let sources=Array.isArray(catalog.sources)?catalog.sources:[]
+      if(profile)sources=sources.filter(source=>source.profile===profile)
+      if(query)sources=sources.filter(source=>[source.id,source.name,source.category,source.format,source.profile].some(value=>String(value||'').toLowerCase().includes(query)))
+      const totalMatches=sources.length
+      sources=sources.slice(offset,offset+limit)
+      return res.end(JSON.stringify({sources,totalMatches,limit,offset,totalDiscovered:catalog.totalDiscovered||0,activeCount:catalog.activeCount||0,inactiveCount:catalog.inactiveCount||0,activeIds:catalog.activeIds||[],profileCounts:catalog.profileCounts||[]}))
+    }
     if(req.method==='GET'&&path==='/graph') return res.end(JSON.stringify({nodes,links}))
     if(req.method==='GET'&&path==='/brain')return res.end(JSON.stringify(brainPayload('runtime/corpus')))
     if(req.method==='GET'&&path==='/brain-summary')return res.end(JSON.stringify(brainSummary('runtime/corpus')))

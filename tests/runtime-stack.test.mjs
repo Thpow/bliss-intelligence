@@ -61,3 +61,10 @@ test('runtime stack does not bake secrets or live trading into images',()=>{
  assert.match(compose,/MERIDIAN_JOB_SECRET_ALLOWLIST: \$\{MERIDIAN_JOB_SECRET_ALLOWLIST:-\}/)
  assert.match(docs,/No live trading autonomy/)
 })
+
+import {readFileSync as readServerFile} from 'node:fs'
+test('source constellation activation uses signed wwv service routes',()=>{
+ const server=readServerFile('server.mjs','utf8')
+ assert.match(server,/api\/service\/data-sources\/catalog/)
+ assert.match(server,/api\/service\/data-sources\/\$\{encodeURIComponent\(data\.id\)\}\/activate/)
+})

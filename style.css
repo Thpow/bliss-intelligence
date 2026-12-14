@@ -372,3 +372,4 @@ mark{background:#ffbc6155;color:#ffe0ad;border-radius:3px;padding:0 2px;box-shad
 
 button.line{display:block;width:100%;padding:12px 0;border-top:0;border-right:0;border-left:0;background:none;color:inherit;text-align:left;cursor:pointer}
 button.line:hover,button.line:focus-visible{color:#eaf6f4;outline:none;background:#56c9ff12}
+.sourcebrowser{max-height:255px;margin:8px 0 16px}.sourceow{align-items:flex-start}.sourceow>div{min-width:0;overflow:hidden;text-overflow:ellipsis}.sourceow button{flex:none}
