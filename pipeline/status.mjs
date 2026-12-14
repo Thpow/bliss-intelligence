@@ -49,12 +49,14 @@ export function stationState({heartbeat,ledgerActivity,now=new Date()}){
  const nowMs=+now
  if(heartbeat?.at){
   const age=nowMs-+new Date(heartbeat.at)
+  if(age<-30e3)return {state:'idle',age,detail:'heartbeat timestamp is in the future; not live runtime evidence',at:heartbeat.at}
   if(age<=activeMs)return {state:heartbeat.state==='blocked'?'blocked':heartbeat.state==='idle'?'idle':'active',age,detail:heartbeat.detail||'live heartbeat',at:heartbeat.at}
   if(heartbeat.state==='blocked'||age>blockedMs)return {state:'blocked',age,detail:heartbeat.detail||`heartbeat stale ${Math.round(age/1000)}s`,at:heartbeat.at}
   return {state:'idle',age,detail:heartbeat.detail||`heartbeat idle ${Math.round(age/1000)}s`,at:heartbeat.at}
  }
  if(ledgerActivity){
   const age=nowMs-+new Date(ledgerActivity)
+  if(age<-30e3)return {state:'idle',age,detail:'latest ledger activity is dated in the future; not live runtime evidence',at:ledgerActivity}
   if(age<=activeMs)return {state:'active',age,detail:'ledger activity within 10s',at:ledgerActivity}
   return {state:'idle',age,detail:'no live heartbeat; latest ledger activity is older than 10s',at:ledgerActivity}
  }

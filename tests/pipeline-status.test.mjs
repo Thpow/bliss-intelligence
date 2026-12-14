@@ -45,3 +45,15 @@ test('ledger activity within ten seconds marks execution stations active without
   assert.equal(result.grader.state,'idle')
  }finally{db.close();rmSync(dir,{recursive:true,force:true})}
 })
+
+test('future ledger timestamps are not treated as live runtime evidence',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'bliss-pipeline-'))
+ const db=openLedger(join(dir,'ledger.sqlite'))
+ try{
+  upsertCenter(db,{id:'PC4',name:'Kalshi Maker',source:'test',sourceRef:'center'})
+  upsertOrder(db,{id:'future-order',centerId:'PC4',mode:'paper',source:'test',sourceRef:'orders',broker:'kalshi',symbol:'KXBTC:yes',side:'buy',quantity:1,orderType:'market',status:'filled',updatedAt:'2027-01-15T00:00:00Z'})
+  const result=pipelineStatus({db,now:new Date('2026-12-14T06:00:10Z')}).desks.PC4.stations
+  assert.equal(result.executor.state,'idle')
+  assert.match(result.executor.detail,/future/)
+ }finally{db.close();rmSync(dir,{recursive:true,force:true})}
+})
