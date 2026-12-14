@@ -141,7 +141,7 @@ export function paintBrain(canvas,brain,onSelect,selectedId){
   c.fillStyle='#67d6ff88';c.font='10px Consolas,monospace'
   c.fillText(`BRAINSTEM / HASH CHAIN — ${visible.length}/${nodes.length}`,14,18)
   updateTransport(visible)
-  if(!reduced&&((live()&&fresh.length)||replay.playing))schedule()
+  if(replay.playing||(!reduced&&live()&&fresh.length))schedule()
  }
  function point(e){return{x:(e.offsetX-w/2-cam.x)/cam.k+w/2,y:(e.offsetY-h/2-cam.y)/cam.k+h/2}}
  function nearest(e){

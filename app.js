@@ -740,7 +740,10 @@ function layoutMind(cw,ch){
     for(const x of nodes){const an=anchor(x.n.kind,x.n.name);x.x+=(an.x-x.x)*.05;x.y+=(an.y-x.y)*.05}
   }
   mindnodes=nodes;mindedges=edges
-  const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y)
+  fitMindCamera(cw,ch)
+}
+function fitMindCamera(cw,ch){
+  const xs=mindnodes.map(n=>n.x),ys=mindnodes.map(n=>n.y)
   const bx=(Math.max(...xs)+Math.min(...xs))/2,by=(Math.max(...ys)+Math.min(...ys))/2
   mindcam={k:Math.min(cw*.9/(Math.max(...xs)-Math.min(...xs)||1),ch*.9/(Math.max(...ys)-Math.min(...ys)||1)),x:0,y:0}
   mindcam.x=cw*.5-cw*.06-mindcam.k*bx
@@ -748,8 +751,9 @@ function layoutMind(cw,ch){
 }
 function mindgraph(canvas){
   const {ctx:c,w,h}=surface(canvas)
-  const layoutKey=`${w}x${h}:`+state.notes.map(n=>`${n.name}:${n.version}`).join('|')
+  const layoutKey=state.notes.map(n=>`${n.name}:${n.version}`).join('|')
   if(!mindnodes||mindLayoutKey!==layoutKey){layoutMind(w,h);mindLayoutKey=layoutKey}
+  else fitMindCamera(w,h)
   const kc=n=>kindColor[n.kind]||'#62d8ff'
   const counts={}
   for(const x of mindnodes)counts[x.n.kind]=(counts[x.n.kind]||0)+1
@@ -790,7 +794,7 @@ function mindgraph(canvas){
   }
   paint();mindrepaint=paint
   canvas.onpointermove=e=>{
-    if(drag){mindcam.x+=e.offsetX-drag.x;mindcam.y+=e.offsetY-drag.y;drag={x:e.offsetX,y:e.offsetY};paint();return}
+    if(drag){mindcam.x+=e.offsetX-drag.x;mindcam.y+=e.offsetY-drag.y;drag={x:e.offsetX,y:e.offsetY,sx:drag.sx,sy:drag.sy};paint();return}
     const p=toWorld(e)
     const near=mindnodes.filter(x=>!mindhidden.has(x.n.kind)).map(x=>({x,d:Math.hypot(x.x-p.x,x.y-p.y)})).sort((a,b)=>a.d-b.d)[0]
     const hit=near&&near.d<12/mindcam.k?near.x:null

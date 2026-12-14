@@ -53,7 +53,7 @@ test('mindstream rotation pauses while the pointer is over the canvas',()=>{
 
 test('brain animation handles are per-canvas reduced-motion aware and probe-safe',()=>{
  const brain=readFileSync(new URL('../brain.js',import.meta.url),'utf8')
- for(const needle of ['canvas.brainFrame','cancelAnimationFrame(canvas.brainFrame)','canvas.isConnected','prefers-reduced-motion','if(!reduced&&','const probe=document.querySelector'])assert.ok(brain.includes(needle),needle)
+ for(const needle of ['canvas.brainFrame','cancelAnimationFrame(canvas.brainFrame)','canvas.isConnected','prefers-reduced-motion','if(replay.playing||(!reduced&&','const probe=document.querySelector'])assert.ok(brain.includes(needle),needle)
  assert.equal(brain.includes("document.querySelector('#brainprobe').textContent"),false)
 })
 
@@ -61,8 +61,11 @@ test('mind graph drag distance and layout cache use stable origins and content v
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  const mind=app.slice(app.indexOf('function mindgraph(canvas)'),app.indexOf('let current='))
  assert.ok(mind.includes('sx:e.offsetX,sy:e.offsetY'))
+ assert.ok(mind.includes('sx:drag.sx,sy:drag.sy'))
  assert.ok(mind.includes('Math.hypot(e.offsetX-drag.sx,e.offsetY-drag.sy)'))
  assert.ok(app.includes('mindLayoutKey'))
  assert.ok(app.includes('${n.name}:${n.version}'))
+ assert.ok(app.includes('else fitMindCamera(w,h)'))
+ assert.equal(app.includes('const layoutKey=`${w}x${h}`'),false)
  assert.equal(app.includes('mindnodes.length!==state.notes.length'),false)
 })
