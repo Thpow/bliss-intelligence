@@ -74,6 +74,8 @@ export function proposeCoachExperiment(attribution,{now=new Date(),minTrades=2}=
   createdAt:now.toISOString(),
   week,
   setup:pattern.setup,
+  underlying:pattern.underlying,
+  strategy:pattern.strategy,
   adapterId,
   genomePatch:genomePatchFor(adapterId,pattern),
   hypothesis:`${action} for ${pattern.setup} improves out-of-sample expectancy without hiding the observed journal loss/behavior`,
@@ -82,6 +84,27 @@ export function proposeCoachExperiment(attribution,{now=new Date(),minTrades=2}=
   status:'proposed'
  }
  return {status:'proposed',patterns,proposal}
+}
+
+function normalizeText(value){
+ return String(value||'').toLowerCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim()
+}
+
+function rowUnderlying(row){
+ return row?.underlying??row?.symbol??row?.asset??row?.tickerUnderlying
+}
+
+function rowMatchesSetup(row,proposal){
+ if(!row||typeof row!=='object')return false
+ if(normalizeText(rowUnderlying(row))!==normalizeText(proposal.underlying))return false
+ const setup=normalizeText(row.setup)
+ if(setup&&setup===normalizeText(proposal.setup))return true
+ const strategy=normalizeText(row.strategy??row.setupStrategy??row.strategyId)
+ return Boolean(strategy)&&strategy===normalizeText(proposal.strategy)
+}
+
+export function filterDatasetForProposal(dataset,proposal){
+ return (dataset||[]).filter(row=>rowMatchesSetup(row,proposal))
 }
 
 export function loadEdgeLabDatasets(dir='runtime/edge-lab'){
@@ -103,9 +126,11 @@ export function runCoachExperiment({attribution,datasets,corpusDir='runtime/corp
  if(!factory)return {...mined,status:'unsupported-adapter'}
  const dataset=datasets?.[proposal.adapterId]
  if(!Array.isArray(dataset)||dataset.length<2)return {...mined,status:'missing-dataset',missingDataset:proposal.adapterId}
+ const filteredDataset=filterDatasetForProposal(dataset,proposal)
+ if(filteredDataset.length<2)return {...mined,status:'missing-setup-dataset',missingDataset:proposal.adapterId,matchedRows:filteredDataset.length}
  const adapter=factory(proposal.genomePatch)
  adapter.hypothesis=`coach proposal ${proposal.id}: ${proposal.hypothesis}; adapter hypothesis: ${adapter.hypothesis}`
  const runId=`${proposal.id}-oos`
- const edgeLab=runEdgeLab({strategies:[adapter],datasets:{[adapter.id]:dataset},corpusDir,vaultDir,at:now.toISOString(),trainFraction,runId})
+ const edgeLab=runEdgeLab({strategies:[adapter],datasets:{[adapter.id]:filteredDataset},corpusDir,vaultDir,at:now.toISOString(),trainFraction,runId})
  return {...mined,status:'tested',proposal:{...proposal,status:'tested'},edgeLab}
 }

@@ -37,11 +37,15 @@ test('coach proposal runs through edge lab and writes a cited verdict note',()=>
    expectedMovePct:.08,
    atmIvPct:.05,
    spreadPct:.01,
-   returnPct:.025
+   returnPct:.025,
+   underlying:'SPY',
+   strategy:'put_spread'
   }))
-  const result=runCoachExperiment({attribution,datasets:{'options-spread':options},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),now:new Date('2026-02-02T00:00:00Z')})
+  const unrelated=options.map(row=>({...row,underlying:'QQQ'}))
+  const result=runCoachExperiment({attribution,datasets:{'options-spread':[...options,...unrelated]},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),now:new Date('2026-02-02T00:00:00Z')})
   assert.equal(result.status,'tested')
   assert.equal(result.edgeLab.results.length,1)
+  assert.equal(result.edgeLab.results[0].dataWindow.rows,10)
   assert.equal(verifyCorpus(join(dir,'corpus')).count,1)
   const note=readFileSync(result.edgeLab.noteFile,'utf8')
   assert.match(note,new RegExp(result.proposal.id))
@@ -57,6 +61,18 @@ test('coach never fabricates a verdict when the adapter dataset is absent',()=>{
   const result=runCoachExperiment({attribution,datasets:{},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),now:new Date('2026-02-02T00:00:00Z')})
   assert.equal(result.status,'missing-dataset')
   assert.equal(result.missingDataset,'options-spread')
+  assert.equal(verifyCorpus(join(dir,'corpus')).count,0)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('coach fails closed when rows do not match the proposed setup',()=>{
+ const dir=tempdir()
+ try{
+  const attribution={trips:[trip(1,-20,-.5),trip(2,-10,-.25)]}
+  const rows=Array.from({length:4},(_,index)=>({at:`2026-01-${index+1}`,expectedMovePct:.08,atmIvPct:.05,spreadPct:.01,returnPct:.025,underlying:'QQQ',strategy:'put_spread'}))
+  const result=runCoachExperiment({attribution,datasets:{'options-spread':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),now:new Date('2026-02-02T00:00:00Z')})
+  assert.equal(result.status,'missing-setup-dataset')
+  assert.equal(result.matchedRows,0)
   assert.equal(verifyCorpus(join(dir,'corpus')).count,0)
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
