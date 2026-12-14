@@ -7,7 +7,7 @@ const cache=new Map()
 const key=name=>name.toLowerCase()
 export function notes(){
   const entries=[]
-  for(const folder of ['vault','vault/Graphify','vault/corpus','vault/feed']){
+  for(const folder of ['vault','vault/Graphify','vault/corpus','vault/feed','vault/outlets']){
     if(!existsSync(folder))continue
     for(const f of readdirSync(folder,{withFileTypes:true})){
       if(!f.isFile()||!f.name.endsWith('.md'))continue

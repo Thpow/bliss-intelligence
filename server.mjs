@@ -5,7 +5,7 @@ import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,readdirSync,s
 import {resolve} from 'node:path'
 import {atlas,desk,history,replay,symbols} from './market.mjs'
 import {notes,saveNote,recall,search} from './memory.mjs'
-import {outlets} from './outlets.mjs'
+import {outlets,outletNames} from './outlets.mjs'
 import {chain,command,parse,providers} from './router.mjs'
 import {pulse} from './pulse.mjs'
 import {buildCorpus} from './corpus.mjs'
@@ -57,9 +57,19 @@ function finish(job,status,text){
   job.output=(text+trail).slice(0,12000)
   if(status==='complete'){
     const name=`${job.symbol}-${job.role}-${job.id}`
-    const refs=new Set(['Meridian',...read(`runtime/${job.id}/input.json`).memory.map(n=>n.name)])
+    const refs=new Set(['Meridian',...(job.outlet?[job.outlet]:[]),...read(`runtime/${job.id}/input.json`).memory.map(n=>n.name)])
     const links=[...refs].map(n=>`[[${n}]]`).join(' ')
     writeFileSync(`vault/${name}.md`,`# ${job.role} / ${job.symbol}\n\n${links}\n\n${job.brief}\n\n${job.output}\n`,{flag:'wx'})
+    if(job.outlet){
+      const file=`vault/outlets/${job.outlet}.md`
+      const head=`# Outlet — ${outletNames[job.outlet]}\n\n[[Meridian]] [[Mission control]]\n\n## Deliverables\n\n`
+      const line=`- ${new Date().toISOString().slice(0,10)} — [[${name}]] — ${job.brief.slice(0,100)}\n`
+      const prior=existsSync(file)?readFileSync(file,'utf8'):head
+      mkdirSync('vault/outlets',{recursive:true})
+      const text=(prior.startsWith(head)?prior:prior+'\n').replace(/(## Deliverables\n\n)/,`$1${line}`)
+      writeFileSync(file+'.tmp',text.length>15000?text.slice(0,15000):text)
+      renameSync(file+'.tmp',file)
+    }
   }
   persist()
 }
@@ -120,7 +130,7 @@ function pump(){
     if(job.status==='queued'&&children.size<3) start(job)
   }
 }
-function launch({brief,provider,model,team,parent,eventId}){
+function launch({brief,provider,model,team,parent,eventId,outlet}){
   if(eventId){
     if(typeof eventId!=='string'||!/^(slack:[A-Z0-9]+:\d+\.\d+|pulse:[a-z0-9-]{1,64})$/.test(eventId))throw Error('Invalid event ID')
     const existing=state.jobs.find(j=>j.eventId===eventId)
@@ -130,6 +140,7 @@ function launch({brief,provider,model,team,parent,eventId}){
     new Set(team).size!==team.length||team.some(r=>!Object.hasOwn(roles,r))) throw Error('Check brief and team')
   if(typeof provider!=='string'||!/^[a-z][a-z0-9-]{0,39}$/.test(provider)||typeof model!=='string'||!/^[\w./:-]{1,100}$/.test(model)) throw Error('Check provider and model')
   if(!['rules','ollama','devin','omni'].includes(provider)&&!process.env.MERIDIAN_PROVIDERS?.split(',').includes(provider)) throw Error('Enable this provider locally first. See README.')
+  if(outlet!==undefined&&!Object.hasOwn(outletNames,outlet)) throw Error('Unknown outlet')
   if(state.jobs.filter(active).length+team.length>15) throw Error('Queue full')
   const batch=randomUUID().slice(0,12), after=[], snapshot=market(), geo=desk()
   const previous=parent?state.jobs.filter(j=>j.batch===parent):[]
@@ -138,7 +149,7 @@ function launch({brief,provider,model,team,parent,eventId}){
   for(const role of team.sort((a,b)=>Number(a==='Risk')-Number(b==='Risk'))){
     const id=randomUUID().slice(0,12),symbol=snapshot.symbol
     const deps=role==='Risk'&&after.length?[...after]:handoff
-    const job={id,batch,role,brief,provider,model,symbol,after:deps,eventId,created:Date.now(),status:deps.length?'waiting':'queued'}
+    const job={id,batch,role,brief,provider,model,symbol,after:deps,eventId,outlet,created:Date.now(),status:deps.length?'waiting':'queued'}
     mkdirSync(`runtime/${id}`)
     const context=related(`${symbol} ${role} ${brief} ${role==='Risk'?'exit spread':'market order'}`)
     save(`runtime/${id}/input.json`,{role,brief,market:snapshot,desk:geo,...context})

@@ -45,6 +45,7 @@ function modal(html){
 function mission(j){
   const list=[...(state.providers||[]).map(p=>p.id),'openai-api','anthropic-api','openrouter','gemini','openai-compatible']
   modal(`<h2>${j?'Run again':'New mission'}</h2><form id="mission">
+    ${j?.outlet?`<input type="hidden" name="outlet" value="${esc(j.outlet)}"><p>Deliverable files to <b>vault/outlets/${esc(j.outlet)}.md</b> on completion.</p>`:''}
     <label>Research brief / ${state.market.symbol}<textarea required maxlength="600" name="brief">${esc(j?.brief||`Stress-test the ${state.market.symbol} trend rule against passive exposure. Identify one low-cost product experiment.`)}</textarea></label>
     ${Object.entries(state.roles).map(([role,text])=>`<label><input type="checkbox" name="team" value="${role}" ${(j?role===j.role:true)?'checked':''}> <b>${role}</b> &middot; ${text}</label>`).join('')}
     <div class="grid"><label>Provider<input list="providers" name="provider" required value="${esc(j?.provider||'omni')}"></label>
@@ -629,7 +630,7 @@ document.onclick=e=>{
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
   if(b.outlet){
     const o=state.revenue.outlets.find(x=>x.id===b.outlet)
-    if(o)mission({brief:`Advance outlet "${o.name}" (${o.channel}, ${usd(o.price)}/mo, target MRR ${usd(o.targetMrr)}). Evidence: ${o.evidence}. Gate: ${o.gate}. Produce the next concrete artifact or validation step.`,role:o.owner,provider:'omni',model:'auto'})
+    if(o)mission({brief:`Advance outlet "${o.name}" (${o.channel}, ${usd(o.price)}/mo, target MRR ${usd(o.targetMrr)}). Evidence: ${o.evidence}. Gate: ${o.gate}. Produce the next concrete artifact or validation step.`,role:o.owner,provider:'omni',model:'auto',outlet:o.id})
   }
   if(b.note!=null){current=b.note;render();if(innerWidth<760)$('.reader').scrollIntoView()}
   if(b.mind!=null){

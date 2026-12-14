@@ -20,3 +20,8 @@ Canonical objective ledger for [[Meridian]]. The operator steers via
 - Research, drafts, paper experiments only. No broker, publishing, checkout, ad spend.
 - Slack tokens only in `runtime/slack-*.xml` (DPAPI). Never in vault/chat/git.
 - Leave the tree runnable after every chunk; checkpoint often.
+## Deliverable pipeline (2026-12-14)
+- Armed outlet missions now file each completed report into vault/outlets/<id>.md under Deliverables, backlinked both ways.
+- Signals digest note auto-links every new feed item; 54 items backfilled.
+- Worker context trimmed for local-model context windows; ollama completes jobs (quality: weak, rules remains floor).
+

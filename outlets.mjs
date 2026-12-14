@@ -1,5 +1,9 @@
 const money=n=>Math.round(n*100)/100
 
+export const outletNames={
+  'signal-brief':'Signal Brief','replay-pro':'Replay Pro','atlas-api':'Catalyst Atlas',
+  'desk-kit':'Agent Desk Kit','risk-memo':'Risk Memo'}
+
 export function outlets({market,desk,jobs}){
   const active=jobs.filter(j=>['queued','waiting','running'].includes(j.status)).length
   const queued=jobs.filter(j=>['queued','waiting'].includes(j.status)).length
