@@ -35,7 +35,14 @@ function chromePath(){
 
 
 function copyVerificationWorkspace(cwd,outDir){
- const workspace=mkdtempSync(join(dirname(resolve(cwd)),`${basename(resolve(cwd))}.visual-`))
+ const sourceRoot=resolve(cwd),parent=dirname(sourceRoot),name=basename(sourceRoot)
+ let workspace,sandbox=null
+ try{
+  workspace=mkdtempSync(join(parent,`${name}.visual-`))
+ }catch{
+  sandbox=mkdtempSync(join(tmpdir(),'bliss-visual-context-'))
+  workspace=join(sandbox,name)
+ }
  const excludedOutput=resolve(cwd,outDir)
  cpSync(cwd,workspace,{recursive:true,filter:source=>{
   const rel=relative(cwd,source)
@@ -46,6 +53,10 @@ function copyVerificationWorkspace(cwd,outDir){
   if(sourcePath===excludedOutput||sourcePath.startsWith(`${excludedOutput}${sep}`))return false
   return true
  }})
+ if(sandbox)for(const entry of readdirSync(parent,{withFileTypes:true})){
+  if(entry.name===name||!entry.isDirectory())continue
+  try{symlinkSync(join(parent,entry.name),join(sandbox,entry.name),process.platform==='win32'?'junction':'dir')}catch{}
+ }
  return workspace
 }
 
