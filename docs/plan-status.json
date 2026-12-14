@@ -254,9 +254,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M5.4": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "track-record.mjs builds the research-portal track record directly from the unified ledger and attribution engine. docs/research/track-record.html/.json are generated artifacts; tools/track-record.mjs regenerates them on demand and server.mjs exposes /track-record plus POST /track-record/regenerate, with a daily scheduler. Runtime regeneration produced the full ledger-derived reconstruction: 12 closed round trips, 3 wins/9 losses, net -$74.00, mean -0.07R, with the stricter 10-trip theory audit (3W/7L, -$41.84) reported separately. Paper/live scorecards are separated; PC4 paper cost -$3.65 renders with mode labels. Browser screenshot verification showed the static page.",
+      "updated": "2026-12-14T08:20:11.938608Z"
     },
     "M5.5": {
       "status": "human_required",
