@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import test from 'node:test'
+
+const compose=readFileSync('infra/docker-compose.yml','utf8')
+const dockerfile=readFileSync('Dockerfile','utf8')
+const docs=readFileSync('docs/runtime-stack.md','utf8')
+const entrypoint=readFileSync('infra/stack.sh','utf8')
+
+test('runtime stack starts every required service with restart policy',()=>{
+ for(const service of ['postgres','wwv-server','mooney-paper','mooney-recorder','bliss-server','slack-bridge']){
+  assert.match(compose,new RegExp(`^  ${service}:`,'m'))
+ }
+ assert.equal((compose.match(/restart: unless-stopped/g)||[]).length,7)
+ assert.match(entrypoint,/docker compose .*up --build -d/)
+})
+
+test('runtime stack keeps operator interfaces on host loopback',()=>{
+ assert.match(compose,/127\.0\.0\.1:\$\{BLISS_PORT:-4317\}:4317/)
+ assert.match(compose,/127\.0\.0\.1:\$\{WWV_PORT:-8080\}:8080/)
+ assert.doesNotMatch(compose,/^\s+- ["']\d+:\d+["']/m)
+})
+
+test('runtime stack does not bake secrets or live trading into images',()=>{
+ assert.match(dockerfile,/USER meridian/)
+ assert.match(readFileSync('.dockerignore','utf8'),/infra\/stack\.env/)
+ assert.match(readFileSync('.gitignore','utf8'),/infra\/stack\.env/)
+ assert.match(compose,/mooney paper/)
+ assert.doesNotMatch(compose,/mooney live/)
+ assert.match(docs,/No live trading autonomy/)
+})

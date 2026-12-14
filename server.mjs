@@ -454,6 +454,8 @@ function importSecret(req,res,nonce){
   })
 }
 const port=Number(process.env.PORT||4317)
+const bindHost=process.env.BIND_HOST||'127.0.0.1'
+if(!['127.0.0.1','0.0.0.0'].includes(bindHost))throw Error('Invalid bind host')
 const coastlines=JSON.stringify(atlas())
 const assets={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/brain.js':['brain.js','text/javascript'],'/nebula.mjs':['nebula.mjs','text/javascript'],'/style.css':['style.css','text/css'],
   '/globe.js':['globe.js','text/javascript'],'/array.js':['node_modules/d3-array/dist/d3-array.min.js','text/javascript'],
@@ -538,7 +540,7 @@ createServer(async(req,res)=>{
     const result=await action(path,JSON.parse(body))
     res.end(JSON.stringify(result??{}))
   }catch(e){res.writeHead(400).end(JSON.stringify({error:e.message}))}
-}).listen(port,'127.0.0.1',()=>console.log(`Meridian http://127.0.0.1:${port}`))
+}).listen(port,bindHost,()=>console.log(`Meridian http://127.0.0.1:${port}`))
 const pulseMs=Math.max(120000,+process.env.PULSE_MS||1800000)
 setTimeout(runPulse,90000)
 setInterval(runPulse,pulseMs).unref()

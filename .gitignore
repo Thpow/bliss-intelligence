@@ -4,3 +4,5 @@ runtime/
 nul
 jcode.exe
 shots/
+.env
+infra/stack.env

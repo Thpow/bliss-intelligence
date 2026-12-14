@@ -1,0 +1,45 @@
+# Always-on runtime stack
+
+`infra/stack.sh` is the single entrypoint for the M2.2 runtime stack. It starts PostgreSQL, Redis, the sas `wwv-server` (including its embedded broker/exit-engine runtime), the Compositum mooney paper loop, the continuous Kalshi recorder, the Bliss server, and the Slack bridge. Every service uses `restart: unless-stopped`, so critical loops do not depend on an agent session.
+
+## Layout
+
+Clone the repositories as siblings:
+
+```text
+workspace/
+  bliss-intelligence/
+  sas-geo-intelligence/
+  Compositum-Evolute/
+```
+
+## Configure
+
+```bash
+cd bliss-intelligence
+cp infra/stack.env.example infra/stack.env
+```
+
+Fill `infra/stack.env` from the secrets manager. Never commit or paste real tokens. `POSTGRES_PASSWORD` and `BETTER_AUTH_SECRET` must be random local values even though PostgreSQL is not exposed outside the compose network. Slack tokens remain environment-only; the container does not use the Windows DPAPI profile.
+
+## Start and verify
+
+```bash
+./infra/stack.sh
+docker compose --env-file infra/stack.env -f infra/docker-compose.yml ps
+```
+
+Then verify:
+
+- `curl http://127.0.0.1:4317/brain-summary` — Bliss cockpit API
+- `curl http://127.0.0.1:8080/api/health` — wwv-server
+- `docker compose --env-file infra/stack.env -f infra/docker-compose.yml logs mooney-recorder` — recorder cycles and errors
+- `docker compose --env-file infra/stack.env -f infra/docker-compose.yml logs slack-bridge` — Slack connection
+
+Both web ports bind only to host loopback. Remote access remains a separate private-tunnel task (M4.12); do not publish these ports publicly.
+
+## Data and upgrades
+
+Named volumes retain the sealed corpus/runtime state, vault/mailbox writes, PostgreSQL, recorder archives, and mooney paper journals. To upgrade, pull the desired revision in each sibling repository and rerun `./infra/stack.sh`; compose rebuilds changed images and restarts only affected services.
+
+The mooney services are public-data paper/recording loops only. No live trading autonomy is enabled by this stack.
