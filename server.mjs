@@ -14,6 +14,7 @@ import {writeCanvas} from './canvas.mjs'
 import {brainPayload} from './corpus/brain.mjs'
 import {openLedger} from './ledger/index.mjs'
 import {monthlyCosts} from './ledger/costs.mjs'
+import {pipelineStatus,readHeartbeats} from './pipeline/status.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -312,6 +313,12 @@ createServer(async(req,res)=>{
       const result=monthlyCosts(db)
       db.close()
       return res.end(JSON.stringify({monthlyCosts:result}))
+    }
+    if(req.method==='GET'&&path==='/pipeline'){
+      const db=openLedger('runtime/ledger.sqlite')
+      const result=pipelineStatus({heartbeats:readHeartbeats('runtime/pipeline-heartbeats.json'),db})
+      db.close()
+      return res.end(JSON.stringify(result))
     }
     if(req.method==='GET'&&path==='/atlas')return res.end(coastlines)
     if(req.method==='GET'&&path==='/jobs') return res.end(JSON.stringify({jobs:state.jobs.filter(j=>j.eventId),symbol:state.symbol}))

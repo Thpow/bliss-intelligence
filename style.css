@@ -173,3 +173,22 @@ summary{cursor:pointer;padding:5px 0}
 .braincanvas{background:radial-gradient(ellipse at 50% 40%,#0f2230,#080f17 68%)}
 #braindetail{max-height:520px}
 @media(max-width:960px){.grid.brain{grid-template-columns:1fr}#braingraph{height:390px}}
+
+.pipelineview{overflow:hidden}
+.pipelines{display:grid;gap:16px}
+.deskpipe{border:1px solid #29414d;border-radius:12px;padding:14px;background:linear-gradient(180deg,#0c1b25,#081119)}
+.pipechain{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:stretch}
+.pipechain i{display:none}
+.pipestation{min-height:124px;border:1px solid #29414d;border-radius:10px;padding:11px;display:flex;flex-direction:column;gap:7px;background:#0a151dee;box-shadow:inset 0 0 20px #0007;position:relative;overflow:hidden}
+.pipestation:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 0,#ffffff14,transparent 58%);pointer-events:none}
+.pipestation small{color:#7e9daa;font-size:10px;letter-spacing:.08em}
+.pipestation b{font-size:15px;letter-spacing:.1em}
+.pipestation em{font-style:normal;color:#9fb9c1;font-size:11px;line-height:1.35;flex:1}
+.pipestation span{color:#5f7f8b;font-size:10px}
+.pipestation.active{border-color:#39d79d;box-shadow:0 0 18px #39d79d26,inset 0 0 22px #39d79d12}
+.pipestation.active b{color:#53fac0;text-shadow:0 0 12px #53fac088}
+.pipestation.idle{border-color:#3d5c6c}
+.pipestation.idle b{color:#8fb3c1}
+.pipestation.blocked{border-color:#d95d72;box-shadow:0 0 18px #d95d7230,inset 0 0 22px #d95d7214}
+.pipestation.blocked b{color:#ff607e;text-shadow:0 0 12px #ff607e88}
+@media(max-width:960px){.pipechain{grid-template-columns:repeat(2,1fr)}}

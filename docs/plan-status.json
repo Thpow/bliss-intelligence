@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-14T06:33:42.827382Z",
+  "updated": "2026-12-14T06:39:56.214295Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -194,9 +194,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M4.4": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "pipeline/status.mjs implements PC3/PC4 listener, grader, filter, sizer, executor and exit-manager state derivation from atomic runtime heartbeats plus ledger fallback. /pipeline and the Pipeline cockpit poll every 5s; fresh runtime states render within the 10s active window as active/idle/blocked colors. Verified live heartbeats for both desks and an explicit PC3 executor human-approval block in browser; stale/missing runtimes remain truthful idle/blocked rather than fabricated active.",
+      "updated": "2026-12-14T06:39:56.214295Z"
     },
     "M4.5": {
       "status": "pending",

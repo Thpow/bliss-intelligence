@@ -65,6 +65,19 @@ with `--provider-url=... --provider=name`, using `<PROVIDER>_API_KEY` from the
 environment when present. Monthly grouped costs are visible on the Overview
 cost-ledger card and at `/costs`.
 
+
+Runtime writers can heartbeat pipeline stations without exposing trading
+authority:
+
+```bash
+node tools/pipeline-heartbeat.mjs --desk=PC3 --station=listener --detail="order-status listener connected"
+```
+
+The Pipeline view polls every five seconds. Fresh heartbeats (10 seconds or
+less) are active, explicit operator/risk stops are blocked, stale heartbeats
+become blocked after five minutes, and missing runtimes remain idle. Ledger
+activity is only a fallback for listener/executor/exit-manager stations.
+
 ## Private access
 
 Loopback only. No app login or public endpoint. For another device with
