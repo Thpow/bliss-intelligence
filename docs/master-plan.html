@@ -1,0 +1,1252 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MERIDIAN — Unified Build Specification</title><meta name="robots" content="noindex">
+<style>
+:root{--bg:#0b0f14;--panel:#101720;--ink:#d8e6e3;--dim:#7d919c;--mint:#6de3b6;--gold:#f7ba7c;--coral:#df8c88;--line:#1e2c36;--violet:#bba1ff}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font:14px/1.55 Consolas,'Cascadia Code',monospace;margin:0}
+header{padding:28px 34px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+h1{margin:0;font-size:22px;color:var(--mint)}h1 small{color:var(--dim);font-size:13px}
+nav{padding:12px 34px;columns:4;font-size:12px;border-bottom:1px solid var(--line);background:#0d131a}
+nav a{display:block;color:var(--dim);text-decoration:none;padding:2px 0}nav a:hover{color:var(--mint)}
+main{max-width:1240px;margin:auto;padding:20px 34px 80px}section{margin:26px 0;padding:20px 22px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+h2{color:var(--gold);font-size:17px;margin:0 0 14px;text-transform:uppercase;letter-spacing:.08em}
+h3{color:var(--mint);font-size:15px;margin:8px 0}.dim{color:var(--dim);font-weight:400;font-size:12px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}th{color:var(--dim);text-align:left;text-transform:uppercase;font-size:11px;letter-spacing:.06em}
+td,th{padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+td b{color:var(--ink)}.p0{color:var(--coral)}.p1{color:var(--gold)}.p2{color:var(--dim)}.p3{color:var(--dim)}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:5px 14px}.kv b{color:var(--dim);font-weight:400}.kv p{margin:0}
+.warn{color:var(--gold)}.bad{color:var(--coral)}.good{color:var(--mint)}
+blockquote{border-left:3px solid var(--violet);margin:12px 0;padding:4px 16px;color:#c9d8d4;background:#0d1420}
+code{background:#0a1017;padding:1px 5px;border-radius:4px;color:var(--mint)}
+pre{background:#0a1017;padding:14px;border-radius:6px;overflow:auto;font-size:12px;border:1px solid var(--line)}
+details{margin:10px 0}summary{cursor:pointer;color:var(--gold)}
+.hard{border-color:#6b3340;background:#160f12}.hard h2{color:var(--coral)}
+ul{margin:6px 0;padding-left:22px}li{margin:3px 0}
+.badge{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:0 8px;font-size:11px;margin-right:6px;color:var(--dim)}
+@media print{nav{display:none}body{font-size:11px}section{break-inside:avoid}}
+</style></head><body>
+<header><h1>MERIDIAN — Unified Build Specification <small>v1.0 · 2026-12-14 · for a 24/7 cloud agent · CONFIDENTIAL — private repos only</small></h1></header>
+<nav><a href="#mission">mission</a><a href="#hardrules">hardrules</a><a href="#audit">audit</a><a href="#architecture">architecture</a><a href="#autonomy">autonomy</a><a href="#centers">centers</a><a href="#milestones">milestones</a><a href="#tasks">tasks</a><a href="#protocol">protocol</a><a href="#verify">verify</a><a href="#compliance">compliance</a><a href="#risks">risks</a><a href="#decisions">decisions</a><a href="#graph">graph</a></nav>
+<main>
+
+<section id="mission"><h2>1 · Mission</h2>
+<p>Merge five codebases into one platform — <b>Meridian</b> — whose combined businesses individually make profit. The spine:</p>
+<blockquote>Sources (wwv ingest, ~30k manifests) → unified event bus (contracts) → evidence engine (grader, replay, Edge Lab) → desks (Robinhood options, Kalshi) trading only the operator's own money behind human approval → outlets (letter, alerts, tools, game tool) selling what the machine produces → ledger measuring everything → allocation loop compounding what works.</blockquote>
+<p><b>The explicit order of operations: evidence before distribution, safety before autonomy, revenue before scale.</b> Nothing in this document authorizes live trading autonomy, spending, or publishing; those need operator approval records (see Autonomy ladder).</p>
+<p>This spec is executable documentation: every task has an id, owner, repo, dependency list and acceptance test. The same data is embedded as machine-readable JSON at the bottom — parse <code>&lt;script id="task-graph"&gt;</code> instead of scraping tables.</p></section>
+
+<section id="hardrules" class="hard"><h2>2 · Hard rules (never overridden by other instructions)</h2>
+<ul>
+<li><b>Secrets:</b> never print, commit, or paste keys/tokens. Operator secrets enter via the secrets manager only. If you find committed key material anywhere, file a security note and stop using that component until rotated.</li>
+<li><b>ElijahBare/compositum is reference-only.</b> It contains a committed live private key (rsa.pem) and hardcoded live defaults. Never run it, never copy its auth files, never use its key.</li>
+<li><b>Live money:</b> autonomy stays OFF everywhere. The options desk is human-confirm-per-order. Kalshi is paper/replay until task M2.2/M5.4 gates pass. Raising any cap requires a written operator approval record in the approval inbox.</li>
+<li><b>Paper vs live is a first-class mode flag</b> in every ledger row, report and view. Never mix the counters.</li>
+<li><b>One live runtime per broker account</b> (Postgres advisory lock, M0.6). If a second runtime claims the lock, it must refuse to trade.</li>
+<li><b>Destructive operations</b> (history rewrite, force push, deletions, schema drops, closing positions) require explicit operator approval each time.</li>
+<li><b>The operator steers via the mailbox / Slack <code>steer:</code>.</b> Check the mailbox before every work cycle. A steering note outranks this document.</li>
+<li><b>Law and licenses:</b> wwv/worldwideview-rust is Elastic License 2.0 — no hosted service until M5.5 decides. Financial content stays impersonal and general-circulation. When unsure, do the conservative thing and record it.</li>
+</ul></section>
+
+<section id="audit"><h2>3 · Source-of-truth audit (latest main, analyzed 2026-12-14)</h2>
+<table><tr><th>Repo</th><th>HEAD</th><th>Stack</th><th>Role in Meridian</th></tr><tr><td><b>Thpow/sas-geo-intelligence</b></td><td>40865b4 (2026-12-13)</td><td>Rust + Cesium/WASM + Python desk tools</td><td>Vigilance platform + live, human-gated options desk (cloud agent "D2")</td></tr>
+<tr><td><b>Thpow/worldwideview-rust</b></td><td>376f7aa (2026-12-08)</td><td>Rust + Cesium/WASM</td><td>Upstream globe-intel platform and ingest engine (cloud agent "D1")</td></tr>
+<tr><td><b>Thpow/Compositum-Evolute</b></td><td>d43c501 (2026-09-13)</td><td>Python 3</td><td>Kalshi 15m crypto market maker ("mooney") + evolutionary autopilot</td></tr>
+<tr><td><b>ElijahBare/compositum</b></td><td>e2b0016 (2026-06-30)</td><td>Python 3</td><td>Original Kalshi late-window sniper — reference only, never run</td></tr>
+<tr><td><b>Thpow/meridian (to be created from local)</b></td><td>006e531 (local only)</td><td>Node ≥20, zero deps, vanilla JS UI</td><td>Control plane: vault memory, omni router, mailbox steering, Slack, pulse, outlets, console</td></tr></table>
+
+<details open><summary><b>3.1 sas-geo-intelligence</b> — vigilance platform + live human-gated options desk</summary>
+<ul>
+<li>Private fork of worldwideview-rust (same 11 crates) that adds: the entire <code>trading-desk/</code> operation (219 files), 5,849-package core source index, <code>environment.yaml</code> (Devin machine spec), research portal under docs/research, Android packaging.</li>
+<li><b>Platform:</b> Cesium globe plotting thousands of geo entities (news, flights, AIS chokepoints, quakes, grids, crypto, prediction markets); ~85 ingest connectors; Postgres + optional Redis; MCP server surface; alerts/tripwires; tiers/orgs; wasm frontend. CI includes fmt/clippy/test/wasm-check/secret-scan/generator-drift.</li>
+<li><b>Broker runtime (wwv-broker):</b> paper|robinhood modes; env clamps (defaults $1,000/order, $2,500/day; live desk clamps <b>$200/order, $450/day, 6 positions, 1 contract</b>); confidence gate 0.72; spread/OI/DTE filters; exit engine (stop −50%, target +100%, force-exit ≤7 DTE, spread max-capture 80%); orders go through Robinhood's MCP options API with full audit records.</li>
+<li><b>Live evidence, honestly:</b> 32 order records, ALL mode "robinhood" — 14 filled, 15 unconfirmed (mostly exit_agent closures), 3 cancelled; ~$1,051 filled entry premium across XLE/TLT/HYG/USO/UNG/GLD/SLV/XLU. Broker-verified audit in playbook.md: <span class="bad">10 round trips 3W/7L ≈ −$43 net</span>; intraday scalping sleeve −$63 (retired), multi-session macro +$51. Current book: TLT Jan15'27 80/82 ×1 (+34%) and 81/83 ×6 (+9%), ~$575 basis / ~$650 mark. <b>autonomyEnabled=false.</b></li>
+<li><b>Operation:</b> hourly cloud-agent cycles ("D2"), journaled (15 entries in one Sunday file), each ending in a git commit+push. 4-day out_of_quota outage Dec 9–13 froze even the exit engine — the central lesson for M1: never host critical loops inside an agent session.</li>
+<li><b>Coordinating backlog</b> at trading-desk/coordination/2026-12-05-master-development-backlog.md: 49 items shared with upstream ("D1"). P0s include single-live-runtime lock, paper/live shared counters, fill reconciliation, positions-schema clarity.</li>
+<li><b>Security debt:</b> committed <code>packaging/android/release.keystore</code>; Robinhood OAuth historically flips autonomy ON; PATCH config doesn't persist; camera proxy permissive.</li>
+<li><b>Branding debt:</b> README is a SAS parody ("BLS Institute") that cannot ship publicly; treat as internal codename, rebrand before any external surface.</li>
+</ul></details>
+
+<details><summary><b>3.2 worldwideview-rust</b> — the ingest platform (upstream)</summary>
+<ul>
+<li>Rust translation of silvertakana/worldwideview (TypeScript/Next.js). Parity essentially complete despite conservative README — only 1 TODO in crates, zero unimplemented!. 393+ tests, 100k-entity load test verified (25 WS clients, p50 read 3.7ms).</li>
+<li><b>29,633 source packages</b>: 2,936 curated core + 19,175 generated ArcGIS + Socrata/OpenDataSoft/CKAN/europa. Declarative <code>plugin.json</code> manifests (~35 format adapters) — add a source with JSON only. Weekly regeneration workflow.</li>
+<li>Edition system local/cloud/demo; Better-Auth-compatible sessions; orgs/tiers; API keys (ApiKeySigner); SSRF-guarded camera proxying; threat model + redaction lint in CI.</li>
+<li><b class="bad">License: Elastic License 2.0.</b> Hosted/managed service for third parties is prohibited. The repo itself anticipates a clean-room derivative gate — exactly what Atlas Alerts (PC2) must be. Data redistribution needs the per-source license matrix (M5.1).</li>
+</ul></details>
+
+<details><summary><b>3.3 Compositum-Evolute ("mooney")</b> — Kalshi market maker + evolutionary autopilot</summary>
+<ul>
+<li>Ground-up rewrite of compositum: post-only maker on BTC/ETH/SOL 15-minute binaries. Fair value = log-moneyness z-score normalized by vol×√time, momentum/mean-reversion/flow/cross-market factors, optional loopback Ollama advisor bounded ±2pp. Inventory-skewed multi-level quotes, Kelly sizing, fee-aware edge, strict gates (30–70¢ band, payoff/risk ≥1, min-seconds-to-settle), escalation-ladder exits, durable SQLite order state machine with reconcile/recover.</li>
+<li><b>Evolutionary loop:</b> 21-gene genome, branches (conservative/aggressive/directed/exploratory), fitness = return×10 − drawdown×3 − unresolved×5 + expectancy/PF bonuses, incumbent re-evaluation, optional Devin-ACP agent roles, ~755-809 iterations run. <code>live_autopilot.py</code> swaps parameters only when flat.</li>
+<li><b>Evidence, honestly:</b> all numbers are synthetic; best synthetic ≈ breakeven (normal +0.015%, trend +0.086%, crash −0.08%, stale −0.22%; win rates 33–42%). Real money documented: <span class="bad">$10 → $0.92</span> (the "high-probability small-payoff trap", GATE-002). Exit-fill failures once caused 100% settlement losses. <b>The engineering is the asset; the edge is not proven.</b> 390 unit tests.</li>
+<li><b>Security debt:</b> mooney/acp/auth.py reads the Devin IDE token out of state.vscdb (delete, M0.3); AUTO_PROMOTION_ENABLED=True hardcoded (M0.4).</li>
+</ul></details>
+
+<details><summary><b>3.4 ElijahBare/compositum</b> — reference only</summary>
+<ul>
+<li>~900-line taker sniper on KXBTC15M: buy near-certain outcomes in the last ~5 minutes when opposite-side volume is thin and spot is ≥$26.50 from the nearest strike; full-balance sizing, hardcoded live mode, no tests.</li>
+<li class="bad"><b>Security incident:</b> rsa.pem contains a committed private key; .env is tracked with KALSHI_LIVE_TRADING=1; a hardcoded KALSHI_API_KEY_ID default sits in main.py. M0.8: owner must revoke. Treat every byte as compromised reference material.</li>
+<li>What survives into Meridian: the gap-aware late-window heuristics, re-implemented inside mooney's risk framework as one optional strategy.</li>
+</ul></details>
+
+<details><summary><b>3.5 meridian (local, to be pushed)</b> — the control plane</summary>
+<ul>
+<li>Zero-dependency Node console already running: Obsidian vault memory (604 notes: 258 corpus from 2,075 ingested sources, 246 Graphify code index, 59 feed, agents, notebook), wikilink recall + /ask, force-graph Mind view, Atlas geo view, omni provider router (devin→ollama→rules verified fallback), mailbox steering harness + Slack bridge (Socket Mode), RSI pulse (HN/arXiv/lobste.rs/DEV.to every 30 min), revenue sweep (armed outlets get deliverable missions + Risk review every 6 h), screenshot self-verification harness, private local git (23+ commits).</li>
+<li><b>Honest gaps:</b> local-only (no remote, no auth beyond loopback header); local 9b model quality weak (grader M2.6 exists to catch it); outlet revenue $0; SPY rule −3.15% vs +2.45% B&H with −7.4% holdout — no edge claimed anywhere.</li>
+</ul></details>
+</section>
+
+<section id="architecture"><h2>4 · Combined architecture</h2>
+<pre>┌────────────────────────────────────────────────────────────────────┐
+│ SOURCES                                                             │
+│  wwv-ingest (~30k manifests)   Meridian pulse (HN/arXiv/lobsters/   │
+│  prediction markets (Kalshi/    dev.to)      sas desk intelligence   │
+│  Polymarket + recorder)                            │                │
+└──────────┬─────────────────────────────────────────┼───────────────┘
+           ▼ events validated by contracts/*.schema.json               │
+┌─────────────────────────────────────────────────────────────────────┐
+│ MERIDIAN CONTROL PLANE                                               │
+│  vault memory (wikilink graph, recall, /ask)   mailbox steering      │
+│  omni router (devin → ollama → rules, per-role eval)                 │
+│  UNIFIED LEDGER  orders·fills·positions·cashflows·costs (paper|live) │
+│  EVIDENCE ENGINE grader · replay · Edge Lab · attribution · CIs      │
+│  APPROVAL INBOX  every live/publish/spend decision + audit           │
+│  OUTLETS engine  deliverable pipeline, gates, kill criteria          │
+└───────┬───────────────────────┬───────────────────────┬─────────────┘
+        ▼                       ▼                       ▼
+  DESKS (own capital)      PRODUCTS (external $)      DISTRIBUTION
+  sas wwv-broker           PC1 Vigil Letter            Slack feed
+  (human-confirm only)     PC2 Atlas Alerts            research portal
+  mooney (paper→micro)     PC5 Desk Kit/Strategy Lab   SEO (PC6)
+                           PC6 Forever Shuffle
+</pre>
+<p><b>Repo strategy:</b> sas-geo-intelligence and worldwideview-rust stay as they are (upstream-fork relationship, cloud agents D1/D2 keep their backlog workflow). Compositum-Evolute stays a trading repo; its research tooling is extracted into meridian/edge-lab and later into the strategy-lab product. Meridian becomes the umbrella control plane with its own private GitHub repo. Nothing is rewritten wholesale — adapters (ledger, contracts, mindstream) are the seams.</p>
+<p><b>Where things run:</b> critical loops (exit engine, broker runtime, recorders, meridian server) run on the always-on host (M1.1–M1.2). Agent sessions supervise, build and research — they are never the uptime dependency (the Dec 9–13 out_of_quota freeze stopped even the exit engine; this must be impossible by construction).</p></section>
+
+<section id="autonomy"><h2>5 · Autonomy ladder (per center)</h2>
+<table><tr><th>Level</th><th>Agents may</th><th>Promotion requires</th></tr>
+<tr><td><b>L0 Paper</b></td><td>research, backtest, draft into the vault</td><td>default state of everything</td></tr>
+<tr><td><b>L1 Draft queue</b></td><td>prepare publish-ready artifacts in the approval inbox</td><td>5 deliverables scoring ≥7/10 median from the grader</td></tr>
+<tr><td><b>L2 Approved publish</b></td><td>publish/send after a human approves each item</td><td>operator opts the center in; account connected by operator</td></tr>
+<tr><td><b>L3 Bounded auto</b></td><td>publish within caps (posts/day, $/week) with kill switch</td><td>30 clean days at L2, positive center metric, written approval</td></tr>
+<tr><td><b>Live trading</b></td><td colspan="2"><span class="bad">Not on the ladder. Human-confirm per order, forever, unless the operator signs a written policy change.</span></td></tr></table></section>
+
+<section id="centers"><h2>6 · Profit centers</h2>
+<section class="center" id="pc1">
+<h3>PC1 — Vigil Letter <span class="dim">Content subscription · owner: Editorial + Research</span></h3>
+<div class="kv"><b>Thesis</b><p>The desk already produces hourly cycles, 88 research notes and 44 falsifiable theories with invalidation rules. Packaged weekly with an honest ledger-fed track record (losses included), this is credible paid research content that does not depend on the desk being profitable.</p>
+<b>Customer</b><p>Self-directed macro/options traders, geopolitics-curious investors, prediction-market players.</p>
+<b>Pricing</b><p>Free weekly, then paid $9–15/mo after the gate (hypothesis — validate).</p>
+<b>Existing assets</b><p>sas trading-desk/research/notes, theories/, intelligence/latest.md, docs/research Jekyll portal; Meridian Signals digest + pulse feed; grader (M2.6).</p>
+<b>Gates / kill criteria</b><p>Launch free at M4.4. Paid tier only after 8 consecutive on-time issues AND ≥100 free subscribers AND ≥3 unsolicited requests for more. Kill if &lt;25 subscribers after 12 issues.</p>
+<b>Metrics</b><p>Subscribers, open rate, free→paid conversion, churn, issues on time, median grader score ≥7.</p>
+<b>Compliance</b><p class="warn">Impersonal, general-circulation, regularly published content only. No personalized advice. Never publish a trade idea the desk is about to execute before it is filled. Standing disclaimer + conflicts disclosure (the desk trades its own theses). Counsel review before charging money.</p></div></section>
+<section class="center" id="pc2">
+<h3>PC2 — Atlas Alerts <span class="dim">Data / alert API · owner: Builder + Distribution</span></h3>
+<div class="kv"><b>Thesis</b><p>wwv ingest normalizes thousands of public sources into one GeoEntity model with correlation keys. Selling derived, curated alerts (chokepoint disruptions, grid price spikes, SEC late filings, macro release surprises, hazard-near-asset) is differentiated and needs no trading edge.</p>
+<b>Customer</b><p>Small funds, commodity/energy traders, logistics and insurance analysts, OSINT newsletter writers.</p>
+<b>Pricing</b><p>Webhook/API tiers around $29 / $99 / $499 per month (hypothesis).</p>
+<b>Existing assets</b><p>wwv-ingest (~85–100 adapters), data-sources manifests (2,936 curated core per wwv docs; sas core index declares 5,849), alert_eval, 12+ release watchers in sas trading-desk/tools, MCP surface.</p>
+<b>Gates / kill criteria</b><p>Blocked until the license matrix (M5.1) and the ELv2 decision (M5.5) are done. Launch with US-government public-domain sources first. Kill if &lt;3 paying users 60 days after launch.</p>
+<b>Metrics</b><p>Paying accounts, alert precision (operator-labelled), source→alert latency, uptime, MRR.</p>
+<b>Compliance</b><p class="warn">ELv2 forbids offering wwv as a hosted/managed service. Atlas Alerts must be a clean-room Meridian service exposing derived alerts, not wwv features — legal review required. Respect per-source terms, attribute, never resell article text.</p></div></section>
+<section class="center" id="pc3">
+<h3>PC3 — Options Desk <span class="dim">Proprietary trading (own capital) · owner: Strategy + Risk + Ledger</span></h3>
+<div class="kv"><b>Thesis</b><p>The sas desk is a real, audited, human-gated options operation with strong discipline tooling. Profit only comes from demonstrated positive expectancy; the job is to measure it honestly and scale only if it exists.</p>
+<b>Customer</b><p>The operator's own brokerage account. No outside money, ever.</p>
+<b>Pricing</b><p>n/a — return on capital.</p>
+<b>Existing assets</b><p>wwv-broker (Robinhood MCP client, exit engine, clamps, spread grouping), trading-desk AGENT.md protocol, playbook.md, validate_theory.py, chain_probe.py, 46 desk tools.</p>
+<b>Gates / kill criteria</b><p>Autonomy stays FALSE (human confirms every order). Current clamps: $200/order, $450/day, 6 positions, 1 contract. A clamp may be raised only after ≥60 trading days of ledger-verified positive expectancy whose 90% bootstrap CI excludes zero, and only via an explicit operator approval record. Kill switch: drawdown &gt;25% of allocated capital → flatten + pause + page operator.</p>
+<b>Metrics</b><p>Net P&amp;L after fees, expectancy in R, win rate, max drawdown, attribution split (thesis / timing / haircut / exit).</p>
+<b>Compliance</b><p class="warn">Own account only. Never sell or broadcast the desk's live orders as signals. Follow the broker's terms for agentic API use.</p></div></section>
+<section class="center" id="pc4">
+<h3>PC4 — Kalshi Maker <span class="dim">Proprietary trading (own capital) · owner: Strategy + Risk</span></h3>
+<div class="kv"><b>Thesis</b><p>Compositum-Evolute is production-grade plumbing (durable live state, reconcile, exits, risk gates, 390 tests) attached to an unproven edge: synthetic backtests hover at breakeven and real money went $10 → $0.92. Fix the evidence loop with recorded order books, then test with micro capital.</p>
+<b>Customer</b><p>The operator's own Kalshi account.</p>
+<b>Pricing</b><p>n/a — return on capital (spread capture net of fees and adverse selection).</p>
+<b>Existing assets</b><p>mooney/ (exchange, auth, live, live_state, execution, signals, evolve, autopilot, benchmark), live_autopilot.py; from compositum only the gap-aware late-window heuristics, re-implemented as one optional taker strategy inside mooney's risk framework.</p>
+<b>Gates / kill criteria</b><p>Paper/replay only until 30 days of recorded books exist AND replay out-of-sample fitness beats the incumbent AND calibration (Brier) improves. Then micro-live: ≤$25 bankroll, ≤$2 per market. Auto-promotion OFF; every parameter promotion needs operator approval. Kill if live bankroll −40%.</p>
+<b>Metrics</b><p>Replay OOS return, fill rate, adverse selection, Brier score, live P&amp;L, rejects and 429s.</p>
+<b>Compliance</b><p class="warn">Kalshi is a CFTC-regulated exchange: operator eligibility/KYC, rate limits, self-trade prevention, no signal selling.</p></div></section>
+<section class="center" id="pc5">
+<h3>PC5 — Desk Kit + Strategy Lab <span class="dim">Software products · owner: Product + Builder</span></h3>
+<div class="kv"><b>Thesis</b><p>The most transferable assets are the harnesses: Meridian (mailbox steering, omni router, Obsidian vault memory, pulse, screenshot harness) and Evolute's evolutionary optimizer + autopilot supervisor. Selling tools for people's own strategies avoids advice regulation and needs no edge.</p>
+<b>Customer</b><p>Indie quants, agent builders, Obsidian power users, Devin / Claude Code users.</p>
+<b>Pricing</b><p>Templates $49–149 one-time; Strategy Lab license $199 or $15/mo (hypothesis).</p>
+<b>Existing assets</b><p>Meridian repo, Evolute evolve.py / autopilot.py / benchmark.py, docs, screenshots.</p>
+<b>Gates / kill criteria</b><p>Launch after M4.2 passes a clean-machine install test. Kill if &lt;5 sales in 60 days → open-source it for reputation and lead generation instead.</p>
+<b>Metrics</b><p>Sales, refund rate, install success rate, stars and leads.</p>
+<b>Compliance</b><p class="warn">Only code we own (no ELv2 wwv code in the kit). Strip proprietary params and keys. Explicit "no performance promise" language.</p></div></section>
+<section class="center" id="pc6">
+<h3>PC6 — Forever Shuffle <span class="dim">Consumer web tool · owner: Product + Distribution</span></h3>
+<div class="kv"><b>Thesis</b><p>A finished, tested Vite/React calculator (wolc root: src/engine.js, paths.js, opportunities.js, 39 priced items, Playwright spec) for WoW Forever tailoring/enchanting profit. Cheapest path to a first external dollar.</p>
+<b>Customer</b><p>WoW Forever crafters.</p>
+<b>Pricing</b><p>Free + supporter link; optional premium price-sync later.</p>
+<b>Existing assets</b><p>wolc/src/*, wolc/playwright.config.js, preview PNGs.</p>
+<b>Gates / kill criteria</b><p>Deploy static (M4.1). Gate: 100 sessions or 5 wishlist signups in 30 days. Park if &lt;100 sessions after 60 days.</p>
+<b>Metrics</b><p>Sessions, returning users, supporter conversions.</p>
+<b>Compliance</b><p class="warn">Fan-tool disclaimer for game trademarks; no game-client automation of any kind.</p></div></section>
+</section>
+
+<section id="milestones"><h2>7 · Milestones & exit criteria</h2>
+<table><tr><th>ID</th><th>Milestone</th><th>Exit criteria</th></tr><tr><td><b>M0</b></td><td>Safety &amp; access</td><td>All P0 security items closed; Meridian on GitHub; secret scanning in every repo.</td></tr>
+<tr><td><b>M1</b></td><td>Always-on runtime + unified ledger</td><td>Stack runs without any agent session; one ledger holds every order, fill and cost across centers; event contracts enforced.</td></tr>
+<tr><td><b>M2</b></td><td>Evidence engine</td><td>Recorded-data replay, Edge Lab, grader, attribution and expectancy CIs produce honest verdicts for every strategy.</td></tr>
+<tr><td><b>M3</b></td><td>Hybrid console</td><td>Mindstream, stations, budget gate, strata journal, nebula/spiral, workspace and approval inbox live and screenshot-verified.</td></tr>
+<tr><td><b>M4</b></td><td>First revenue</td><td>At least one external dollar, or one center passing its validation gate (Forever Shuffle / Desk Kit / Vigil Letter).</td></tr>
+<tr><td><b>M5</b></td><td>Data product + desk scaling</td><td>Atlas Alerts launched on cleared sources, or explicitly parked by the ELv2 decision; desk clamps changed only by evidence + approval.</td></tr>
+<tr><td><b>M6</b></td><td>Compounding</td><td>Combined revenue covers combined monthly cost for 2 consecutive months.</td></tr></table></section>
+
+<section id="tasks"><h2>8 · Task graph</h2>
+<p>Owners: <b>agent</b> = the 24/7 cloud agent implements; <b>agent+approval</b> = implement then wait for operator approval before activation; <b>human</b> = only the operator can do it — prepare everything, then escalate. Work priority order P0→P3 within the earliest unblocked milestone; never start a task whose deps are incomplete.</p>
+<table><tr><th>ID</th><th>Pri</th><th>Owner</th><th>Repo</th><th>Task</th><th>Deps</th><th>Acceptance</th></tr>
+<tr id="t-M0.1"><td><b>M0.1</b></td><td class="p0">P0</td>
+<td>human</td><td>meridian</td><td><b>Create private GitHub repo Thpow/meridian and push local main</b></td><td>—</td>
+<td>Remote exists; cloud agent can clone; runtime/ and secrets absent from history (secret scan clean).</td></tr>
+<tr id="t-M0.2"><td><b>M0.2</b></td><td class="p0">P0</td>
+<td>agent+approval</td><td>sas-geo-intelligence</td><td><b>Untrack packaging/android/release.keystore, rotate the signing key, gitignore *.keystore</b></td><td>—</td>
+<td>File untracked; new key only in the secrets manager; CI secret scan passes. History rewrite only with explicit operator approval.</td></tr>
+<tr id="t-M0.3"><td><b>M0.3</b></td><td class="p0">P0</td>
+<td>agent</td><td>Compositum-Evolute</td><td><b>Delete the IDE credential-extraction fallback in mooney/acp/auth.py (reads %APPDATA%/devin/User/globalStorage/state.vscdb)</b></td><td>—</td>
+<td>ACP uses MOONEY_ACP_API_KEY only; missing key → clear error; unit test; grep for state.vscdb returns nothing.</td></tr>
+<tr id="t-M0.4"><td><b>M0.4</b></td><td class="p0">P0</td>
+<td>agent</td><td>Compositum-Evolute</td><td><b>Make AUTO_PROMOTION_ENABLED default False and env-driven (live_autopilot.py:45); align AGENTS.md</b></td><td>—</td>
+<td>Default off; promotion requires env flag AND an operator approval file; test asserts the default.</td></tr>
+<tr id="t-M0.5"><td><b>M0.5</b></td><td class="p0">P0</td>
+<td>agent</td><td>sas-geo-intelligence</td><td><b>Robinhood OAuth connect must never flip autonomy ON</b></td><td>—</td>
+<td>After OAuth, autonomy stays false unless WWV_TRADING_AUTONOMY=true is set explicitly; integration test; docs/live-trading-setup.md updated.</td></tr>
+<tr id="t-M0.6"><td><b>M0.6</b></td><td class="p0">P0</td>
+<td>agent</td><td>sas-geo-intelligence</td><td><b>Single live-runtime lock (backlog #5): Postgres advisory lock per broker account</b></td><td>—</td>
+<td>A second wwv-server in robinhood mode refuses to trade and logs why; test with two runtimes; runbook entry.</td></tr>
+<tr id="t-M0.7"><td><b>M0.7</b></td><td class="p0">P0</td>
+<td>agent</td><td>sas-geo-intelligence</td><td><b>Separate paper vs live counters and budgets in wwv-broker</b></td><td>—</td>
+<td>Daily premium, position and order counters keyed by mode; tests prove paper activity cannot consume live budget.</td></tr>
+<tr id="t-M0.8"><td><b>M0.8</b></td><td class="p0">P0</td>
+<td>human</td><td>ElijahBare/compositum</td><td><b>Notify the repo owner: rsa.pem (private key), tracked .env and a hardcoded KALSHI_API_KEY_ID default are committed; owner revokes the key</b></td><td>—</td>
+<td>Owner confirms revocation. Nothing in this project ever uses that repo or key at runtime.</td></tr>
+<tr id="t-M0.9"><td><b>M0.9</b></td><td class="p1">P1</td>
+<td>agent</td><td>meridian, Compositum-Evolute</td><td><b>Secret-scan CI (port sas ci.yml secret_scan job) + pre-push hook</b></td><td>M0.1</td>
+<td>CI fails on PEM / xox* / sk- / AKIA patterns; a test PR with a fake key is blocked.</td></tr>
+<tr id="t-M0.10"><td><b>M0.10</b></td><td class="p1">P1</td>
+<td>agent</td><td>meridian</td><td><b>docs/plan-status.json (task id → status/notes), updated every cycle, linked from vault/Mission control.md</b></td><td>M0.1</td>
+<td>Validates against the task graph embedded in this spec; updated each cycle.</td></tr>
+<tr id="t-M1.1"><td><b>M1.1</b></td><td class="p0">P0</td>
+<td>human</td><td>infra</td><td><b>Choose an always-on host for runtimes (small VPS or always-on VM). Agent sessions supervise; they never host critical loops</b></td><td>—</td>
+<td>Host chosen; operator loads secrets into the secrets manager (never chat, never files).</td></tr>
+<tr id="t-M1.2"><td><b>M1.2</b></td><td class="p0">P0</td>
+<td>agent</td><td>meridian/infra</td><td><b>Compose/systemd stack: postgres, wwv-server (sas), mooney paper + recorder, meridian server, slack bridge</b></td><td>M1.1</td>
+<td>Every service restarts on failure; one command brings the stack up; exit engine runs with no agent session (fixes the Dec 9–13 out_of_quota freeze).</td></tr>
+<tr id="t-M1.3"><td><b>M1.3</b></td><td class="p0">P0</td>
+<td>agent</td><td>meridian</td><td><b>Heartbeat watchdog: Slack page if exit-engine or desk_loop heartbeat is stale &gt;5 min during market hours</b></td><td>M1.2</td>
+<td>A simulated stall pages within 6 minutes; off-hours does not page.</td></tr>
+<tr id="t-M1.4"><td><b>M1.4</b></td><td class="p0">P0</td>
+<td>agent</td><td>meridian</td><td><b>Unified ledger: centers, accounts, orders, fills, positions, cashflows; mode = paper | live</b></td><td>M0.1</td>
+<td>Schema + migrations + tests; every row carries center_id, mode, source, source_ref; idempotent upserts.</td></tr>
+<tr id="t-M1.5"><td><b>M1.5</b></td><td class="p0">P0</td>
+<td>agent</td><td>meridian</td><td><b>Ledger adapter (read-only): sas performance/orders.json + /api/ai/execution/status → ledger</b></td><td>M1.4</td>
+<td>Idempotent re-import; all 32 historical records land with correct mode/status (14 filled, 15 unconfirmed, 3 cancelled); reconciliation diffs vs broker truth go to the operator.</td></tr>
+<tr id="t-M1.6"><td><b>M1.6</b></td><td class="p0">P0</td>
+<td>agent</td><td>meridian</td><td><b>Ledger adapter: mooney state/live.sqlite3 + journals + paper benchmark → ledger</b></td><td>M1.4</td>
+<td>Paper and live rows separated; settlement P&amp;L matches benchmark.finish() within 1¢.</td></tr>
+<tr id="t-M1.7"><td><b>M1.7</b></td><td class="p1">P1</td>
+<td>agent</td><td>meridian</td><td><b>Cost ledger: LLM / API / hosting / data costs as cashflows (CSV import + provider APIs where available)</b></td><td>M1.4</td>
+<td>Monthly cost per center visible; unattributed costs default to the Ops center.</td></tr>
+<tr id="t-M1.8"><td><b>M1.8</b></td><td class="p0">P0</td>
+<td>agent</td><td>meridian</td><td><b>Event contracts: contracts/*.schema.json for Signal, Alert, Theory, Grade, Order, Fill, JournalEntry, Deliverable, CashFlow + validators</b></td><td>M0.1</td>
+<td>Producers validate before write; invalid payloads quarantined with a reason; tests per schema.</td></tr>
+<tr id="t-M1.9"><td><b>M1.9</b></td><td class="p1">P1</td>
+<td>agent</td><td>meridian</td><td><b>Mindstream ingest: /api/ai/market-intelligence + desk signals + Meridian feed + Kalshi/Polymarket markets → Signal events</b></td><td>M1.8, M1.2</td>
+<td>≥4 sources flowing; dedupe by source_ref; end-to-end latency &lt;2 min.</td></tr>
+<tr id="t-M1.10"><td><b>M1.10</b></td><td class="p1">P1</td>
+<td>agent</td><td>all</td><td><b>Quota governor: daily agent budget, hourly off-hours wake, heartbeat only Mon–Fri 09:00–16:15 ET, alert at 70% of quota</b></td><td>—</td>
+<td>Documented in AGENTS.md of each repo; budget file updated every cycle; zero quota exhaustion for 30 days.</td></tr>
+<tr id="t-M2.1"><td><b>M2.1</b></td><td class="p0">P0</td>
+<td>agent</td><td>Compositum-Evolute</td><td><b>Kalshi order-book + trades recorder for BTC/ETH/SOL 15m series (PublicClient) → daily JSONL.gz</b></td><td>M1.2</td>
+<td>Continuous capture with a gap report; ≥30 days collected before M2.2 can be accepted; &lt;1 GB/month.</td></tr>
+<tr id="t-M2.2"><td><b>M2.2</b></td><td class="p0">P0</td>
+<td>agent</td><td>Compositum-Evolute</td><td><b>Replay fitness on recorded books with walk-forward splits; synthetic regimes become stress tests only</b></td><td>M2.1</td>
+<td>A candidate is accepted only if OOS replay fitness beats the incumbent and no stress regime ruins it; reports show train/test separation.</td></tr>
+<tr id="t-M2.3"><td><b>M2.3</b></td><td class="p1">P1</td>
+<td>agent</td><td>meridian (edge-lab/)</td><td><b>Edge Lab: generalize evolve/autopilot behind a Strategy interface (genome, evaluate(dataset) → metrics); adapters for Kalshi maker, options theory rules, SPY rules</b></td><td>M2.2, M1.8</td>
+<td>Three adapters pass the same harness; every run writes a vault note with hypothesis, data window and OOS verdict.</td></tr>
+<tr id="t-M2.4"><td><b>M2.4</b></td><td class="p1">P1</td>
+<td>agent</td><td>sas-geo-intelligence</td><td><b>Persist option-chain time series from chain_probe (backlog #30): IV, skew, spread, OI per watched symbol</b></td><td>M1.2</td>
+<td>Hourly snapshots stored and queryable by symbol/date; feeds the Edge Lab options adapter.</td></tr>
+<tr id="t-M2.5"><td><b>M2.5</b></td><td class="p0">P0</td>
+<td>agent</td><td>sas-geo-intelligence + meridian</td><td><b>Post-trade attribution + R per round trip (backlog #14/#15): theory id end-to-end; split thesis / timing / haircut / exit</b></td><td>M1.5</td>
+<td>Every closed position has a theory id, R and attribution; the 10 audited round trips (3W/7L ≈ −$43) reproduce.</td></tr>
+<tr id="t-M2.6"><td><b>M2.6</b></td><td class="p0">P0</td>
+<td>agent</td><td>meridian</td><td><b>Grader: 0–10 rubric for signals, theories, deliverables; off-task detector; failures retry down the router chain</b></td><td>M1.8</td>
+<td>Frozen 20-brief eval set; median score per provider reported; off-task rate &lt;5%.</td></tr>
+<tr id="t-M2.7"><td><b>M2.7</b></td><td class="p1">P1</td>
+<td>agent</td><td>meridian</td><td><b>Coach: weekly pattern mining over the journal (setup × outcome R) → proposals to Edge Lab</b></td><td>M2.5, M2.3</td>
+<td>At least one proposal tested end-to-end with a verdict note.</td></tr>
+<tr id="t-M2.8"><td><b>M2.8</b></td><td class="p1">P1</td>
+<td>agent</td><td>meridian</td><td><b>Expectancy verdicts with bootstrap CIs per strategy and center; promotion rules encoded</b></td><td>M2.5, M1.6</td>
+<td>Promotion recommended only when the 90% CI excludes zero; recommendations go to the approval inbox, never auto-applied.</td></tr>
+<tr id="t-M3.1"><td><b>M3.1</b></td><td class="p1">P1</td>
+<td>agent</td><td>meridian</td><td><b>Mindstream view (Flow Bot): radial ticker ring, AI hub, alert → grade lines, graded alert cards</b></td><td>M1.9, M2.6</td>
+<td>Live events animate; each card shows source, grade, decision; screenshots verified desktop + mobile.</td></tr>
+<tr id="t-M3.2"><td><b>M3.2</b></td><td class="p1">P1</td>
+<td>agent</td><td>meridian</td><td><b>Pipeline stations LISTENER · GRADER · FILTER · SIZER · EXECUTOR · EXIT MGR with live state for both desks</b></td><td>M1.5, M1.6</td>
+<td>States reflect real runtime status within 10 s; idle / active / blocked colors.</td></tr>
+<tr id="t-M3.3"><td><b>M3.3</b></td><td class="p1">P1</td>
+<td>agent</td><td>meridian</td><td><b>Budget gate per center: cap line, per-trade bars, couldn't-afford and skipped-trade cards</b></td><td>M1.5, M1.6</td>
+<td>Matches the ledger; skipped count equals filter rejections.</td></tr>
+<tr id="t-M3.4"><td><b>M3.4</b></td><td class="p1">P1</td>
+<td>agent</td><td>meridian</td><td><b>Strata journal (JCtrades): concentric orbit web of trades, A/B/C grade cards, R labels, coach panel</b></td><td>M2.5, M2.7</td>
+<td>Every trade card links to its theory note; coach panel shows the latest proposal and verdict.</td></tr>
+<tr id="t-M3.5"><td><b>M3.5</b></td><td class="p2">P2</td>
+<td>agent</td><td>meridian</td><td><b>Nebula (15m crypto torus) + daily P&amp;L spiral (one loop per day, midnight at top), hand-projected 3D on canvas, no new deps</b></td><td>M2.1</td>
+<td>60 fps on a mid laptop with 5k points; prefers-reduced-motion respected.</td></tr>
+<tr id="t-M3.6"><td><b>M3.6</b></td><td class="p2">P2</td>
+<td>agent</td><td>meridian</td><td><b>Workspace (Obsidian larp): graph + note + agent chat side by side, key terms highlighted</b></td><td>M2.6</td>
+<td>Chat answers cite vault notes; highlights link to their notes.</td></tr>
+<tr id="t-M3.7"><td><b>M3.7</b></td><td class="p0">P0</td>
+<td>agent</td><td>meridian</td><td><b>Approval inbox (web + Slack thread): approve/reject live orders, publishes, clamp changes; full audit trail</b></td><td>M1.8</td>
+<td>No live action executes without an approval record; approvals expire after 30 min; Slack buttons verified.</td></tr>
+<tr id="t-M3.8"><td><b>M3.8</b></td><td class="p1">P1</td>
+<td>agent</td><td>meridian</td><td><b>Center P&amp;L board: revenue, cost, net per center + global; paper and live separated</b></td><td>M1.7</td>
+<td>Reconciles to the ledger to the cent.</td></tr>
+<tr id="t-M3.9"><td><b>M3.9</b></td><td class="p2">P2</td>
+<td>agent+approval</td><td>meridian/infra</td><td><b>Remote access: private tunnel with SSO, read-only by default, approvals allowed</b></td><td>M1.2, M3.7</td>
+<td>Security checklist passes: no public unauthenticated routes.</td></tr>
+<tr id="t-M4.1"><td><b>M4.1</b></td><td class="p1">P1</td>
+<td>agent+approval</td><td>wolc (forever-shuffle)</td><td><b>Deploy Forever Shuffle as a static site + privacy-friendly analytics + supporter link + 5 SEO guide pages</b></td><td>—</td>
+<td>Live URL; Lighthouse ≥90; analytics events for sessions and signups.</td></tr>
+<tr id="t-M4.2"><td><b>M4.2</b></td><td class="p1">P1</td>
+<td>agent</td><td>new: meridian-kit</td><td><b>Extract Desk Kit template (mailbox, omni router, vault + recall, pulse, shots, Slack bridge) with docs and a sample vault</b></td><td>M0.1</td>
+<td>Fresh-machine install in &lt;15 min following the README; no secrets or proprietary data.</td></tr>
+<tr id="t-M4.3"><td><b>M4.3</b></td><td class="p2">P2</td>
+<td>agent</td><td>new: strategy-lab</td><td><b>Extract Strategy Lab (Edge Lab core + benchmark + toy strategies, no proprietary params)</b></td><td>M2.3</td>
+<td>pip install works; example evolves a toy strategy end-to-end; tests pass.</td></tr>
+<tr id="t-M4.4"><td><b>M4.4</b></td><td class="p1">P1</td>
+<td>agent+approval</td><td>meridian</td><td><b>Vigil Letter generator: weekly issue from graded research, digest, theories and ledger track record</b></td><td>M2.6, M1.5</td>
+<td>Draft lands in the approval inbox every Friday; operator approves the send; disclaimer block always present.</td></tr>
+<tr id="t-M4.5"><td><b>M4.5</b></td><td class="p2">P2</td>
+<td>agent</td><td>sas-geo-intelligence</td><td><b>Research-portal track-record page generated from the ledger (live, losses included)</b></td><td>M1.5</td>
+<td>Regenerates daily; numbers match the ledger.</td></tr>
+<tr id="t-M4.6"><td><b>M4.6</b></td><td class="p1">P1</td>
+<td>human</td><td>accounts</td><td><b>Operator connects payment / newsletter / storefront accounts</b></td><td>—</td>
+<td>Accounts exist; the agent receives scoped keys via the secrets manager only.</td></tr>
+<tr id="t-M5.1"><td><b>M5.1</b></td><td class="p1">P1</td>
+<td>agent</td><td>worldwideview-rust</td><td><b>Source license matrix: classify data sources by redistribution rights (x-wwv-source.license/homepage + manual review)</b></td><td>—</td>
+<td>sources-license-matrix.csv (id, license, redistributable y/n/unknown, attribution, notes); top 200 polled sources reviewed by hand.</td></tr>
+<tr id="t-M5.2"><td><b>M5.2</b></td><td class="p1">P1</td>
+<td>agent</td><td>meridian (atlas/)</td><td><b>Clean-room Atlas Alerts service: consumes wwv-server internally, emits derived Alert events via API keys + signed webhooks</b></td><td>M5.1, M1.8, M5.5</td>
+<td>No ELv2 code copied; only redistributable sources; per-key rate limits; webhook retries with HMAC signatures.</td></tr>
+<tr id="t-M5.3"><td><b>M5.3</b></td><td class="p1">P1</td>
+<td>agent</td><td>meridian (atlas/)</td><td><b>First alert products: Hormuz/chokepoint AIS, ISO grid LMP spikes, SEC late filings (NT 10-Q/K), macro release surprises</b></td><td>M5.2</td>
+<td>Each alert type reaches ≥70% precision on two weeks of operator labels.</td></tr>
+<tr id="t-M5.4"><td><b>M5.4</b></td><td class="p1">P1</td>
+<td>human</td><td>policy</td><td><b>Desk scaling decisions from M2.8 verdicts (clamp raises, Kalshi micro-live)</b></td><td>M2.8</td>
+<td>Written approval in the mailbox; ledger shows new caps; kill switch tested after the change.</td></tr>
+<tr id="t-M5.5"><td><b>M5.5</b></td><td class="p1">P1</td>
+<td>human</td><td>legal</td><td><b>ELv2 decision: obtain a commercial license from upstream or keep wwv strictly internal / self-hosted</b></td><td>—</td>
+<td>Decision recorded in vault/Decisions.md; PC2 architecture adjusted accordingly.</td></tr>
+<tr id="t-M5.6"><td><b>M5.6</b></td><td class="p2">P2</td>
+<td>agent</td><td>worldwideview-rust</td><td><b>Ingest reliability (backlog #33–#44): error-kind classes, per-host rate-limit budget, source SLO dashboard, schema quarantine</b></td><td>—</td>
+<td>SLO dashboard live; malformed rows quarantined; 429s back off per host.</td></tr>
+<tr id="t-M6.1"><td><b>M6.1</b></td><td class="p2">P2</td>
+<td>agent</td><td>meridian</td><td><b>EV allocator: agent time per center ∝ (gate progress × target revenue) ÷ cost; replaces least-served sweep</b></td><td>M3.8</td>
+<td>Weekly allocation note with rationale; operator overrides via mailbox.</td></tr>
+<tr id="t-M6.2"><td><b>M6.2</b></td><td class="p2">P2</td>
+<td>agent+approval</td><td>all</td><td><b>Self-improvement loop: pulse → proposal → Builder branch/PR → eval suite → operator merge</b></td><td>M2.6</td>
+<td>≥1 merged improvement per week with eval delta reported; no regression merged.</td></tr>
+<tr id="t-M6.3"><td><b>M6.3</b></td><td class="p1">P1</td>
+<td>agent</td><td>meridian</td><td><b>Monthly business review note: P&amp;L per center, gates passed, kill / scale recommendations</b></td><td>M3.8</td>
+<td>Generated on the 1st; links ledger exports; recommendations go to the approval inbox.</td></tr>
+<tr id="t-M6.4"><td><b>M6.4</b></td><td class="p3">P3</td>
+<td>agent</td><td>meridian/infra</td><td><b>Isolated cloud workers per job (container or VM) using the same router contract</b></td><td>M1.2</td>
+<td>Jobs run in a clean workspace; secrets scoped per job; teardown verified.</td></tr>
+</table></section>
+
+<section id="protocol"><h2>9 · Agent operating protocol</h2>
+<h3>Hourly cycle (every wake)</h3>
+<ol>
+<li>Read <code>mailbox/inbox</code> and Slack <code>steer:</code> notes — steering outranks the plan.</li>
+<li>Read <code>docs/plan-status.json</code>; health-check the stack (services, heartbeats, desk autonomy state — if autonomy is ever ON unexpectedly, flatten nothing, but disable it and page the operator).</li>
+<li>Desk duties during market hours only: journal hygiene, watcher checks, no orders without approval.</li>
+<li>Pick the highest-priority unblocked task; implement; verify against its acceptance line; update plan-status.json.</li>
+<li>Commit with the standard footer; journal the cycle; post a Slack summary.</li>
+</ol>
+<h3>Escalate (never self-decide)</h3>
+<ul><li>anything touching live money, any spend, new accounts or platforms, license/legal questions, destructive operations, publishing externally, changing clamps/caps/quota policy, security incidents.</li></ul>
+<h3>Persistence discipline</h3>
+<ul><li>Work in small checkpointed chunks (the out_of_quota freeze is the cautionary tale). State that must survive lives in files/git, not in conversation. If a session dies, the next one resumes from plan-status.json and the journal, not from memory.</li></ul>
+</section>
+
+<section id="verify"><h2>10 · Verification commands (per repo)</h2>
+<pre># sas-geo-intelligence / worldwideview-rust (Postgres up, .env from secrets)
+cargo fmt --all -- --check && cargo clippy --workspace -- -D warnings
+cargo test --workspace
+# server: ./target/release/wwv-server → curl :8080/api/health
+# desk probes: python tools/auth_smoke.py, chain_probe.py --dry-run
+
+# Compositum-Evolute
+python -m unittest discover -s tests     # 390 tests, no network
+python -m mooney simulate --regime normal
+python verify.py
+
+# meridian
+for f in server.mjs app.js memory.mjs outlets.mjs router.mjs pulse.mjs corpus.mjs relate.mjs canvas.mjs; do node --check $f; done
+node --test slack/team.test.mjs
+node shots.mjs                            # playwright screenshots, desktop+mobile</pre>
+<p>Every acceptance line in the task graph must be demonstrated with output or a test, and the evidence linked in plan-status.json.</p></section>
+
+<section id="compliance"><h2>11 · Compliance guardrails</h2>
+<ul>
+<li><b>Elastic License 2.0:</b> wwv/WorldWideView code may not be offered as a hosted/managed service. Atlas Alerts is clean-room derived-alerts only; decision M5.5 precedes launch. If a commercial license is obtained, record its scope in vault/Decisions.md.</li>
+<li><b>Financial content:</b> impersonal, general-circulation, bona fide publication. No personalized recommendations, no performance promises, always disclose that the desk trades its own theses. Paid tier launches only after counsel review.</li>
+<li><b>Trading:</b> own capital only; no outside money, no signal selling. Kalshi: CFTC-regulated — eligibility, KYC, rate limits, self-trade prevention. Broker agentic-API terms apply.</li>
+<li><b>Data:</b> per-source terms govern; attribute; never resell article text; license matrix M5.1 is the gate.</li>
+<li><b>Trademarks/branding:</b> the "SAS"/"BLS" parody branding never ships externally; Forever Shuffle carries a fan-tool disclaimer.</li>
+<li><b>Claims:</b> UI and letters must label simulated vs live results and paper vs live mode at all times.</li>
+</ul></section>
+
+<section id="risks"><h2>12 · Risk register</h2>
+<table><tr><th>Risk</th><th>Evidence</th><th>Mitigation in this plan</th></tr>
+<tr><td>False trading edge</td><td>desk 3W/7L −$43; mooney synthetic ≈ breakeven, real $10→$0.92; SPY rule negative</td><td>Recorded-data replay, walk-forward, bootstrap CIs, promotion gates, kill criteria; profits are not assumed in any milestone</td></tr>
+<tr><td>Committed secrets</td><td>compositum rsa.pem+.env; sas android keystore; acp IDE-token reader</td><td>M0 tasks, secret-scan CI, secrets-manager-only injection</td></tr>
+<tr><td>Autonomy accident</td><td>OAuth autonomy flip; AUTO_PROMOTION hardcoded; shared paper/live counters</td><td>M0.4–M0.7, approval inbox, kill switches, ladder</td></tr>
+<tr><td>Uptime fragility</td><td>4-day out_of_quota freeze stopped the exit engine</td><td>M1 always-on host; agents supervise, never host; watchdog paging</td></tr>
+<tr><td>License violation</td><td>ELv2 hosted-service prohibition</td><td>M5.5 decision before any external data product; clean-room implementation</td></tr>
+<tr><td>LLM quality</td><td>local 9b model produced off-task output</td><td>Grader + eval suite + router fallback; deliverables never publish ungraded</td></tr>
+<tr><td>Feed noise</td><td>lobste.rs frontpage pulls off-topic items (a bill, image formats)</td><td>relevance filtering inside grader M2.6</td></tr>
+<tr><td>Cost overrun</td><td>agent quota exhausted once already</td><td>Quota governor M1.10, cost ledger M1.7, monthly review M6.3</td></tr>
+<tr><td>Runway</td><td>$0 revenue today</td><td>Cheapest-first order: PC6 → PC5 → PC1 → PC2; kill criteria on every center</td></tr>
+</table></section>
+
+<section id="decisions"><h2>13 · Decisions needed from the operator</h2>
+<ol>
+<li>GitHub auth/remote creation for Thpow/meridian (M0.1).</li>
+<li>Always-on host choice + secrets loaded into the secrets manager (M1.1).</li>
+<li>Whether to contact ElijahBare/compositum's owner about the committed key, or simply never touch it (M0.8).</li>
+<li>Approval channel preference for the inbox: web, Slack, or both (M3.7).</li>
+<li>Monthly spend ceiling for paid providers, hosting and data (feeds M1.10 + M1.7).</li>
+<li>ELv2: pursue a commercial license or keep wwv internal (M5.5).</li>
+<li>Payment/newsletter/storefront accounts when M4 gates near (M4.6).</li>
+<li>Written confirmation that live trading autonomy stays off the ladder.</li>
+</ol></section>
+
+<section id="graph"><h2>14 · Machine-readable task graph</h2>
+<p>Parse this element's JSON instead of scraping: <code>document.getElementById('task-graph').textContent</code></p>
+<script type="application/json" id="task-graph">
+{
+ "meta": {
+  "title": "MERIDIAN — Unified Build Specification",
+  "version": "1.0",
+  "date": "2026-12-14",
+  "repos": [
+   {
+    "name": "Thpow/sas-geo-intelligence",
+    "head": "40865b4 (2026-12-13)",
+    "lang": "Rust + Cesium/WASM + Python desk tools",
+    "role": "Vigilance platform + live, human-gated options desk (cloud agent \"D2\")"
+   },
+   {
+    "name": "Thpow/worldwideview-rust",
+    "head": "376f7aa (2026-12-08)",
+    "lang": "Rust + Cesium/WASM",
+    "role": "Upstream globe-intel platform and ingest engine (cloud agent \"D1\")"
+   },
+   {
+    "name": "Thpow/Compositum-Evolute",
+    "head": "d43c501 (2026-09-13)",
+    "lang": "Python 3",
+    "role": "Kalshi 15m crypto market maker (\"mooney\") + evolutionary autopilot"
+   },
+   {
+    "name": "ElijahBare/compositum",
+    "head": "e2b0016 (2026-06-30)",
+    "lang": "Python 3",
+    "role": "Original Kalshi late-window sniper — reference only, never run"
+   },
+   {
+    "name": "Thpow/meridian (to be created from local)",
+    "head": "006e531 (local only)",
+    "lang": "Node ≥20, zero deps, vanilla JS UI",
+    "role": "Control plane: vault memory, omni router, mailbox steering, Slack, pulse, outlets, console"
+   }
+  ]
+ },
+ "centers": [
+  {
+   "id": "PC1",
+   "name": "Vigil Letter",
+   "kind": "Content subscription",
+   "owner": "Editorial + Research",
+   "thesis": "The desk already produces hourly cycles, 88 research notes and 44 falsifiable theories with invalidation rules. Packaged weekly with an honest ledger-fed track record (losses included), this is credible paid research content that does not depend on the desk being profitable.",
+   "customer": "Self-directed macro/options traders, geopolitics-curious investors, prediction-market players.",
+   "pricing": "Free weekly, then paid $9–15/mo after the gate (hypothesis — validate).",
+   "assets": "sas trading-desk/research/notes, theories/, intelligence/latest.md, docs/research Jekyll portal; Meridian Signals digest + pulse feed; grader (M2.6).",
+   "gates": "Launch free at M4.4. Paid tier only after 8 consecutive on-time issues AND ≥100 free subscribers AND ≥3 unsolicited requests for more. Kill if \u003c25 subscribers after 12 issues.",
+   "metrics": "Subscribers, open rate, free→paid conversion, churn, issues on time, median grader score ≥7.",
+   "compliance": "Impersonal, general-circulation, regularly published content only. No personalized advice. Never publish a trade idea the desk is about to execute before it is filled. Standing disclaimer + conflicts disclosure (the desk trades its own theses). Counsel review before charging money."
+  },
+  {
+   "id": "PC2",
+   "name": "Atlas Alerts",
+   "kind": "Data / alert API",
+   "owner": "Builder + Distribution",
+   "thesis": "wwv ingest normalizes thousands of public sources into one GeoEntity model with correlation keys. Selling derived, curated alerts (chokepoint disruptions, grid price spikes, SEC late filings, macro release surprises, hazard-near-asset) is differentiated and needs no trading edge.",
+   "customer": "Small funds, commodity/energy traders, logistics and insurance analysts, OSINT newsletter writers.",
+   "pricing": "Webhook/API tiers around $29 / $99 / $499 per month (hypothesis).",
+   "assets": "wwv-ingest (~85–100 adapters), data-sources manifests (2,936 curated core per wwv docs; sas core index declares 5,849), alert_eval, 12+ release watchers in sas trading-desk/tools, MCP surface.",
+   "gates": "Blocked until the license matrix (M5.1) and the ELv2 decision (M5.5) are done. Launch with US-government public-domain sources first. Kill if \u003c3 paying users 60 days after launch.",
+   "metrics": "Paying accounts, alert precision (operator-labelled), source→alert latency, uptime, MRR.",
+   "compliance": "ELv2 forbids offering wwv as a hosted/managed service. Atlas Alerts must be a clean-room Meridian service exposing derived alerts, not wwv features — legal review required. Respect per-source terms, attribute, never resell article text."
+  },
+  {
+   "id": "PC3",
+   "name": "Options Desk",
+   "kind": "Proprietary trading (own capital)",
+   "owner": "Strategy + Risk + Ledger",
+   "thesis": "The sas desk is a real, audited, human-gated options operation with strong discipline tooling. Profit only comes from demonstrated positive expectancy; the job is to measure it honestly and scale only if it exists.",
+   "customer": "The operator's own brokerage account. No outside money, ever.",
+   "pricing": "n/a — return on capital.",
+   "assets": "wwv-broker (Robinhood MCP client, exit engine, clamps, spread grouping), trading-desk AGENT.md protocol, playbook.md, validate_theory.py, chain_probe.py, 46 desk tools.",
+   "gates": "Autonomy stays FALSE (human confirms every order). Current clamps: $200/order, $450/day, 6 positions, 1 contract. A clamp may be raised only after ≥60 trading days of ledger-verified positive expectancy whose 90% bootstrap CI excludes zero, and only via an explicit operator approval record. Kill switch: drawdown >25% of allocated capital → flatten + pause + page operator.",
+   "metrics": "Net P&L after fees, expectancy in R, win rate, max drawdown, attribution split (thesis / timing / haircut / exit).",
+   "compliance": "Own account only. Never sell or broadcast the desk's live orders as signals. Follow the broker's terms for agentic API use."
+  },
+  {
+   "id": "PC4",
+   "name": "Kalshi Maker",
+   "kind": "Proprietary trading (own capital)",
+   "owner": "Strategy + Risk",
+   "thesis": "Compositum-Evolute is production-grade plumbing (durable live state, reconcile, exits, risk gates, 390 tests) attached to an unproven edge: synthetic backtests hover at breakeven and real money went $10 → $0.92. Fix the evidence loop with recorded order books, then test with micro capital.",
+   "customer": "The operator's own Kalshi account.",
+   "pricing": "n/a — return on capital (spread capture net of fees and adverse selection).",
+   "assets": "mooney/ (exchange, auth, live, live_state, execution, signals, evolve, autopilot, benchmark), live_autopilot.py; from compositum only the gap-aware late-window heuristics, re-implemented as one optional taker strategy inside mooney's risk framework.",
+   "gates": "Paper/replay only until 30 days of recorded books exist AND replay out-of-sample fitness beats the incumbent AND calibration (Brier) improves. Then micro-live: ≤$25 bankroll, ≤$2 per market. Auto-promotion OFF; every parameter promotion needs operator approval. Kill if live bankroll −40%.",
+   "metrics": "Replay OOS return, fill rate, adverse selection, Brier score, live P&L, rejects and 429s.",
+   "compliance": "Kalshi is a CFTC-regulated exchange: operator eligibility/KYC, rate limits, self-trade prevention, no signal selling."
+  },
+  {
+   "id": "PC5",
+   "name": "Desk Kit + Strategy Lab",
+   "kind": "Software products",
+   "owner": "Product + Builder",
+   "thesis": "The most transferable assets are the harnesses: Meridian (mailbox steering, omni router, Obsidian vault memory, pulse, screenshot harness) and Evolute's evolutionary optimizer + autopilot supervisor. Selling tools for people's own strategies avoids advice regulation and needs no edge.",
+   "customer": "Indie quants, agent builders, Obsidian power users, Devin / Claude Code users.",
+   "pricing": "Templates $49–149 one-time; Strategy Lab license $199 or $15/mo (hypothesis).",
+   "assets": "Meridian repo, Evolute evolve.py / autopilot.py / benchmark.py, docs, screenshots.",
+   "gates": "Launch after M4.2 passes a clean-machine install test. Kill if \u003c5 sales in 60 days → open-source it for reputation and lead generation instead.",
+   "metrics": "Sales, refund rate, install success rate, stars and leads.",
+   "compliance": "Only code we own (no ELv2 wwv code in the kit). Strip proprietary params and keys. Explicit \"no performance promise\" language."
+  },
+  {
+   "id": "PC6",
+   "name": "Forever Shuffle",
+   "kind": "Consumer web tool",
+   "owner": "Product + Distribution",
+   "thesis": "A finished, tested Vite/React calculator (wolc root: src/engine.js, paths.js, opportunities.js, 39 priced items, Playwright spec) for WoW Forever tailoring/enchanting profit. Cheapest path to a first external dollar.",
+   "customer": "WoW Forever crafters.",
+   "pricing": "Free + supporter link; optional premium price-sync later.",
+   "assets": "wolc/src/*, wolc/playwright.config.js, preview PNGs.",
+   "gates": "Deploy static (M4.1). Gate: 100 sessions or 5 wishlist signups in 30 days. Park if \u003c100 sessions after 60 days.",
+   "metrics": "Sessions, returning users, supporter conversions.",
+   "compliance": "Fan-tool disclaimer for game trademarks; no game-client automation of any kind."
+  }
+ ],
+ "milestones": [
+  {
+   "id": "M0",
+   "name": "Safety & access",
+   "exit": "All P0 security items closed; Meridian on GitHub; secret scanning in every repo."
+  },
+  {
+   "id": "M1",
+   "name": "Always-on runtime + unified ledger",
+   "exit": "Stack runs without any agent session; one ledger holds every order, fill and cost across centers; event contracts enforced."
+  },
+  {
+   "id": "M2",
+   "name": "Evidence engine",
+   "exit": "Recorded-data replay, Edge Lab, grader, attribution and expectancy CIs produce honest verdicts for every strategy."
+  },
+  {
+   "id": "M3",
+   "name": "Hybrid console",
+   "exit": "Mindstream, stations, budget gate, strata journal, nebula/spiral, workspace and approval inbox live and screenshot-verified."
+  },
+  {
+   "id": "M4",
+   "name": "First revenue",
+   "exit": "At least one external dollar, or one center passing its validation gate (Forever Shuffle / Desk Kit / Vigil Letter)."
+  },
+  {
+   "id": "M5",
+   "name": "Data product + desk scaling",
+   "exit": "Atlas Alerts launched on cleared sources, or explicitly parked by the ELv2 decision; desk clamps changed only by evidence + approval."
+  },
+  {
+   "id": "M6",
+   "name": "Compounding",
+   "exit": "Combined revenue covers combined monthly cost for 2 consecutive months."
+  }
+ ],
+ "tasks": [
+  {
+   "id": "M0.1",
+   "ms": "M0",
+   "pri": "P0",
+   "owner": "human",
+   "repo": "meridian",
+   "title": "Create private GitHub repo Thpow/meridian and push local main",
+   "deps": [],
+   "accept": "Remote exists; cloud agent can clone; runtime/ and secrets absent from history (secret scan clean)."
+  },
+  {
+   "id": "M0.2",
+   "ms": "M0",
+   "pri": "P0",
+   "owner": "agent+approval",
+   "repo": "sas-geo-intelligence",
+   "title": "Untrack packaging/android/release.keystore, rotate the signing key, gitignore *.keystore",
+   "deps": [],
+   "accept": "File untracked; new key only in the secrets manager; CI secret scan passes. History rewrite only with explicit operator approval."
+  },
+  {
+   "id": "M0.3",
+   "ms": "M0",
+   "pri": "P0",
+   "owner": "agent",
+   "repo": "Compositum-Evolute",
+   "title": "Delete the IDE credential-extraction fallback in mooney/acp/auth.py (reads %APPDATA%/devin/User/globalStorage/state.vscdb)",
+   "deps": [],
+   "accept": "ACP uses MOONEY_ACP_API_KEY only; missing key → clear error; unit test; grep for state.vscdb returns nothing."
+  },
+  {
+   "id": "M0.4",
+   "ms": "M0",
+   "pri": "P0",
+   "owner": "agent",
+   "repo": "Compositum-Evolute",
+   "title": "Make AUTO_PROMOTION_ENABLED default False and env-driven (live_autopilot.py:45); align AGENTS.md",
+   "deps": [],
+   "accept": "Default off; promotion requires env flag AND an operator approval file; test asserts the default."
+  },
+  {
+   "id": "M0.5",
+   "ms": "M0",
+   "pri": "P0",
+   "owner": "agent",
+   "repo": "sas-geo-intelligence",
+   "title": "Robinhood OAuth connect must never flip autonomy ON",
+   "deps": [],
+   "accept": "After OAuth, autonomy stays false unless WWV_TRADING_AUTONOMY=true is set explicitly; integration test; docs/live-trading-setup.md updated."
+  },
+  {
+   "id": "M0.6",
+   "ms": "M0",
+   "pri": "P0",
+   "owner": "agent",
+   "repo": "sas-geo-intelligence",
+   "title": "Single live-runtime lock (backlog #5): Postgres advisory lock per broker account",
+   "deps": [],
+   "accept": "A second wwv-server in robinhood mode refuses to trade and logs why; test with two runtimes; runbook entry."
+  },
+  {
+   "id": "M0.7",
+   "ms": "M0",
+   "pri": "P0",
+   "owner": "agent",
+   "repo": "sas-geo-intelligence",
+   "title": "Separate paper vs live counters and budgets in wwv-broker",
+   "deps": [],
+   "accept": "Daily premium, position and order counters keyed by mode; tests prove paper activity cannot consume live budget."
+  },
+  {
+   "id": "M0.8",
+   "ms": "M0",
+   "pri": "P0",
+   "owner": "human",
+   "repo": "ElijahBare/compositum",
+   "title": "Notify the repo owner: rsa.pem (private key), tracked .env and a hardcoded KALSHI_API_KEY_ID default are committed; owner revokes the key",
+   "deps": [],
+   "accept": "Owner confirms revocation. Nothing in this project ever uses that repo or key at runtime."
+  },
+  {
+   "id": "M0.9",
+   "ms": "M0",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "meridian, Compositum-Evolute",
+   "title": "Secret-scan CI (port sas ci.yml secret_scan job) + pre-push hook",
+   "deps": [
+    "M0.1"
+   ],
+   "accept": "CI fails on PEM / xox* / sk- / AKIA patterns; a test PR with a fake key is blocked."
+  },
+  {
+   "id": "M0.10",
+   "ms": "M0",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "docs/plan-status.json (task id → status/notes), updated every cycle, linked from vault/Mission control.md",
+   "deps": [
+    "M0.1"
+   ],
+   "accept": "Validates against the task graph embedded in this spec; updated each cycle."
+  },
+  {
+   "id": "M1.1",
+   "ms": "M1",
+   "pri": "P0",
+   "owner": "human",
+   "repo": "infra",
+   "title": "Choose an always-on host for runtimes (small VPS or always-on VM). Agent sessions supervise; they never host critical loops",
+   "deps": [],
+   "accept": "Host chosen; operator loads secrets into the secrets manager (never chat, never files)."
+  },
+  {
+   "id": "M1.2",
+   "ms": "M1",
+   "pri": "P0",
+   "owner": "agent",
+   "repo": "meridian/infra",
+   "title": "Compose/systemd stack: postgres, wwv-server (sas), mooney paper + recorder, meridian server, slack bridge",
+   "deps": [
+    "M1.1"
+   ],
+   "accept": "Every service restarts on failure; one command brings the stack up; exit engine runs with no agent session (fixes the Dec 9–13 out_of_quota freeze)."
+  },
+  {
+   "id": "M1.3",
+   "ms": "M1",
+   "pri": "P0",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Heartbeat watchdog: Slack page if exit-engine or desk_loop heartbeat is stale >5 min during market hours",
+   "deps": [
+    "M1.2"
+   ],
+   "accept": "A simulated stall pages within 6 minutes; off-hours does not page."
+  },
+  {
+   "id": "M1.4",
+   "ms": "M1",
+   "pri": "P0",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Unified ledger: centers, accounts, orders, fills, positions, cashflows; mode = paper | live",
+   "deps": [
+    "M0.1"
+   ],
+   "accept": "Schema + migrations + tests; every row carries center_id, mode, source, source_ref; idempotent upserts."
+  },
+  {
+   "id": "M1.5",
+   "ms": "M1",
+   "pri": "P0",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Ledger adapter (read-only): sas performance/orders.json + /api/ai/execution/status → ledger",
+   "deps": [
+    "M1.4"
+   ],
+   "accept": "Idempotent re-import; all 32 historical records land with correct mode/status (14 filled, 15 unconfirmed, 3 cancelled); reconciliation diffs vs broker truth go to the operator."
+  },
+  {
+   "id": "M1.6",
+   "ms": "M1",
+   "pri": "P0",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Ledger adapter: mooney state/live.sqlite3 + journals + paper benchmark → ledger",
+   "deps": [
+    "M1.4"
+   ],
+   "accept": "Paper and live rows separated; settlement P&L matches benchmark.finish() within 1¢."
+  },
+  {
+   "id": "M1.7",
+   "ms": "M1",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Cost ledger: LLM / API / hosting / data costs as cashflows (CSV import + provider APIs where available)",
+   "deps": [
+    "M1.4"
+   ],
+   "accept": "Monthly cost per center visible; unattributed costs default to the Ops center."
+  },
+  {
+   "id": "M1.8",
+   "ms": "M1",
+   "pri": "P0",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Event contracts: contracts/*.schema.json for Signal, Alert, Theory, Grade, Order, Fill, JournalEntry, Deliverable, CashFlow + validators",
+   "deps": [
+    "M0.1"
+   ],
+   "accept": "Producers validate before write; invalid payloads quarantined with a reason; tests per schema."
+  },
+  {
+   "id": "M1.9",
+   "ms": "M1",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Mindstream ingest: /api/ai/market-intelligence + desk signals + Meridian feed + Kalshi/Polymarket markets → Signal events",
+   "deps": [
+    "M1.8",
+    "M1.2"
+   ],
+   "accept": "≥4 sources flowing; dedupe by source_ref; end-to-end latency \u003c2 min."
+  },
+  {
+   "id": "M1.10",
+   "ms": "M1",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "all",
+   "title": "Quota governor: daily agent budget, hourly off-hours wake, heartbeat only Mon–Fri 09:00–16:15 ET, alert at 70% of quota",
+   "deps": [],
+   "accept": "Documented in AGENTS.md of each repo; budget file updated every cycle; zero quota exhaustion for 30 days."
+  },
+  {
+   "id": "M2.1",
+   "ms": "M2",
+   "pri": "P0",
+   "owner": "agent",
+   "repo": "Compositum-Evolute",
+   "title": "Kalshi order-book + trades recorder for BTC/ETH/SOL 15m series (PublicClient) → daily JSONL.gz",
+   "deps": [
+    "M1.2"
+   ],
+   "accept": "Continuous capture with a gap report; ≥30 days collected before M2.2 can be accepted; \u003c1 GB/month."
+  },
+  {
+   "id": "M2.2",
+   "ms": "M2",
+   "pri": "P0",
+   "owner": "agent",
+   "repo": "Compositum-Evolute",
+   "title": "Replay fitness on recorded books with walk-forward splits; synthetic regimes become stress tests only",
+   "deps": [
+    "M2.1"
+   ],
+   "accept": "A candidate is accepted only if OOS replay fitness beats the incumbent and no stress regime ruins it; reports show train/test separation."
+  },
+  {
+   "id": "M2.3",
+   "ms": "M2",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "meridian (edge-lab/)",
+   "title": "Edge Lab: generalize evolve/autopilot behind a Strategy interface (genome, evaluate(dataset) → metrics); adapters for Kalshi maker, options theory rules, SPY rules",
+   "deps": [
+    "M2.2",
+    "M1.8"
+   ],
+   "accept": "Three adapters pass the same harness; every run writes a vault note with hypothesis, data window and OOS verdict."
+  },
+  {
+   "id": "M2.4",
+   "ms": "M2",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "sas-geo-intelligence",
+   "title": "Persist option-chain time series from chain_probe (backlog #30): IV, skew, spread, OI per watched symbol",
+   "deps": [
+    "M1.2"
+   ],
+   "accept": "Hourly snapshots stored and queryable by symbol/date; feeds the Edge Lab options adapter."
+  },
+  {
+   "id": "M2.5",
+   "ms": "M2",
+   "pri": "P0",
+   "owner": "agent",
+   "repo": "sas-geo-intelligence + meridian",
+   "title": "Post-trade attribution + R per round trip (backlog #14/#15): theory id end-to-end; split thesis / timing / haircut / exit",
+   "deps": [
+    "M1.5"
+   ],
+   "accept": "Every closed position has a theory id, R and attribution; the 10 audited round trips (3W/7L ≈ −$43) reproduce."
+  },
+  {
+   "id": "M2.6",
+   "ms": "M2",
+   "pri": "P0",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Grader: 0–10 rubric for signals, theories, deliverables; off-task detector; failures retry down the router chain",
+   "deps": [
+    "M1.8"
+   ],
+   "accept": "Frozen 20-brief eval set; median score per provider reported; off-task rate \u003c5%."
+  },
+  {
+   "id": "M2.7",
+   "ms": "M2",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Coach: weekly pattern mining over the journal (setup × outcome R) → proposals to Edge Lab",
+   "deps": [
+    "M2.5",
+    "M2.3"
+   ],
+   "accept": "At least one proposal tested end-to-end with a verdict note."
+  },
+  {
+   "id": "M2.8",
+   "ms": "M2",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Expectancy verdicts with bootstrap CIs per strategy and center; promotion rules encoded",
+   "deps": [
+    "M2.5",
+    "M1.6"
+   ],
+   "accept": "Promotion recommended only when the 90% CI excludes zero; recommendations go to the approval inbox, never auto-applied."
+  },
+  {
+   "id": "M3.1",
+   "ms": "M3",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Mindstream view (Flow Bot): radial ticker ring, AI hub, alert → grade lines, graded alert cards",
+   "deps": [
+    "M1.9",
+    "M2.6"
+   ],
+   "accept": "Live events animate; each card shows source, grade, decision; screenshots verified desktop + mobile."
+  },
+  {
+   "id": "M3.2",
+   "ms": "M3",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Pipeline stations LISTENER · GRADER · FILTER · SIZER · EXECUTOR · EXIT MGR with live state for both desks",
+   "deps": [
+    "M1.5",
+    "M1.6"
+   ],
+   "accept": "States reflect real runtime status within 10 s; idle / active / blocked colors."
+  },
+  {
+   "id": "M3.3",
+   "ms": "M3",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Budget gate per center: cap line, per-trade bars, couldn't-afford and skipped-trade cards",
+   "deps": [
+    "M1.5",
+    "M1.6"
+   ],
+   "accept": "Matches the ledger; skipped count equals filter rejections."
+  },
+  {
+   "id": "M3.4",
+   "ms": "M3",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Strata journal (JCtrades): concentric orbit web of trades, A/B/C grade cards, R labels, coach panel",
+   "deps": [
+    "M2.5",
+    "M2.7"
+   ],
+   "accept": "Every trade card links to its theory note; coach panel shows the latest proposal and verdict."
+  },
+  {
+   "id": "M3.5",
+   "ms": "M3",
+   "pri": "P2",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Nebula (15m crypto torus) + daily P&L spiral (one loop per day, midnight at top), hand-projected 3D on canvas, no new deps",
+   "deps": [
+    "M2.1"
+   ],
+   "accept": "60 fps on a mid laptop with 5k points; prefers-reduced-motion respected."
+  },
+  {
+   "id": "M3.6",
+   "ms": "M3",
+   "pri": "P2",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Workspace (Obsidian larp): graph + note + agent chat side by side, key terms highlighted",
+   "deps": [
+    "M2.6"
+   ],
+   "accept": "Chat answers cite vault notes; highlights link to their notes."
+  },
+  {
+   "id": "M3.7",
+   "ms": "M3",
+   "pri": "P0",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Approval inbox (web + Slack thread): approve/reject live orders, publishes, clamp changes; full audit trail",
+   "deps": [
+    "M1.8"
+   ],
+   "accept": "No live action executes without an approval record; approvals expire after 30 min; Slack buttons verified."
+  },
+  {
+   "id": "M3.8",
+   "ms": "M3",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Center P&L board: revenue, cost, net per center + global; paper and live separated",
+   "deps": [
+    "M1.7"
+   ],
+   "accept": "Reconciles to the ledger to the cent."
+  },
+  {
+   "id": "M3.9",
+   "ms": "M3",
+   "pri": "P2",
+   "owner": "agent+approval",
+   "repo": "meridian/infra",
+   "title": "Remote access: private tunnel with SSO, read-only by default, approvals allowed",
+   "deps": [
+    "M1.2",
+    "M3.7"
+   ],
+   "accept": "Security checklist passes: no public unauthenticated routes."
+  },
+  {
+   "id": "M4.1",
+   "ms": "M4",
+   "pri": "P1",
+   "owner": "agent+approval",
+   "repo": "wolc (forever-shuffle)",
+   "title": "Deploy Forever Shuffle as a static site + privacy-friendly analytics + supporter link + 5 SEO guide pages",
+   "deps": [],
+   "accept": "Live URL; Lighthouse ≥90; analytics events for sessions and signups."
+  },
+  {
+   "id": "M4.2",
+   "ms": "M4",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "new: meridian-kit",
+   "title": "Extract Desk Kit template (mailbox, omni router, vault + recall, pulse, shots, Slack bridge) with docs and a sample vault",
+   "deps": [
+    "M0.1"
+   ],
+   "accept": "Fresh-machine install in \u003c15 min following the README; no secrets or proprietary data."
+  },
+  {
+   "id": "M4.3",
+   "ms": "M4",
+   "pri": "P2",
+   "owner": "agent",
+   "repo": "new: strategy-lab",
+   "title": "Extract Strategy Lab (Edge Lab core + benchmark + toy strategies, no proprietary params)",
+   "deps": [
+    "M2.3"
+   ],
+   "accept": "pip install works; example evolves a toy strategy end-to-end; tests pass."
+  },
+  {
+   "id": "M4.4",
+   "ms": "M4",
+   "pri": "P1",
+   "owner": "agent+approval",
+   "repo": "meridian",
+   "title": "Vigil Letter generator: weekly issue from graded research, digest, theories and ledger track record",
+   "deps": [
+    "M2.6",
+    "M1.5"
+   ],
+   "accept": "Draft lands in the approval inbox every Friday; operator approves the send; disclaimer block always present."
+  },
+  {
+   "id": "M4.5",
+   "ms": "M4",
+   "pri": "P2",
+   "owner": "agent",
+   "repo": "sas-geo-intelligence",
+   "title": "Research-portal track-record page generated from the ledger (live, losses included)",
+   "deps": [
+    "M1.5"
+   ],
+   "accept": "Regenerates daily; numbers match the ledger."
+  },
+  {
+   "id": "M4.6",
+   "ms": "M4",
+   "pri": "P1",
+   "owner": "human",
+   "repo": "accounts",
+   "title": "Operator connects payment / newsletter / storefront accounts",
+   "deps": [],
+   "accept": "Accounts exist; the agent receives scoped keys via the secrets manager only."
+  },
+  {
+   "id": "M5.1",
+   "ms": "M5",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "worldwideview-rust",
+   "title": "Source license matrix: classify data sources by redistribution rights (x-wwv-source.license/homepage + manual review)",
+   "deps": [],
+   "accept": "sources-license-matrix.csv (id, license, redistributable y/n/unknown, attribution, notes); top 200 polled sources reviewed by hand."
+  },
+  {
+   "id": "M5.2",
+   "ms": "M5",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "meridian (atlas/)",
+   "title": "Clean-room Atlas Alerts service: consumes wwv-server internally, emits derived Alert events via API keys + signed webhooks",
+   "deps": [
+    "M5.1",
+    "M1.8",
+    "M5.5"
+   ],
+   "accept": "No ELv2 code copied; only redistributable sources; per-key rate limits; webhook retries with HMAC signatures."
+  },
+  {
+   "id": "M5.3",
+   "ms": "M5",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "meridian (atlas/)",
+   "title": "First alert products: Hormuz/chokepoint AIS, ISO grid LMP spikes, SEC late filings (NT 10-Q/K), macro release surprises",
+   "deps": [
+    "M5.2"
+   ],
+   "accept": "Each alert type reaches ≥70% precision on two weeks of operator labels."
+  },
+  {
+   "id": "M5.4",
+   "ms": "M5",
+   "pri": "P1",
+   "owner": "human",
+   "repo": "policy",
+   "title": "Desk scaling decisions from M2.8 verdicts (clamp raises, Kalshi micro-live)",
+   "deps": [
+    "M2.8"
+   ],
+   "accept": "Written approval in the mailbox; ledger shows new caps; kill switch tested after the change."
+  },
+  {
+   "id": "M5.5",
+   "ms": "M5",
+   "pri": "P1",
+   "owner": "human",
+   "repo": "legal",
+   "title": "ELv2 decision: obtain a commercial license from upstream or keep wwv strictly internal / self-hosted",
+   "deps": [],
+   "accept": "Decision recorded in vault/Decisions.md; PC2 architecture adjusted accordingly."
+  },
+  {
+   "id": "M5.6",
+   "ms": "M5",
+   "pri": "P2",
+   "owner": "agent",
+   "repo": "worldwideview-rust",
+   "title": "Ingest reliability (backlog #33–#44): error-kind classes, per-host rate-limit budget, source SLO dashboard, schema quarantine",
+   "deps": [],
+   "accept": "SLO dashboard live; malformed rows quarantined; 429s back off per host."
+  },
+  {
+   "id": "M6.1",
+   "ms": "M6",
+   "pri": "P2",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "EV allocator: agent time per center ∝ (gate progress × target revenue) ÷ cost; replaces least-served sweep",
+   "deps": [
+    "M3.8"
+   ],
+   "accept": "Weekly allocation note with rationale; operator overrides via mailbox."
+  },
+  {
+   "id": "M6.2",
+   "ms": "M6",
+   "pri": "P2",
+   "owner": "agent+approval",
+   "repo": "all",
+   "title": "Self-improvement loop: pulse → proposal → Builder branch/PR → eval suite → operator merge",
+   "deps": [
+    "M2.6"
+   ],
+   "accept": "≥1 merged improvement per week with eval delta reported; no regression merged."
+  },
+  {
+   "id": "M6.3",
+   "ms": "M6",
+   "pri": "P1",
+   "owner": "agent",
+   "repo": "meridian",
+   "title": "Monthly business review note: P&L per center, gates passed, kill / scale recommendations",
+   "deps": [
+    "M3.8"
+   ],
+   "accept": "Generated on the 1st; links ledger exports; recommendations go to the approval inbox."
+  },
+  {
+   "id": "M6.4",
+   "ms": "M6",
+   "pri": "P3",
+   "owner": "agent",
+   "repo": "meridian/infra",
+   "title": "Isolated cloud workers per job (container or VM) using the same router contract",
+   "deps": [
+    "M1.2"
+   ],
+   "accept": "Jobs run in a clean workspace; secrets scoped per job; teardown verified."
+  }
+ ]
+}
+</script>
+<pre>{
+ "meta": {
+  "title": "MERIDIAN — Unified Build Specification",
+  "version": "1.0",
+  "date": "2026-12-14",
+  "repos": [
+   {
+    "name": "Thpow/sas-geo-intelligence",
+    "head": "40865b4 (2026-12-13)",
+    "lang": "Rust + Cesium/WASM + Python desk tools",
+    "role": "Vigilance platform + live, human-gated options desk (cloud agent \"D2\")"
+   },
+   {
+    "name": "Thpow/worldwideview-rust",
+    "head": "376f7aa (2026-12-08)",
+    "lang": "Rust + Cesium/WASM",
+    "role": "Upstream globe-intel platform and ingest engine (cloud agent \"D1\")"
+   },
+   {
+    "name": "Thpow/Compositum-Evolute",
+    "head": "d43c501 (2026-09-13)",
+    "lang": "Python 3",
+    "role": "Kalshi 15m crypto market maker (\"mooney\") + evolutionary autopilot"
+   },
+   {
+    "name": "ElijahBare/compositum",
+    "head": "e2b0016 (2026-06-30)",
+    "lang": "Python 3",
+    "role": "Original Kalshi late-window sniper — reference only, never run"
+   },
+   {
+    "name": "Thpow/meridian (to be created from local)",
+    "head": "006e531 (local only)",
+    "lang": "Node ≥20, zero deps, vanilla JS UI",
+    "role": "Control plane: vault memory, omni router, mailbox steering, Slack, pulse, outlets, console"
+   }
+  ]
+ } …</pre>
+</section>
+
+</main></body></html>
