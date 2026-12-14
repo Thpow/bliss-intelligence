@@ -70,3 +70,12 @@ test('mind graph drag distance and layout cache use stable origins and content v
  assert.equal(app.includes('const layoutKey=`${w}x${h}`'),false)
  assert.equal(app.includes('mindnodes.length!==state.notes.length'),false)
 })
+
+test('nebula spiral is pc4-labeled animated and inspectable',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const spiral=app.slice(app.indexOf('function paintSpiral(canvas)'),app.indexOf('function enginesView(){'))
+ for(const needle of ['if(!reduced)scheduleCanvasFrame(canvas,paint)','canvas.nebulaHits=hits','canvas.onpointermove','canvas.onclick','spiralprobe','PC4 fill'])assert.ok(spiral.includes(needle),needle)
+ assert.ok(app.includes('PC4 · ONE LOOP PER DAY'))
+ assert.ok(app.includes('<button type="button" class="nebuladay" data-nebuladay'))
+ assert.ok(app.includes('PC4 execution day'))
+})
