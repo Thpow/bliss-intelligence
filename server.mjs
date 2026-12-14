@@ -27,6 +27,7 @@ import {fileVigilLetter,vigilLetter} from './letter.mjs'
 import {trackRecordFromLedger,writeTrackRecord} from './track-record.mjs'
 import {allocateAgentTime,chooseOutlet,ensureWeeklyAllocationNote,readAllocatorOverrides} from './allocation.mjs'
 import {businessReview,fileBusinessReview,monthTrips,reviewMonthFor} from './business-review.mjs'
+import {strataReport,theoryNote} from './strata.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -320,6 +321,14 @@ function writeMonthlyBusinessReview({force=false,now=new Date()}={}){
   return {error:error.message}
  }
 }
+function strataData(){
+ const db=openLedger('runtime/ledger.sqlite')
+ try{
+  const rows=db.prepare("select raw_json from orders where center_id='PC3' order by placed_at").all().map(row=>JSON.parse(row.raw_json))
+  const attribution=attributeRoundTrips(rows)
+  return strataReport({attribution,expectancy:expectancyVerdicts(attribution.trips)})
+ }finally{db.close()}
+}
 
 async function action(path,data){
   if(path==='/run') return launch(data)
@@ -361,6 +370,12 @@ async function action(path,data){
    return {requests:fileExpectancyRecommendations(approvalStore,approvalCorpus,report),report}
   }
   if(path==='/workspace-chat')return workspaceAnswer(readEntries('runtime/corpus'),data.query)
+  if(path==='/theory-note'){
+   const report=strataData()
+   const note=theoryNote(data.theoryId,report.trips)
+   if(!note)throw Error('theory note not found')
+   return {theoryId:data.theoryId,note}
+  }
   if(path==='/track-record/regenerate')return regenerateTrackRecord()
   if(path==='/allocation/write')return writeWeeklyAllocation({force:true})
   if(path==='/business-review/file')return writeMonthlyBusinessReview({force:data.force===true})
@@ -442,6 +457,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/allocation')return res.end(JSON.stringify(allocationReport()))
     if(req.method==='GET'&&path==='/business-review')return res.end(JSON.stringify(businessReviewReport()))
     if(req.method==='GET'&&path==='/expectancy')return res.end(JSON.stringify(expectancyReport()))
+    if(req.method==='GET'&&path==='/strata')return res.end(JSON.stringify(strataData()))
     if(req.method==='GET'&&path==='/attribution'){
       const db=openLedger('runtime/ledger.sqlite')
       try{

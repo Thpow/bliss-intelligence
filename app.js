@@ -5,7 +5,7 @@ const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
 const pct=n=>(n*100).toFixed(2)+'%'
 const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
 const active=j=>['waiting','running','queued'].includes(j.status)
-let state,graph,borders,brain,costs,pipeline,budgetGate,pnlBoard,approvalInbox,selectedBrainId,workspaceChat=[],workspaceTerms=[],view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',brain:'Brain',workspace:'Workspace',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
+let state,graph,borders,brain,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,selectedBrainId,workspaceChat=[],workspaceTerms=[],view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
 async function api(path,data){
   const r=await fetch('/'+path,{method:data?'POST':'GET',headers:{'X-Meridian':'desk','Content-Type':'application/json'},body:JSON.stringify(data)})
   const result=await r.json()
@@ -27,6 +27,7 @@ async function load(force=true){
     const next=await api('state')
     if(view==='Brain'||view==='Workspace')brain=await api('brain')
     costs=await api('costs')
+    if(view==='Strata')strataJournal=await api('strata')
     if(view==='Pipeline')pipeline=await api('pipeline')
     if(view==='Budget')budgetGate=await api('budgets')
     if(view==='Pnl')pnlBoard=await api('pnl')
@@ -244,7 +245,61 @@ function workspaceView(){
  <div class="workgrid"><section class="workbrain"><h3>Living corpus</h3><canvas id="workspacebrain"></canvas><small>pan/zoom · click a neuron</small></section>
  <section class="worknote"><h3>Sealed note</h3><div id="workspacenote">${workspaceNote(selectedBrainId?brain?.entries.find(entry=>entry.id===selectedBrainId):null)}</div></section>
  <section class="workchat"><h3>Agent chat</h3><div id="chatlog" class="chatlog">${messages||'<div class="chatmsg assistant"><small>MERIDIAN</small><p>Ask about the sealed corpus. Answers pack ranked excerpts under a token budget and cite full entry ids.</p></div>'}</div><form id="workspaceask"><input name="query" required maxlength="600" placeholder="Ask the corpus…"><button class="primary">Ask</button></form></section></div></article>`
+}function strataView(){
+ const report=strataJournal||{trips:[],summary:{},coach:{}}
+ const cards=report.trips.map(trip=>`<button class="tradecard grade${trip.grade}" data-theory="${esc(trip.theoryId)}"><span class="grade">${trip.grade}</span><b>${esc(trip.underlying)} / ${esc(trip.strategy.replaceAll('_',' '))}</b><small>${esc(trip.theoryId)} · ${esc(trip.mode)} · ${esc(trip.outcome)}</small><em>${trip.r}R · ${usd(trip.netPnlUsd)}</em><span class="tag">THEORY NOTE</span></button>`).join('')
+ return `<article class="strataview"><div class="row"><h2>Strata journal</h2><small>ORBITAL TRADE MEMORY · ${report.summary.count||0} CLOSED ROUND TRIPS</small></div>
+ <div class="stratagrid"><section class="orbitpanel"><canvas id="strataorbit"></canvas><div class="orbitkey"><span><i class="win"></i>WIN</span><span><i class="loss"></i>LOSS</span><span>A inner / B mid / C outer</span></div></section>
+ <aside class="coachpanel"><h3>Coach panel</h3><b>${esc(report.coach.setup||'no setup')}</b><p>${esc(report.coach.proposal)}</p><small>${esc(report.coach.verdict)}</small><span class="tag">REVIEW ONLY · autoApply false</span><h3>Trade cards</h3><div class="tradecards">${cards||'<small>No closed round trips yet.</small>'}</div></aside></div></article>`
 }
+function paintStrata(canvas){
+ const report=strataJournal||{trips:[]}
+ const {ctx:c,w,h}=surface(canvas)
+ const cx=w*.5,cy=h*.52,maxR=Math.min(w,h)*.39
+ const trips=report.trips.map((trip,index)=>{
+  const ring={A:.34,B:.58,C:.82}[trip.grade]||.82
+  const angle=index*2.399963+({A:0,B:.7,C:1.3}[trip.grade]||0)
+  return {...trip,x:cx+Math.cos(angle)*maxR*ring,y:cy+Math.sin(angle)*maxR*ring,angle,ring}
+ })
+ c.fillStyle='#04090f';c.fillRect(0,0,w,h)
+ for(const [label,ratio,color] of [['A',.34,'#56f4b7'],['B',.58,'#56c9ff'],['C',.82,'#ffbc61']]){
+  c.strokeStyle=color+'35';c.lineWidth=1;c.beginPath();c.arc(cx,cy,maxR*ratio,0,Math.PI*2);c.stroke()
+  c.fillStyle=color;c.fillText(label,cx+maxR*ratio+4,cy-4)
+ }
+ const byTheory=new Map()
+ for(const trip of trips){
+  if(!byTheory.has(trip.theoryId))byTheory.set(trip.theoryId,[])
+  byTheory.get(trip.theoryId).push(trip)
+ }
+ for(const group of byTheory.values()){
+  c.strokeStyle='#56c9ff22';c.lineWidth=.8;c.beginPath()
+  group.forEach((trip,index)=>index?c.lineTo(trip.x,trip.y):c.moveTo(trip.x,trip.y))
+  c.stroke()
+ }
+ const gradient=c.createRadialGradient(cx,cy,0,cx,cy,48)
+ gradient.addColorStop(0,'#eaf6f4');gradient.addColorStop(.25,'#56c9ff88');gradient.addColorStop(1,'#56c9ff00')
+ c.fillStyle=gradient;c.beginPath();c.arc(cx,cy,48,0,Math.PI*2);c.fill()
+ c.fillStyle='#071014';c.beginPath();c.arc(cx,cy,25,0,Math.PI*2);c.fill()
+ c.fillStyle='#eaf6f4';c.textAlign='center';c.fillText(`${report.summary.count||0}R`,cx,cy-2);c.fillText(`${report.summary.meanR||0} mean`,cx,cy+12);c.textAlign='left'
+ for(const trip of trips){
+  const color=trip.outcome==='win'?'#56f4b7':trip.outcome==='loss'?'#ff607e':'#ffbc61'
+  c.strokeStyle=color+'44';c.beginPath();c.moveTo(cx,cy);c.lineTo(trip.x,trip.y);c.stroke()
+  c.fillStyle=c.shadowColor=color;c.shadowBlur=13
+  c.beginPath();c.arc(trip.x,trip.y,trip.grade==='A'?5.5:trip.grade==='B'?4.5:3.8,0,Math.PI*2);c.fill();c.shadowBlur=0
+  c.fillStyle='#d8edf3';c.fillText(`${trip.grade} ${trip.r}R`,trip.x+7,trip.y+3)
+ }
+ canvas.onclick=e=>{
+  const near=trips.map(trip=>({trip,d:Math.hypot(trip.x-e.offsetX,trip.y-e.offsetY)})).sort((a,b)=>a.d-b.d)[0]
+  if(near&&near.d<18)openTheory(near.trip.theoryId)
+ }
+}
+async function openTheory(theoryId){
+ try{
+  const result=await api('theory-note',{theoryId})
+  modal(`<h2>${esc(theoryId)}</h2><pre>${esc(result.note)}</pre>`)
+ }catch(err){error(err)}
+}
+
 function pipelineView(){
   const desks=Object.entries(pipeline?.desks||{})
   return `<article class="stack pipelineview"><div class="row"><h2>Pipeline stations</h2><small>LIVE STATE &middot; POLL 5S &middot; ACTIVE WINDOW 10S</small></div>
@@ -609,7 +664,7 @@ function render(){
   $('#stamp').textContent='MERIDIAN  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
   $('#content').innerHTML=view==='Overview'?`${flow()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
-    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Workspace'?workspaceView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
+    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Workspace'?workspaceView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
     view==='Agents'?jobs():view==='Markets'?markets():
     notebook()
   if($('#ask'))$('#ask').onsubmit=async e=>{
@@ -743,6 +798,7 @@ function draw(){
    const selectedEntry=brain?.entries.find(entry=>entry.id===selectedBrainId)
    if(selectedEntry)$('#workspacenote').innerHTML=workspaceNote(selectedEntry)
   }
+  if($('#strataorbit'))paintStrata($('#strataorbit'))
   if($('#braingraph')){
    paintBrain($('#braingraph'),brain,entry=>{selectedBrainId=entry.id;$('#braindetail').innerHTML=brainDetail(entry)},selectedBrainId)
    const selectedEntry=brain?.entries.find(entry=>entry.id===selectedBrainId)
@@ -756,8 +812,9 @@ document.onclick=e=>{
   const b=e.target.closest('button,[data-note],[data-mk]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);return}
-  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Pipeline')pipeline=null;if(view==='Budget')budgetGate=null;if(view==='Pnl')pnlBoard=null;if(view==='Approvals')approvalInbox=null;load(true);scrollTo(0,0)}
+  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Strata')strataJournal=null;if(view==='Pipeline')pipeline=null;if(view==='Budget')budgetGate=null;if(view==='Pnl')pnlBoard=null;if(view==='Approvals')approvalInbox=null;load(true);scrollTo(0,0)}
   if(b.cite){selectedBrainId=b.cite;render();return}
+  if(b.theory)openTheory(b.theory)
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
   if(b.outlet){
     const o=state.revenue.outlets.find(x=>x.id===b.outlet)
