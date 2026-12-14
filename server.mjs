@@ -28,7 +28,7 @@ import {trackRecordFromLedger,writeTrackRecord} from './track-record.mjs'
 import {allocateAgentTime,chooseOutlet,ensureWeeklyAllocationNote,readAllocatorOverrides} from './allocation.mjs'
 import {businessReview,fileBusinessReview,monthTrips,reviewMonthFor} from './business-review.mjs'
 import {strataReport,theoryNote} from './strata.mjs'
-import {mindstreamReport} from './mindstream.mjs'
+import {mindstreamReport,mindstreamTrace} from './mindstream.mjs'
 import {ingestMindstream,readSignalEvents} from './mindstream-ingest.mjs'
 import {atlasAlertsReport,authorizeApiKey,authorizeOperatorToken,createRateLimiter,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,readAlertEvents} from './atlas/alerts.mjs'
 import {loadEdgeLabDatasets,runCoachExperiment} from './coach.mjs'
@@ -481,6 +481,13 @@ async function action(path,data){
    return {requests:fileExpectancyRecommendations(approvalStore,approvalCorpus,report),report}
   }
   if(path==='/workspace-chat')return workspaceAnswer(readEntries('runtime/corpus'),data.query)
+  if(path==='/mindstream-trace'){
+   if(typeof data.id!=='string'||!data.id.trim()||data.id.length>160||/\s/.test(data.id))throw Error('Invalid mindstream event id')
+   const events=mindstreamReport(state.jobs,{signalEvents:readSignalEvents('runtime/mindstream-events'),limit:Number.MAX_SAFE_INTEGER}).events
+   const trace=mindstreamTrace(events,data.id)
+   if(!trace)throw Error('mindstream event not found')
+   return {trace}
+  }
   if(path==='/theory-note'){
    const report=strataData()
    const note=theoryNote(data.theoryId,report.trips)
