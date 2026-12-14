@@ -26,7 +26,8 @@ test('mindstream exposes source grade and decision for live cards',()=>{
 
 test('ingested signal quality changes visible grade and decision',()=>{
  const base={id:'sig_q',at:'2026-12-14T12:30:00Z',centerId:'PC4',mode:'paper',source:'kalshi-market',sourceRef:'kalshi:q',symbol:'BTC',direction:'bullish',confidence:.82,expiresAt:'2026-12-14T13:00:00Z'}
- const rich=mindstreamReport([],{signalEvents:[{...base,thesis:'BTC yes price 0.67 with volume 1,240 contracts and rising implied probability; bullish momentum vs prior market price'}]}).events[0]
+ const richThesis='BTC yes price 0.67 with volume 1,240 contracts and rising implied probability; bullish momentum vs prior market price'
+ const rich=mindstreamReport([],{signalEvents:[{...base,thesis:richThesis}]}).events[0]
  const thin=mindstreamReport([],{signalEvents:[{...base,id:'sig_t',sourceRef:'kalshi:t',thesis:'BTC up'}]}).events[0]
  const empty=mindstreamReport([],{signalEvents:[{...base,id:'sig_e',sourceRef:'kalshi:e',thesis:''}]}).events[0]
  assert.equal(rich.decision,'high-confidence')
@@ -38,6 +39,9 @@ test('ingested signal quality changes visible grade and decision',()=>{
  assert.equal(prefixed.decision,'observed')
  assert.ok(prefixed.grade.score<7)
  assert.ok(prefixed.grade.reasons.includes('thin thesis evidence')||prefixed.grade.reasons.includes('missing thesis evidence'))
+ const expired=mindstreamReport([],{signalEvents:[{...base,id:'sig_x',sourceRef:'kalshi:x',expiresAt:base.at,thesis:richThesis}]}).events[0]
+ assert.equal(expired.grade.dimensions.horizon,0)
+ assert.ok(expired.grade.reasons.includes('expiry does not follow observation time'))
 })
 
 test('mindstream signal decisions have visible card and legend colors',()=>{

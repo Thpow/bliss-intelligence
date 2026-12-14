@@ -89,11 +89,12 @@ export function gradeSignalEvent(signal={}){
  let horizon=0
  if(signal.expiresAt){
   if(Number.isFinite(expiryMs)){
-   horizon+=.75
-   if(Number.isFinite(atMs)&&expiryMs>atMs)horizon+=.75
-   else reasons.push('expiry does not follow observation time')
-   if(Number.isFinite(atMs)&&expiryMs-atMs<=14*864e5)horizon+=.5
-   else reasons.push('signal horizon is too long for a live alert')
+   const horizonMs=expiryMs-atMs
+   if(Number.isFinite(atMs)&&horizonMs>0){
+    horizon+=1.5
+    if(horizonMs<=14*864e5)horizon+=.5
+    else reasons.push('signal horizon is too long for a live alert')
+   }else reasons.push('expiry does not follow observation time')
   }else reasons.push('invalid expiry timestamp')
  }else{
   horizon+=.75
