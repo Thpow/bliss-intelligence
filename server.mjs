@@ -650,7 +650,7 @@ createServer(async(req,res)=>{
       }
     }
     if(req.headers['x-meridian']!=='desk') return res.writeHead(403).end()
-    if(req.method==='GET'&&path?.startsWith('/wwv-sources')){
+    if(req.method==='GET'&&path==='/wwv-sources'){
       const url=new URL(req.url,'http://localhost')
       const catalog=await fetchWwvService('/api/service/data-sources/catalog')
       const query=(url.searchParams.get('q')||'').trim().toLowerCase()

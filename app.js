@@ -644,9 +644,9 @@ async function loadSources(query=''){
  try{
   const data=await api('wwv-sources?limit=60'+(query?`&q=${encodeURIComponent(query)}`:''))
   const active=new Set(data.activeIds||[])
-  const profiles=(data.profileCounts||[]).map(item=>`${esc(item.profile)} ${item.count}`).join(' · ')
-  el.innerHTML=`<small>${data.totalDiscovered.toLocaleString()} indexed sources · ${data.activeCount} active · ${data.totalMatches.toLocaleString()} matches${query?` for “${esc(query)}”`:''}<br>${profiles}</small>`+
-   (data.sources||[]).map(source=>`<div class="line row sourceow"><div><b>${esc(source.name)}</b><br><small>${esc(source.id)} · ${esc(source.category)} · ${esc(source.format)} · ${esc(source.profile)}</small></div>${active.has(source.id)?'<span class="tag">ACTIVE</span>':`<button class="tag" data-source-activate="${esc(source.id)}">activate</button>`}</div>`).join('')||'<small>No indexed sources matched.</small>'
+  const profiles=(data.profileCounts||[]).map(item=>`${esc(item.profile)} ${Number(item.count||0)}`).join(' · ')
+  const rows=(data.sources||[]).map(source=>`<div class="line row sourceow"><div><b>${esc(source.name)}</b><br><small>${esc(source.id)} · ${esc(source.category)} · ${esc(source.format)} · ${esc(source.profile)}</small></div>${active.has(source.id)?'<span class="tag">ACTIVE</span>':`<button class="tag" data-source-activate="${esc(source.id)}">activate</button>`}</div>`).join('')||'<small>No indexed sources matched.</small>'
+  el.innerHTML=`<small>${Number(data.totalDiscovered||0).toLocaleString()} indexed sources · ${Number(data.activeCount||0)} active · ${Number(data.totalMatches||0).toLocaleString()} matches${query?` for “${esc(query)}”`:''}<br>${profiles}</small>`+rows
  }catch(error){
   el.innerHTML=`<small class="negative">Source catalog unavailable: ${esc(error.message)}</small>`
  }
