@@ -1,4 +1,4 @@
-import {mkdirSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {dirname,join} from 'node:path'
 import {appendEntry,readEntries} from '../corpus/sealed.mjs'
 import {updateLivingNoteFile} from '../corpus/living.mjs'
@@ -22,7 +22,12 @@ function noteFileName(runId){
 
 export function writeEdgeLabVerdictNote({file,runId,entries}){
  mkdirSync(dirname(file),{recursive:true})
- writeFileSync(file,`# Edge lab verdict — ${runId}\n\n<!-- bliss:generated source="edge-lab:${runId}" limit="20" -->\n<!-- /bliss:generated -->\n`)
+ const generated=`<!-- bliss:generated source="edge-lab:${runId}" limit="20" preview="full" -->\n<!-- /bliss:generated -->`
+ if(!existsSync(file))writeFileSync(file,`# Edge lab verdict — ${runId}\n\n${generated}\n`)
+ else{
+  const current=readFileSync(file,'utf8')
+  if(!current.includes('bliss:generated'))writeFileSync(file,`${current.trimEnd()}\n\n${generated}\n`)
+ }
  return updateLivingNoteFile(file,entries)
 }
 
@@ -48,12 +53,17 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
    outOfSampleMetrics:{...oosMetrics,netPnl:round(oosMetrics.netPnl),expectancy:round(oosMetrics.expectancy),winRate:round(oosMetrics.winRate),maxDrawdown:round(oosMetrics.maxDrawdown),profitFactor:roundNullable(oosMetrics.profitFactor)},
    verdict:accepted?'research-accepted':'rejected'
   }
-  const body=`Edge lab verdict ${adapter.id}: hypothesis ${result.hypothesis}; window ${window.start}..${window.end}; train ${split.train.length}, OOS ${split.outOfSample.length}; OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)}, expectancy ${round(oosMetrics.expectancy)}, drawdown ${round(oosMetrics.maxDrawdown)}; verdict ${result.verdict}`
+  const context=[adapter.coachProposalId,adapter.coachSetup].filter(Boolean).join(' ')
+  const contextText=context?` ${context}`:''
+  const hypothesis=result.hypothesis.replace(/\s+/g,' ')
+  const body=`Edge lab verdict: ${result.verdict}; adapter ${adapter.id}${contextText}; OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)}, expectancy ${round(oosMetrics.expectancy)}, drawdown ${round(oosMetrics.maxDrawdown)}; window ${window.start}..${window.end}; hypothesis ${hypothesis}`
+  const sourceRefs=[`edge-lab:${runId}`,`edge-lab-adapter:${adapter.id}`]
+  if(adapter.coachProposalId)sourceRefs.push(`coach-proposal:${adapter.coachProposalId}`)
   const entry=appendEntry(corpusDir,{
    at,
    body,
    provenance:'machine',
-   sourceRefs:[`edge-lab:${runId}`,`edge-lab-adapter:${adapter.id}`]
+   sourceRefs
   })
   newEntries.push(entry)
   rows.push({...result,entryId:entry.id})

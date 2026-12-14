@@ -27,7 +27,8 @@ function selectedEntries(entries,attrs){
 }
 
 export function renderGenerated(entries,attrs={}){
- return selectedEntries(entries,attrs).map(entry=>`- ${oneLine(entry.body)} [entry:${entry.id}]`).join('\n')
+ const previewLength=attrs.preview==='full'?Number.MAX_SAFE_INTEGER:220
+ return selectedEntries(entries,attrs).map(entry=>`- ${oneLine(entry.body,previewLength)} [entry:${entry.id}]`).join('\n')
 }
 
 export function updateLivingNoteText(text,entries){

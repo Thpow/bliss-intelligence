@@ -38,3 +38,9 @@ Every run:
 4. writes a generated living note in `vault/Edge lab <run>.md` with hypothesis, data window, OOS result, and `[entry:<sha256>]` citations.
 
 The harness fails closed when a dataset is missing or an adapter returns malformed/non-finite metrics. M3.3 remains dependent on the M3.2 market-data foundation before its final acceptance can be claimed.
+
+## Weekly coach loop
+
+`coach.mjs` implements the M3.7 first increment. It mines closed journal round trips by `underlying + strategy`, chooses the worst sufficiently evidenced negative-expectancy setup first (otherwise the strongest setup for validation), and creates a deterministic weekly `coach_<hash>` proposal. The proposal always tightens or conservatively validates entries; it is never auto-applied.
+
+When `runtime/edge-lab/<adapter>.json` exists, the server tests the proposal through the normal Edge Lab harness and writes the usual sealed/cited verdict note. Missing adapter data returns `missing-dataset`; rows must also carry the proposal's `underlying` and `strategy` (or exact `setup`), otherwise the run returns `missing-setup-dataset`. Both states write no verdict rather than fabricating evidence or mixing unrelated trades. `GET /coach` reports the weekly state, `POST /coach/run` forces a manual run, and the Strata coach panel displays the tested experiment alongside the retrospective coach review.

@@ -31,6 +31,7 @@ import {strataReport,theoryNote} from './strata.mjs'
 import {mindstreamReport} from './mindstream.mjs'
 import {ingestMindstream,readSignalEvents} from './mindstream-ingest.mjs'
 import {atlasAlertsReport,authorizeApiKey,authorizeOperatorToken,createRateLimiter,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,readAlertEvents} from './atlas/alerts.mjs'
+import {loadEdgeLabDatasets,runCoachExperiment} from './coach.mjs'
 import {nebulaReport} from './nebula.mjs'
 import {engineCockpits} from './engines.mjs'
 import {canSpendUnits,governorDecision,loadQuota,quotaStatus,recordCycle,recordOffHoursWake} from './quota.mjs'
@@ -382,12 +383,28 @@ function writeMonthlyBusinessReview({force=false,now=new Date()}={}){
   return {error:error.message}
  }
 }
+const coachInfo={lastRun:null,running:false,result:null,error:null}
+function runCoachCycle({force=false}={}){
+ if(coachInfo.running)return coachInfo
+ const weeklyMs=7*24*3600e3
+ if(!force&&coachInfo.lastRun&&Date.now()-Date.parse(coachInfo.lastRun)<weeklyMs)return coachInfo
+ coachInfo.running=true
+ try{
+  coachInfo.result=runCoachExperiment({attribution:attributionReport(),datasets:loadEdgeLabDatasets(),corpusDir:'runtime/corpus',vaultDir:'vault'})
+  coachInfo.error=null
+  coachInfo.lastRun=new Date().toISOString()
+ }catch(error){coachInfo.error=error.message}
+ finally{coachInfo.running=false}
+ return coachInfo
+}
 function strataData(){
  const db=openLedger('runtime/ledger.sqlite')
  try{
   const rows=db.prepare("select raw_json from orders where center_id='PC3' order by placed_at").all().map(row=>JSON.parse(row.raw_json))
   const attribution=attributeRoundTrips(rows)
-  return strataReport({attribution,expectancy:expectancyVerdicts(attribution.trips)})
+  const report=strataReport({attribution,expectancy:expectancyVerdicts(attribution.trips)})
+  if(coachInfo.result?.proposal)report.edgeCoach=coachInfo.result
+  return report
  }finally{db.close()}
 }
 function nebulaData(){
@@ -455,6 +472,7 @@ async function action(path,data){
    })
   }
   if(path==='/atlas-alerts/deliver')return deliverAlertWebhooks({alerts:readAlertEvents('runtime/atlas-alerts'),approvals:refreshApprovals(approvalStore)})
+  if(path==='/coach/run')return runCoachCycle({force:true})
   if(path==='/approvals/decide')return decideApproval(approvalStore,approvalCorpus,{...data,operator:data.operator||'operator:web'})
   if(path==='/approvals/check')return {approval:requireApproval(approvalStore,data)}
   if(path==='/letter/file')return fileVigilLetter(approvalStore,approvalCorpus,vigilDraft(),{force:data.force===true})
@@ -580,6 +598,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/expectancy')return res.end(JSON.stringify(expectancyReport()))
     if(req.method==='GET'&&path==='/mindstream')return res.end(JSON.stringify(currentMindstream()))
     if(req.method==='GET'&&path==='/mindstream-ingest')return res.end(JSON.stringify(mindstreamIngestInfo))
+    if(req.method==='GET'&&path==='/coach')return res.end(JSON.stringify(coachInfo))
     if(req.method==='GET'&&path==='/atlas-alerts')return res.end(JSON.stringify({...atlasAlertsReport('runtime/atlas-alerts'),ingest:atlasAlertInfo}))
     if(req.method==='GET'&&path==='/nebula')return res.end(JSON.stringify(nebulaData()))
     if(req.method==='GET'&&path==='/engines')return res.end(JSON.stringify({engines:enginesData(),generatedAt:new Date().toISOString()}))
@@ -632,5 +651,7 @@ setTimeout(runMindstreamIngest,20000)
 setInterval(runMindstreamIngest,90e3).unref()
 setTimeout(runAtlasAlerts,25000)
 setInterval(runAtlasAlerts,120e3).unref()
+setTimeout(()=>runCoachCycle(),45000)
+setInterval(()=>runCoachCycle(),3600e3).unref()
 setTimeout(offHoursWake,15000)
 setInterval(offHoursWake,3600e3).unref()
