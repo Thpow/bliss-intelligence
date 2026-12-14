@@ -45,9 +45,28 @@ function fitText(text,maxTokens){
  return clipped.endsWith('.')?clipped:`${clipped}…`
 }
 
+function sentenceParts(text){
+ const parts=[]
+ let start=0
+ for(let index=0;index<text.length;index++){
+  const char=text[index]
+  const decimalPoint=char==='.'&&/\d/.test(text[index-1]||'')&&/\d/.test(text[index+1]||'')
+  const punctuation='.!?'.includes(char)&&!decimalPoint&&(!text[index+1]||/\s/.test(text[index+1]))
+  if(char==='\n'||punctuation){
+   const end=punctuation?index+1:index
+   const part=text.slice(start,end).trim()
+   if(part)parts.push(part)
+   start=index+1
+  }
+ }
+ const tail=text.slice(start).trim()
+ if(tail)parts.push(tail)
+ return parts.length?parts:[text]
+}
+
 export function excerptFor(entry,query,maxChars=420){
  const queryTerms=new Set(unique(tokenize(query)))
- const parts=String(entry.body).match(/[^.!?\n]+[.!?]?/g)||[String(entry.body)]
+ const parts=sentenceParts(String(entry.body))
  let best=parts[0]||'',bestScore=-1
  for(const part of parts){
   const tokens=tokenize(part)

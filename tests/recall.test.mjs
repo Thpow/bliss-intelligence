@@ -38,6 +38,12 @@ test('excerpts prefer the most query-relevant sentence',()=>{
  assert.match(excerptFor(item,'forced exits DTE'),/exit engine/)
 })
 
+test('excerpts preserve decimal values inside sentences',()=>{
+ const item=entry('a','Setup context. SPY closing price was 590.25 after the reversal. Other detail.')
+ const excerpt=excerptFor(item,'closing price')
+ assert.match(excerpt,/590\.25/)
+})
+
 test('20-question exact-answer evaluation matches naive quality within a quarter of the tokens',()=>{
  const entries=[]
  const cases=[]
