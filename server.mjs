@@ -290,9 +290,9 @@ function allocationReport(now=new Date()){
  const revenue=outlets({market:market(),desk:desk(),jobs:state.jobs})
  return allocateAgentTime({outlets:revenue.outlets,monthlyCosts:costs,overrides:readAllocatorOverrides(),now})
 }
-function writeWeeklyAllocation(){
+function writeWeeklyAllocation({force=false}={}){
  try{
-  const result=ensureWeeklyAllocationNote('vault/Allocation.md',allocationReport())
+  const result=ensureWeeklyAllocationNote('vault/Allocation.md',allocationReport(),{force})
   if(result.created)console.log(`Weekly allocation note written: ${result.file}`)
   return result
  }catch(error){
@@ -342,7 +342,7 @@ async function action(path,data){
   }
   if(path==='/workspace-chat')return workspaceAnswer(readEntries('runtime/corpus'),data.query)
   if(path==='/track-record/regenerate')return regenerateTrackRecord()
-  if(path==='/allocation/write')return writeWeeklyAllocation()
+  if(path==='/allocation/write')return writeWeeklyAllocation({force:true})
   if(path==='/corpus')return buildCorpus()
   if(path==='/steer'){
     if(typeof data.text!=='string'||!data.text.trim()||data.text.length>2000)throw Error('Steering note must be 1-2,000 characters')
