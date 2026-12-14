@@ -671,7 +671,7 @@ function render(){
     view==='Agents'?jobs():view==='Markets'?markets():
     notebook()
   Object.entries(scrollMemory).forEach(([key,top])=>{const el=document.querySelector(`[data-preserve-scroll="${key}"]`);if(el)el.scrollTop=top})
-  if(focusKey)document.querySelector(`[data-focus-key="${focusKey}"]`)?.focus()
+  if(focusKey)document.querySelector(`[data-focus-key="${focusKey}"]`)?.focus({preventScroll:true})
   if($('#ask'))$('#ask').onsubmit=async e=>{
     e.preventDefault()
     const q=e.target.q.value
