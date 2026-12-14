@@ -17,6 +17,13 @@ test('track record renders ledger-matching losses and wins',()=>{
  assert.match(html,/-\$42\.00/)
  assert.match(html,/Losses are included/)
 })
+test('ledger track record uses every reconstructed round trip and reports audit subset separately',()=>{
+ const data=trackRecordFromLedger('runtime/ledger.sqlite',{now:new Date('2026-12-14T00:00:00Z')})
+ assert.equal(data.attribution.summary.count,12)
+ assert.equal(data.attribution.summary.losses,9)
+ assert.equal(data.attribution.theoryAudit.count,10)
+ assert.equal(data.attribution.theoryAudit.losses,7)
+})
 test('missing ledger reads as empty without creating a database',()=>{
  const dir=mkdtempSync(join(tmpdir(),'track-missing-'))
  const file=join(dir,'ledger.sqlite')

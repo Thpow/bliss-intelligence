@@ -39,7 +39,9 @@ export function trackRecordFromLedger(ledgerFile='runtime/ledger.sqlite',{now=ne
  const db=openLedger(ledgerFile)
  try{
   const rows=db.prepare("select raw_json from orders where center_id='PC3' order by placed_at").all()
-  const attribution=attributeRoundTrips(rows.map(row=>JSON.parse(row.raw_json)),{theoryAudit:true})
+  const orders=rows.map(row=>JSON.parse(row.raw_json))
+  const attribution=attributeRoundTrips(orders)
+  attribution.theoryAudit=attributeRoundTrips(orders,{theoryAudit:true}).summary
   return trackRecordData({attribution,pnl:centerPnl(db),now})
  }finally{db.close()}
 }

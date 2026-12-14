@@ -1,8 +1,66 @@
 {
-  "generatedAt": "2026-12-14T08:12:22.441Z",
+  "generatedAt": "2026-12-14T08:17:41.704Z",
   "attribution": {
-    "generatedAt": "2026-12-14T08:12:22.443Z",
+    "generatedAt": "2026-12-14T08:17:41.716Z",
     "trips": [
+      {
+        "id": "6b0d7c47-66cd-4375-a8ac-6c0f91f69cdc->6b0d93df-2400-444f-81c5-f26cf4c74e6c",
+        "centerId": "PC3",
+        "mode": "live",
+        "theoryId": "LEGACY-C85829EDC8E1",
+        "underlying": "TLT",
+        "strategy": "long_call",
+        "openedAt": "2026-11-30T13:38:14.575Z",
+        "closedAt": "2026-11-30T15:18:54.164Z",
+        "entryOrderId": "6b0d7c47-66cd-4375-a8ac-6c0f91f69cdc",
+        "exitOrderId": "6b0d93df-2400-444f-81c5-f26cf4c74e6c",
+        "entryDebitUsd": 26,
+        "exitProceedsUsd": 20,
+        "markValueUsd": 20.5,
+        "feesUsd": 0.08,
+        "netPnlUsd": -6.08,
+        "initialRiskUsd": 26.04,
+        "r": -0.23,
+        "outcome": "loss",
+        "exitReason": "agent_contradicts_approved_tlt_put_thesis",
+        "evidence": "unconfirmed-close-intent reconstructed for audit",
+        "attribution": {
+          "thesisUsd": -1.65,
+          "timingUsd": -1.92,
+          "exitUsd": -1.93,
+          "haircutUsd": -0.58
+        },
+        "thesis": "TLT shows bullish pressure from ai-semiconductors, fed-rates, geopolitical-conflict, oil-supply across 4 source(s); market movement conflicts; treat as contrarian or wait for confirmation"
+      },
+      {
+        "id": "6b0d9897-db92-4686-9fdb-7d242cb60ee5->6b0dc18c-bbd3-4e49-8c44-8a268037f8f2",
+        "centerId": "PC3",
+        "mode": "live",
+        "theoryId": "T-2026-004",
+        "underlying": "XLE",
+        "strategy": "long_call",
+        "openedAt": "2026-11-30T15:39:03.797Z",
+        "closedAt": "2026-11-30T18:33:48.250Z",
+        "entryOrderId": "6b0d9897-db92-4686-9fdb-7d242cb60ee5",
+        "exitOrderId": "6b0dc18c-bbd3-4e49-8c44-8a268037f8f2",
+        "entryDebitUsd": 124,
+        "exitProceedsUsd": 98,
+        "markValueUsd": 103.5,
+        "feesUsd": 0.08,
+        "netPnlUsd": -26.08,
+        "initialRiskUsd": 124.04,
+        "r": -0.21,
+        "outcome": "loss",
+        "exitReason": "agent_roll_into_tactical_xle_spread",
+        "evidence": "unconfirmed-close-intent reconstructed for audit",
+        "attribution": {
+          "thesisUsd": -11.27,
+          "timingUsd": -5.12,
+          "exitUsd": -4.11,
+          "haircutUsd": -5.58
+        },
+        "thesis": "T-2026-004 energy escalation expressed through liquid energy equities because direct USO single-leg premium fails the $200 clamp: Hormuz/Saudi energy disruption repricing while XLE remains liquid and defined-risk."
+      },
       {
         "id": "6b0d9b09-2547-416b-9d54-5ebf1f7c0124->6b0f0908-5db6-415e-be36-8441b41474df",
         "centerId": "PC3",
@@ -295,6 +353,14 @@
       }
     ],
     "summary": {
+      "count": 12,
+      "wins": 3,
+      "losses": 9,
+      "netPnlUsd": -74,
+      "meanR": -0.07,
+      "totalInitialRiskUsd": 876.56
+    },
+    "theoryAudit": {
       "count": 10,
       "wins": 3,
       "losses": 7,
@@ -302,7 +368,6 @@
       "meanR": -0.04,
       "totalInitialRiskUsd": 726.48
     },
-    "theoryAudit": true,
     "methodology": "Historical exits are reconstructed from the latest close order per contract. Most sas close records are unconfirmed, so values are conservative order-intent audits, not broker fill truth. Gross edge is mark value minus entry debit; haircut is execution shortfall plus recorded review fees; thesis/timing/exit split the gross edge with transparent deterministic weights and reconcile exactly to net P&L."
   },
   "centers": [
