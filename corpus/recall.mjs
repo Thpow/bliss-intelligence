@@ -34,7 +34,7 @@ export function rankEntries(entries,query){
    score+=count*idf
   }
   score/=Math.sqrt(documentTokens[index].length+1)
-  score+=(index+1)/Math.max(1,entries.length)*0.001
+  if(score>0)score+=(index+1)/Math.max(1,entries.length)*0.001
   return {entry,index,score}
  }).sort((a,b)=>b.score-a.score)
 }

@@ -19,6 +19,14 @@ test('ranked recall packs relevant excerpts under the token budget with citation
  assert.ok(packed.metrics.considered>0)
 })
 
+test('unmatched searches return no citations',()=>{
+ const entries=[entry('a','market structure note'),entry('b','agent memory note')]
+ const packed=packRecall(entries,'zyxqwv unmatched term',500)
+ assert.deepEqual(packed.citations,[])
+ assert.equal(packed.context,'')
+ assert.equal(packed.tokens,0)
+})
+
 test('recall dedupes repeated bodies and enforces source diversity before filling budget',()=>{
  const repeated='same factual memory about portfolio margin stress'
  const entries=[
