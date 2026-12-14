@@ -207,3 +207,7 @@ The bridge only posts replies to Slack missions, not other dashboard jobs.
 Reports can include private notes and research; only invite trusted readers.
 The local broker is not connected. Run `node --test slack/team.test.mjs`
 for offline tests. Reinstall bridge packages via `npm ci` in `slack`.
+
+## Operations
+
+- [Isolated workers](docs/isolated-workers.md)
