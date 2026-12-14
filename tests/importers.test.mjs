@@ -104,6 +104,24 @@ test('Obsidian scan preserves note dates and provenance, and watch imports edits
  assert.deepEqual(verifyCorpus(corpus).count,2)
 })
 
+test('Obsidian imports use committed file dates and machine provenance for generated trees',t=>{
+ const {dir,cleanup}=fixture()
+ t.after(cleanup)
+ const repo=join(dir,'repo')
+ const vault=join(repo,'vault')
+ mkdirSync(join(vault,'Graphify'),{recursive:true})
+ const env={...process.env,GIT_AUTHOR_NAME:'Thomas',GIT_AUTHOR_EMAIL:'t@example.com',GIT_COMMITTER_NAME:'Thomas',GIT_COMMITTER_EMAIL:'t@example.com',GIT_AUTHOR_DATE:'2026-01-03T04:05:06Z',GIT_COMMITTER_DATE:'2026-01-03T04:05:06Z'}
+ execFileSync('git',['init','-q'],{cwd:repo,env})
+ writeFileSync(join(vault,'Plain note.md'),'dated only by git')
+ writeFileSync(join(vault,'Graphify','Extracted.md'),'---\ntype: code\n---\nextracted body')
+ execFileSync('git',['add','vault'],{cwd:repo,env})
+ execFileSync('git',['commit','-qm','add vault'],{cwd:repo,env})
+ const records=obsidianRecords(vault)
+ assert.equal(records.length,2)
+ assert.equal(records.find(record=>record.id.endsWith('Plain note.md')).at,'2026-01-03T04:05:06.000Z')
+ assert.equal(records.find(record=>record.id.endsWith('Extracted.md')).provenance,'machine')
+})
+
 test('git history uses commit dates and human or machine authorship',t=>{
  const {dir,corpus,cleanup}=fixture()
  t.after(cleanup)

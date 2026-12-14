@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto'
-import {existsSync,mkdirSync,readFileSync,rmSync,statSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 
 const provenances=new Set(['human','machine','mixed'])
@@ -138,32 +138,52 @@ function acquireCorpusLock(dir,timeoutMs=5000){
  }
 }
 
-export function appendEntry(dir,{body,provenance='machine',sourceRefs=[],parents=[],at}={}){
+function normalizeAppendInput({body,provenance='machine',sourceRefs=[],parents=[],at}={}){
  if(!provenances.has(provenance))throw Error('provenance must be human, machine or mixed')
  if(typeof body!=='string'||!body.trim())throw Error('body must be a non-empty string')
  if(at!==undefined&&Number.isNaN(Date.parse(at)))throw Error('at must be an ISO date-time')
+ return {body,provenance,sourceRefs:normalizeSourceRefs(sourceRefs),parents:normalizeParents(parents),at}
+}
+
+export function appendEntries(dir,inputs){
+ if(!Array.isArray(inputs)||!inputs.length)return []
+ for(const input of inputs)normalizeAppendInput(input)
  mkdirSync(dir,{recursive:true})
  const unlock=acquireCorpusLock(dir)
  try{
   const entries=readEntries(dir)
   const state=verifyEntries(entries)
   const known=new Set(entries.map(entry=>entry.id))
-  const parentList=normalizeParents(parents)
-  for(const parent of parentList)if(!known.has(parent))throw Error(`unknown parent ${parent}`)
-  const signed={
-   at:at||new Date().toISOString(),
-   body,
-   kind:'memory-entry',
-   parents:parentList,
-   prev:state.head,
-   provenance,
-   sourceRefs:normalizeSourceRefs(sourceRefs)
+  const added=[]
+  for(const raw of inputs){
+   const input=normalizeAppendInput(raw)
+   for(const parent of input.parents)if(!known.has(parent))throw Error(`unknown parent ${parent}`)
+   const signed={
+    at:input.at||new Date().toISOString(),
+    body:input.body,
+    kind:'memory-entry',
+    parents:input.parents,
+    prev:state.head,
+    provenance:input.provenance,
+    sourceRefs:input.sourceRefs
+   }
+   const hash=hashEntry(signed)
+   const entry={...signed,id:hash,hash}
+   known.add(hash)
+   state.head=hash
+   added.push(entry)
   }
-  const hash=hashEntry(signed)
-  const entry={...signed,id:hash,hash}
-  writeFileSync(corpusFile(dir),JSON.stringify(entry)+'\n',{encoding:'utf8',flag:'a'})
-  return entry
+  const file=corpusFile(dir)
+  const before=existsSync(file)?readFileSync(file,'utf8'):''
+  const tmp=join(dir,`.entries-${process.pid}-${Date.now()}.tmp`)
+  writeFileSync(tmp,before+added.map(entry=>JSON.stringify(entry)+'\n').join(''),'utf8')
+  renameSync(tmp,file)
+  return added
  }finally{
   unlock()
  }
+}
+
+export function appendEntry(dir,input={}){
+ return appendEntries(dir,[input])[0]
 }

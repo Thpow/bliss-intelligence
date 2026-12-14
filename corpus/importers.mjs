@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process'
 import {existsSync,readdirSync,readFileSync,statSync} from 'node:fs'
-import {basename,join,resolve} from 'node:path'
-import {appendEntry,readEntries} from './sealed.mjs'
+import {basename,join,relative,resolve} from 'node:path'
+import {appendEntries,readEntries} from './sealed.mjs'
 import {markdownFiles} from './living.mjs'
 
 const provenances=new Set(['human','machine','mixed'])
@@ -86,6 +86,7 @@ export function importRecords(corpusDir,source,records){
  }
  const result={source,imported:0,revised:0,skipped:0,errors:[],entries:[]}
  const seen=new Set()
+ const pending=[]
  for(const raw of records||[]){
   let record
   try{record=normalizeRecord(source,raw)}catch(error){
@@ -99,23 +100,27 @@ export function importRecords(corpusDir,source,records){
   seen.add(record.id)
   const importRef=`import:${source}:${record.id}`
   const previous=byImportRef.get(importRef)
+  if(previous&&sameVersion(previous,record,importRef)){
+   result.skipped++
+   continue
+  }
+  pending.push({record,previous,input:{
+   body:record.body,
+   provenance:record.provenance,
+   at:record.at,
+   sourceRefs:[importRef,...record.sourceRefs],
+   parents:previous?[previous.id]:[]
+  }})
+ }
+ if(pending.length){
   try{
-   if(previous&&sameVersion(previous,record,importRef)){
-    result.skipped++
-    continue
+   const added=appendEntries(corpusDir,pending.map(item=>item.input))
+   for(const [index,item] of pending.entries()){
+    result[item.previous?'revised':'imported']++
+    result.entries.push(added[index].id)
    }
-   const entry=appendEntry(corpusDir,{
-    body:record.body,
-    provenance:record.provenance,
-    at:record.at,
-    sourceRefs:[importRef,...record.sourceRefs],
-    parents:previous?[previous.id]:[]
-   })
-   byImportRef.set(importRef,entry)
-   result[previous?'revised':'imported']++
-   result.entries.push(entry.id)
   }catch(error){
-   result.errors.push(`${record.id}: ${error.message}`)
+   result.errors.push(error.message)
   }
  }
  return result
@@ -212,28 +217,61 @@ function frontmatter(text){
  return attrs
 }
 
-function noteProvenance(file,attrs){
+function noteProvenance(file,attrs,body=''){
  if(provenances.has(attrs.provenance))return attrs.provenance
  const path=file.replace(/\\/g,'/').toLowerCase()
  if(path.includes('/corpus/'))return 'mixed'
- if(path.includes('/feed/')||path.includes('/agents/')||path.includes('/outlets/'))return 'machine'
+ if(path.includes('/feed/')||path.includes('/agents/')||path.includes('/outlets/')||path.includes('/graphify/'))return 'machine'
+ if(/auto-maintained|auto-generated|machine-generated/i.test(body))return 'machine'
  return 'human'
+}
+
+function gitFileMetadata(vaultDir){
+ const empty={dates:new Map(),modified:new Set()}
+ let root
+ try{
+  root=execFileSync('git',['-C',vaultDir,'rev-parse','--show-toplevel'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()
+ }catch{return empty}
+ const scope=relative(root,resolve(vaultDir))||'.'
+ const dates=new Map()
+ try{
+  const log=execFileSync('git',['-C',root,'log','--format=%aI','--name-only','--',scope],{encoding:'utf8',maxBuffer:64<<20,stdio:['ignore','pipe','ignore']})
+  let current=null
+  for(const line of log.split(/\r?\n/)){
+   if(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(line)){
+    current=line
+   }else if(line.trim()&&current){
+    const file=resolve(root,line.trim())
+    if(!dates.has(file))dates.set(file,current)
+   }
+  }
+ }catch{}
+ const modified=new Set()
+ try{
+  for(const line of execFileSync('git',['-C',root,'ls-files','-m','--',scope],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).split(/\r?\n/)){
+   if(line.trim())modified.add(resolve(root,line.trim()))
+  }
+ }catch{}
+ return {dates,modified}
 }
 
 export function obsidianRecords(vaultDir){
  const records=[]
+ const git=gitFileMetadata(vaultDir)
  for(const file of markdownFiles(vaultDir)){
   const body=readFileSync(file,'utf8')
   if(!body.trim())continue
+  const absolute=resolve(file)
   const stat=statSync(file)
   const attrs=frontmatter(body)
   const dateHeading=body.match(/^##\s+((?:19|20)\d\d-\d\d-\d\d(?:[T ][^\n]+)?)/m)?.[1]
-  const at=attrs.updated||attrs.created||attrs.date||dateHeading||stat.mtime
+  const gitDate=git.modified.has(absolute)?null:git.dates.get(absolute)
+  const at=attrs.updated||attrs.created||attrs.date||dateHeading||gitDate||stat.mtime
   records.push({
    id:file,
    at,
    body,
-   provenance:noteProvenance(file,attrs),
+   provenance:noteProvenance(file,attrs,body),
    sourceRefs:['capture:obsidian',`file:${file}`]
   })
  }
