@@ -42,4 +42,4 @@ Both web ports bind only to host loopback. Remote access remains a separate priv
 
 Named volumes retain the sealed corpus/runtime state, vault/mailbox writes, PostgreSQL, recorder archives, and mooney paper journals. To upgrade, pull the desired revision in each sibling repository and rerun `./infra/stack.sh`; compose rebuilds changed images and restarts only affected services.
 
-The mooney services are public-data paper/recording loops only. No live trading autonomy is enabled by this stack.
+The mooney services are public-data paper/recording loops only. No live trading autonomy is enabled by this stack. Slack missions default to the `omni` router: they use a local inference worker when one is installed and otherwise fall back to the deterministic rules provider, so the Linux container does not silently drop reports.

@@ -41,7 +41,7 @@ export function createTeam({channel,user,bot,desk,post,threads,save}){
     const ask=command.toLowerCase()==='ask'
     if(ask&&!previous)return reply('Reply inside an existing mission thread to hand off its reports.')
     if(!ask&&event.thread_ts)return reply('Start a new mission at channel level, or use ask in this thread.')
-    const result=await desk('run',{team,brief,provider:'ollama',model:'qwen3.5:9b',eventId:`slack:${channel}:${event.ts}`,parent:ask?previous.batch:undefined})
+    const result=await desk('run',{team,brief,provider:process.env.MERIDIAN_SLACK_PROVIDER||'ollama',model:process.env.MERIDIAN_SLACK_MODEL||'qwen3.5:9b',eventId:`slack:${channel}:${event.ts}`,parent:ask?previous.batch:undefined})
       .catch(()=>null)
     if(!result)return reply('Unable to confirm the mission. Check the desk queue, prior team completion and selected ticker before retrying.')
     const mission={batch:result.batch,ts:event.ts,sent:[]}
