@@ -37,6 +37,24 @@ test('living sections regenerate with resolvable citations while human lines sur
  assert.deepEqual(verifyLivingNote(updated,[first,second]).errors,[])
 })
 
+test('generated markers whose attributes span lines still regenerate',t=>{
+ const {dir,cleanup}=fixture()
+ t.after(cleanup)
+ const entry=appendEntry(join(dir,'corpus'),{body:'multiline marker fact'})
+ const original=[
+  '<!-- bliss:generated',
+  '  key="research"',
+  '  limit="5"',
+  '-->',
+  'stale generated text',
+  '<!-- /bliss:generated -->'
+ ].join('\n')
+ const updated=updateLivingNoteText(original,[entry])
+ assert.doesNotMatch(updated,/stale generated text/)
+ assert.match(updated,new RegExp(`multiline marker fact \\[entry:${entry.id}\\]`))
+ assert.deepEqual(verifyLivingNote(updated,[entry]).errors,[])
+})
+
 test('new corpus entries are incorporated on regeneration and files update atomically',t=>{
  const {dir,cleanup}=fixture()
  t.after(cleanup)
