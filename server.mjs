@@ -29,6 +29,7 @@ import {allocateAgentTime,chooseOutlet,ensureWeeklyAllocationNote,readAllocatorO
 import {businessReview,fileBusinessReview,monthTrips,reviewMonthFor} from './business-review.mjs'
 import {strataReport,theoryNote} from './strata.mjs'
 import {mindstreamReport} from './mindstream.mjs'
+import {nebulaReport} from './nebula.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -330,6 +331,14 @@ function strataData(){
   return strataReport({attribution,expectancy:expectancyVerdicts(attribution.trips)})
  }finally{db.close()}
 }
+function nebulaData(){
+ const db=openLedger('runtime/ledger.sqlite')
+ try{
+  const orders=db.prepare("select raw_json from orders where center_id='PC4' order by placed_at").all().map(row=>JSON.parse(row.raw_json))
+  const cashflows=db.prepare("select amount,kind,occurred_at,raw_json from cashflows where center_id='PC4' order by occurred_at").all().map(row=>({...JSON.parse(row.raw_json),amount:row.amount,kind:row.kind,occurred_at:row.occurred_at}))
+  return nebulaReport({orders,cashflows})
+ }finally{db.close()}
+}
 
 async function action(path,data){
   if(path==='/run') return launch(data)
@@ -410,7 +419,7 @@ function importSecret(req,res,nonce){
 }
 const port=Number(process.env.PORT||4317)
 const coastlines=JSON.stringify(atlas())
-const assets={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/brain.js':['brain.js','text/javascript'],'/style.css':['style.css','text/css'],
+const assets={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/brain.js':['brain.js','text/javascript'],'/nebula.mjs':['nebula.mjs','text/javascript'],'/style.css':['style.css','text/css'],
   '/globe.js':['globe.js','text/javascript'],'/array.js':['node_modules/d3-array/dist/d3-array.min.js','text/javascript'],
   '/geo.js':['node_modules/d3-geo/dist/d3-geo.min.js','text/javascript']}
 createServer(async(req,res)=>{
@@ -459,6 +468,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/business-review')return res.end(JSON.stringify(businessReviewReport()))
     if(req.method==='GET'&&path==='/expectancy')return res.end(JSON.stringify(expectancyReport()))
     if(req.method==='GET'&&path==='/mindstream')return res.end(JSON.stringify(mindstreamReport(state.jobs)))
+    if(req.method==='GET'&&path==='/nebula')return res.end(JSON.stringify(nebulaData()))
     if(req.method==='GET'&&path==='/strata')return res.end(JSON.stringify(strataData()))
     if(req.method==='GET'&&path==='/attribution'){
       const db=openLedger('runtime/ledger.sqlite')

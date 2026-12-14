@@ -1,0 +1,50 @@
+const DAY=86400000
+const money=value=>Math.round((Number(value)||0)*100)/100
+
+function timeMs(value){
+ const numeric=Number(value)||0
+ return numeric<1e12?numeric*1000:numeric
+}
+
+export function nebulaReport({orders=[],cashflows=[],now=new Date()}={}){
+ const points=orders.map((order,index)=>{
+  const at=timeMs(order.timestamp??order.createdAt??order.placedAt)
+  const price=Number(order.price_cents??order.priceCents??order.price??0)/(order.price_cents!=null||order.priceCents!=null?100:1)
+  const count=Number(order.count??order.quantity??1)||1
+  const side=String(order.side||'yes').toLowerCase()
+  return {id:order.trade_id||order.id||`order-${index}`,ticker:order.ticker||order.symbol||'unknown',side,at,price,count,fee:Number(order.fee_cents??0)/100,notionalUsd:money(price*count),index}
+ }).filter(point=>point.at).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id))
+ const flowByDay=new Map()
+ for(const flow of cashflows){
+  const day=new Date(flow.occurred_at||flow.occurredAt||0).toISOString().slice(0,10)
+  if(day==='1970-01-01')continue
+  flowByDay.set(day,(flowByDay.get(day)||0)+Number(flow.amount||0))
+ }
+ const days=[...new Set(points.map(point=>new Date(point.at).toISOString().slice(0,10)))].sort().map(day=>({day,pointCount:points.filter(point=>new Date(point.at).toISOString().slice(0,10)===day).length,pnlUsd:money(flowByDay.get(day)||0)}))
+ return {generatedAt:now.toISOString(),points,days,summary:{pointCount:points.length,dayCount:days.length,grossNotionalUsd:money(points.reduce((sum,point)=>sum+point.notionalUsd,0)),realizedPnlUsd:money(cashflows.filter(flow=>flow.kind==='pnl').reduce((sum,flow)=>sum+Number(flow.amount||0),0))}}
+}
+
+export function torusPoint(point,{width,height,rotation=0}={}){
+ const phase=(((point.at%900000)/900000)+rotation)*Math.PI*2
+ const minor=(point.side==='yes'?1:-1)*Math.PI/2+point.index*.173
+ const cx=width/2,cy=height/2,R=Math.min(width,height)*.25,r=Math.min(width,height)*.105
+ const x0=(R+r*Math.cos(minor))*Math.cos(phase)
+ const y0=(R+r*Math.cos(minor))*Math.sin(phase)
+ const z=r*Math.sin(minor)
+ const scale=Math.min(width,height)*.7/(Math.min(width,height)*.7+z+R*.18)
+ return {x:cx+x0*scale,y:cy+(y0*.58+z*.72)*scale,z,scale,phase}
+}
+
+export function spiralPoint(point,{width,height,dayIndex=0,dayCount=1}={}){
+ const dayStart=Math.floor(point.at/DAY)*DAY
+ const fraction=(point.at-dayStart)/DAY
+ const angle=-Math.PI/2+fraction*Math.PI*2
+ const base=Math.min(width,height)*.17
+ const spacing=Math.min(width,height)*.052
+ const radius=base+(dayCount-dayIndex-1)*spacing+fraction*spacing*.72
+ return {x:width/2+Math.cos(angle)*radius,y:height/2+Math.sin(angle)*radius,angle,radius}
+}
+
+export function projectMany(points,projector,options){
+ return points.map(point=>projector(point,options))
+}

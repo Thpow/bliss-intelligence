@@ -307,3 +307,14 @@ mark{background:#ffbc6155;color:#ffe0ad;border-radius:3px;padding:0 2px;box-shad
 @keyframes streamin{from{transform:translateX(16px) scale(.98);filter:brightness(.55)}to{transform:none;filter:none}}
 @media(prefers-reduced-motion:reduce){.alertcard{animation:none}}
 @media(max-width:980px){.streamgrid{grid-template-columns:1fr;height:auto}.streamringpanel{height:480px}.streamcards{max-height:520px}}
+
+.nebulaview{border:1px solid var(--line);border-radius:15px;padding:18px;background:radial-gradient(ellipse at 36% 0,#32194e88,transparent 48%),linear-gradient(135deg,#08131d,#05090f)}
+.nebulasummary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:13px}
+.nebulasummary section{border:1px solid #29414d;border-radius:11px;padding:11px;background:#0a151e}.nebulasummary small{display:block;color:#89aab7;font-size:9px}.nebulasummary b{font-size:20px;color:#eaf6f4}.up{color:#56f4b7}.down{color:#ff607e}
+.nebulagrid{display:grid;grid-template-columns:1fr 1fr 230px;gap:12px;height:610px}
+.nebulapanel,.nebuladays{border:1px solid #29414d;border-radius:13px;background:#071119cc;padding:12px;min-width:0;overflow:hidden}
+.nebulapanel{display:flex;flex-direction:column}.nebulapanel h3,.nebuladays h3{font-size:12px;color:#d8edf3}
+.nebulapanel canvas{flex:1;width:100%;min-height:0;border-radius:10px;background:radial-gradient(ellipse,#10132a,#02060a 76%)}
+.nebuladays{overflow:auto}.nebuladay{display:grid;gap:4px;border-bottom:1px solid #21303f;padding:10px 0;color:#89aab7;font-size:10px}.nebuladay b{color:#d8edf3}.nebuladay em{font-style:normal}
+@media(prefers-reduced-motion:reduce){.nebulapanel canvas{scroll-behavior:auto}}
+@media(max-width:1060px){.nebulagrid{grid-template-columns:1fr;height:auto}.nebulapanel{height:430px}.nebuladays{max-height:250px}.nebulasummary{grid-template-columns:repeat(2,1fr)}}
