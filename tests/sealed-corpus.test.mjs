@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
-import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import test from 'node:test'
@@ -73,6 +73,17 @@ test('append rejects a final valid entry missing only its newline',t=>{
  writeFileSync(file,intact.trimEnd())
  assert.throws(()=>appendEntry(dir,{body:'second'}),/trailing partial line/)
  assert.equal(readFileSync(file,'utf8'),intact.trimEnd())
+})
+
+test('stale locks left by dead writers are reclaimed',t=>{
+ const {dir,cleanup}=fixture()
+ t.after(cleanup)
+ const lock=join(dir,'.append-lock')
+ mkdirSync(lock,{recursive:true})
+ writeFileSync(join(lock,'owner'),JSON.stringify({pid:99999999,at:'2026-01-01T00:00:00.000Z'}))
+ utimesSync(lock,new Date('2026-01-01T00:00:00.000Z'),new Date('2026-01-01T00:00:00.000Z'))
+ const entry=appendEntry(dir,{body:'recovered'})
+ assert.equal(readEntries(dir)[0].id,entry.id)
 })
 
 test('concurrent writers serialize onto one valid chain',async t=>{

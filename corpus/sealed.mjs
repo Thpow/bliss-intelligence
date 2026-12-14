@@ -93,6 +93,22 @@ function sleepSync(ms){
  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,ms)
 }
 
+function lockOwnerIsAlive(lockDir){
+ try{
+  const owner=JSON.parse(readFileSync(join(lockDir,'owner'),'utf8'))
+  const pid=Number(owner.pid)
+  if(!Number.isInteger(pid)||pid<=0)return false
+  try{
+   process.kill(pid,0)
+   return true
+  }catch(error){
+   return error.code==='EPERM'
+  }
+ }catch{
+  return false
+ }
+}
+
 function acquireCorpusLock(dir,timeoutMs=5000){
  const lockDir=join(dir,'.append-lock')
  const start=Date.now()
@@ -104,7 +120,7 @@ function acquireCorpusLock(dir,timeoutMs=5000){
   }catch(error){
    if(error.code!=='EEXIST')throw error
    try{
-    if(Date.now()-statSync(lockDir).mtimeMs>30000)rmSync(lockDir,{recursive:true,force:true})
+    if(!lockOwnerIsAlive(lockDir)&&Date.now()-statSync(lockDir).mtimeMs>30000)rmSync(lockDir,{recursive:true,force:true})
    }catch{}
    if(Date.now()-start>timeoutMs)throw Error('timed out waiting for corpus append lock')
    sleepSync(5)
