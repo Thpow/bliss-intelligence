@@ -26,12 +26,15 @@ export function monthlyCenterPnl(db,month){
  }
  const centers=[...canonical.values()]
  const cashflows=rows(db,'cashflows').filter(row=>String(row.occurred_at||'').startsWith(month))
- return centers.map(center=>{
-  const relevant=cashflows.filter(row=>String(row.center_id).toUpperCase()===String(center.id).toUpperCase()&&operatingKinds.has(row.kind))
+ const currencies=[...new Set(['USD',...cashflows.map(row=>row.currency||'USD')])]
+ const entries=[]
+ for(const center of centers)for(const mode of ['paper','live'])for(const currency of currencies){
+  const relevant=cashflows.filter(row=>String(row.center_id).toUpperCase()===String(center.id).toUpperCase()&&row.mode===mode&&(row.currency||'USD')===currency&&operatingKinds.has(row.kind))
   const revenue=money(relevant.filter(row=>row.amount>0).reduce((sum,row)=>sum+Number(row.amount),0))
   const cost=money(relevant.filter(row=>row.amount<0).reduce((sum,row)=>sum+Math.abs(Number(row.amount)),0))
-  return {centerId:center.id,centerName:center.name,month,revenue,cost,net:money(revenue-cost),cashflowCount:relevant.length,reconciles:money(revenue-cost)===money(relevant.reduce((sum,row)=>sum+Number(row.amount),0))}
- })
+  entries.push({centerId:center.id,centerName:center.name,month,mode,currency,revenue,cost,net:money(revenue-cost),cashflowCount:relevant.length,reconciles:money(revenue-cost)===money(relevant.reduce((sum,row)=>sum+Number(row.amount),0))})
+ }
+ return entries
 }
 
 function citationsFor(entries,query){
@@ -50,19 +53,19 @@ export function businessReview({db=null,pnl=null,allocation,attribution,expectan
   recommendations.push({action:'scale-review',centerId:verdict.centerId,title:`Review scale-up: ${verdict.centerId} ${verdict.strategy}`,reason:`positive expectancy mean R ${verdict.meanR}, 90% CI [${verdict.ci90R.join(', ')}]`,verdict,autoApply:false})
  }
  for(const center of centers.filter(item=>item.cost>=50&&item.net<0)){
-  recommendations.push({action:'kill-review',centerId:center.centerId,title:`Review kill/pause: ${center.centerId}`,reason:`${month} cost ${fmt(center.cost)} exceeded revenue ${fmt(center.revenue)}; net ${fmt(center.net)}`,center,autoApply:false})
+  recommendations.push({action:'kill-review',centerId:center.centerId,title:`Review kill/pause: ${center.centerId}`,reason:`${month} ${center.mode} ${center.currency} cost ${fmt(center.cost)} exceeded revenue ${fmt(center.revenue)}; net ${fmt(center.net)}`,center,autoApply:false})
  }
  const citations=citationsFor(entries,`${month} business review center pnl allocation expectancy scale kill`)
  return {month,generatedAt:now.toISOString(),centers,allocation,attribution,expectancy,recommendations,citations}
 }
 
 export function businessReviewMarkdown(review){
- const centerRows=review.centers.map(center=>`| ${center.centerId} | ${center.centerName||''} | ${fmt(center.revenue)} | ${fmt(center.cost)} | ${fmt(center.net)} | ${center.cashflowCount} |`).join('\n')
+ const centerRows=review.centers.map(center=>`| ${center.centerId} | ${center.centerName||''} | ${center.mode} | ${center.currency} | ${fmt(center.revenue)} | ${fmt(center.cost)} | ${fmt(center.net)} | ${center.cashflowCount} |`).join('\n')
  const allocationRows=(review.allocation?.rows||[]).map(row=>`| ${row.outletId} | ${row.centerId} | ${(row.share*100).toFixed(1)}% | ${row.gate} |`).join('\n')
  const recommendations=review.recommendations.length?review.recommendations.map(item=>`- **${item.action}** ${item.title} — ${item.reason} (approval-gated; autoApply=false)`).join('\n'):'- No scale or kill recommendation crossed the deterministic review gates.'
  const citations=review.citations.map(id=>`[entry:${id}]`).join(' ')
  const summary=review.attribution?.summary||{}
- return `<!-- business-review-month:${review.month} -->\n# Monthly business review — ${review.month}\n\nGenerated ${review.generatedAt}. Evidence citations: ${citations||'none available'}\n\n## Center P&L\n\n| Center | Name | Revenue | Cost | Net | Cashflows |\n|---|---|---:|---:|---:|---:|\n${centerRows||'| — | No centers | $0.00 | $0.00 | $0.00 | 0 |'}\n\n## Gates and allocation\n\n| Outlet | Center | Agent-time share | Gate |\n|---|---:|---:|---|\n${allocationRows||'| — | — | 0% | No allocation rows |'}\n\n## Trading evidence\n\nReconstructed round trips: ${summary.count||0}; wins ${summary.wins||0}; losses ${summary.losses||0}; net ${fmt(summary.netPnlUsd||0)}; mean ${summary.meanR||0}R. These figures remain mode-labeled and do not prove a live edge.\n\n## Kill / scale recommendations\n\n${recommendations}\n\nRecommendations are review prompts only. They never spend, publish, trade, raise clamps or stop a desk without an operator approval decision.\n`
+ return `<!-- business-review-month:${review.month} -->\n# Monthly business review — ${review.month}\n\nGenerated ${review.generatedAt}. Evidence citations: ${citations||'none available'}\n\n## Center P&L\n\n| Center | Name | Mode | Currency | Revenue | Cost | Net | Cashflows |\n|---|---|---|---:|---:|---:|---:|\n${centerRows||'| — | No centers | $0.00 | $0.00 | $0.00 | 0 |'}\n\n## Gates and allocation\n\n| Outlet | Center | Agent-time share | Gate |\n|---|---:|---:|---|\n${allocationRows||'| — | — | 0% | No allocation rows |'}\n\n## Trading evidence\n\nReconstructed round trips: ${summary.count||0}; wins ${summary.wins||0}; losses ${summary.losses||0}; net ${fmt(summary.netPnlUsd||0)}; mean ${summary.meanR||0}R. These figures remain mode-labeled and do not prove a live edge.\n\n## Kill / scale recommendations\n\n${recommendations}\n\nRecommendations are review prompts only. They never spend, publish, trade, raise clamps or stop a desk without an operator approval decision.\n`
 }
 
 export function reviewApprovalPayload(review,recommendation){
