@@ -314,10 +314,10 @@ mark{background:#ffbc6155;color:#ffe0ad;border-radius:3px;padding:0 2px;box-shad
 .streamringpanel{display:flex;flex-direction:column}
 #mindstreamring{flex:1;width:100%;min-height:0;border-radius:10px;background:radial-gradient(ellipse,#0a1a2d,#02060a 75%)}
 .streamcounts{display:flex;flex-wrap:wrap;gap:10px;color:#89aab7;font-size:9px;margin-top:8px}
-.streamcounts i{display:inline-block;width:7px;height:7px;border-radius:99px;margin-right:4px}.streamcounts .in-flight{background:#56c9ff}.streamcounts .accepted{background:#56f4b7}.streamcounts .review{background:#ffbc61}.streamcounts .retry-required{background:#ff607e}.streamcounts .ungraded{background:#a8b6c2}
+.streamcounts i{display:inline-block;width:7px;height:7px;border-radius:99px;margin-right:4px}.streamcounts .in-flight{background:#56c9ff}.streamcounts .accepted{background:#56f4b7}.streamcounts .review{background:#ffbc61}.streamcounts .retry-required{background:#ff607e}.streamcounts .ungraded{background:#a8b6c2}.streamcounts .high-confidence{background:#f7ba7c}.streamcounts .observed{background:#81bdf7}
 .streamcards{overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:8px}
 .alertcard{flex-shrink:0;border:1px solid #29414d;border-left-width:4px;border-radius:11px;padding:12px;background:#0a151e;animation:streamin .55s ease both}
-.alertcard.accepted{border-left-color:#56f4b7}.alertcard.in-flight{border-left-color:#56c9ff}.alertcard.review{border-left-color:#ffbc61}.alertcard.retry-required{border-left-color:#ff607e}.alertcard.ungraded{border-left-color:#a8b6c2}
+.alertcard.accepted{border-left-color:#56f4b7}.alertcard.in-flight{border-left-color:#56c9ff}.alertcard.review{border-left-color:#ffbc61}.alertcard.retry-required{border-left-color:#ff607e}.alertcard.ungraded{border-left-color:#a8b6c2}.alertcard.high-confidence{border-left-color:#f7ba7c}.alertcard.observed{border-left-color:#81bdf7}
 .alertcard p{font-size:11px;color:#b8cbd0;line-height:1.45;margin:7px 0;white-space:pre-wrap}.alertcard small{color:#89aab7;line-height:1.45}
 .alertcard .row{align-items:flex-start}.alertcard .row b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .streamgrade{display:flex;gap:10px;flex-wrap:wrap;font:9px var(--mono);color:#62d8ff;margin:7px 0}

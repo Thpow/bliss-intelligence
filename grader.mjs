@@ -59,6 +59,55 @@ export function summarizeGrades(rows){
  }))
 }
 
+export function gradeSignalEvent(signal={}){
+ const thesis=String(signal.thesis||'')
+ const confidence=Number(signal.confidence)
+ const direction=String(signal.direction||'')
+ const atMs=Date.parse(signal.at)
+ const expiryMs=signal.expiresAt?Date.parse(signal.expiresAt):NaN
+ const reasons=[]
+ let completeness=0
+ if(signal.id&&signal.source&&signal.sourceRef)completeness+=1
+ if(signal.symbol&&['bullish','bearish','volatility','neutral'].includes(direction))completeness+=1
+ if(Number.isFinite(confidence)&&confidence>=0&&confidence<=1&&Number.isFinite(atMs))completeness+=1
+ let evidence=0
+ if(thesis.trim().length>=100)evidence+=1.5
+ else if(thesis.trim().length>=35)evidence+=1
+ else if(thesis.trim().length>=10)evidence+=.5
+ if(/\b\d+(?:\.\d+)?\b/.test(thesis))evidence+=1
+ if(/\b(volume|open interest|implied vol|iv|spread|bid|ask|price|probability|ledger|dataset|fill|order|source)\b/i.test(thesis))evidence+=.5
+ evidence=bounded(evidence,3)
+ let calibration=0
+ if(Number.isFinite(confidence)&&confidence>=0&&confidence<=1){
+  calibration+=.75
+  if(confidence>=.2&&confidence<=.9)calibration+=.75
+  else reasons.push('extreme confidence without corroboration')
+  if(direction!=='neutral'||confidence<=.65)calibration+=.5
+  else reasons.push('high-confidence neutral signal')
+ }
+ let horizon=0
+ if(signal.expiresAt){
+  if(Number.isFinite(expiryMs)){
+   horizon+=.75
+   if(Number.isFinite(atMs)&&expiryMs>atMs)horizon+=.75
+   else reasons.push('expiry does not follow observation time')
+   if(Number.isFinite(atMs)&&expiryMs-atMs<=14*864e5)horizon+=.5
+   else reasons.push('signal horizon is too long for a live alert')
+  }else reasons.push('invalid expiry timestamp')
+ }else{
+  horizon+=.75
+  reasons.push('no explicit expiry')
+ }
+ const offTask=completeness<1.5
+ if(completeness<3)reasons.push('incomplete signal structure')
+ if(!thesis.trim())reasons.push('missing thesis evidence')
+ let score=Math.round(completeness+evidence+calibration+horizon)
+ if(!evidence)score=Math.min(score,6)
+ if(!thesis.trim())score=Math.min(score,4)
+ if(offTask)score=Math.min(score,3)
+ return {score:bounded(score,10),offTask,dimensions:{completeness,evidence,calibration,horizon},reasons:[...new Set(reasons)]}
+}
+
 export function artifactTypeForRole(role){
  if(role==='Research')return 'signal'
  if(role==='Strategy'||role==='Risk')return 'theory'

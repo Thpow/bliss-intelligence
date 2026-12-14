@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {eventDecision,mindstreamReport,signalSource} from '../mindstream.mjs'
@@ -23,8 +24,28 @@ test('mindstream exposes source grade and decision for live cards',()=>{
  assert.equal(report.counts['in-flight'],1)
 })
 
+test('ingested signal quality changes visible grade and decision',()=>{
+ const base={id:'sig_q',at:'2026-12-14T12:30:00Z',centerId:'PC4',mode:'paper',source:'kalshi-market',sourceRef:'kalshi:q',symbol:'BTC',direction:'bullish',confidence:.82,expiresAt:'2026-12-14T13:00:00Z'}
+ const rich=mindstreamReport([],{signalEvents:[{...base,thesis:'BTC yes price 0.67 with volume 1,240 contracts and rising implied probability; bullish momentum vs prior market price'}]}).events[0]
+ const thin=mindstreamReport([],{signalEvents:[{...base,id:'sig_t',sourceRef:'kalshi:t',thesis:'BTC up'}]}).events[0]
+ const empty=mindstreamReport([],{signalEvents:[{...base,id:'sig_e',sourceRef:'kalshi:e',thesis:''}]}).events[0]
+ assert.equal(rich.decision,'high-confidence')
+ assert.ok(rich.grade.score>=7)
+ assert.equal(thin.decision,'observed')
+ assert.equal(empty.decision,'review')
+ assert.ok(empty.grade.score<5)
+})
+
+test('mindstream signal decisions have visible card and legend colors',()=>{
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ for(const decision of ['high-confidence','observed']){
+  assert.match(css,new RegExp(`\.alertcard\.${decision}`))
+  assert.match(css,new RegExp(`\.streamcounts \.${decision}`))
+ }
+})
+
 test('mindstream merges ingested signal events ahead of stale job cards',()=>{
- const report=mindstreamReport(jobs,{signalEvents:[{id:'sig_1',at:'2026-12-14T12:30:00Z',centerId:'PC4',mode:'paper',source:'kalshi-market',sourceRef:'kalshi:1',symbol:'BTC',direction:'bullish',confidence:.82,thesis:'BTC up'}]})
+ const report=mindstreamReport(jobs,{signalEvents:[{id:'sig_1',at:'2026-12-14T12:30:00Z',centerId:'PC4',mode:'paper',source:'kalshi-market',sourceRef:'kalshi:1',symbol:'BTC',direction:'bullish',confidence:.82,thesis:'BTC yes price 0.67 with volume 1,240 contracts and rising implied probability; bullish momentum vs prior market price',expiresAt:'2026-12-14T13:00:00Z'}]})
  assert.equal(report.events[0].id,'sig_1')
  assert.equal(report.events[0].decision,'high-confidence')
  assert.equal(report.events[0].role,'Signal')
