@@ -159,7 +159,8 @@ function playFlow(){
       const names=Object.keys(state.roles)
       names.forEach((role,i)=>{
         const a=i/names.length*Math.PI*2-Math.PI/2+(reduced?0:now/60000)
-        const x=cx+Math.cos(a)*r*1.3,y=cy+Math.sin(a)*r*1.3
+        const orbit=r*(i%2?1.16:1.38)
+        const x=cx+Math.cos(a)*orbit,y=cy+Math.sin(a)*orbit
         const j=state.jobs.find(j=>j.role===role)
         const color={complete:green,running:blue,queued:blue,failed:red,waiting:'#efb376'}[j?.status]||'#3a4a52'
         c.strokeStyle=color+'55';c.beginPath();c.moveTo(cx+Math.cos(a)*r*1.02,cy+Math.sin(a)*r*1.02);c.lineTo(x,y);c.stroke()
@@ -312,7 +313,7 @@ function outletsView(){
   return `<article class="stack"><div class="row"><h2>Revenue outlets</h2><span class="tag">PAPER EXPERIMENTS ONLY</span></div>
     <p>${esc(r.gate.policy)}</p>
     <div class="metrics">${Object.entries({'Active jobs':r.gate.active,'Queued':r.gate.queued,'Paper P&amp;L':usd(r.gate.paperPnl),'External spend':usd(r.gate.externalSpend),'Concurrent cap':r.gate.cap}).map(([k,v])=>`<small>${k}<b>${v}</b></small>`).join('')}</div>
-    ${r.outlets.map(o=>`<div class="line row"><div><b>${esc(o.name)}</b> <span class="status ${o.status}">${o.status}</span><br><small>${esc(o.owner)} &middot; ${esc(o.channel)} &middot; ${usd(o.price)}/mo &middot; break-even ${o.breakEven} subs &middot; target MRR ${usd(o.targetMrr)}</small><br><small class="gold">Evidence: ${esc(o.evidence)}</small><br><small>Gate: ${esc(o.gate)} &middot; source: ${esc(o.note)}</small></div></div>`).join('')}
+    ${r.outlets.map(o=>`<div class="line row"><div><b>${esc(o.name)}</b> <span class="status ${o.status}">${o.status}</span> <button class="tag layer on" data-outlet="${o.id}">ARM &rarr; ${o.owner.toUpperCase()}</button><br><small>${esc(o.owner)} &middot; ${esc(o.channel)} &middot; ${usd(o.price)}/mo &middot; break-even ${o.breakEven} subs &middot; target MRR ${usd(o.targetMrr)}</small><br><small class="gold">Evidence: ${esc(o.evidence)}</small><br><small>Gate: ${esc(o.gate)} &middot; source: ${esc(o.note)}</small></div></div>`).join('')}
     ${r.gate.skipped.map(s=>`<div class="line"><small class="negative">SKIPPED</small> ${esc(s)}</div>`).join('')||''}</article>`
 }
 function markets(){
@@ -626,6 +627,10 @@ document.onclick=e=>{
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);return}
   if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());render();scrollTo(0,0)}
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
+  if(b.outlet){
+    const o=state.revenue.outlets.find(x=>x.id===b.outlet)
+    if(o)mission({brief:`Advance outlet "${o.name}" (${o.channel}, ${usd(o.price)}/mo, target MRR ${usd(o.targetMrr)}). Evidence: ${o.evidence}. Gate: ${o.gate}. Produce the next concrete artifact or validation step.`,role:o.owner,provider:'omni',model:'auto'})
+  }
   if(b.note!=null){current=b.note;render();if(innerWidth<760)$('.reader').scrollIntoView()}
   if(b.mind!=null){
     const n=noteByName(b.mind)

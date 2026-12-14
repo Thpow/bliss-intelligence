@@ -40,8 +40,7 @@ export function createTeam({channel,user,bot,desk,post,threads,save}){
     await reply(`Queued ${team.join(' + ')}${ask?' with the previous team’s findings':''}. Research only; no live orders.`)
   }
   async function flush(){
-    const pending=Object.entries(threads).flatMap(([root,list])=>list.filter(m=>!m.done).map(m=>[root,m]))
-    if(!pending.length)return
+    const pending=Object.entries(threads).flatMap(([root,list])=>Array.isArray(list)?list.filter(m=>!m.done).map(m=>[root,m]):[])
     const {jobs}=await desk('jobs')
     for(const [root,m] of pending){
       const batch=jobs.filter(j=>j.batch===m.batch).reverse()
@@ -55,6 +54,17 @@ export function createTeam({channel,user,bot,desk,post,threads,save}){
         return
       }
     }
+    threads._pulse??={root:null,sent:[]}
+    const next=jobs.find(j=>j.eventId?.startsWith('pulse:')&&j.status==='complete'&&!threads._pulse.sent.includes(j.id))
+    if(!next)return
+    if(!threads._pulse.root){
+      const res=await post(undefined,'Research pulse feed — automatic topic missions file reports here.')
+      if(!res?.ts)return
+      threads._pulse.root=res.ts
+    }
+    await post(threads._pulse.root,`${next.role} / ${next.symbol} / pulse\n${next.output.slice(0,2000)}`)
+    threads._pulse.sent.push(next.id)
+    save()
   }
   return {handle,flush}
 }
