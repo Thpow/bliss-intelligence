@@ -8,7 +8,7 @@ export function eventDecision(job){
 }
 
 export function signalSource(job){
- const fresh=String(job.brief||'').match(/Fresh signals:\s*([^.\n]+)/i)?.[1]
+ const fresh=String(job.brief||'').match(/Fresh signals:\s*([^\n]+)/i)?.[1]
  return fresh||job.outlet||job.symbol||'operator mission'
 }
 
