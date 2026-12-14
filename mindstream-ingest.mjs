@@ -35,10 +35,10 @@ export function readSignalEvents(dir){
   try{return JSON.parse(line)}catch{return null}
  }).filter(Boolean)
 }
-export function appendSignalEvents(dir,signals,{at=new Date().toISOString()}={}){
+export function appendSignalEvents(dir,signals,{at=new Date().toISOString(),seen:sharedSeen}={}){
  mkdirSync(dir,{recursive:true})
  const file=join(dir,'Signal.jsonl')
- const seen=new Set(readSignalEvents(dir).map(signal=>signal.sourceRef))
+ const seen=sharedSeen||new Set(readSignalEvents(dir).map(signal=>signal.sourceRef))
  const result={rows:signals.length,added:0,deduped:0,quarantined:0,events:[]}
  for(const signal of signals){
   if(seen.has(signal.sourceRef)){result.deduped++;continue}
@@ -147,8 +147,10 @@ export async function collectMindstreamSignals({
   const jobs=[
    ['wwv-ai',async()=>wwvOptionSignals(await fetchJson(fetchImpl,`${wwvUrl||process.env.WWV_API_URL||'http://127.0.0.1:8080'}/api/ai/market-intelligence`))],
    ['kalshi-market',async()=>{
-    const groups=await Promise.all(['KXBTC15M','KXETH15M','KXSOL15M'].map(series=>fetchJson(fetchImpl,`https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=${series}&status=open&limit=3`)))
-    return kalshiMarketSignals(groups.flatMap(group=>group.markets||[]),{observedAt:now})
+    const groups=await Promise.allSettled(['KXBTC15M','KXETH15M','KXSOL15M'].map(series=>fetchJson(fetchImpl,`https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=${series}&status=open&limit=3`)))
+    const markets=groups.filter(group=>group.status==='fulfilled').flatMap(group=>group.value.markets||[])
+    if(!groups.some(group=>group.status==='fulfilled'))throw groups[0]?.reason||Error('Kalshi unavailable')
+    return kalshiMarketSignals(markets,{observedAt:now})
    }],
    ['polymarket-market',async()=>polymarketMarketSignals(await fetchJson(fetchImpl,'https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=8'),{observedAt:now})]
   ]
@@ -162,12 +164,13 @@ export async function collectMindstreamSignals({
 }
 export async function ingestMindstream({dir='runtime/mindstream-events',now=new Date(),...options}={}){
  const batches=await collectMindstreamSignals({now,...options})
+ const seen=new Set(readSignalEvents(dir).map(signal=>signal.sourceRef))
  const sources=[]
  let totals={rows:0,added:0,deduped:0,quarantined:0}
  for(const batch of batches){
   let result={rows:batch.signals.length,added:0,deduped:0,quarantined:0,events:[]}
   let batchError=batch.error
-  try{result=appendSignalEvents(dir,batch.signals,{at:now.toISOString()})}catch(error){batchError=batchError?`${batchError}; ${error.message}`:error.message}
+  try{result=appendSignalEvents(dir,batch.signals,{at:now.toISOString(),seen})}catch(error){batchError=batchError?`${batchError}; ${error.message}`:error.message}
   for(const key of ['rows','added','deduped','quarantined'])totals[key]+=result[key]
   const ages=result.events.map(signal=>+now-+new Date(signal.at)).filter(Number.isFinite)
   sources.push({name:batch.name,...result,events:undefined,error:batchError,newestLatencyMs:ages.length?Math.min(...ages):null,flowing:result.rows>0&&!batchError})
