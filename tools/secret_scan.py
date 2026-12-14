@@ -83,18 +83,36 @@ def range_args(argv):
     return [item for item in ranges if item and ".." in item]
 
 
-def added_lines_in_commit(commit):
+def commit_parents(commit):
     out = subprocess.run(
-        ["git", "diff-tree", "--root", "--no-commit-id", "--unified=0", "-r", commit],
+        ["git", "rev-list", "--parents", "-n", "1", commit],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return out.stdout.split()[1:]
+
+
+def added_lines_in_commit(commit):
+    parents = commit_parents(commit)
+    merge = len(parents) > 1
+    command = ["git", "diff-tree", "--root", "--no-commit-id", "--unified=0", "-r"]
+    if merge:
+        command.append("--cc")
+    command.append(commit)
+    out = subprocess.run(
+        command,
         cwd=ROOT,
         capture_output=True,
         text=True,
         errors="replace",
         check=True,
     )
+    marker = "+" * len(parents) if merge else "+"
     for line in out.stdout.splitlines():
-        if line.startswith("+") and not line.startswith("+++"):
-            yield line[1:]
+        if line.startswith(marker) and not line.startswith("+++ "):
+            yield line[len(marker):]
 
 
 def history_findings(ranges):
