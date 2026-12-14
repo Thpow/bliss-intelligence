@@ -369,3 +369,6 @@ mark{background:#ffbc6155;color:#ffe0ad;border-radius:3px;padding:0 2px;box-shad
 @media(prefers-reduced-motion:reduce){.alertcard[data-stream-id],.alertcard.tracepulse{transition:none;transform:none}}
 @media(max-width:760px){.tracestages{grid-template-columns:1fr 1fr}}
 #streamprobe{display:block;height:14px;line-height:14px;margin:6px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#89aab7}
+
+button.line{display:block;width:100%;padding:12px 0;border-top:0;border-right:0;border-left:0;background:none;color:inherit;text-align:left;cursor:pointer}
+button.line:hover,button.line:focus-visible{color:#eaf6f4;outline:none;background:#56c9ff12}

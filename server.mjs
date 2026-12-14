@@ -21,6 +21,7 @@ import {decideApproval,refreshApprovals,requestApproval,requireApproval} from '.
 import {gradeJobOutput} from './grader.mjs'
 import {readEntries} from './corpus/sealed.mjs'
 import {workspaceAnswer} from './workspace.mjs'
+import {packRecall} from './corpus/recall.mjs'
 import {attributeRoundTrips} from './ledger/attribution.mjs'
 import {expectancyVerdicts,fileExpectancyRecommendations} from './ledger/expectancy.mjs'
 import {fileVigilLetter,vigilLetter} from './letter.mjs'
@@ -481,6 +482,11 @@ async function action(path,data){
    return {requests:fileExpectancyRecommendations(approvalStore,approvalCorpus,report),report}
   }
   if(path==='/workspace-chat')return workspaceAnswer(readEntries('runtime/corpus'),data.query)
+  if(path==='/corpus-recall'){
+   if(typeof data.query!=='string'||!data.query.trim()||data.query.length>300)throw Error('Query must be 1-300 characters')
+   const budgetTokens=Math.min(1600,Math.max(100,Number(data.budgetTokens)||800))
+   return packRecall(readEntries('runtime/corpus'),data.query,budgetTokens)
+  }
   if(path==='/mindstream-trace'){
    if(typeof data.id!=='string'||!data.id.trim()||data.id.length>160||/\s/.test(data.id))throw Error('Invalid mindstream event id')
    const events=mindstreamReport(state.jobs,{signalEvents:readSignalEvents('runtime/mindstream-events'),limit:Number.MAX_SAFE_INTEGER}).events
