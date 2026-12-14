@@ -93,3 +93,10 @@ test('options adapter skips explicit null inputs instead of treating them as zer
  const adapter=defaultEdgeAdapters().find(item=>item.id==='options-spread')
  assert.equal(adapter.evaluate([row]).trades,0)
 })
+
+test('kalshi adapter skips unsettled contracts instead of booking losses',()=>{
+ const adapter=defaultEdgeAdapters().find(item=>item.id==='kalshi-maker')
+ const row={at:'2026-01-01T00:00:00Z',yesPrice:.4,fairProbability:.8}
+ assert.equal(adapter.evaluate([row]).trades,0)
+ assert.equal(adapter.evaluate([{...row,outcome:'no'}]).trades,1)
+})
