@@ -1,0 +1,57 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {mkdtempSync,readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {tmpdir} from 'node:os'
+import {businessReview,businessReviewMarkdown,fileBusinessReview,monthlyCenterPnl,reviewMonthFor} from '../business-review.mjs'
+import {openLedger,upsertCashflow,upsertCenter} from '../ledger/index.mjs'
+import {loadApprovals} from '../approvals.mjs'
+import {verifyCorpus} from '../corpus/sealed.mjs'
+
+const entries=[{id:'a'.repeat(64),body:'monthly business review center pnl allocation expectancy evidence',sourceRefs:['test'],provenance:'machine',at:'2026-12-01T00:00:00Z'}]
+function reviewInput(){
+ const dir=mkdtempSync(join(tmpdir(),'review-db-'))
+ const db=openLedger(join(dir,'ledger.sqlite'))
+ upsertCenter(db,{id:'pc1',name:'Vigil Letter duplicate',source:'test',sourceRef:'center-old'})
+ upsertCenter(db,{id:'PC1',name:'Vigil Letter',source:'test',sourceRef:'center'})
+ upsertCashflow(db,{id:'cf-rev',centerId:'PC1',mode:'live',source:'test',sourceRef:'rev',amount:80,kind:'pnl',occurredAt:'2026-11-10T00:00:00Z'})
+ upsertCashflow(db,{id:'cf-cost',centerId:'PC1',mode:'live',source:'test',sourceRef:'cost',amount:-140,kind:'fee',occurredAt:'2026-11-11T00:00:00Z'})
+ return db
+}
+test('monthly center pnl is month-scoped and reconciled',()=>{
+ const db=reviewInput()
+ const rows=monthlyCenterPnl(db,'2026-11')
+ db.close()
+ assert.equal(rows.length,1)
+ assert.equal(rows[0].centerId,'PC1')
+ assert.equal(rows[0].revenue,80)
+ assert.equal(rows[0].cost,140)
+ assert.equal(rows[0].net,-60)
+ assert.equal(rows[0].reconciles,true)
+ assert.equal(reviewMonthFor(new Date('2026-12-01T00:00:00Z')),'2026-11')
+})
+test('business review cites corpus evidence and creates approval-gated recommendations',()=>{
+ const db=reviewInput()
+ const review=businessReview({db,allocation:{rows:[{outletId:'signal-brief',centerId:'PC1',share:.4,gate:'reader gate'}]},attribution:{summary:{count:12,wins:3,losses:9,netPnlUsd:-74,meanR:-.07}},expectancy:{verdicts:[]},entries,now:new Date('2026-12-01T00:00:00Z')})
+ assert.equal(review.recommendations.length,1)
+ assert.equal(review.recommendations[0].action,'kill-review')
+ const markdown=businessReviewMarkdown(review)
+ assert.match(markdown,/\[entry:a{64}\]/)
+ assert.match(markdown,/kill\/pause/)
+ assert.match(markdown,/autoApply=false/)
+ const dir=mkdtempSync(join(tmpdir(),'review-file-'))
+ const result=fileBusinessReview(join(dir,'Business review.md'),join(dir,'approvals.json'),join(dir,'corpus'),review,{now:new Date('2026-12-01T00:00:00Z')})
+ assert.equal(result.created,true)
+ assert.equal(result.requests.length,1)
+ assert.equal(loadApprovals(join(dir,'approvals.json'))[0].payload.autoApply,false)
+ assert.equal(verifyCorpus(join(dir,'corpus')).ok,true)
+ assert.match(readFileSync(join(dir,'Business review.md'),'utf8'),/Monthly business review — 2026-11/)
+ db.close()
+})
+test('automatic filing waits for the first of the month',()=>{
+ const review=businessReview({pnl:{entries:[]},allocation:{rows:[]},attribution:{summary:{}},expectancy:{verdicts:[]},entries,now:new Date('2026-12-02T00:00:00Z')})
+ const dir=mkdtempSync(join(tmpdir(),'review-wait-'))
+ const result=fileBusinessReview(join(dir,'Business review.md'),join(dir,'approvals.json'),join(dir,'corpus'),review,{now:new Date('2026-12-02T00:00:00Z')})
+ assert.equal(result.created,false)
+ assert.equal(result.skipped,'not-first-of-month')
+})
