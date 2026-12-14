@@ -18,6 +18,10 @@ export async function fetchWwvService(path,{baseUrl=process.env.WWV_API_URL||'ht
  return response.json()
 }
 
+export async function fetchEntitySnapshot({baseUrl=process.env.WWV_API_URL||'http://127.0.0.1:8080',secret=process.env.CROSS_SERVICE_SECRET||'',fetchImpl=fetch}={}){
+ return fetchWwvService('/api/service/entities',{baseUrl,secret,fetchImpl})
+}
+
 export async function fetchMarketIntelligence({baseUrl=process.env.WWV_API_URL||'http://127.0.0.1:8080',secret=process.env.CROSS_SERVICE_SECRET||'',fetchImpl=fetch}={}){
  if(secret)return fetchWwvService('/api/service/market-intelligence',{baseUrl,secret,fetchImpl})
  const response=await fetchImpl(`${baseUrl.replace(/\/$/,'')}/api/ai/market-intelligence`,{signal:AbortSignal.timeout(10000),headers:{accept:'application/json'}})
