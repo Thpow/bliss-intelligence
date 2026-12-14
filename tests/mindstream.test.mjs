@@ -5,7 +5,7 @@ import {eventDecision,mindstreamReport,signalSource} from '../mindstream.mjs'
 const jobs=[
  {id:'a',eventId:'pulse:x',role:'Research',provider:'omni',worker:'rules',brief:'Research pulse: alpha. Fresh signals: Fed shock / oil / rates',status:'complete',grade:{score:8,offTask:false,reasons:['evidence']},created:3},
  {id:'b',eventId:'pulse:y',role:'Strategy',provider:'omni',brief:'test',status:'complete',grade:{score:2,offTask:true,reasons:['off task']},created:2},
- {id:'c',eventId:'sweep:z',role:'Risk',provider:'omni',brief:'test',status:'running',created:1}
+ {id:'c',eventId:'sweep:z',role:'Risk',provider:'omni',brief:'test',status:'running',created:1,outlet:'signal-brief',symbol:'KXBTC'}
 ]
 test('mindstream exposes source grade and decision for live cards',()=>{
  assert.equal(signalSource(jobs[0]),'Fed shock / oil / rates')
@@ -14,6 +14,7 @@ test('mindstream exposes source grade and decision for live cards',()=>{
  assert.equal(eventDecision(jobs[2]),'in-flight')
  assert.equal(eventDecision({status:'cancelled',grade:{score:1,offTask:true}}),'cancelled')
  assert.equal(eventDecision({status:'failed',grade:{score:1,offTask:true}}),'failed')
+ assert.equal(signalSource(jobs[2]),'signal-brief')
  const report=mindstreamReport(jobs)
  assert.equal(report.events.length,3)
  assert.equal(report.events[0].source,'Fed shock / oil / rates')
