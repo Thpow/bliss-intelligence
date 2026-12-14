@@ -36,6 +36,10 @@ export function quotaStatus(quota,{now=new Date(),timeZone='America/New_York'}={
  return {day,unitsUsed:used,dailyUnitCap:quota.dailyUnitCap,remaining:Math.max(0,quota.dailyUnitCap-used),alert:used>=quota.dailyUnitCap*quota.alertFraction,marketHours:withinMarketHours(now,timeZone)}
 }
 
+export function canSpendUnits(status,units){
+ return Number(status.unitsUsed||0)+Math.max(0,Number(units)||0)<=Number(status.dailyUnitCap||0)
+}
+
 export function recordCycle(file,cycle,{now=new Date(),timeZone='America/New_York',units=1}={}){
  const quota=loadQuota(file)
  const day=dayKey(now,timeZone)

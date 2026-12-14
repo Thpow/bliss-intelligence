@@ -3,7 +3,13 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmp} from './helpers/tmp.mjs'
-import {governorDecision,marketMinute,offHoursWakeDue,recordCycle,recordOffHoursWake,withinMarketHours} from '../quota.mjs'
+import {canSpendUnits,governorDecision,marketMinute,offHoursWakeDue,recordCycle,recordOffHoursWake,withinMarketHours} from '../quota.mjs'
+
+test('team spend is atomic against the daily cap',()=>{
+ assert.equal(canSpendUnits({unitsUsed:39,dailyUnitCap:40},1),true)
+ assert.equal(canSpendUnits({unitsUsed:39,dailyUnitCap:40},5),false)
+ assert.equal(canSpendUnits({unitsUsed:0,dailyUnitCap:40},0),true)
+})
 
 test('quota governor records cycles and enforces daily budget',()=>{
  const dir=mkdtempSync(join(tmp(),'quota-'))

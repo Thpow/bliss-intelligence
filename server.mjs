@@ -31,7 +31,7 @@ import {strataReport,theoryNote} from './strata.mjs'
 import {mindstreamReport} from './mindstream.mjs'
 import {nebulaReport} from './nebula.mjs'
 import {engineCockpits} from './engines.mjs'
-import {governorDecision,loadQuota,quotaStatus,recordCycle,recordOffHoursWake} from './quota.mjs'
+import {canSpendUnits,governorDecision,loadQuota,quotaStatus,recordCycle,recordOffHoursWake} from './quota.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -170,7 +170,7 @@ function launch({brief,provider,model,team,parent,eventId,outlet}){
   if(outlet!==undefined&&!Object.hasOwn(outletNames,outlet)) throw Error('Unknown outlet')
   if(state.jobs.filter(active).length+team.length>15) throw Error('Queue full')
   const quotaDecision=governorDecision(quotaFile,'agent-job',{manual:true})
-  if(!quotaDecision.allow)throw Error(quotaDecision.reason)
+  if(!quotaDecision.allow||!canSpendUnits(quotaDecision.status,team.length))throw Error(quotaDecision.reason==='daily agent budget exhausted'?quotaDecision.reason:'daily agent budget exhausted')
   recordCycle(quotaFile,'agent-job',{units:team.length})
   const batch=randomUUID().slice(0,12), after=[], snapshot=market(), geo=desk()
   const previous=parent?state.jobs.filter(j=>j.batch===parent):[]
