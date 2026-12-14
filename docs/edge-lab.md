@@ -1,0 +1,40 @@
+# Edge Lab harness
+
+`edge-lab/` is the first clean-room implementation of the M3.3 strategy harness. It gives three adapters the same evaluation contract so research cannot become a one-off script with incomparable metrics.
+
+## Contract
+
+A strategy adapter exposes:
+
+- `id`: stable adapter identifier
+- `genome`: explicit tunable parameters; no hidden proprietary defaults
+- `hypothesis`: the falsifiable edge being tested
+- `evaluate(rows, {tradesFrom})`: deterministic evaluation returning `trades`, `netPnl`, `expectancy`, `winRate`, `profitFactor`, and `maxDrawdown`. `profitFactor` is `null` when there are no losses; every other numeric metric must be finite
+
+Rows are chronological. Stateless adapters must ignore rows before `tradesFrom` when producing out-of-sample metrics. `tradesFrom` marks the first out-of-sample decision index when the harness passes warm-up rows followed by out-of-sample rows. An adapter may use earlier rows as warm-up state, but a decision at index `i` must use only rows `0..i`; later rows may be used only as realized outcomes when accounting for that decision. Shuffling is forbidden.
+
+## Adapters
+
+- `kalshi-maker`: binary-contract rows with `at`, `yesPrice`/`price`, `fairProbability`/`modelProbability`, and `settledYes`/`outcome`
+- `options-spread`: rows with `at`, `expectedMovePct`, `atmIvPct`/`ivPct`, `spreadPct`, and realized `returnPct`
+- `spy-rules`: rows with `at` and `close`, evaluated with explicit momentum lookback and transaction cost
+
+These adapters are harness-compliant research scaffolds, not evidence of a live trading edge. Synthetic rows establish software behavior only.
+
+## Running
+
+```bash
+node edge-lab/run.mjs \
+  --kalshi-maker kalshi-rows.json \
+  --options-spread option-rows.json \
+  --spy-rules spy-rows.json
+```
+
+Every run:
+
+1. splits rows chronologically without overlap;
+2. evaluates train and out-of-sample segments through the same adapter interface;
+3. appends one sealed corpus entry per adapter;
+4. writes a generated living note in `vault/Edge lab <run>.md` with hypothesis, data window, OOS result, and `[entry:<sha256>]` citations.
+
+The harness fails closed when a dataset is missing or an adapter returns malformed/non-finite metrics. M3.3 remains dependent on the M3.2 market-data foundation before its final acceptance can be claimed.

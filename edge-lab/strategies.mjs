@@ -1,0 +1,135 @@
+function num(value){
+ if(value===null||value===undefined||value==='')return null
+ const n=Number(value)
+ return Number.isFinite(n)?n:null
+}
+
+function price01(value){
+ const n=num(value)
+ if(n===null)return null
+ return n>1?n/100:n
+}
+
+export function walkForwardSplit(rows,{trainFraction=.7,timeField='at'}={}){
+ if(!Array.isArray(rows)||rows.length<2)throw Error('walk-forward evaluation requires at least two rows')
+ const fraction=Math.min(.95,Math.max(.05,Number(trainFraction)||.7))
+ const sorted=rows.map((row,index)=>({row,index})).sort((a,b)=>{
+  const ta=Date.parse(a.row?.[timeField])
+  const tb=Date.parse(b.row?.[timeField])
+  if(Number.isFinite(ta)&&Number.isFinite(tb)&&ta!==tb)return ta-tb
+  return a.index-b.index
+ }).map(item=>item.row)
+ const cut=Math.min(sorted.length-1,Math.max(1,Math.floor(sorted.length*fraction)))
+ return {train:sorted.slice(0,cut),outOfSample:sorted.slice(cut)}
+}
+
+export function summarizeTrades(trades){
+ const values=(trades||[]).map(trade=>num(typeof trade==='object'?trade.pnl:trade)).filter(value=>value!==null)
+ const wins=values.filter(value=>value>0)
+ const losses=values.filter(value=>value<0)
+ const netPnl=values.reduce((sum,value)=>sum+value,0)
+ let equity=0,peak=0,maxDrawdown=0
+ for(const value of values){
+  equity+=value
+  peak=Math.max(peak,equity)
+  maxDrawdown=Math.max(maxDrawdown,peak-equity)
+ }
+ const grossWin=wins.reduce((sum,value)=>sum+value,0)
+ const grossLoss=Math.abs(losses.reduce((sum,value)=>sum+value,0))
+ return {
+  trades:values.length,
+  netPnl,
+  expectancy:values.length?netPnl/values.length:0,
+  winRate:values.length?wins.length/values.length:0,
+  profitFactor:grossLoss?grossWin/grossLoss:null,
+  maxDrawdown
+ }
+}
+
+export function validateMetrics(metrics){
+ const required=['trades','netPnl','expectancy','winRate','maxDrawdown']
+ for(const key of required){
+  if(metrics?.[key]===undefined||metrics[key]===null||Number.isNaN(Number(metrics[key])))throw Error(`invalid metrics field ${key}`)
+ }
+ if(!Number.isInteger(metrics.trades)||metrics.trades<0)throw Error('metrics trades must be a nonnegative integer')
+ if(metrics.winRate<0||metrics.winRate>1)throw Error('metrics winRate must be between zero and one')
+ if(metrics.maxDrawdown<0)throw Error('metrics maxDrawdown must be nonnegative')
+ if(metrics.profitFactor!==null&&(!Number.isFinite(Number(metrics.profitFactor))||Number(metrics.profitFactor)<0))throw Error('metrics profitFactor must be null or a nonnegative finite number')
+ return {...metrics,trades:metrics.trades,netPnl:Number(metrics.netPnl),expectancy:Number(metrics.expectancy),winRate:Number(metrics.winRate),maxDrawdown:Number(metrics.maxDrawdown),profitFactor:metrics.profitFactor===null?null:Number(metrics.profitFactor)}
+}
+
+export function kalshiMakerAdapter(genome={}){
+ const config={minEdge:.03,contracts:10,feePerContract:.01,...genome}
+ return {
+  id:'kalshi-maker',
+  genome:config,
+  hypothesis:'positive model-versus-market probability edge exceeds maker fees',
+  evaluate(rows,{tradesFrom=0}={}){
+   const trades=[]
+   for(const row of (rows||[]).slice(tradesFrom)){
+    const price=price01(row.yesPrice??row.price)
+    const fair=price01(row.fairProbability??row.modelProbability)
+    if(price===null||fair===null||fair-price<config.minEdge)continue
+    const outcomeText=typeof row.outcome==='string'?row.outcome.toLowerCase():''
+    const outcomeKnown=typeof row.settledYes==='boolean'||['yes','no'].includes(outcomeText)
+    if(!outcomeKnown)continue
+    const outcome=row.settledYes===true||outcomeText==='yes'
+    const cost=price*config.contracts
+    const payout=outcome?config.contracts:0
+    trades.push({at:row.at,pnl:payout-cost-config.feePerContract*config.contracts})
+   }
+   return summarizeTrades(trades)
+  }
+ }
+}
+
+export function optionSpreadAdapter(genome={}){
+ const config={ivMultiple:1,maxSpreadPct:.02,...genome}
+ return {
+  id:'options-spread',
+  genome:config,
+  hypothesis:'realized spread cost is small enough for expected-move edge to survive',
+  evaluate(rows,{tradesFrom=0}={}){
+   const trades=[]
+   for(const row of (rows||[]).slice(tradesFrom)){
+    const expected=num(row.expectedMovePct)
+    const iv=num(row.atmIvPct??row.ivPct)
+    const spread=num(row.spreadPct)
+    const realized=num(row.returnPct)
+    if(expected===null||iv===null||spread===null||realized===null)continue
+    if(expected<=iv*config.ivMultiple||spread>config.maxSpreadPct)continue
+    trades.push({at:row.at,pnl:realized-spread})
+   }
+   return summarizeTrades(trades)
+  }
+ }
+}
+
+export function spyMomentumAdapter(genome={}){
+ const config={lookback:5,threshold:.01,costBps:2,...genome}
+ return {
+  id:'spy-rules',
+  genome:config,
+  hypothesis:'short-horizon SPY momentum persists after explicit transaction cost',
+  evaluate(rows,{tradesFrom=0}={}){
+   const closes=(rows||[]).map(row=>({at:row.at,close:num(row.close)}))
+   const valid=value=>value!==null&&value>0
+   const trades=[]
+   for(let index=Math.max(config.lookback,tradesFrom);index+1<closes.length;index++){
+    const basis=closes[index-config.lookback].close
+    const current=closes[index].close
+    const next=closes[index+1].close
+    if(!valid(basis)||!valid(current)||!valid(next))continue
+    const momentum=current/basis-1
+    if(momentum<=config.threshold)continue
+    const forward=next/current-1
+    trades.push({at:closes[index].at,pnl:forward-config.costBps/10000})
+   }
+   return summarizeTrades(trades)
+  }
+ }
+}
+
+export function defaultEdgeAdapters(){
+ return [kalshiMakerAdapter(),optionSpreadAdapter(),spyMomentumAdapter()]
+}

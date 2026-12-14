@@ -1,0 +1,111 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs'
+import {join} from 'node:path'
+import {tmpdir} from 'node:os'
+import {verifyCorpus} from '../corpus/sealed.mjs'
+import {runEdgeLab} from '../edge-lab/harness.mjs'
+import {defaultEdgeAdapters,summarizeTrades,validateMetrics,walkForwardSplit} from '../edge-lab/strategies.mjs'
+
+function tempdir(){return mkdtempSync(join(tmpdir(),'edge-lab-'))}
+
+test('walk-forward split is chronological and non-overlapping',()=>{
+ const rows=[
+  {at:'2026-01-03T00:00:00Z',v:3},
+  {at:'2026-01-01T00:00:00Z',v:1},
+  {at:'2026-01-04T00:00:00Z',v:4},
+  {at:'2026-01-02T00:00:00Z',v:2}
+ ]
+ const split=walkForwardSplit(rows,{trainFraction:.5})
+ assert.deepEqual(split.train.map(row=>row.v),[1,2])
+ assert.deepEqual(split.outOfSample.map(row=>row.v),[3,4])
+ assert.equal(new Set([...split.train,...split.outOfSample]).size,4)
+})
+
+test('trade metrics summarize expectancy drawdown and invalid metrics fail closed',()=>{
+ const metrics=validateMetrics(summarizeTrades([{pnl:4},{pnl:-3},{pnl:5}]))
+ assert.equal(metrics.trades,3)
+ assert.equal(metrics.netPnl,6)
+ assert.equal(metrics.expectancy,2)
+ assert.equal(metrics.winRate,2/3)
+ assert.equal(metrics.maxDrawdown,3)
+ assert.throws(()=>validateMetrics({trades:1,netPnl:0/0,expectancy:0,winRate:0,maxDrawdown:0}),/netPnl/)
+ assert.throws(()=>validateMetrics({trades:1,netPnl:0,expectancy:0,winRate:1.2,maxDrawdown:0}),/winRate/)
+})
+
+test('three adapters pass the same harness and write cited living-note verdicts',()=>{
+ const dir=tempdir()
+ try{
+  const corpusDir=join(dir,'corpus')
+  const vaultDir=join(dir,'vault')
+  const kalshi=Array.from({length:10},(_,index)=>({
+   at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,
+   yesPrice:.4,
+   fairProbability:.72,
+   settledYes:true
+  }))
+  const options=Array.from({length:10},(_,index)=>({
+   at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,
+   expectedMovePct:.08,
+   atmIvPct:.05,
+   spreadPct:.01,
+   returnPct:.025
+  }))
+  const spy=Array.from({length:14},(_,index)=>({
+   at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,
+   close:100+index*1.2
+  }))
+  const result=runEdgeLab({
+   strategies:defaultEdgeAdapters(),
+   datasets:{'kalshi-maker':kalshi,'options-spread':options,'spy-rules':spy},
+   corpusDir,
+   vaultDir,
+   at:'2026-02-01T00:00:00Z',
+   runId:'test-run',
+   trainFraction:.6
+  })
+  assert.equal(result.results.length,3)
+  for(const row of result.results){
+   assert.ok(row.outOfSampleMetrics.trades>0,row.adapterId)
+   assert.equal(row.outOfSampleMetrics.trades,row.adapterId==='spy-rules'?5:4,row.adapterId)
+   assert.equal(row.verdict,'research-accepted')
+   assert.ok(row.hypothesis.length>10)
+   assert.ok(row.dataWindow.start<row.dataWindow.end)
+  }
+  assert.equal(verifyCorpus(corpusDir).count,3)
+  const note=readFileSync(join(vaultDir,'Edge lab test-run.md'),'utf8')
+  assert.equal((note.match(/\[entry:[0-9a-f]{64}\]/g)||[]).length,3)
+  assert.match(note,/hypothesis/)
+  assert.match(note,/OOS trades/)
+  assert.match(note,/window 2026-01-01/)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('harness rejects missing datasets instead of fabricating a verdict',()=>{
+ const dir=tempdir()
+ try{
+  assert.throws(()=>runEdgeLab({strategies:defaultEdgeAdapters(),datasets:{},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault')}),/missing dataset/)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('options adapter skips explicit null inputs instead of treating them as zero',()=>{
+ const row={at:'2026-01-01T00:00:00Z',expectedMovePct:.1,atmIvPct:.02,spreadPct:null,returnPct:.03}
+ const adapter=defaultEdgeAdapters().find(item=>item.id==='options-spread')
+ assert.equal(adapter.evaluate([row]).trades,0)
+})
+
+test('kalshi adapter skips unsettled contracts instead of booking losses',()=>{
+ const adapter=defaultEdgeAdapters().find(item=>item.id==='kalshi-maker')
+ const row={at:'2026-01-01T00:00:00Z',yesPrice:.4,fairProbability:.8}
+ assert.equal(adapter.evaluate([row]).trades,0)
+ assert.equal(adapter.evaluate([{...row,outcome:'no'}]).trades,1)
+ assert.equal(adapter.evaluate([{...row,outcome:['yes']}]).trades,0)
+})
+
+test('invalid spy warm-up rows do not shift out-of-sample decision indexes',()=>{
+ const adapter=defaultEdgeAdapters().find(item=>item.id==='spy-rules')
+ const rows=Array.from({length:14},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
+ const corrupt=rows.map((row,index)=>index===2?{...row,close:null}:row)
+ assert.equal(adapter.evaluate(rows,{tradesFrom:8}).trades,5)
+ assert.equal(adapter.evaluate(corrupt,{tradesFrom:8}).trades,5)
+})
