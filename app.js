@@ -602,6 +602,16 @@ function atlasView(){
     <h2>Desk theories</h2><div class="scroll">${d.theories.map(t=>`<div class="line row" title="${esc(t.title)}">${t.id} <b>${esc(t.underlying||'')}</b> ${esc(t.structure||'')} <small class="${t.verdict==='APPROVED'?'mint':t.verdict==='REJECTED'?'negative':'gold'}">${t.verdict}</small></div>`).join('')||'No theories archived.'}</div></article>
     <article><h2>Located events</h2><div class="scroll">${d.events.map(e=>`<div class="line"><b>${esc(e.ticker)}</b> ${esc(e.title)}<br><small>${esc(e.city)} &middot; ${esc(e.theme)} &middot; ${esc(e.source)} &middot; sev ${e.severity??'—'}</small></div>`).join('')||'No located events.'}</div></article></div>`
 }
+async function openAtlasEntity(entity){
+ try{
+  const query=[entity.ticker,entity.theme,entity.city,entity.title].filter(Boolean).join(' ')
+  const result=await api('corpus-recall',{query,budgetTokens:1000})
+  const excerpts=result.excerpts.map(item=>`<div class="tracechainrow"><b>[entry:${esc(item.id.slice(0,16))}…]</b><small>score ${item.score} · ${item.tokens} tokens</small><em>${esc(item.text)}</em></div>`).join('')
+  modal(`<h2>${esc(entity.title)}</h2><small>${esc(entity.city||'unknown location')} · ${esc(entity.theme||'uncategorized')} · ${esc(entity.ticker||'no ticker')} · ${esc(entity.source||'unknown source')}</small>
+   <p>Sealed corpus evidence ranked for this exact atlas entity. Scores are lexical recall rankings, not causal proof.</p>
+   <div class="tracechain">${excerpts||'<small>No sealed corpus entries matched this entity.</small>'}</div>`)
+ }catch(err){error(err)}
+}
 function unified(canvas){
   const {ctx:c,w,h}=surface(canvas)
   const d=state.desk,m=state.market
@@ -627,9 +637,16 @@ function unified(canvas){
   const delta=m.points.at(-1).equity-10000
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   canvas.repaint=()=>paint(window.performance.now())
+  const hitEntity=e=>pts.map(p=>({p,d:Math.hypot(p.p[0]-e.offsetX,p.p[1]-e.offsetY)})).sort((a,b)=>a.d-b.d)[0]
   canvas.onpointermove=e=>{
-    const near=pts.map(p=>({p,d:Math.hypot(p.p[0]-e.offsetX,p.p[1]-e.offsetY)})).sort((a,b)=>a.d-b.d)[0]
-    $('#probe').textContent=near&&near.d<14?`${near.p.title} — ${near.p.city} / ${near.p.ticker} / ${near.p.source}`:`${d.events.length} located events · ${d.unmatched} unmatched headlines · ${ring.length} memory nodes`
+    const near=hitEntity(e)
+    canvas.style.cursor=near&&near.d<14?'pointer':'default'
+    $('#probe').textContent=near&&near.d<14?`${near.p.title} — ${near.p.city} / ${near.p.ticker} / ${near.p.source} · click for corpus evidence`:`${d.events.length} located events · ${d.unmatched} unmatched headlines · ${ring.length} memory nodes`
+  }
+  canvas.onpointerleave=()=>{canvas.style.cursor='default'}
+  canvas.onclick=e=>{
+    const near=hitEntity(e)
+    if(near&&near.d<14)openAtlasEntity(near.p)
   }
   function paint(now){
     c.clearRect(0,0,w,h)
