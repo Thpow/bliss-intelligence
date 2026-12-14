@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "default": "deny",
+  "sources": {
+    "earth.edge-funding-arbitrage": {"license": "Edge or Not CC BY 4.0", "attribution": "Edge or Not, CC BY 4.0"},
+    "earth.faa-active-airport-events": {"license": "US government public data", "attribution": "FAA/U.S. Government source attribution requested"},
+    "earth.faa-arrival-delays": {"license": "US government public data", "attribution": "FAA/U.S. Government source attribution requested"},
+    "earth.faa-deicing-operations": {"license": "US government public data", "attribution": "FAA/U.S. Government source attribution requested"},
+    "earth.faa-departure-delays": {"license": "US government public data", "attribution": "FAA/U.S. Government source attribution requested"},
+    "earth.faa-freeform-notams": {"license": "US government public data", "attribution": "FAA/U.S. Government source attribution requested"},
+    "earth.faa-ground-delay-programs": {"license": "US government public data", "attribution": "FAA/U.S. Government source attribution requested"},
+    "earth.faa-ground-stops": {"license": "US government public data", "attribution": "FAA/U.S. Government source attribution requested"},
+    "earth.faa-runway-configurations": {"license": "US government public data", "attribution": "FAA/U.S. Government source attribution requested"},
+    "earth.bab-el-mandeb-24h-flow-summary": {"license": "CC BY 4.0; UKMTO OGL v3.0", "attribution": "Source attribution required under CC BY 4.0; UKMTO incident text under Open Government Licence v3.0"},
+    "earth.bab-el-mandeb-crossings": {"license": "CC BY 4.0; UKMTO OGL v3.0", "attribution": "Source attribution required under CC BY 4.0; UKMTO incident text under Open Government Licence v3.0"},
+    "earth.bab-el-mandeb-live-ships": {"license": "CC BY 4.0", "attribution": "Source attribution required under CC BY 4.0"},
+    "earth.fujairah-bypass-tanker-calls": {"license": "CC BY 4.0; UKMTO OGL v3.0", "attribution": "Source attribution required under CC BY 4.0; UKMTO incident text under Open Government Licence v3.0"},
+    "earth.fujairah-sts-transfers": {"license": "CC BY 4.0; UKMTO OGL v3.0", "attribution": "Source attribution required under CC BY 4.0; UKMTO incident text under Open Government Licence v3.0"},
+    "earth.hormuz-24h-flow-summary": {"license": "CC BY 4.0; UKMTO OGL v3.0", "attribution": "Source attribution required under CC BY 4.0; UKMTO incident text under Open Government Licence v3.0"},
+    "earth.hormuz-crossing-type-mix": {"license": "CC BY 4.0; UKMTO OGL v3.0", "attribution": "Source attribution required under CC BY 4.0; UKMTO incident text under Open Government Licence v3.0"},
+    "earth.hormuz-sanctioned-vessels": {"license": "CC BY 4.0; UKMTO OGL v3.0", "attribution": "Source attribution required under CC BY 4.0; UKMTO incident text under Open Government Licence v3.0"},
+    "earth.hormuz-sanctions-exposure-summary": {"license": "CC BY 4.0; UKMTO OGL v3.0", "attribution": "Source attribution required under CC BY 4.0; UKMTO incident text under Open Government Licence v3.0"},
+    "earth.hormuz-zone-vessel-mix": {"license": "CC BY 4.0; UKMTO OGL v3.0", "attribution": "Source attribution required under CC BY 4.0; UKMTO incident text under Open Government Licence v3.0"},
+    "earth.ndbc-41004-marine": {"license": "NOAA public data", "attribution": "NOAA/U.S. Government source attribution requested"},
+    "earth.ndbc-41008-marine": {"license": "NOAA public data", "attribution": "NOAA/U.S. Government source attribution requested"},
+    "earth.ndbc-41009-marine": {"license": "NOAA public data", "attribution": "NOAA/U.S. Government source attribution requested"},
+    "earth.ndbc-41010-marine": {"license": "NOAA public data", "attribution": "NOAA/U.S. Government source attribution requested"}
+  }
+}
