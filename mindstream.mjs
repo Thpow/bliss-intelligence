@@ -1,3 +1,5 @@
+import {gradeSignalEvent} from './grader.mjs'
+
 export function eventDecision(job){
  if(job.status==='cancelled'||job.status==='failed')return job.status
  if(['queued','waiting','running'].includes(job.status))return 'in-flight'
@@ -12,8 +14,15 @@ export function signalSource(job){
  return fresh||job.outlet||job.symbol||'operator mission'
 }
 
+export function signalDecision(signal,grade){
+ if(grade.offTask||grade.score<5)return 'review'
+ if(Number(signal.confidence)>=.7&&grade.score>=7)return 'high-confidence'
+ return 'observed'
+}
+
 export function signalEventCard(signal){
  const confidence=Number(signal.confidence)||0
+ const grade=gradeSignalEvent(signal)
  return {
   id:signal.id,
   eventId:signal.sourceRef,
@@ -23,8 +32,8 @@ export function signalEventCard(signal){
   source:`${signal.source} · ${signal.symbol}`,
   brief:signal.thesis||signal.sourceRef,
   status:'observed',
-  decision:confidence>=.7?'high-confidence':'observed',
-  grade:null,
+  decision:signalDecision(signal,grade),
+  grade,
   created:+new Date(signal.at),
   confidence
  }

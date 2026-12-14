@@ -471,7 +471,7 @@ const port=Number(process.env.PORT||4317)
 const bindHost=process.env.BIND_HOST||'127.0.0.1'
 if(!['127.0.0.1','0.0.0.0'].includes(bindHost))throw Error('Invalid bind host')
 const coastlines=JSON.stringify(atlas())
-const assets={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/brain.js':['brain.js','text/javascript'],'/nebula.mjs':['nebula.mjs','text/javascript'],'/style.css':['style.css','text/css'],
+const assets={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/brain.js':['brain.js','text/javascript'],'/nebula.mjs':['nebula.mjs','text/javascript'],'/style.css':['style.css','text/css'],'/favicon.svg':['favicon.svg','image/svg+xml'],'/favicon.ico':['favicon.svg','image/svg+xml'],
   '/globe.js':['globe.js','text/javascript'],'/array.js':['node_modules/d3-array/dist/d3-array.min.js','text/javascript'],
   '/geo.js':['node_modules/d3-geo/dist/d3-geo.min.js','text/javascript']}
 createServer(async(req,res)=>{
