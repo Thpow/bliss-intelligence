@@ -5,7 +5,7 @@ const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
 const pct=n=>(n*100).toFixed(2)+'%'
 const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
 const active=j=>['waiting','running','queued'].includes(j.status)
-let state,graph,borders,brain,costs,selectedBrainId,view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',brain:'Brain',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
+let state,graph,borders,brain,costs,pipeline,selectedBrainId,view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',brain:'Brain',pipeline:'Pipeline',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
 async function api(path,data){
   const r=await fetch('/'+path,{method:data?'POST':'GET',headers:{'X-Meridian':'desk','Content-Type':'application/json'},body:JSON.stringify(data)})
   const result=await r.json()
@@ -27,6 +27,7 @@ async function load(force=true){
     const next=await api('state')
     if(view==='Brain')brain=await api('brain')
     costs=await api('costs')
+    if(view==='Pipeline')pipeline=await api('pipeline')
     const changed=!state||JSON.stringify(next)!==JSON.stringify(state)
     state=next
     const n=state.jobs.filter(active).length
@@ -225,6 +226,14 @@ function steer(){
   return `<article><div class="row"><h2>Steer the operator</h2><small>MAILBOX ${box.length?`/ ${box.length} PENDING`:''}</small></div>
     <form id="steer" class="row"><input name="text" required maxlength="2000" placeholder="Directive for the agent — checked before every phase" aria-label="Steering directive"><button class="primary">File</button></form>
     <div class="scroll">${box.map(m=>`<div class="line"><small>${m.priority?'<b class="gold">HIGH</b> ':''}${time(m.time)}</small> ${esc(m.preview)}</div>`).join('')||'<small>Inbox empty. File here, drop a .md in mailbox/inbox/, or use “@Meridian steer: …” in Slack.</small>'}</div></article>`
+}
+function pipelineView(){
+  const desks=Object.entries(pipeline?.desks||{})
+  return `<article class="stack pipelineview"><div class="row"><h2>Pipeline stations</h2><small>LIVE STATE &middot; POLL 5S &middot; ACTIVE WINDOW 10S</small></div>
+  <div class="pipelines">${desks.map(([id,desk])=>`<section class="deskpipe"><div class="row"><h2>${id} <small>${esc(desk.label)}</small></h2><small>${Object.values(desk.stations).filter(s=>s.state==='active').length} ACTIVE</small></div>
+    <div class="pipechain">${Object.entries(desk.stations).map(([key,station],index)=>`<div class="pipestation ${station.state}" title="${esc(station.detail)}"><small>0${index+1} / ${esc(station.label)}</small><b>${station.state.toUpperCase()}</b><em>${esc(station.detail)}</em><span>${station.at?new Date(station.at).toLocaleTimeString():'no signal'}</span></div>`).join('<i></i>')}</div>
+  </section>`).join('')}</div>
+  <small>States derive only from runtime heartbeats and ledger activity; missing runtimes remain idle rather than fabricated active.</small></article>`
 }
 const layers={world:true,mind:true,routes:true}
 function atlasView(){
@@ -530,11 +539,11 @@ function editNote(n){
   }
 }
 function render(){
-  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Brain:'Living mind corpus',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
+  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Brain:'Living mind corpus',Pipeline:'Pipeline stations',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
   $('#stamp').textContent='MERIDIAN  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
   $('#content').innerHTML=view==='Overview'?`${flow()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
-    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Outlets'?outletsView():
+    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Pipeline'?pipelineView():view==='Outlets'?outletsView():
     view==='Agents'?jobs():view==='Markets'?markets():
     notebook()
   if($('#ask'))$('#ask').onsubmit=async e=>{
@@ -652,7 +661,7 @@ document.onclick=e=>{
   const b=e.target.closest('button,[data-note],[data-mk]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);return}
-  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;render();scrollTo(0,0)}
+  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Pipeline')pipeline=null;load(true);scrollTo(0,0)}
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
   if(b.outlet){
     const o=state.revenue.outlets.find(x=>x.id===b.outlet)
