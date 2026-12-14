@@ -1,8 +1,8 @@
 # local-link status
 
-- updated: 2026-12-14T23:02:33.342Z
+- updated: 2026-12-14T23:04:33.452Z
 - tunnel: https://mice-steering-cds-zealand.trycloudflare.com
 - http: http://127.0.0.1:4318 (bearer token required)
-- sessions: 17 total, 1 running
+- sessions: 17 total, 0 running
 
 Protocol: commit link/inbox/<id>.json {"action":...,"params":{...}} → results land in link/outbox/<id>.done.json
