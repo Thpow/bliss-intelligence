@@ -4,7 +4,7 @@ import {appendFileSync,mkdtempSync,readFileSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {readEntries,verifyCorpus} from '../corpus/sealed.mjs'
-import {mineSetupPatterns,proposeCoachExperiment,runCoachExperiment} from '../coach.mjs'
+import {filterDatasetForProposal,mineSetupPatterns,proposeCoachExperiment,runCoachExperiment} from '../coach.mjs'
 
 function tempdir(){return mkdtempSync(join(tmpdir(),'coach-'))}
 function trip(index,pnl,r){
@@ -26,6 +26,23 @@ test('coach mines setup patterns deterministically and proposes a conservative e
  assert.equal(mined.proposal.baseline.losses,2)
  assert.equal(mined.proposal.autoApply,false)
  assert.match(mined.proposal.hypothesis,/tighten entry selection/)
+})
+
+
+test('coach week, adapter routing, setup labels, and small R values stay precise',()=>{
+ const boundaryTrips=[
+  {...trip(1,-.02,-.004)},
+  {...trip(2,-.02,-.004)}
+ ]
+ const mined=proposeCoachExperiment({trips:boundaryTrips},{now:new Date('2022-01-01T00:00:00Z')})
+ assert.equal(mined.proposal.week,'2021-W52')
+ assert.equal(mined.proposal.baseline.meanR,-0.004)
+ assert.match(mined.proposal.hypothesis,/tighten entry selection/)
+ const spyTrips=[{...trip(1,-20,-.5),strategy:'spy_rules'},{...trip(2,-10,-.25),strategy:'spy_rules'}]
+ assert.equal(proposeCoachExperiment({trips:spyTrips},{now:new Date('2026-02-02T00:00:00Z')}).proposal.adapterId,'spy-rules')
+ const proposal={underlying:'SPY',strategy:'put_spread',setup:'SPY put spread'}
+ assert.equal(filterDatasetForProposal([{underlying:'SPY',setup:'SPY call spread',strategy:'put_spread'}],proposal).length,0)
+ assert.equal(filterDatasetForProposal([{underlying:'SPY',setup:'SPY put spread'}],proposal).length,1)
 })
 
 test('coach proposal runs through edge lab and writes a cited verdict note',()=>{

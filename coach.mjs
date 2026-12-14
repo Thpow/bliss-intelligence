@@ -5,6 +5,7 @@ import {runEdgeLab} from './edge-lab/harness.mjs'
 import {kalshiMakerAdapter,optionSpreadAdapter,spyMomentumAdapter} from './edge-lab/strategies.mjs'
 
 const money=value=>Math.round((Number(value)||0)*100)/100
+const stat=value=>Math.round((Number(value)||0)*10000)/10000
 const adapterFactories={'kalshi-maker':kalshiMakerAdapter,'options-spread':optionSpreadAdapter,'spy-rules':spyMomentumAdapter}
 
 export function mineSetupPatterns(trips,{minTrades=2}={}){
@@ -18,7 +19,7 @@ export function mineSetupPatterns(trips,{minTrades=2}={}){
  return [...groups.entries()].map(([setup,rows])=>{
   const count=rows.length
   const netPnlUsd=money(rows.reduce((sum,trip)=>sum+Number(trip.netPnlUsd||0),0))
-  const meanR=money(rows.reduce((sum,trip)=>sum+Number(trip.r||0),0)/Math.max(1,count))
+  const meanR=stat(rows.reduce((sum,trip)=>sum+Number(trip.r||0),0)/Math.max(1,count))
   const attribution=['thesis','timing','exit','haircut'].reduce((acc,key)=>(
    acc[key+'Usd']=money(rows.reduce((sum,trip)=>sum+Number(trip.attribution?.[key+'Usd']||0),0)),acc
   ),{})
@@ -40,15 +41,20 @@ export function mineSetupPatterns(trips,{minTrades=2}={}){
 
 function isoWeek(date){
  const at=new Date(date)
- const start=new Date(Date.UTC(at.getUTCFullYear(),0,1))
- const week=Math.ceil((((+at-+start)/864e5)+start.getUTCDay()+1)/7)
- return `${at.getUTCFullYear()}-W${String(week).padStart(2,'0')}`
+ const day=new Date(Date.UTC(at.getUTCFullYear(),at.getUTCMonth(),at.getUTCDate()))
+ const weekday=(day.getUTCDay()+6)%7
+ day.setUTCDate(day.getUTCDate()-weekday+3)
+ const firstThursday=new Date(Date.UTC(day.getUTCFullYear(),0,4))
+ const firstWeekday=(firstThursday.getUTCDay()+6)%7
+ firstThursday.setUTCDate(firstThursday.getUTCDate()-firstWeekday+3)
+ const week=1+Math.round((day-firstThursday)/(7*864e5))
+ return `${day.getUTCFullYear()}-W${String(week).padStart(2,'0')}`
 }
 
 function adapterIdFor(pattern){
- const text=`${pattern.underlying} ${pattern.strategy}`.toLowerCase()
+ const text=`${pattern.underlying} ${pattern.strategy}`.toLowerCase().replaceAll('_',' ')
  if(/maker|kalshi|binary/.test(text)||pattern.centerId==='PC4')return 'kalshi-maker'
- if(/stock|shares|momentum|spy rule/.test(text))return 'spy-rules'
+ if(/stock|shares|momentum|spy rule|spy rules/.test(text))return 'spy-rules'
  return 'options-spread'
 }
 
@@ -98,7 +104,7 @@ function rowMatchesSetup(row,proposal){
  if(!row||typeof row!=='object')return false
  if(normalizeText(rowUnderlying(row))!==normalizeText(proposal.underlying))return false
  const setup=normalizeText(row.setup)
- if(setup&&setup===normalizeText(proposal.setup))return true
+ if(setup)return setup===normalizeText(proposal.setup)
  const strategy=normalizeText(row.strategy??row.setupStrategy??row.strategyId)
  return Boolean(strategy)&&strategy===normalizeText(proposal.strategy)
 }
