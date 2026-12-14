@@ -31,6 +31,7 @@ import {strataReport,theoryNote} from './strata.mjs'
 import {mindstreamReport} from './mindstream.mjs'
 import {nebulaReport} from './nebula.mjs'
 import {engineCockpits} from './engines.mjs'
+import {canSpendUnits,governorDecision,loadQuota,quotaStatus,recordCycle,recordOffHoursWake} from './quota.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -171,6 +172,9 @@ function launch({brief,provider,model,team,parent,eventId,outlet}){
   const batch=randomUUID().slice(0,12), after=[], snapshot=market(), geo=desk()
   const previous=parent?state.jobs.filter(j=>j.batch===parent):[]
   if(parent&&(!previous.length||previous.some(j=>active(j)||j.symbol!==snapshot.symbol)))throw Error('Wait for the previous team and check ticker')
+  const quotaDecision=governorDecision(quotaFile,'agent-job',{manual:true})
+  if(!quotaDecision.allow||!canSpendUnits(quotaDecision.status,team.length))throw Error(quotaDecision.reason==='daily agent budget exhausted'?quotaDecision.reason:'daily agent budget exhausted')
+  recordCycle(quotaFile,'agent-job',{units:team.length})
   const handoff=previous.filter(j=>j.status==='complete').map(j=>j.id)
   for(const role of team.sort((a,b)=>Number(a==='Risk')-Number(b==='Risk'))){
     const id=randomUUID().slice(0,12),symbol=snapshot.symbol
@@ -186,8 +190,20 @@ function launch({brief,provider,model,team,parent,eventId,outlet}){
   pump()
   return {batch}
 }
+const quotaFile='runtime/quota.json'
+function quotaSnapshot(now=new Date()){
+ return quotaStatus(loadQuota(quotaFile),{now})
+}
+function governCycle(cycle,{manual=false}={}){
+ const decision=governorDecision(quotaFile,cycle,{manual})
+ if(!decision.allow)return decision
+ return {...decision,status:recordCycle(quotaFile,cycle,{units:0})}
+}
 const pulseInfo={lastRun:null,topic:null,newCount:0,brief:null,error:null,batch:null}
-async function runPulse(launchJob=true){
+async function runPulse(launchJob=true,{manual=false}={}){
+  const governor=governCycle('pulse',{manual})
+  if(!governor.allow){pulseInfo.skipped=governor.reason;return pulseInfo}
+  pulseInfo.skipped=null
   try{
     await buildCorpus().catch(e=>{pulseInfo.error='corpus: '+e.message})
     relate()
@@ -214,7 +230,10 @@ async function runPulse(launchJob=true){
   return pulseInfo
 }
 const sweepInfo={lastRun:null,outlet:null,batch:null,error:null}
-function sweepOutlets(){
+function sweepOutlets({manual=false}={}){
+  const governor=governCycle('sweep',{manual})
+  if(!governor.allow){Object.assign(sweepInfo,{skipped:governor.reason});return sweepInfo}
+  sweepInfo.skipped=null
   try{
     const r=outlets({market:market(),desk:desk(),jobs:state.jobs})
     const date=new Date().toISOString().slice(0,10)
@@ -252,6 +271,11 @@ function pc3Trips(){
   const rows=db.prepare("select raw_json from orders where center_id='PC3' order by placed_at").all()
   return attributeRoundTrips(rows.map(row=>JSON.parse(row.raw_json))).trips
  }finally{db.close()}
+}
+function offHoursWake(){
+ const result=recordOffHoursWake(quotaFile)
+ if(result.recorded)console.log(`Quota governor off-hours wake recorded: ${result.status.day}`)
+ return result
 }
 function expectancyReport(){
  return expectancyVerdicts(pc3Trips())
@@ -377,8 +401,8 @@ async function action(path,data){
     }finally{loading=false}
   }
   if(path==='/note')return saveNote(data)
-  if(path==='/pulse')return runPulse()
-  if(path==='/sweep')return sweepOutlets()
+  if(path==='/pulse')return runPulse(true,{manual:true})
+  if(path==='/sweep')return sweepOutlets({manual:true})
   if(path==='/ask'){
     if(typeof data.q!=='string'||!data.q.trim()||data.q.length>300)throw Error('Query must be 1-300 characters')
     return {notes:search(data.q),graph:related(data.q).graph}
@@ -482,6 +506,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/mindstream')return res.end(JSON.stringify(mindstreamReport(state.jobs)))
     if(req.method==='GET'&&path==='/nebula')return res.end(JSON.stringify(nebulaData()))
     if(req.method==='GET'&&path==='/engines')return res.end(JSON.stringify({engines:enginesData(),generatedAt:new Date().toISOString()}))
+    if(req.method==='GET'&&path==='/quota')return res.end(JSON.stringify({quota:quotaSnapshot(),policy:'automatic pulse/sweep heartbeats only Mon–Fri 09:00–16:15 ET; daily unit cap with 70% alert; manual operator runs remain available within cap'}))
     if(req.method==='GET'&&path==='/strata')return res.end(JSON.stringify(strataData()))
     if(req.method==='GET'&&path==='/attribution'){
       const db=openLedger('runtime/ledger.sqlite')
@@ -503,7 +528,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/jobs') return res.end(JSON.stringify({jobs:state.jobs.filter(j=>j.eventId),symbol:state.symbol}))
     if(req.method==='GET'&&path==='/state'){
       const m=market(),geo=desk()
-      return res.end(JSON.stringify({jobs:state.jobs,market:m,desk:geo,revenue:outlets({market:m,desk:geo,jobs:state.jobs}),symbols,roles,providers,notes:notes(),mailbox:mailbox(),pulse:pulseInfo,sweep:{...sweepInfo,lastRun:sweepInfo.lastRun||state.jobs.filter(j=>j.eventId?.startsWith('sweep:')).map(j=>j.created).sort().pop()||null}}))
+      return res.end(JSON.stringify({jobs:state.jobs,market:m,desk:geo,revenue:outlets({market:m,desk:geo,jobs:state.jobs}),symbols,roles,providers,notes:notes(),mailbox:mailbox(),pulse:pulseInfo,quota:quotaSnapshot(),sweep:{...sweepInfo,lastRun:sweepInfo.lastRun||state.jobs.filter(j=>j.eventId?.startsWith('sweep:')).map(j=>j.created).sort().pop()||null}}))
     }
     if(req.method!=='POST'||req.headers.origin!==`http://${host}`) return res.writeHead(403).end()
     let body=''
@@ -526,3 +551,5 @@ setInterval(writeWeeklyAllocation,6*3600e3).unref()
 setTimeout(()=>writeMonthlyBusinessReview(),35000)
 setInterval(()=>writeMonthlyBusinessReview(),6*3600e3).unref()
 setInterval(sweepOutlets,6*3600e3).unref()
+setTimeout(offHoursWake,15000)
+setInterval(offHoursWake,3600e3).unref()

@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-14T06:39:56.214295Z",
+  "updated": "2026-12-14T10:14:01.937644Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -134,9 +134,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M2.10": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "in_progress",
+      "notes": "Bliss PR #25 implements the enforcing governor: market-hours automatic heartbeats, hourly zero-unit off-hours wake, per-agent daily budget accounting, 70% cockpit alert, and AGENTS.md documentation. Thirty-day zero-exhaustion acceptance still requires observation.",
+      "updated": "2026-12-14T09:45:08.561092Z"
     },
     "M3.1": {
       "status": "pending",
@@ -264,9 +264,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M6.1": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "worldwideview-rust PR #300 adds sources-license-matrix.csv plus deterministic generator/tests and a family-level hand review of the 200 highest-frequency core packages; unknowns remain non-redistributable by default.",
+      "updated": "2026-12-14T09:45:08.561092Z"
     },
     "M6.2": {
       "status": "pending",
@@ -289,9 +289,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M6.6": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "worldwideview PR #301 adds the live /ingest-slo dashboard and /api/health/ingest-slo rollups, malformed row/payload quarantine with bounded valid JSONL diagnostics, and documents the existing per-host 429 backoff controls; local validation is passing.",
+      "updated": "2026-12-14T10:14:01.937644Z"
     },
     "M7.1": {
       "status": "completed",

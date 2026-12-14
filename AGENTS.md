@@ -44,6 +44,10 @@ Research, Strategy, Editorial, Product, Builder, Distribution, Ops, Ledger,
 Risk. Providers: `rules` (no inference), `ollama` (JCode+qwen3.5:9b),
 `devin` (Devin CLI), `omni` (router fallback chain).
 
+## Quota governor
+
+Automatic agent cycles are governed by `runtime/quota.json`: pulse/sweep heartbeats run only Mon–Fri 09:00–16:15 ET, an off-hours wake is recorded at most once per hour without agent units, each agent cycle records one unit for the local day, the default cap is 40 units/day, and `/quota` reports the 70% alert state. Manual operator runs may occur off-hours but still consume budget. Do not raise the cap or bypass the market-hours window without an operator mailbox directive.
+
 ## Long-term plan
 `vault/Roadmap.md` holds the phased roadmap, autonomy ladder and open operator decisions. Work the current phase unless the mailbox says otherwise.
 
