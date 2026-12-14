@@ -36,6 +36,7 @@ function git(args,cwd=repo,ignore=false){
 }
 
 function discoverTunnel(){
+ if(process.env.LOCAL_LINK_TUNNEL)return process.env.LOCAL_LINK_TUNNEL
  git(['fetch','origin','agent-link'],repo,true)
  const status=git(['show','origin/agent-link:link/STATUS.md'],repo,true)
  const tunnel=status.match(/^- tunnel: (https:\/\/\S+)/m)?.[1]
@@ -50,7 +51,11 @@ async function direct(action,params,tunnel,token){
   signal:AbortSignal.timeout(20000)
  })
  const data=await response.json().catch(()=>({}))
- if(!response.ok||data.error)throw Error(data.error||`local-link HTTP ${response.status}`)
+ if(!response.ok||data.error){
+  const error=Error(data.error||`local-link HTTP ${response.status}`)
+  error.server=true
+  throw error
+ }
  return data
 }
 
@@ -142,14 +147,22 @@ async function main(){
 
  const token=process.env.LOCAL_LINK_TOKEN
  const tunnel=discoverTunnel()
+ let directActive=Boolean(token&&tunnel)
  let result
- if(token&&tunnel)result=await direct(action,params,tunnel,token)
- else result=await gitPoll(action,params,{wait:true,timeoutMs:Number(flags['poll-timeout-ms']||150000)})
+ if(directActive){
+  try{result=await direct(action,params,tunnel,token)}
+  catch(error){
+   if(error.server)throw error
+   directActive=false
+   console.error(`direct tunnel unavailable; using git-poll fallback: ${error.message}`)
+   result=await gitPoll(action,params,{wait:true,timeoutMs:Number(flags['poll-timeout-ms']||150000)})
+  }
+ }else result=await gitPoll(action,params,{wait:true,timeoutMs:Number(flags['poll-timeout-ms']||150000)})
 
  if(action==='spawn'&&flags.wait&&result.id){
   const started=Date.now()
   for(;;){
-   const session=token&&tunnel?await direct('result',{id:result.id},tunnel,token):await gitPoll('result',{id:result.id},{wait:true})
+   const session=directActive?await direct('result',{id:result.id},tunnel,token):await gitPoll('result',{id:result.id},{wait:true})
    if(session.status!=='running'){result=session;break}
    if(Date.now()-started>Number(flags['timeout-ms']||300000)+30000)throw Error(`timed out waiting for local session ${result.id}`)
    await new Promise(resolve=>setTimeout(resolve,3000))
