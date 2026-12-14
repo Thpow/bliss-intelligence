@@ -28,6 +28,23 @@ test('derived alerts use only redistributable sources and omit raw headlines',()
  assert.ok(!JSON.stringify(result.alerts).includes('COPYRIGHTED HEADLINE'))
 })
 
+test('correlations cannot borrow an allowed license or collapse cross-plugin entities',()=>{
+ const sharedPolicy={default:'deny',sources:{'earth.hormuz-crossings':{license:'CC BY 4.0',attribution:'Allowed attribution'},'earth.allowed-market':{license:'CC0',attribution:'Market attribution'}}}
+ const second={...allowedEvent,entityId:'shared',pluginId:'earth.allowed-market'}
+ const deniedShared={...deniedEvent,entityId:'shared'}
+ const distinct=deriveAtlasAlerts({worldEvents:[{...allowedEvent,entityId:'shared'},second],correlations:[]},{policy:sharedPolicy})
+ assert.equal(distinct.alerts.length,2)
+ assert.ok(distinct.alerts.some(alert=>alert.entityRefs.includes('earth.hormuz-crossings')))
+ assert.ok(distinct.alerts.some(alert=>alert.entityRefs.includes('earth.allowed-market')))
+ const laundering=deriveAtlasAlerts({worldEvents:[deniedShared],correlations:[{entityId:'shared',pluginId:'earth.hormuz-crossings',newsId:'news-x',strength:.95}]},{policy:sharedPolicy})
+ assert.equal(laundering.alerts.length,0)
+ assert.equal(laundering.skipped.notRedistributable,1)
+ assert.equal(laundering.skipped.unverifiable,1)
+ const ambiguous=deriveAtlasAlerts({worldEvents:[{...allowedEvent,entityId:'shared'},second],correlations:[{entityId:'shared',newsId:'news-y',strength:.95}]},{policy:sharedPolicy})
+ assert.equal(ambiguous.skipped.unverifiable,1)
+ assert.equal(ambiguous.alerts.length,2)
+})
+
 test('alert append validates contracts and dedupes by sourceRef',()=>{
  const dir=tmpdirPath()
  try{

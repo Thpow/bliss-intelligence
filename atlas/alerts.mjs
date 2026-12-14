@@ -44,14 +44,14 @@ export function makeAlert({at,centerId='PC2',mode='paper',source='atlas-alerts',
 
 export function deriveAtlasAlerts(snapshot,{policy=loadSourcePolicy(),minEventSeverity=.7,minCorrelationStrength=.75}={}){
  const alerts=[]
- const skipped={notRedistributable:0,belowThreshold:0}
+ const skipped={notRedistributable:0,belowThreshold:0,unverifiable:0}
  const worldEvents=snapshot?.worldEvents||snapshot?.world_events||[]
  const correlations=snapshot?.correlations||[]
  const eventsById=new Map()
  for(const event of worldEvents){
   const pluginId=event.pluginId||event.plugin_id
   const entityId=event.entityId||event.entity_id
-  if(entityId)eventsById.set(entityId,{...event,pluginId,entityId})
+  if(entityId)eventsById.set(`${pluginId||''}:${entityId}`,{...event,pluginId,entityId})
  }
  for(const event of eventsById.values()){
   const policyEntry=sourcePolicyEntry(policy,event.pluginId)
@@ -70,15 +70,25 @@ export function deriveAtlasAlerts(snapshot,{policy=loadSourcePolicy(),minEventSe
  }
  for(const correlation of correlations){
   const entityId=correlation.entityId||correlation.entity_id
-  const event=eventsById.get(entityId)
-  const pluginId=correlation.pluginId||correlation.plugin_id||event?.pluginId
+  const claimedPluginId=correlation.pluginId||correlation.plugin_id
+  let event=null
+  let pluginId=claimedPluginId
+  if(pluginId)event=eventsById.get(`${pluginId}:${entityId}`)
+  else{
+   const matches=[...eventsById.values()].filter(item=>item.entityId===entityId)
+   if(matches.length===1){
+    event=matches[0]
+    pluginId=event.pluginId
+   }
+  }
+  if(!event||!pluginId){skipped.unverifiable++;continue}
   const policyEntry=sourcePolicyEntry(policy,pluginId)
   if(!policyEntry){skipped.notRedistributable++;continue}
   const strength=clamp(number(correlation.strength),0,1)
   if(strength<minCorrelationStrength){skipped.belowThreshold++;continue}
   const newsId=correlation.newsId||correlation.news_id
   const at=iso(event?.timestamp)||iso(snapshot?.generatedAt||snapshot?.generated_at)
-  const sourceRef=`wwv:correlation:${newsId}:${entityId}:${strength.toFixed(2)}`
+  const sourceRef=`wwv:correlation:${pluginId}:${newsId}:${entityId}:${strength.toFixed(2)}`
   alerts.push(makeAlert({
    at,centerId:'PC2',mode:'paper',sourceRef,
    severity:strength>=.9?'critical':'warning',
@@ -172,6 +182,7 @@ export function createRateLimiter({limit=60,windowMs=60e3}={}){
   }
   bucket.count++
   buckets.set(key,bucket)
+  if(buckets.size>128)for(const [bucketKey,item] of buckets)if(item.windowStart!==windowStart)buckets.delete(bucketKey)
   return {allowed:bucket.count<=limit,remaining:Math.max(0,limit-bucket.count),resetAt:new Date(windowStart+windowMs).toISOString(),count:bucket.count}
  }
 }
