@@ -167,3 +167,22 @@ test('approved backlog outside the newest batch is drained oldest first',async()
   assert.equal(stored[alerts[0].id].status,'delivered')
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
+
+test('concurrent delivery runs are serialized and do not duplicate posts',async()=>{
+ const dir=tmpdirPath()
+ try{
+  const {alerts}=deriveAtlasAlerts({worldEvents:[allowedEvent],correlations:[]},{policy})
+  const alert=alerts[0]
+  const approvals=[{kind:'publish',status:'approved',actionRef:`atlas-alert:${alert.id}`,expiresAt:'2099-01-01T00:00:00.000Z'}]
+  let release
+  const gate=new Promise(resolve=>{release=resolve})
+  let posts=0
+  const fetchImpl=async()=>{posts++;await gate;return {ok:true,status:200}}
+  const first=deliverAlertWebhooks({dir,alerts,approvals,webhookUrl:'http://hook.test',secret:'shh',fetchImpl})
+  const second=deliverAlertWebhooks({dir,alerts,approvals,webhookUrl:'http://hook.test',secret:'shh',fetchImpl})
+  release()
+  const results=await Promise.all([first,second])
+  assert.equal(posts,1)
+  assert.deepEqual(results.map(result=>result.delivered),[1,0])
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})

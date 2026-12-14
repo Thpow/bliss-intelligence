@@ -196,7 +196,7 @@ function approvedPublishExpiries(approvals,{now=new Date()}={}){
  return new Map((approvals||[]).filter(approval=>approval.kind==='publish'&&approval.status==='approved'&&+new Date(approval.expiresAt)>+now).map(approval=>[approval.actionRef,approval.expiresAt]))
 }
 
-export async function deliverAlertWebhooks({dir='runtime/atlas-alerts',alerts,approvals,webhookUrl=process.env.ATLAS_WEBHOOK_URL,secret=process.env.ATLAS_WEBHOOK_SECRET,fetchImpl=fetch,now=new Date(),clock=()=>new Date(),limit=20,maxAttempts=4,baseBackoffMs=30e3}={}){
+async function deliverAlertWebhooksUnlocked({dir='runtime/atlas-alerts',alerts,approvals,webhookUrl=process.env.ATLAS_WEBHOOK_URL,secret=process.env.ATLAS_WEBHOOK_SECRET,fetchImpl=fetch,now=new Date(),clock=()=>new Date(),limit=20,maxAttempts=4,baseBackoffMs=30e3}={}){
  const file=join(dir,'deliveries.json')
  const deliveries=loadDeliveries(file)
  const result={considered:0,approved:0,attempted:0,delivered:0,failed:0,deferred:0,skipped:false}
@@ -237,6 +237,13 @@ export async function deliverAlertWebhooks({dir='runtime/atlas-alerts',alerts,ap
  mkdirSync(dir,{recursive:true})
  saveDeliveries(file,deliveries)
  return result
+}
+
+let deliveryQueue=Promise.resolve()
+export async function deliverAlertWebhooks(options={}){
+ const run=deliveryQueue.then(()=>deliverAlertWebhooksUnlocked(options))
+ deliveryQueue=run.catch(()=>{})
+ return run
 }
 
 export function atlasAlertsReport(dir='runtime/atlas-alerts',{limit=100}={}){
