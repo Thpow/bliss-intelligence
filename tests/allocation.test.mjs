@@ -29,6 +29,10 @@ test('mailbox operator overrides can suppress or boost allocation',()=>{
  assert.equal(allocation.rows.find(row=>row.outletId==='costly').overrideMultiplier,2)
  assert.equal(chooseOutlet(outlets,allocation).id,'costly')
 })
+test('zero-scored paused outlets are not chosen',()=>{
+ const allocation=allocateAgentTime({outlets,overrides:{cheap:{multiplier:0},costly:{multiplier:0}},now:new Date('2026-12-14T00:00:00Z')})
+ assert.equal(chooseOutlet(outlets,allocation),null)
+})
 test('weekly allocation note carries rationale and is idempotent per week',()=>{
  const dir=mkdtempSync(join(tmpdir(),'alloc-note-'))
  const file=join(dir,'Allocation.md')

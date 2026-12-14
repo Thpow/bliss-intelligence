@@ -216,6 +216,10 @@ function sweepOutlets(){
     const armed=r.outlets.filter(o=>o.status==='armed'&&!state.jobs.some(j=>j.eventId===`sweep:${o.id}:${date}`))
     if(!armed.length)return
     const pick=chooseOutlet(armed,allocationReport())
+    if(!pick){
+     Object.assign(sweepInfo,{lastRun:new Date().toISOString(),outlet:null,batch:null,error:null,skipped:'all eligible outlets paused'})
+     return sweepInfo
+    }
     const linked=existsSync('vault/feed')?readdirSync('vault/feed')
       .filter(f=>f.endsWith('.md')&&readFileSync(`vault/feed/${f}`,'utf8').includes(`[[${pick.id}]]`))
       .map(f=>readFileSync(`vault/feed/${f}`,'utf8').split('\n')[0].replace(/^#\s*/,'')).slice(-3):[]

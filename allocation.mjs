@@ -74,7 +74,8 @@ export function allocateAgentTime({outlets=[],monthlyCosts=[],overrides={},now=n
 
 export function chooseOutlet(candidates,allocation){
  const byId=new Map((allocation?.rows||[]).map(row=>[row.outletId,row]))
- return [...candidates].sort((a,b)=>(byId.get(b.id)?.score||0)-(byId.get(a.id)?.score||0)||b.targetMrr-a.targetMrr||a.id.localeCompare(b.id))[0]||null
+ const scored=candidates.map(candidate=>({candidate,score:byId.has(candidate.id)?byId.get(candidate.id).score:1})).filter(item=>item.score>0)
+ return scored.sort((a,b)=>b.score-a.score||b.candidate.targetMrr-a.candidate.targetMrr||a.candidate.id.localeCompare(b.candidate.id))[0]?.candidate||null
 }
 
 export function allocationNote(allocation){
