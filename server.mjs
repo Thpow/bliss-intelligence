@@ -611,7 +611,8 @@ createServer(async(req,res)=>{
   res.setHeader('Content-Type','application/json; charset=utf-8')
   const host=req.headers.host
   const hostName=typeof host==='string'?host.replace(/:\d+$/,''):''
-  const path=req.url
+  const url=new URL(req.url,'http://localhost')
+  const path=url.pathname
   if(!['127.0.0.1','localhost'].includes(hostName)){
     res.writeHead(403).end();return
   }
@@ -651,7 +652,6 @@ createServer(async(req,res)=>{
     }
     if(req.headers['x-meridian']!=='desk') return res.writeHead(403).end()
     if(req.method==='GET'&&path==='/wwv-sources'){
-      const url=new URL(req.url,'http://localhost')
       const catalog=await fetchWwvService('/api/service/data-sources/catalog')
       const query=(url.searchParams.get('q')||'').trim().toLowerCase()
       const profile=(url.searchParams.get('profile')||'').trim()
