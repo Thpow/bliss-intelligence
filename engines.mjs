@@ -27,9 +27,9 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
   const share=allocation.reduce((sum,row)=>sum+Number(row.share||0),0)
   let activity=0,metric='no runtime evidence',next='Produce the first evidence artifact.',progress=outletGate
   if(meta.key==='letter'){
-   const graded=Number(mindstream.counts?.accepted||0)+Number(mindstream.counts?.review||0)
+   const graded=(mindstream.events||[]).filter(event=>event.role==='Research'&&String(event.eventId||'').startsWith('pulse:')&&['accepted','review'].includes(event.decision)).length
    activity=clamp(graded/8)
-   metric=`${graded} graded research events`
+   metric=`${graded} graded pulse research events`
    next=graded?'Review the highest-scoring research for the next letter draft.':'Run a research pulse before drafting.'
   }else if(meta.key==='alerts'){
    const deliverables=linked.reduce((sum,outlet)=>sum+(outlet.deliverables||0),0)
