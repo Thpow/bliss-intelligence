@@ -78,7 +78,7 @@ export function excerptFor(entry,query,maxChars=420){
 }
 
 function dedupeKey(entry){
- return String(entry.body).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().slice(0,180)
+ return String(entry.body).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
 }
 
 export function packRecall(entries,query,budgetTokens){

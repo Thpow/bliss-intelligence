@@ -33,6 +33,16 @@ test('recall dedupes repeated bodies and enforces source diversity before fillin
  assert.ok(packed.citations.includes(entries[4].id))
 })
 
+test('shared preambles do not hide distinct memories',()=>{
+ const preamble=`shared portfolio margin preamble ${'context '.repeat(30)}`
+ const first=entry('a',`${preamble} distinct alpha fact`,'one')
+ const second=entry('b',`${preamble} distinct beta fact`,'two')
+ const packed=packRecall([first,second],'portfolio margin distinct',1000)
+ assert.ok(packed.citations.includes(first.id))
+ assert.ok(packed.citations.includes(second.id))
+ assert.equal(packed.metrics.deduped,0)
+})
+
 test('excerpts prefer the most query-relevant sentence',()=>{
  const item=entry('a','A broad note with setup context. The exit engine forces exits under seven DTE. Other trailing detail.')
  assert.match(excerptFor(item,'forced exits DTE'),/exit engine/)
