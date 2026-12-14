@@ -47,6 +47,9 @@ services:
       DATABASE_URL: postgres://wwv:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the environment}@postgres:5432/wwv
       REDIS_URL: redis://redis:6379
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in the environment}
+      WWV_LOOP_HEARTBEAT_FILE: /app/runtime/loop-heartbeats.json
+    volumes:
+      - bliss-runtime:/app/runtime
     ports:
       - "127.0.0.1:${WWV_PORT:-8080}:8080"
     depends_on:

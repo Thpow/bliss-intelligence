@@ -22,6 +22,13 @@ test('runtime stack keeps operator interfaces on host loopback',()=>{
  assert.doesNotMatch(compose,/^\s+- ["']\d+:\d+["']/m)
 })
 
+test('runtime stack shares loop heartbeats from wwv to the slack watchdog',()=>{
+ assert.match(compose,/WWV_LOOP_HEARTBEAT_FILE: \/app\/runtime\/loop-heartbeats\.json/)
+ assert.match(compose,/wwv-server:[\s\S]*?bliss-runtime:\/app\/runtime[\s\S]*?slack-bridge:[\s\S]*?bliss-runtime:\/app\/runtime/)
+ assert.match(docs,/Heartbeat watchdog/)
+ assert.match(docs,/>5 minute stale heartbeat/)
+})
+
 test('runtime stack does not bake secrets or live trading into images',()=>{
  assert.match(dockerfile,/USER meridian/)
  assert.match(readFileSync('.dockerignore','utf8'),/infra\/stack\.env/)
