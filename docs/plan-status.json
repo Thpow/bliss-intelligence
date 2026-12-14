@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-14T06:39:56.214295Z",
+  "updated": "2026-12-14T10:14:01.937644Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -289,9 +289,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M6.6": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "worldwideview PR #301 adds the live /ingest-slo dashboard and /api/health/ingest-slo rollups, malformed row/payload quarantine with bounded valid JSONL diagnostics, and documents the existing per-host 429 backoff controls; local validation is passing.",
+      "updated": "2026-12-14T10:14:01.937644Z"
     },
     "M7.1": {
       "status": "completed",
