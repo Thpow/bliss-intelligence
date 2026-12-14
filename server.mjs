@@ -23,6 +23,7 @@ import {readEntries} from './corpus/sealed.mjs'
 import {workspaceAnswer} from './workspace.mjs'
 import {attributeRoundTrips} from './ledger/attribution.mjs'
 import {expectancyVerdicts,fileExpectancyRecommendations} from './ledger/expectancy.mjs'
+import {fileVigilLetter,vigilLetter} from './letter.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -245,6 +246,24 @@ function pc3Trips(){
 function expectancyReport(){
  return expectancyVerdicts(pc3Trips())
 }
+function attributionReport(){
+ const db=openLedger('runtime/ledger.sqlite')
+ try{
+  const rows=db.prepare("select raw_json from orders where center_id='PC3' order by placed_at").all()
+  return attributeRoundTrips(rows.map(row=>JSON.parse(row.raw_json)),{theoryAudit:true})
+ }finally{db.close()}
+}
+function vigilDraft(now=new Date()){
+ let digest=''
+ try{digest=readFileSync('vault/Signals digest.md','utf8') }catch{}
+ return vigilLetter({jobs:state.jobs,digest,attribution:attributionReport(),expectancy:expectancyReport(),now})
+}
+function maybeFileVigilLetter(){
+ try{
+  const result=fileVigilLetter(approvalStore,approvalCorpus,vigilDraft())
+  if(result.created)console.log(`Vigil Letter approval requested: ${result.approval.id}`)
+ }catch(error){console.error(`Vigil Letter filing skipped: ${error.message}`)}
+}
 
 async function action(path,data){
   if(path==='/run') return launch(data)
@@ -280,6 +299,7 @@ async function action(path,data){
   if(path==='/approvals/request')return requestApproval(approvalStore,approvalCorpus,data)
   if(path==='/approvals/decide')return decideApproval(approvalStore,approvalCorpus,{...data,operator:data.operator||'operator:web'})
   if(path==='/approvals/check')return {approval:requireApproval(approvalStore,data)}
+  if(path==='/letter/file')return fileVigilLetter(approvalStore,approvalCorpus,vigilDraft(),{force:data.force===true})
   if(path==='/expectancy/file-recommendations'){
    const report=expectancyReport()
    return {requests:fileExpectancyRecommendations(approvalStore,approvalCorpus,report),report}
@@ -358,6 +378,7 @@ createServer(async(req,res)=>{
       db.close()
       return res.end(JSON.stringify(result))
     }
+    if(req.method==='GET'&&path==='/letter/preview')return res.end(JSON.stringify(vigilDraft()))
     if(req.method==='GET'&&path==='/expectancy')return res.end(JSON.stringify(expectancyReport()))
     if(req.method==='GET'&&path==='/attribution'){
       const db=openLedger('runtime/ledger.sqlite')
@@ -393,4 +414,6 @@ const pulseMs=Math.max(120000,+process.env.PULSE_MS||1800000)
 setTimeout(runPulse,90000)
 setInterval(runPulse,pulseMs).unref()
 setTimeout(sweepOutlets,300000)
+setTimeout(maybeFileVigilLetter,30000)
+setInterval(maybeFileVigilLetter,3600e3).unref()
 setInterval(sweepOutlets,6*3600e3).unref()

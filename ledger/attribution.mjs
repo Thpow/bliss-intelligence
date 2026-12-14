@@ -18,6 +18,13 @@ function isClose(order){
  return legs(order).some(leg=>leg.position_effect==='close')
 }
 
+export function attributionMode(order){
+ const mode=String(order.mode||'').toLowerCase()
+ if(mode==='paper')return 'paper'
+ if(mode)return 'live'
+ return 'unknown'
+}
+
 function fee(order){
  return Number(order.response?.review?.data?.fees?.total_fee)||0
 }
@@ -66,7 +73,7 @@ export function attributeRoundTrips(orders,{through=null,theoryAudit=false,cente
  const trips=[]
  for(const entry of opens){
   const key=contractKey(entry)
-  const candidates=closes.filter(order=>contractKey(order)===key&&String(order.createdAt)>=String(entry.createdAt))
+  const candidates=closes.filter(order=>contractKey(order)===key&&attributionMode(order)===attributionMode(entry)&&String(order.createdAt)>=String(entry.createdAt))
   if(!candidates.length)continue
   const exit=candidates.at(-1)
   const exitReason=exit.request?.exit?.reason||''

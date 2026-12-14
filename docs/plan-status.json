@@ -239,9 +239,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M5.1": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "letter.mjs generates a weekly Vigil Letter from graded Research jobs, Signals digest bullets, theory-linked attribution and expectancy verdicts. The mandatory education/research disclaimer is a fixed final block and filing throws if absent. fileVigilLetter files an idempotent publish approval per ISO week only on Friday unless explicit internal force is used; server scheduler checks hourly. Runtime verification: /letter/preview produced week 2026-W51 with 3 graded research sources, 5 digest bullets and 10 theory rows; forced /letter/file created a sealed publish approval with autoSend=false. No newsletter/send integration exists.",
+      "updated": "2026-12-14T08:02:27.884221Z"
     },
     "M5.2": {
       "status": "pending",

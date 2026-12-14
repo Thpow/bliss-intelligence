@@ -150,6 +150,16 @@ negative/inconclusive strategies can never be promoted. `POST
 sealed approval inbox as `clamp-change` requests. They are evidence and operator
 review prompts only: no clamp, autonomy or trading parameter is auto-applied.
 
+## Vigil Letter
+
+`GET /letter/preview` builds the weekly Vigil Letter draft from completed
+graded Research jobs, `vault/Signals digest.md`, theory-linked attribution and
+expectancy verdicts. `POST /letter/file` files it as a sealed `publish`
+approval; the server also checks once an hour and files automatically on
+Friday. The action is idempotent per ISO week, `autoSend` is always false, and
+the mandatory education/research disclaimer must be the final block or filing
+fails. Operator approval is required before any send exists.
+
 ## Private access
 
 Loopback only. No app login or public endpoint. For another device with
