@@ -33,6 +33,13 @@ test('zero-scored paused outlets are not chosen',()=>{
  const allocation=allocateAgentTime({outlets,overrides:{cheap:{multiplier:0},costly:{multiplier:0}},now:new Date('2026-12-14T00:00:00Z')})
  assert.equal(chooseOutlet(outlets,allocation),null)
 })
+test('positive tiny scores remain eligible even when display rounding reaches zero',()=>{
+ const tiny=[{id:'tiny',centerId:'PC1',name:'Tiny',targetMrr:.00001,fixed:1000000,status:'armed',deliverables:0,gate:'tiny gate'}]
+ const allocation=allocateAgentTime({outlets:tiny,now:new Date('2026-12-14T00:00:00Z')})
+ assert.equal(allocation.rows[0].score,0)
+ assert.ok(allocation.rows[0].rawScore>0)
+ assert.equal(chooseOutlet(tiny,allocation).id,'tiny')
+})
 test('weekly allocation note carries rationale and is idempotent per week',()=>{
  const dir=mkdtempSync(join(tmpdir(),'alloc-note-'))
  const file=join(dir,'Allocation.md')

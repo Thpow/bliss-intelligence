@@ -44,10 +44,12 @@ export function allocateAgentTime({outlets=[],monthlyCosts=[],overrides={},now=n
   const ledgerCost=monthlyCosts.filter(cost=>cost.month===month&&cost.centerId===outlet.centerId).reduce((sum,cost)=>sum+Number(cost.amount||0),0)
   const costBasis=money(Number(outlet.fixed||0)+ledgerCost+1)
   const gateProgress=progressFor(outlet)
-  const expectedValue=round((Number(outlet.targetMrr||0)*gateProgress)/costBasis)
+  const rawExpectedValue=(Number(outlet.targetMrr||0)*gateProgress)/costBasis
+  const expectedValue=round(rawExpectedValue)
   const override=overrides[outlet.id]||overrides[outlet.centerId]
   const multiplier=override?override.multiplier:1
-  const score=round(expectedValue*multiplier)
+  const rawScore=rawExpectedValue*multiplier
+  const score=round(rawScore)
   return {
    outletId:outlet.id,
    centerId:outlet.centerId,
@@ -60,21 +62,22 @@ export function allocateAgentTime({outlets=[],monthlyCosts=[],overrides={},now=n
    ledgerCost:money(ledgerCost),
    costBasis,
    expectedValue,
+   rawScore,
    overrideMultiplier:multiplier,
    overrideReason:override?.reason||null,
    score,
    rationale:`${outlet.gate}; (${money(outlet.targetMrr||0)} target MRR × ${gateProgress} gate progress) ÷ $${money(costBasis)} cost basis${override?` × ${multiplier} operator override`:''}`
   }
  })
- const total=rows.reduce((sum,row)=>sum+row.score,0)
- for(const row of rows)row.share=total?round(row.score/total):0
- rows.sort((a,b)=>b.score-a.score||b.targetMrr-a.targetMrr||a.outletId.localeCompare(b.outletId))
+ const total=rows.reduce((sum,row)=>sum+row.rawScore,0)
+ for(const row of rows)row.share=total?round(row.rawScore/total):0
+ rows.sort((a,b)=>b.rawScore-a.rawScore||b.targetMrr-a.targetMrr||a.outletId.localeCompare(b.outletId))
  return {week:isoWeek(now),month,generatedAt:now.toISOString(),formula:'share ∝ (target monthly revenue × gate progress) ÷ cost basis; operator multipliers override',rows}
 }
 
 export function chooseOutlet(candidates,allocation){
  const byId=new Map((allocation?.rows||[]).map(row=>[row.outletId,row]))
- const scored=candidates.map(candidate=>({candidate,score:byId.has(candidate.id)?byId.get(candidate.id).score:1})).filter(item=>item.score>0)
+ const scored=candidates.map(candidate=>({candidate,score:byId.has(candidate.id)?byId.get(candidate.id).rawScore:1})).filter(item=>item.score>0)
  return scored.sort((a,b)=>b.score-a.score||b.candidate.targetMrr-a.candidate.targetMrr||a.candidate.id.localeCompare(b.candidate.id))[0]?.candidate||null
 }
 
