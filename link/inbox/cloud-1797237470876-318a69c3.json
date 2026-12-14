@@ -1,0 +1,1 @@
+{"action":"exec","params":{"argv":["node","-e","const cp=require('child_process');for(const c of ['where claude','claude --version']){const r=cp.spawnSync(c,{shell:true,encoding:'utf8'});console.log(c,JSON.stringify({status:r.status,stdout:r.stdout,stderr:r.stderr}))}"]}}
