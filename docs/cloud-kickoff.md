@@ -12,8 +12,20 @@ You are not limited to your cloud environment. A daemon on the operator's PC
 local LLM worker. Use it heavily to spec out work, prototype, and parallelize —
 local sessions cost nothing (Ollama) and run against the real files.
 
-Discover the endpoint: `git fetch origin agent-link` → read `link/STATUS.md` →
-it shows the live tunnel URL. Then:
+Use the cloud-side helper; it rediscovers the live tunnel from
+`origin/agent-link:link/STATUS.md`, uses `$LOCAL_LINK_TOKEN` when present, and
+falls back to git-poll automatically when the tunnel or token is unavailable:
+
+```
+node tools/local-link.mjs health
+node tools/local-link.mjs spawn "spec or summarize this" --provider=ollama --wait
+node tools/local-link.mjs result <session-id>
+node tools/local-link.mjs read meridian/docs/master-plan.html
+node tools/local-link.mjs exec git -C meridian status -sb
+```
+
+Raw API access is also available. Discover the endpoint: `git fetch origin
+agent-link` → read `link/STATUS.md` → it shows the live tunnel URL. Then:
 
 ```
 curl -H "Authorization: Bearer $LOCAL_LINK_TOKEN" <tunnel>/health
