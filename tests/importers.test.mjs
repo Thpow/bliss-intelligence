@@ -104,6 +104,16 @@ test('Obsidian scan preserves note dates and provenance, and watch imports edits
  assert.deepEqual(verifyCorpus(corpus).count,2)
 })
 
+test('CRLF frontmatter preserves explicit dates and provenance',t=>{
+ const {dir,cleanup}=fixture()
+ t.after(cleanup)
+ const vault=join(dir,'vault')
+ write(join(vault,'Windows.md'),'---\r\ncreated: 2026-01-04T05:06:07Z\r\nprovenance: machine\r\n---\r\nbody\r\n')
+ const records=obsidianRecords(vault)
+ assert.equal(records[0].at,'2026-01-04T05:06:07.000Z')
+ assert.equal(records[0].provenance,'machine')
+})
+
 test('dated note headings may include titles without aborting import',t=>{
  const {dir,cleanup}=fixture()
  t.after(cleanup)

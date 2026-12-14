@@ -206,11 +206,10 @@ export function webChatRecords(inputs){
 }
 
 function frontmatter(text){
- if(!text.startsWith('---\n'))return {}
- const end=text.indexOf('\n---',4)
- if(end<0)return {}
+ const block=text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
+ if(!block)return {}
  const attrs={}
- for(const line of text.slice(4,end).split('\n')){
+ for(const line of block[1].split(/\r?\n/)){
   const match=line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/)
   if(match)attrs[match[1].toLowerCase()]=match[2].trim().replace(/^['"]|['"]$/g,'')
  }
