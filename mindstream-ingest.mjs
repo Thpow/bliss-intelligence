@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto'
 import {appendFileSync,existsSync,mkdirSync,readdirSync,readFileSync,statSync} from 'node:fs'
 import {join} from 'node:path'
 import {validateContract,writeContractRecord} from './contracts/index.mjs'
+import {fetchMarketIntelligence} from './wwv-service.mjs'
 
 const hash=text=>createHash('sha256').update(String(text)).digest('hex')
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
@@ -171,7 +172,7 @@ export async function collectMindstreamSignals({
  batches.push({name:'pulse-feed',signals:pulseFeedSignals(vaultDir),error:null})
  if(remote){
   const jobs=[
-   ['wwv-ai',async()=>wwvOptionSignals(await fetchJson(fetchImpl,`${wwvUrl||process.env.WWV_API_URL||'http://127.0.0.1:8080'}/api/ai/market-intelligence`))],
+   ['wwv-ai',async()=>wwvOptionSignals(await fetchMarketIntelligence({baseUrl:wwvUrl||process.env.WWV_API_URL||'http://127.0.0.1:8080',fetchImpl}))],
    ['kalshi-market',async()=>{
     const groups=await Promise.allSettled(['KXBTC15M','KXETH15M','KXSOL15M'].map(series=>fetchJson(fetchImpl,`https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=${series}&status=open&limit=3`)))
     const markets=groups.filter(group=>group.status==='fulfilled').flatMap(group=>group.value.markets||[])
