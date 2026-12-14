@@ -10,7 +10,7 @@ const summaries=process.env.APPDATA?join(process.env.APPDATA,'devin','cli','summ
 const LINKS='[[Meridian]] [[Mission control]]'
 const LEAK=/(xox[abp]|xapp)-|sk-[a-z0-9][a-z0-9_-]{14,}|-----BEGIN|(?:secret|token|signing)[\w .-]{0,25}[:=]\s*['"]?[a-z0-9_+/=.-]{16,}/i
 const NOTE_LIMIT=15000,SESSION_CLIP=1500,FILE_CLIP=1200
-const SKIP_DIRS=new Set(['meridian','node_modules','.git','pgsql','wip-backup','dist','shots','test-results','target','graphify-out'])
+const SKIP_DIRS=new Set(['_analysis','meridian','node_modules','.git','pgsql','wip-backup','dist','shots','test-results','target','graphify-out'])
 const NAME_OK=/^[\p{L}\p{N}][\p{L}\p{N} _()-]{0,89}$/u
 
 const pad=n=>String(n).padStart(2,'0')
