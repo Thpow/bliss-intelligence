@@ -102,7 +102,7 @@ test('mind corpus uses bounded cluster layout instead of quadratic force simulat
 test('atlas uses density-aware cached rendering for very large entity sets',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  const unified=app.slice(app.indexOf('function unified(canvas){'),app.indexOf('function outletsView(){'))
- for(const needle of ['const path=d3.geoPath(proj,staticContext)','const dense=pts.length>1000','const staticCanvas=document.createElement','paintStatic()','c.drawImage(staticCanvas,0,0)','density-optimized rendering'])assert.ok(unified.includes(needle),needle)
+ for(const needle of ['const path=d3.geoPath(proj,staticContext)','const dense=pts.length>40','const staticCanvas=document.createElement','paintStatic()','c.drawImage(staticCanvas,0,0)','density-optimized rendering'])assert.ok(unified.includes(needle),needle)
  assert.ok(unified.includes('if(layers.routes&&!dense)'),'dense mode must skip per-entity static routes')
  assert.ok(unified.includes('if(layers.routes&&!dense&&!reduced)'),'dense mode must skip animated route pulses')
  const market=readFileSync(new URL('../market.mjs',import.meta.url),'utf8')

@@ -33,6 +33,8 @@ test('runtime stack shares loop heartbeats from wwv to the slack watchdog',()=>{
 test('bliss can consume the internal wwv api without exposing another host port',()=>{
  assert.match(compose,/wwv-server:[\s\S]*?- wwv-api[\s\S]*?bliss-server:[\s\S]*?- wwv-api/)
  assert.match(compose,/WWV_API_URL: http:\/\/wwv-server:8080/)
+ assert.match(compose,/WWV_DATA_SOURCE_PROFILE: on-demand/)
+ assert.match(compose,/WWV_ENABLED_SOURCES: \$\{WWV_ENABLED_SOURCES:-earth\.gdelt-global-news-events/)
  assert.equal((compose.match(/CROSS_SERVICE_SECRET: \$\{CROSS_SERVICE_SECRET:\?set CROSS_SERVICE_SECRET in the environment\}/g)||[]).length,2)
  assert.match(docs,/Mindstream ingest/)
  assert.match(docs,/quarantine\/Signal\.jsonl/)
