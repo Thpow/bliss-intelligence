@@ -59,3 +59,12 @@ test('approval decisions are gated through the desk and approvals flush into a t
   await client.flush()
   assert.equal(sent.at(-1).text.includes('APPROVAL REQUIRED · ap-0123456789'),true)
 })
+
+test('slack mission provider can fall back through the container router',async()=>{
+  const s=setup()
+  process.env.MERIDIAN_SLACK_PROVIDER='omni'
+  try{
+    await s.handle({...event,ts:'128.45'})
+    assert.equal(s.runs[0].provider,'omni')
+  }finally{delete process.env.MERIDIAN_SLACK_PROVIDER}
+})

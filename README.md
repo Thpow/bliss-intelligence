@@ -93,6 +93,10 @@ live modes are separate per center and in the global rollups. Deposits,
 withdrawals and transfers are reported as capital movement, never operating
 profit or cost.
 
+## Always-on runtime stack
+
+For a host with sibling checkouts of `bliss-intelligence`, `sas-geo-intelligence` and `Compositum-Evolute`, copy `infra/stack.env.example` to `infra/stack.env` for non-secret tunables, inject secrets into the environment from the secrets manager, then run `./infra/stack.sh`. The compose stack starts PostgreSQL/Redis, wwv-server, mooney paper + recorder, Bliss, and the Slack bridge with restart policies; see `docs/runtime-stack.md`. Live trading autonomy stays off.
+
 ## Approval gate
 
 Live orders, publishes and clamp changes are represented as approval requests,

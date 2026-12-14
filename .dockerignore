@@ -1,0 +1,8 @@
+.git
+node_modules
+runtime
+infra/stack.env
+.env
+docs/blueprint-plan.md
+*.log
+.DS_Store

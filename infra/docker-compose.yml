@@ -1,0 +1,132 @@
+name: bliss-runtime
+
+x-mooney-build: &mooney-build
+  context: ../../Compositum-Evolute
+
+services:
+  postgres:
+    networks:
+      - runtime-internal
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: wwv
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the environment}
+      POSTGRES_DB: wwv
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wwv -d wwv"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    networks:
+      - runtime-internal
+    image: redis:7-alpine
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  wwv-server:
+    networks:
+      - runtime-internal
+    build:
+      context: ../../sas-geo-intelligence
+    environment:
+      WWV_BIND: 0.0.0.0:8080
+      WWV_ENABLE_LIVE_INGEST: "true"
+      WWV_EDITION: ${WWV_EDITION:-local}
+      RUST_LOG: ${RUST_LOG:-info}
+      DATABASE_URL: postgres://wwv:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the environment}@postgres:5432/wwv
+      REDIS_URL: redis://redis:6379
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in the environment}
+    ports:
+      - "127.0.0.1:${WWV_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mooney-recorder:
+    networks:
+      - runtime-internal
+    build: *mooney-build
+    command: ["python", "-m", "mooney", "record", "--output", "/data", "--record-interval", "${MOONEY_RECORD_INTERVAL:-30}"]
+    volumes:
+      - mooney-recorder-data:/data
+    restart: unless-stopped
+
+  mooney-paper:
+    networks:
+      - runtime-internal
+    build: *mooney-build
+    command:
+      - sh
+      - -c
+      - exec python -m mooney paper --cash "${MOONEY_PAPER_CASH:-1000}" --duration 86400 --output "/data/paper-$(date -u +%Y%m%dT%H%M%SZ).jsonl"
+    volumes:
+      - mooney-paper-data:/data
+    restart: unless-stopped
+
+  bliss-server:
+    networks:
+      - bliss-net
+    build:
+      context: ../
+    environment:
+      BIND_HOST: 0.0.0.0
+      PORT: "4317"
+    ports:
+      - "127.0.0.1:${BLISS_PORT:-4317}:4317"
+    volumes:
+      - bliss-runtime:/app/runtime
+      - bliss-vault:/app/vault
+      - bliss-mailbox:/app/mailbox
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4317/brain-summary',{headers:{'X-Meridian':'desk'}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  slack-bridge:
+    build:
+      context: ../
+    working_dir: /app/slack
+    command: ["node", "bridge.mjs"]
+    network_mode: service:bliss-server
+    environment:
+      SLACK_CHANNEL: ${SLACK_CHANNEL:?set SLACK_CHANNEL in the environment}
+      SLACK_OPERATOR: ${SLACK_OPERATOR:?set SLACK_OPERATOR in the environment}
+      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:?set SLACK_BOT_TOKEN in the environment}
+      SLACK_APP_TOKEN: ${SLACK_APP_TOKEN:?set SLACK_APP_TOKEN in the environment}
+      MERIDIAN_SLACK_PROVIDER: ${MERIDIAN_SLACK_PROVIDER:-omni}
+      MERIDIAN_SLACK_MODEL: ${MERIDIAN_SLACK_MODEL:-qwen3.5:9b}
+    volumes:
+      - bliss-runtime:/app/runtime
+    depends_on:
+      bliss-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  runtime-internal:
+  bliss-net:
+
+volumes:
+  postgres-data:
+  redis-data:
+  mooney-recorder-data:
+  mooney-paper-data:
+  bliss-runtime:
+  bliss-vault:
+  bliss-mailbox:
