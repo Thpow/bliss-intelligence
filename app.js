@@ -447,7 +447,7 @@ function nebulaView(){
  const report=nebulaData||{points:[],days:[],summary:{}}
  return `<article class="nebulaview"><div class="row"><h2>Nebula execution field</h2><small>15M CRYPTO TORUS + DAILY P&amp;L SPIRAL</small></div>
  <div class="nebulasummary"><section><small>FILLS</small><b>${report.summary.pointCount||0}</b></section><section><small>DAYS</small><b>${report.summary.dayCount||0}</b></section><section><small>GROSS NOTIONAL</small><b>${usd(report.summary.grossNotionalUsd||0)}</b></section><section><small>REALIZED P&amp;L</small><b class="${(report.summary.realizedPnlUsd||0)>=0?'up':'down'}">${usd(report.summary.realizedPnlUsd||0)}</b></section></div>
- <div class="nebulagrid"><section class="nebulapanel"><div class="row"><h3>15-minute crypto torus</h3><small>YES MINT / NO RED</small></div><canvas id="nebulatorus"></canvas></section><section class="nebulapanel"><div class="row"><h3>Daily P&amp;L spiral</h3><small>ONE LOOP PER DAY · MIDNIGHT AT TOP</small></div><canvas id="nebulaspiral"></canvas></section><aside class="nebuladays" data-preserve-scroll="nebula-days"><h3>Execution days</h3>${report.days.map(day=>`<div class="nebuladay"><b>${esc(day.day)}</b><span>${day.pointCount} fills</span><em class="${day.pnlUsd>=0?'up':'down'}">${usd(day.pnlUsd)}</em></div>`).join('')||'<small>No PC4 fills yet.</small>'}</aside></div></article>`
+ <div class="nebulagrid"><section class="nebulapanel"><div class="row"><h3>15-minute crypto torus</h3><small>PC4 · YES MINT / NO RED</small></div><canvas id="nebulatorus"></canvas></section><section class="nebulapanel"><div class="row"><h3>Daily P&amp;L spiral</h3><small>PC4 · ONE LOOP PER DAY · SCAN SWEEP ANIMATED</small></div><canvas id="nebulaspiral"></canvas><small id="spiralprobe">Hover or tap a fill to inspect it.</small></section><aside class="nebuladays" data-preserve-scroll="nebula-days"><h3>Execution days</h3>${report.days.map(day=>`<div class="nebuladay" data-nebuladay="${esc(day.day)}"><b>${esc(day.day)}</b><span>${day.pointCount} fills</span><em class="${day.pnlUsd>=0?'up':'down'}">${usd(day.pnlUsd)}</em></div>`).join('')||'<small>No PC4 fills yet.</small>'}</aside></div></article>`
 }
 function paintTorus(canvas){
  const report=nebulaData||{points:[]}
@@ -499,32 +499,67 @@ function paintTorus(canvas){
 }
 function paintSpiral(canvas){
  const report=nebulaData||{points:[],days:[]}
- const {ctx:c,w,h}=surface(canvas)
- c.fillStyle='#03080d';c.fillRect(0,0,w,h)
- const cx=w/2,cy=h/2
- c.strokeStyle='rgba(216,237,243,.12)';c.beginPath();c.moveTo(cx,cy-Math.min(w,h)*.33);c.lineTo(cx,cy-Math.min(w,h)*.39);c.stroke()
- c.fillStyle='#89aab7';c.fillText('MIDNIGHT',cx+6,cy-Math.min(w,h)*.35)
- const dayIndex=new Map(report.days.map((day,index)=>[day.day,index]))
- const grouped=new Map()
- for(const point of report.points){
-  const day=new Date(point.at).toISOString().slice(0,10)
-  if(!grouped.has(day))grouped.set(day,[])
-  grouped.get(day).push(point)
- }
- report.days.forEach((day,index)=>{
-  const points=(grouped.get(day.day)||[]).map(point=>({point,position:spiralPoint(point,{width:w,height:h,dayIndex:index,dayCount:report.days.length})}))
-  const color=day.pnlUsd>=0?'#56f4b7':'#ff607e'
-  c.strokeStyle=color+'88';c.lineWidth=1.5;c.beginPath()
-  const start=spiralPoint({at:Math.floor(points[0]?.point.at/86400000)*86400000||Date.now()},{width:w,height:h,dayIndex:index,dayCount:report.days.length})
-  c.arc(cx,cy,start.radius,0,Math.PI*2);c.stroke()
-  for(const {point,position} of points){
-   c.fillStyle=c.shadowColor=point.side==='yes'?'#56f4b7':'#ff607e';c.shadowBlur=8
-   c.beginPath();c.arc(position.x,position.y,3,0,Math.PI*2);c.fill();c.shadowBlur=0
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const paint=now=>{
+  if(!canvas.isConnected)return
+  const {ctx:c,w,h}=surface(canvas)
+  c.fillStyle='#03080d';c.fillRect(0,0,w,h)
+  const cx=w/2,cy=h/2
+  c.strokeStyle='rgba(216,237,243,.12)';c.beginPath();c.moveTo(cx,cy-Math.min(w,h)*.33);c.lineTo(cx,cy-Math.min(w,h)*.39);c.stroke()
+  c.fillStyle='#89aab7';c.fillText('MIDNIGHT',cx+6,cy-Math.min(w,h)*.35)
+  const dayIndex=new Map(report.days.map((day,index)=>[day.day,index]))
+  const grouped=new Map()
+  for(const point of report.points){
+   const day=new Date(point.at).toISOString().slice(0,10)
+   if(!grouped.has(day))grouped.set(day,[])
+   grouped.get(day).push(point)
   }
-  const noon=spiralPoint({at:(Math.floor((points[0]?.point.at||Date.now())/86400000)+.5)*86400000},{width:w,height:h,dayIndex:index,dayCount:report.days.length})
-  c.fillStyle=color;c.fillText(`${day.day.slice(5)} ${usd(day.pnlUsd)}`,noon.x+7,noon.y)
- })
- c.fillStyle='#d8edf3';c.textAlign='center';c.fillText(`${report.days.length} daily loops`,cx,cy+4);c.textAlign='left'
+  const hits=[]
+  report.days.forEach((day,index)=>{
+   const points=(grouped.get(day.day)||[]).map(point=>({point,position:spiralPoint(point,{width:w,height:h,dayIndex:index,dayCount:report.days.length})}))
+   const color=day.pnlUsd>=0?'#56f4b7':'#ff607e'
+   c.strokeStyle=color+'88';c.lineWidth=1.5;c.beginPath()
+   const start=spiralPoint({at:Math.floor(points[0]?.point.at/86400000)*86400000||Date.now()},{width:w,height:h,dayIndex:index,dayCount:report.days.length})
+   c.arc(cx,cy,start.radius,0,Math.PI*2);c.stroke()
+   for(const {point,position} of points){
+    hits.push({point,day,x:position.x,y:position.y})
+    const focused=canvas.nebulaFocus?.point===point
+    c.fillStyle=c.shadowColor=point.side==='yes'?'#56f4b7':'#ff607e';c.shadowBlur=focused?18:8
+    c.beginPath();c.arc(position.x,position.y,focused?5:3,0,Math.PI*2);c.fill();c.shadowBlur=0
+   }
+   const noon=spiralPoint({at:(Math.floor((points[0]?.point.at||Date.now())/86400000)+.5)*86400000},{width:w,height:h,dayIndex:index,dayCount:report.days.length})
+   c.fillStyle=color;c.fillText(`${day.day.slice(5)} ${usd(day.pnlUsd)}`,noon.x+7,noon.y)
+  })
+  const maxRadius=Math.min(w,h)*.44,sweep=-Math.PI/2+((now%18000)/18000)*Math.PI*2
+  const gradient=c.createLinearGradient(cx,cy,cx+Math.cos(sweep)*maxRadius,cy+Math.sin(sweep)*maxRadius)
+  gradient.addColorStop(0,'rgba(86,244,183,0)');gradient.addColorStop(.72,'rgba(86,244,183,.16)');gradient.addColorStop(1,'rgba(216,237,243,.55)')
+  c.strokeStyle=gradient;c.lineWidth=1.4;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(sweep)*maxRadius,cy+Math.sin(sweep)*maxRadius);c.stroke()
+  c.fillStyle='#d8edf3';c.textAlign='center';c.fillText(`${report.days.length} daily loops`,cx,cy+4);c.textAlign='left'
+  canvas.nebulaHits=hits
+  if(!reduced)scheduleCanvasFrame(canvas,paint)
+ }
+ canvas.onpointermove=e=>{
+  const hits=canvas.nebulaHits||[]
+  let best=null,distance=14
+  for(const hit of hits){
+   const d=Math.hypot(hit.x-e.offsetX,hit.y-e.offsetY)
+   if(d<distance){best=hit;distance=d}
+  }
+  canvas.nebulaFocus=best
+  canvas.style.cursor=best?'pointer':'default'
+  const probe=$('#spiralprobe')
+  if(probe)probe.textContent=best?`${best.day.day} · ${best.point.ticker} · ${best.point.side} ${best.point.count} @ ${usd(best.point.price)} · ${usd(best.point.notionalUsd)} notional`:'Hover or tap a fill to inspect it.'
+  if(reduced)paint(window.performance.now())
+ }
+ canvas.onpointerleave=()=>{canvas.nebulaFocus=null;canvas.style.cursor='default';const probe=$('#spiralprobe');if(probe)probe.textContent='Hover or tap a fill to inspect it.';if(reduced)paint(window.performance.now())}
+ canvas.onclick=()=>{
+  const hit=canvas.nebulaFocus
+  if(!hit)return
+  modal(`<h2>PC4 fill ${esc(hit.point.id)}</h2><small>${esc(hit.day.day)} · ${esc(hit.point.ticker)} · ${esc(hit.point.side).toUpperCase()}</small>
+   <div class="approvalmeta"><span>count ${esc(String(hit.point.count))}</span><span>price ${usd(hit.point.price)}</span><span>notional ${usd(hit.point.notionalUsd)}</span><span>fee ${usd(hit.point.fee||0)}</span></div>
+   <p>Observed at ${new Date(hit.point.at).toLocaleString()}. Daily realized P&amp;L: <b class="${hit.day.pnlUsd>=0?'up':'down'}">${usd(hit.day.pnlUsd)}</b> across ${hit.day.pointCount} fills.</p>`)
+ }
+ paint(window.performance.now())
 }
 function enginesView(){
  const engines=engineData?.engines||[]
@@ -1061,6 +1096,10 @@ function draw(){
   }
   if($('#nebulatorus'))paintTorus($('#nebulatorus'))
   if($('#nebulaspiral'))paintSpiral($('#nebulaspiral'))
+  document.querySelectorAll('.nebuladay').forEach(el=>el.onclick=()=>{
+   const day=(nebulaData?.days||[]).find(item=>item.day===el.dataset.nebuladay)
+   if(day)modal(`<h2>PC4 execution day ${esc(day.day)}</h2><div class="approvalmeta"><span>${day.pointCount} fills</span><span>realized P&amp;L ${usd(day.pnlUsd)}</span></div><p>Daily loop aggregates only ledger-derived PC4 fills and realized cashflow; no live autonomy is implied.</p>`)
+  })
   if($('#mindstreamring'))paintMindstream($('#mindstreamring'))
   if($('#strataorbit'))paintStrata($('#strataorbit'))
   if($('#braingraph')){
