@@ -25,12 +25,18 @@ export function isFriday(date,timeZone='America/New_York'){
  return new Intl.DateTimeFormat('en-US',{timeZone,weekday:'short'}).format(date)==='Fri'
 }
 
+function jobTime(job){
+ const value=job.finished??job.completedAt??job.created??job.createdAt
+ const date=typeof value==='number'?new Date(value):new Date(value||0)
+ return Number.isNaN(+date)?null:date
+}
+
 export function vigilLetter({jobs=[],digest='',attribution,expectancy,now=new Date()}={}){
- const gradedResearch=jobs.filter(job=>job.role==='Research'&&job.status==='complete'&&job.grade).sort((a,b)=>b.grade.score-a.grade.score).slice(0,3)
+ const week=weekKey(now)
+ const gradedResearch=jobs.filter(job=>job.role==='Research'&&job.status==='complete'&&job.grade&&weekKey(jobTime(job)||new Date(0))===week).sort((a,b)=>b.grade.score-a.grade.score).slice(0,3)
  const theories=attribution?.trips||[]
  const summary=attribution?.summary||{count:0,wins:0,losses:0,netPnlUsd:0,meanR:0}
  const bullets=digestBullets(digest)
- const week=weekKey(now)
  const markdown=`# Vigil Letter — ${week}
 
 *Draft generated ${now.toISOString()}. Publication requires explicit operator approval.*

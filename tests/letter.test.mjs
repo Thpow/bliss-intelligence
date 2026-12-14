@@ -9,7 +9,7 @@ import {verifyCorpus} from '../corpus/sealed.mjs'
 const friday=new Date('2026-12-11T17:00:00Z')
 const input={
  now:friday,
- jobs:[{id:'job-1',role:'Research',status:'complete',brief:'Energy evidence',output:'Shipping impairment remains the key evidence.',grade:{score:8}},{id:'job-2',role:'Research',status:'complete',brief:'Rates evidence',output:'Duration pressure persists.',grade:{score:9}}],
+ jobs:[{id:'job-1',role:'Research',status:'complete',brief:'Energy evidence',output:'Shipping impairment remains the key evidence.',grade:{score:8},finished:Date.parse('2026-12-11T15:00:00Z')},{id:'job-2',role:'Research',status:'complete',brief:'Rates evidence',output:'Duration pressure persists.',grade:{score:9},finished:Date.parse('2026-12-10T15:00:00Z')}],
  digest:'# Digest\n- first signal\n- second signal\n',
  attribution:{summary:{count:10,wins:3,losses:7,netPnlUsd:-41.84,meanR:-.04},trips:[{theoryId:'T-2026-003',underlying:'TLT',strategy:'long_put',outcome:'win',netPnlUsd:21.94,r:.55,exitReason:'agent_tlt_profit'}]},
  expectancy:{verdicts:[{centerId:'PC3',strategy:'long_put',verdict:'inconclusive',meanR:.1,ci90R:[-.2,.4],tradeCount:2}]}
@@ -23,6 +23,18 @@ test('letter combines graded research, digest, theories, track record and discla
  assert.match(letter.markdown,/3 wins \/ 7 losses/)
  assert.match(letter.markdown,/PC3 long_put: inconclusive/)
  assert.ok(letter.markdown.trimEnd().endsWith(vigilDisclaimer))
+})
+test('older higher-scoring research does not crowd out the current week',()=>{
+ const mixed={
+  ...input,
+  jobs:[
+   {id:'old',role:'Research',status:'complete',brief:'Old perfect research',output:'old',grade:{score:10},finished:Date.parse('2026-12-04T15:00:00Z')},
+   {id:'new',role:'Research',status:'complete',brief:'New current research',output:'current',grade:{score:5},finished:Date.parse('2026-12-11T15:00:00Z')}
+  ]
+ }
+ const letter=vigilLetter(mixed)
+ assert.match(letter.markdown,/New current research/)
+ assert.doesNotMatch(letter.markdown,/Old perfect research/)
 })
 test('weekly filing creates one sealed publish approval on Friday only',()=>{
  const dir=mkdtempSync(join(tmpdir(),'letter-'))
