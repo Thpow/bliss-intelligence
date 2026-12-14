@@ -648,7 +648,7 @@ function atlasView(){
     <small id="probe">${d.events.length} located events &middot; ${d.unmatched} unmatched headlines &middot; ${esc(d.issues[0]||'')}</small></article>
   <div class="grid"><article><h2>Quotes <small class="gold">${esc(d.date?.slice(0,10)||'')}</small></h2><div class="scroll">${d.quotes.map(q=>`<div class="line row">${q.ticker} <b>${q.price}</b> <small class="${q.change<0?'negative':'mint'}">${q.change>0?'+':''}${q.change}%</small></div>`).join('')||'No archived quotes.'}</div>
     <h2>Desk theories</h2><div class="scroll">${d.theories.map(t=>`<div class="line row" title="${esc(t.title)}">${t.id} <b>${esc(t.underlying||'')}</b> ${esc(t.structure||'')} <small class="${t.verdict==='APPROVED'?'mint':t.verdict==='REJECTED'?'negative':'gold'}">${t.verdict}</small></div>`).join('')||'No theories archived.'}</div></article>
-    <article><h2>Located events</h2><div class="scroll">${d.events.map((e,index)=>`<button type="button" class="line atlasentity" data-atlas-entity="${index}"><b>${esc(e.ticker)}</b> ${esc(e.title)}<br><small>${esc(e.city)} &middot; ${esc(e.theme)} &middot; ${esc(e.source)} &middot; sev ${e.severity??'—'}</small></button>`).join('')||'No located events.'}</div></article></div>`
+    <article><h2>Located events</h2><div class="scroll">${d.events.slice(0,200).map((e,index)=>`<button type="button" class="line atlasentity" data-atlas-entity="${index}"><b>${esc(e.ticker)}</b> ${esc(e.title)}<br><small>${esc(e.city)} &middot; ${esc(e.theme)} &middot; ${esc(e.source)} &middot; sev ${e.severity??'—'}</small></button>`).join('')||'No located events.'}${d.events.length>200?`<small>Showing first 200 of ${d.events.length}; use the map probe/click for dense entities.</small>`:''}</div></article></div>`
 }
 async function openAtlasEntity(entity){
  try{
@@ -664,13 +664,19 @@ function unified(canvas){
   const {ctx:c,w,h}=surface(canvas)
   const d=state.desk,m=state.market
   const proj=d3.geoNaturalEarth1().fitExtent([[10,10],[w-10,h-10]],{type:'Sphere'})
-  const path=d3.geoPath(proj,c)
   const palette=['#87efc0','#81bdf7','#f7ba7c','#df8c88','#ece5ad','#bba1ff']
   const themes={}
   for(const e of d.events)if(!(e.theme in themes))themes[e.theme]=palette[Object.keys(themes).length%6]
   $('#themes').innerHTML=Object.entries(themes).map(([t,color])=>`<span data-c="${color}">&#9679; ${esc(t)}</span>`).join('')
   document.querySelectorAll('#themes [data-c]').forEach(el=>el.style.color=el.dataset.c)
   const pts=d.events.map(e=>({...e,p:proj(e.coords)})).filter(e=>e.p)
+  const dense=pts.length>1000
+  const byTheme=new Map()
+  for(const e of pts){
+    const color=themes[e.theme]||'#81bdf7'
+    if(!byTheme.has(color))byTheme.set(color,[])
+    byTheme.get(color).push(e)
+  }
   const hub={x:w*.5,y:h*.52}
   const ring=state.notes.slice(0,70).map((n,i)=>{
     const a=i*2.4,r=Math.min(w,h)*(.2+.26*Math.sqrt((i+1)/70))
@@ -682,57 +688,94 @@ function unified(canvas){
     const hit=pts.find(e=>terms.some(t=>(e.theme+' '+e.city+' '+e.ticker+' '+e.title).toLowerCase().includes(t)))
     if(hit)mindlinks.push([r,hit])
   }
+  const routes=pts.map((e,i)=>{
+    const [x,y]=e.p,mx=(x+hub.x)/2,my=Math.min(y,hub.y)-Math.abs(x-hub.x)*.18-14
+    return {e,i,x,y,mx,my}
+  })
   const delta=m.points.at(-1).equity-10000
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   canvas.repaint=()=>paint(window.performance.now())
-  const hitEntity=e=>pts.map(p=>({p,d:Math.hypot(p.p[0]-e.offsetX,p.p[1]-e.offsetY)})).sort((a,b)=>a.d-b.d)[0]
+  const hitEntity=e=>{
+    let best=null,bestDistance=Infinity
+    for(const p of pts){
+      const distance=Math.hypot(p.p[0]-e.offsetX,p.p[1]-e.offsetY)
+      if(distance<bestDistance){best=p;bestDistance=distance}
+    }
+    return best?{p:best,d:bestDistance}:null
+  }
   canvas.onpointermove=e=>{
     const near=hitEntity(e)
     canvas.style.cursor=near&&near.d<14?'pointer':'default'
-    $('#probe').textContent=near&&near.d<14?`${near.p.title} — ${near.p.city} / ${near.p.ticker} / ${near.p.source} · click for corpus evidence`:`${d.events.length} located events · ${d.unmatched} unmatched headlines · ${ring.length} memory nodes`
+    $('#probe').textContent=near&&near.d<14?`${near.p.title} — ${near.p.city} / ${near.p.ticker} / ${near.p.source} · click for corpus evidence`:`${d.events.length} located events · ${d.unmatched} unmatched headlines · ${ring.length} memory nodes${dense?' · density-optimized rendering':''}`
   }
   canvas.onpointerleave=()=>{canvas.style.cursor='default'}
   canvas.onclick=e=>{
     const near=hitEntity(e)
     if(near&&near.d<14)openAtlasEntity(near.p)
   }
-  function paint(now){
-    c.clearRect(0,0,w,h)
+
+  const staticCanvas=document.createElement('canvas')
+  staticCanvas.width=w;staticCanvas.height=h
+  const staticContext=staticCanvas.getContext('2d')
+  const path=d3.geoPath(proj,staticContext)
+  let staticKey=''
+  function paintStatic(){
+    const x=staticContext
+    x.clearRect(0,0,w,h)
     if(layers.world){
-      c.strokeStyle='#2c3e46';c.lineWidth=1;c.beginPath();path({type:'Sphere'});c.stroke()
-      for(const f of borders||[]){c.beginPath();path(f.geometry);c.strokeStyle='#20313a';c.lineWidth=.55;c.stroke()}
+      x.strokeStyle='#2c3e46';x.lineWidth=1;x.beginPath();path({type:'Sphere'});x.stroke()
+      for(const f of borders||[]){x.beginPath();path(f.geometry);x.strokeStyle='#20313a';x.lineWidth=.55;x.stroke()}
     }
     if(layers.mind){
       for(const r of ring){
-        c.strokeStyle=r.color+'22';c.lineWidth=.6
-        c.beginPath();c.moveTo(r.x,r.y);c.lineTo(hub.x,hub.y);c.stroke()
-        c.fillStyle=c.shadowColor=r.color+'88';c.shadowBlur=4
-        c.beginPath();c.arc(r.x,r.y,2,0,Math.PI*2);c.fill();c.shadowBlur=0
+        x.strokeStyle=r.color+'22';x.lineWidth=.6
+        x.beginPath();x.moveTo(r.x,r.y);x.lineTo(hub.x,hub.y);x.stroke()
+        x.fillStyle=x.shadowColor=r.color+'88';x.shadowBlur=4
+        x.beginPath();x.arc(r.x,r.y,2,0,Math.PI*2);x.fill();x.shadowBlur=0
       }
       for(const [r,e] of mindlinks){
-        c.strokeStyle=(themes[e.theme]||'#fff')+'40';c.setLineDash([2,4])
-        c.beginPath();c.moveTo(r.x,r.y);c.lineTo(e.p[0],e.p[1]);c.stroke()
-        c.setLineDash([])
+        x.strokeStyle=(themes[e.theme]||'#81bdf7')+'40';x.setLineDash([2,4])
+        x.beginPath();x.moveTo(r.x,r.y);x.lineTo(e.p[0],e.p[1]);x.stroke()
+        x.setLineDash([])
       }
     }
-    if(layers.routes){
-      pts.forEach((e,i)=>{
-        const [x,y]=e.p,mx=(x+hub.x)/2,my=Math.min(y,hub.y)-Math.abs(x-hub.x)*.18-14
-        c.strokeStyle=themes[e.theme]+(e.ticker===m.symbol?'7a':'30');c.lineWidth=e.ticker===m.symbol?1.2:.7
-        c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(mx,my,hub.x,hub.y);c.stroke()
-        if(!reduced){
-          const u=(now/1600+i*.13)%1,v=1-u
-          c.fillStyle='#fff';c.shadowColor=themes[e.theme];c.shadowBlur=8
-          c.beginPath();c.arc(v*v*x+2*u*v*mx+u*u*hub.x,v*v*y+2*u*v*my+u*u*hub.y,1.8,0,Math.PI*2);c.fill()
-          c.shadowBlur=0
-        }
-      })
+    if(layers.routes&&!dense){
+      for(const route of routes){
+        x.strokeStyle=(themes[route.e.theme]||'#81bdf7')+(route.e.ticker===m.symbol?'7a':'30');x.lineWidth=route.e.ticker===m.symbol?1.2:.7
+        x.beginPath();x.moveTo(route.x,route.y);x.quadraticCurveTo(route.mx,route.my,hub.x,hub.y);x.stroke()
+      }
     }
-    for(const e of pts){
-      c.fillStyle=c.shadowColor=themes[e.theme];c.shadowBlur=7
-      c.beginPath();c.arc(e.p[0],e.p[1],3,0,Math.PI*2);c.fill();c.shadowBlur=0
-      c.fillStyle='#8fa7ac';c.font='bold 8px Consolas,monospace';c.fillText(e.ticker,e.p[0]+5,e.p[1]+3)
-      c.font='11px Consolas,monospace'
+    if(dense){
+      for(const [color,events] of byTheme){
+        x.fillStyle=color+'c8'
+        x.beginPath()
+        for(const e of events){
+          x.moveTo(e.p[0]+1.6,e.p[1])
+          x.arc(e.p[0],e.p[1],1.6,0,Math.PI*2)
+        }
+        x.fill()
+      }
+    }else{
+      for(const e of pts){
+        x.fillStyle=x.shadowColor=themes[e.theme]||'#81bdf7';x.shadowBlur=7
+        x.beginPath();x.arc(e.p[0],e.p[1],3,0,Math.PI*2);x.fill();x.shadowBlur=0
+        x.fillStyle='#8fa7ac';x.font='bold 8px Consolas,monospace';x.fillText(e.ticker,e.p[0]+5,e.p[1]+3)
+        x.font='11px Consolas,monospace'
+      }
+    }
+  }
+  function paint(now){
+    const key=[w,h,pts.length,ring.length,layers.world,layers.mind,layers.routes,dense].join(':')
+    if(key!==staticKey){paintStatic();staticKey=key}
+    c.clearRect(0,0,w,h)
+    c.drawImage(staticCanvas,0,0)
+    if(layers.routes&&!dense&&!reduced){
+      for(const route of routes){
+        const u=(now/1600+route.i*.13)%1,v=1-u
+        c.fillStyle='#fff';c.shadowColor=themes[route.e.theme]||'#81bdf7';c.shadowBlur=8
+        c.beginPath();c.arc(v*v*route.x+2*u*v*route.mx+u*u*hub.x,v*v*route.y+2*u*v*route.my+u*u*hub.y,1.8,0,Math.PI*2);c.fill()
+        c.shadowBlur=0
+      }
     }
     const pulse=reduced?0:Math.sin(now/900)*4
     c.fillStyle=c.shadowColor=delta<0?'#ff607e':'#53fac0';c.shadowBlur=16
