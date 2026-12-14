@@ -1,0 +1,14 @@
+{
+ "id": "cloud-1797292614224-4edeeb3e",
+ "ok": true,
+ "result": {
+  "id": "19326e42-030",
+  "status": "complete",
+  "provider": "devin",
+  "created": 1797292264884,
+  "started": 1797292264884,
+  "output": "No critical bug identified from the provided patch context.",
+  "error": null,
+  "finished": 1797292274576
+ }
+}
