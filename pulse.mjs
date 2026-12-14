@@ -35,7 +35,13 @@ export const topics=[
   'options theory generation',
   'structured agent handoffs',
   'eval-driven prompt design',
-  'small-model tool calling'
+  'small-model tool calling',
+  'paid newsletter growth and retention',
+  'embeddable widget distribution channels',
+  'developer tool pricing and packaging',
+  'micro-saas validation without code',
+  'backtesting research productization',
+  'weekly memo products and subscriber retention'
 ]
 
 const phrases=['large language model agents','retrieval augmented generation','multi agent systems','language model tool use','agent memory','algorithmic trading']
