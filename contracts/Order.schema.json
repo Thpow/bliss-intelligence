@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "at",
+    "centerId",
+    "mode",
+    "source",
+    "sourceRef",
+    "broker",
+    "symbol",
+    "side",
+    "quantity",
+    "orderType",
+    "status"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "centerId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mode": {
+      "enum": [
+        "paper",
+        "live"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sourceRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "accountId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "broker": {
+      "type": "string",
+      "minLength": 1
+    },
+    "symbol": {
+      "type": "string",
+      "minLength": 1
+    },
+    "side": {
+      "enum": [
+        "buy",
+        "sell"
+      ]
+    },
+    "quantity": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "orderType": {
+      "enum": [
+        "market",
+        "limit"
+      ]
+    },
+    "limitPrice": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0
+    },
+    "status": {
+      "enum": [
+        "staged",
+        "queued",
+        "confirmed",
+        "partially_filled",
+        "filled",
+        "cancelled",
+        "rejected",
+        "failed"
+      ]
+    },
+    "theoryId": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

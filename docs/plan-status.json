@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-14T05:07:41.976Z",
+  "updated": "2026-12-14T05:52:35.364467Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -14,29 +14,29 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M0.3": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "Compositum PR #1 deletes IDE credential extraction and requires explicit MOONEY_ACP_API_KEY; full offline validation passed.",
+      "updated": "2026-12-14T05:52:35.364467Z"
     },
     "M0.4": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "Compositum PR #1 makes automatic promotion fail closed unless both AUTO_PROMOTION_ENABLED=true and operator state/approve-auto-promotion exist; regression tests cover env/.env/unreadable-file cases.",
+      "updated": "2026-12-14T05:52:35.364467Z"
     },
     "M0.5": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "sas PR #37 keeps Robinhood autonomy off after OAuth unless WWV_TRADING_AUTONOMY is explicitly true; regression tests pass.",
+      "updated": "2026-12-14T05:52:35.364467Z"
     },
     "M0.6": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "sas PR #40 enforces one live runtime per Robinhood account with PostgreSQL advisory locks, fail-closed no-store behavior, audit events, release on disconnect, and a two-runtime PostgreSQL integration test.",
+      "updated": "2026-12-14T05:52:35.364467Z"
     },
     "M0.7": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "sas PR #38 keys open-position and daily-premium counters by paper/robinhood mode, displays separated usage, and regression-tests that paper activity cannot consume live budget.",
+      "updated": "2026-12-14T05:52:35.364467Z"
     },
     "M0.8": {
       "status": "human_required",
@@ -45,8 +45,8 @@
     },
     "M0.9": {
       "status": "completed",
-      "notes": "tools/secret_scan.py gates PEM/xox/sk/AKIA/GitHub/JWT/generic secrets; .githooks/pre-push and GitHub CI enforce it; fake-key fixture was detected locally.",
-      "updated": "2026-12-14T03:37:52.128527Z"
+      "notes": "Bliss and Compositum now have committed-secret scanners, CI history scans, and pre-push hooks; Compositum implementation is in PR #2.",
+      "updated": "2026-12-14T05:52:35.364467Z"
     },
     "M0.10": {
       "status": "completed",
@@ -124,9 +124,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M2.8": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "contracts/*.schema.json defines Signal, Alert, Theory, Grade, Order, Fill, JournalEntry, Deliverable, CashFlow and MemoryEntry; Ajv validators plus writeContractRecord quarantine invalid payloads before producer writes.",
+      "updated": "2026-12-14T05:52:35.364467Z"
     },
     "M2.9": {
       "status": "pending",
