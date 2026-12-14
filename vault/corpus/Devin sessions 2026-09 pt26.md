@@ -269,5 +269,3 @@ No repository files were read or modified, and no commands or tests were run.
 - [[Devin sessions 2026-09 pt36]]
 - [[Devin sessions 2026-09 pt17]]
 - [[Devin sessions 2026-09 pt25]]
-- [[Mission control]]
-- [[Meridian]]

@@ -273,5 +273,3 @@ The bot currently…
 - [[Devin sessions 2026-09 pt80]]
 - [[Devin sessions 2026-09 pt75]]
 - [[Devin sessions 2026-09 pt84]]
-- [[Mission control]]
-- [[Meridian]]

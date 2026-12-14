@@ -260,5 +260,3 @@ The bot currently LOSES money. It has gone from $10 to ~$0.92. Your job is to ma
 - [[Devin sessions 2026-09 pt80]]
 - [[Devin sessions 2026-09 pt45]]
 - [[Devin sessions 2026-09 pt74]]
-- [[Mission control]]
-- [[Meridian]]

@@ -295,5 +295,3 @@ No consistent profitability has been demonstrated, and no `PROFITABLE:` commit h
 - [[Devin sessions 2026-09 pt188]]
 - [[Devin sessions 2026-09 pt191]]
 - [[Devin sessions 2026-09 pt183]]
-- [[Mission control]]
-- [[Meridian]]

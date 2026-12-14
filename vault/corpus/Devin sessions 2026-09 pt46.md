@@ -279,5 +279,3 @@ The immediate work has been stabilization and verification of a set of risk/exec
 - [[Devin sessions 2026-09 pt48]]
 - [[Devin sessions 2026-09 pt45]]
 - [[Devin sessions 2026-09 pt47]]
-- [[Mission control]]
-- [[Meridian]]

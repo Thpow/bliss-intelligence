@@ -4,7 +4,7 @@ const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
 const pct=n=>(n*100).toFixed(2)+'%'
 const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
 const active=j=>['waiting','running','queued'].includes(j.status)
-let state,graph,borders,view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind'})[location.hash.slice(1)]||'Overview',timer
+let state,graph,borders,view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
 async function api(path,data){
   const r=await fetch('/'+path,{method:data?'POST':'GET',headers:{'X-Meridian':'desk','Content-Type':'application/json'},body:JSON.stringify(data)})
   const result=await r.json()
@@ -72,7 +72,7 @@ function jobDetail(j){
 function jobs(){
   const list=view==='Overview'?state.jobs.slice(0,5):state.jobs
   return `<article class="stack"><div class="row"><h2>Agent activity</h2>${view==='Overview'?'<button class="link" data-view="Agents">All runs &rarr;</button>':`<small>${list.length} runs / 3 slots</small>`}</div><div class="jobs">
-    ${list.map(j=>`<button class="job" data-job="${j.id}"><b>${j.role}</b><small>${esc(j.provider==='rules'?'Rules engine':j.worker?`${j.provider} → ${j.worker}`:j.model)}</small><em>${esc(j.brief)}</em><span class="status ${j.status}">${j.status}</span><small>${time(j.created)}</small></button>`).join('')||'<p>Launch a mission to provision your first workers.</p>'}</div></article>`
+    ${list.map(j=>`<button class="job" data-job="${j.id}"><b>${j.role}${j.outlet?` <span class="tag layer on">${esc(j.outlet)}</span>`:''}</b><small>${esc(j.provider==='rules'?'Rules engine':j.worker?`${j.provider} → ${j.worker}`:j.model)}</small><em>${esc(j.brief)}</em><span class="status ${j.status}">${j.status}</span><small>${time(j.created)}</small></button>`).join('')||'<p>Launch a mission to provision your first workers.</p>'}</div></article>`
 }
 let frame, replayKey, cursor, playing=false
 function flow(){

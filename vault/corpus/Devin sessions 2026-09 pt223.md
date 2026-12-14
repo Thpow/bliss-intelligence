@@ -307,5 +307,3 @@ The only authorized source change so far was a focused risk/reward default adjus
 - [[Devin sessions 2026-09 pt222]]
 - [[Devin sessions 2026-09 pt220]]
 - [[Devin sessions 2026-09 pt218]]
-- [[Mission control]]
-- [[Meridian]]

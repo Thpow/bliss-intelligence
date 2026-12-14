@@ -296,5 +296,3 @@ PROFITABLE: <description of what made…
 - [[Devin sessions 2026-09 pt168]]
 - [[Devin sessions 2026-09 pt165]]
 - [[Devin sessions 2026-09 pt170]]
-- [[Mission control]]
-- [[Meridian]]

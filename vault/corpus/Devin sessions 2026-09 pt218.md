@@ -318,5 +318,3 @@ The requested areas were:
 - [[Devin sessions 2026-09 pt217]]
 - [[Devin sessions 2026-09 pt220]]
 - [[Devin sessions 2026-09 pt215]]
-- [[Mission control]]
-- [[Meridian]]

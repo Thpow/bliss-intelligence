@@ -315,5 +315,3 @@ The intended end state is a tested strategy that:
 - [[Devin sessions 2026-09 pt130]]
 - [[Devin sessions 2026-09 pt149]]
 - [[Devin sessions 2026-09 pt124]]
-- [[Mission control]]
-- [[Meridian]]

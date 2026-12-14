@@ -316,5 +316,3 @@ The original rationale included:
 - [[Devin sessions 2026-09 pt96]]
 - [[Devin sessions 2026-09 pt97]]
 - [[Devin sessions 2026-09 pt99]]
-- [[Mission control]]
-- [[Meridian]]

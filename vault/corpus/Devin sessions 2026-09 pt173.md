@@ -313,5 +313,3 @@ The immediate objective is to:
 - [[Devin sessions 2026-09 pt186]]
 - [[Devin sessions 2026-09 pt174]]
 - [[Devin sessions 2026-09 pt161]]
-- [[Mission control]]
-- [[Meridian]]

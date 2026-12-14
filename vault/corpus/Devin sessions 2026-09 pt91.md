@@ -277,5 +277,3 @@ The user explicitly requires that a `PROFITABLE: ...` commit only be made after 
 - [[Devin sessions 2026-09 pt92]]
 - [[Devin sessions 2026-09 pt90]]
 - [[Devin sessions 2026-09 pt93]]
-- [[Mission control]]
-- [[Meridian]]

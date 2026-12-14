@@ -306,5 +306,3 @@ The original user rationale and requested changes were:
 - [[Devin sessions 2026-09 pt114]]
 - [[Devin sessions 2026-09 pt121]]
 - [[Devin sessions 2026-09 pt124]]
-- [[Mission control]]
-- [[Meridian]]

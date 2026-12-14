@@ -299,5 +299,3 @@ The required response is analytical only. No implementation, deployment, autopil
 - [[Devin sessions 2026-09 pt63]]
 - [[Devin sessions 2026-09 pt64]]
 - [[Devin sessions 2026-09 pt61]]
-- [[Mission control]]
-- [[Meridian]]

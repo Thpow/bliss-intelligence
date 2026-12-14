@@ -174,5 +174,3 @@ Acknowledge your role in one sentence. Do not output an instruction yet.
 - [[Devin sessions 2026-09 pt43]]
 - [[Devin sessions 2026-09 pt44]]
 - [[Devin sessions 2026-09 pt89]]
-- [[Mission control]]
-- [[Meridian]]

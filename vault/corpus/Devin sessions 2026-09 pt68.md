@@ -329,5 +329,3 @@ Iteration 793…
 - [[Devin sessions 2026-09 pt65]]
 - [[Devin sessions 2026-09 pt66]]
 - [[Devin sessions 2026-09 pt67]]
-- [[Mission control]]
-- [[Meridian]]

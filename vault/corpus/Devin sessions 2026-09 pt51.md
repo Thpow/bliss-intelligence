@@ -298,5 +298,3 @@ The latest authoritative…
 - [[Devin sessions 2026-09 pt52]]
 - [[Devin sessions 2026-09 pt50]]
 - [[Devin sessions 2026-09 pt53]]
-- [[Mission control]]
-- [[Meridian]]

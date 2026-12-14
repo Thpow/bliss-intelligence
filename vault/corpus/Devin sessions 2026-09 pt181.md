@@ -293,5 +293,3 @@ The desired end state is a strategy that:
 - [[Devin sessions 2026-09 pt179]]
 - [[Devin sessions 2026-09 pt183]]
 - [[Devin sessions 2026-09 pt185]]
-- [[Mission control]]
-- [[Meridian]]

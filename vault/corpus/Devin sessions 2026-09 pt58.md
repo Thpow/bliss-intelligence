@@ -303,5 +303,3 @@ No…
 - [[Devin sessions 2026-09 pt54]]
 - [[Devin sessions 2026-09 pt59]]
 - [[Devin sessions 2026-09 pt61]]
-- [[Mission control]]
-- [[Meridian]]

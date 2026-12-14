@@ -305,5 +305,3 @@ The active work is release-gating a previously implemented profitability-fix sta
 - [[Devin sessions 2026-09 pt132]]
 - [[Devin sessions 2026-09 pt115]]
 - [[Devin sessions 2026-09 pt144]]
-- [[Mission control]]
-- [[Meridian]]

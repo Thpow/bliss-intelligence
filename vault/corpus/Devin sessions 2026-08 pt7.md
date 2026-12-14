@@ -120,5 +120,3 @@ The project involves rewriting a personal portfolio into an immersive 3D researc
 - [[Devin sessions 2026-08 pt8]]
 - [[Devin sessions 2026-08 pt10]]
 - [[Devin sessions 2026-08 pt9]]
-- [[Mission control]]
-- [[Meridian]]

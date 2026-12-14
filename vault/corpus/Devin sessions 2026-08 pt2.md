@@ -139,5 +139,3 @@ Acknowledge your role in one sentence. Wait for instructions; do not act yet.
 - [[Devin sessions 2026-08]]
 - [[Devin sessions 2026-09 pt75]]
 - [[Devin sessions 2026-08 pt17]]
-- [[Mission control]]
-- [[Meridian]]

@@ -304,5 +304,3 @@ Constraints:
 - [[Devin sessions 2026-09 pt19]]
 - [[Devin sessions 2026-09 pt12]]
 - [[Devin sessions 2026-09 pt8]]
-- [[Mission control]]
-- [[Meridian]]

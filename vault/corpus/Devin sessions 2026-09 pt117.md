@@ -293,5 +293,3 @@ The original rationale that must remain preserved is:
 - [[Devin sessions 2026-09 pt112]]
 - [[Devin sessions 2026-09 pt114]]
 - [[Devin sessions 2026-09 pt121]]
-- [[Mission control]]
-- [[Meridian]]

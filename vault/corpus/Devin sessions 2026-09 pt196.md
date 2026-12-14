@@ -259,5 +259,3 @@ The intended end state is a system that:
 - [[Devin sessions 2026-09 pt198]]
 - [[Devin sessions 2026-09 pt200]]
 - [[Devin sessions 2026-09 pt197]]
-- [[Mission control]]
-- [[Meridian]]

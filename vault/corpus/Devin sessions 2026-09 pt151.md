@@ -297,5 +297,3 @@ Static review indicated the changes are present and internally consistent, but r
 - [[Devin sessions 2026-09 pt153]]
 - [[Devin sessions 2026-09 pt149]]
 - [[Devin sessions 2026-09 pt152]]
-- [[Mission control]]
-- [[Meridian]]

@@ -308,5 +308,3 @@ The most recent authorized source change was limited to changing default risk/re
 - [[Devin sessions 2026-09 pt218]]
 - [[Devin sessions 2026-09 pt220]]
 - [[Devin sessions 2026-09 pt217]]
-- [[Mission control]]
-- [[Meridian]]

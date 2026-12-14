@@ -347,5 +347,3 @@ The seven requested strategy priorities were implemented and statically reviewed
 - [[Devin sessions 2026-09 pt77]]
 - [[Devin sessions 2026-09 pt76]]
 - [[Devin sessions 2026-09 pt112]]
-- [[Mission control]]
-- [[Meridian]]

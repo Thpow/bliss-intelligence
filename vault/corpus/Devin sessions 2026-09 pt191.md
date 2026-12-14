@@ -300,5 +300,3 @@ The intended end state is to:
 - [[Devin sessions 2026-09 pt193]]
 - [[Devin sessions 2026-09 pt187]]
 - [[Devin sessions 2026-09 pt190]]
-- [[Mission control]]
-- [[Meridian]]

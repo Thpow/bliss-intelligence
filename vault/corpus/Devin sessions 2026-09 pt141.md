@@ -312,5 +312,3 @@ The user requested:
 - [[Devin sessions 2026-09 pt139]]
 - [[Devin sessions 2026-09 pt136]]
 - [[Devin sessions 2026-09 pt145]]
-- [[Mission control]]
-- [[Meridian]]

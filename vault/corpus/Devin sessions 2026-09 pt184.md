@@ -279,5 +279,3 @@ The current sub-task is verification after a feature freeze. Prior work is belie
 - [[Devin sessions 2026-09 pt185]]
 - [[Devin sessions 2026-09 pt183]]
 - [[Devin sessions 2026-09 pt186]]
-- [[Mission control]]
-- [[Meridian]]

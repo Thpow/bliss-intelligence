@@ -158,5 +158,3 @@ The site must feel like a monumental digital structure — impossible architectu
 - [[Devin sessions 2026-08 pt19]]
 - [[Devin sessions 2026-08 pt18]]
 - [[Devin sessions 2026-08 pt8]]
-- [[Mission control]]
-- [[Meridian]]

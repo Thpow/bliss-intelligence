@@ -165,5 +165,3 @@ start the multi agent project loop against the project given once the current pr
 - [[Devin sessions 2026-08 pt5]]
 - [[Devin sessions 2026-08 pt16]]
 - [[Devin sessions 2026-08 pt19]]
-- [[Mission control]]
-- [[Meridian]]

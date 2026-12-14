@@ -321,5 +321,3 @@ The required sequence is:
 - [[Devin sessions 2026-09 pt149]]
 - [[Devin sessions 2026-09 pt162]]
 - [[Devin sessions 2026-09 pt165]]
-- [[Mission control]]
-- [[Meridian]]

@@ -24,4 +24,8 @@ Canonical objective ledger for [[Meridian]]. The operator steers via
 - Armed outlet missions now file each completed report into vault/outlets/<id>.md under Deliverables, backlinked both ways.
 - Signals digest note auto-links every new feed item; 54 items backfilled.
 - Worker context trimmed for local-model context windows; ollama completes jobs (quality: weak, rules remains floor).
+## Loop 2 (2026-12-14)
+- Revenue sweep: daily auto-mission picks least-served armed outlet, files deliverable + Risk shadow review; posts to Slack feed thread.
+- Mind graph: corpus notes weave related wikilinks (corpus-internal + Notebook anchors); Graphify sub-clustered; recall() surfaces Corpus/Feed.
+- Bug fixed: #agents/#markets deep links fell back to Overview.
 

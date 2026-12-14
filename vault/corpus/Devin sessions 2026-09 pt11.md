@@ -304,5 +304,3 @@ Important technical concepts:
 - [[Devin sessions 2026-09 pt12]]
 - [[Devin sessions 2026-09 pt2]]
 - [[Devin sessions 2026-09 pt9]]
-- [[Mission control]]
-- [[Meridian]]

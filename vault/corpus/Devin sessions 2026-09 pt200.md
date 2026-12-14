@@ -290,5 +290,3 @@ The immediate sub-task was runtime verification of a strategy implementation sta
 - [[Devin sessions 2026-09 pt202]]
 - [[Devin sessions 2026-09 pt198]]
 - [[Devin sessions 2026-09 pt205]]
-- [[Mission control]]
-- [[Meridian]]

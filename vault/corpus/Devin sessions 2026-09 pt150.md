@@ -297,5 +297,3 @@ The immediate task is to verify and consolidate a broad profitability/risk imple
 - [[Devin sessions 2026-09 pt152]]
 - [[Devin sessions 2026-09 pt154]]
 - [[Devin sessions 2026-09 pt148]]
-- [[Mission control]]
-- [[Meridian]]

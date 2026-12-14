@@ -131,5 +131,3 @@ The primary goal of this conversation was to achieve a "BUILD GREEN" state for t
 - [[Devin sessions 2026-08 pt17]]
 - [[Devin sessions 2026-08 pt19]]
 - [[Devin sessions 2026-08 pt23]]
-- [[Mission control]]
-- [[Meridian]]

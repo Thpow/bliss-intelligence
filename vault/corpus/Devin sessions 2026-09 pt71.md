@@ -316,5 +316,3 @@ The requested sequence is:
 - [[Devin sessions 2026-09 pt70]]
 - [[Devin sessions 2026-09 pt72]]
 - [[Devin sessions 2026-09 pt73]]
-- [[Mission control]]
-- [[Meridian]]

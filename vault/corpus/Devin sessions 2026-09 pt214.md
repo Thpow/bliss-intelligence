@@ -306,5 +306,3 @@ The most recent intended strategy adjustment…
 - [[Devin sessions 2026-09 pt211]]
 - [[Devin sessions 2026-09 pt213]]
 - [[Devin sessions 2026-09 pt215]]
-- [[Mission control]]
-- [[Meridian]]

@@ -307,5 +307,3 @@ The work progressed through multiple narrowly scoped commits:
 - [[Devin sessions 2026-09 pt99]]
 - [[Devin sessions 2026-09 pt101]]
 - [[Devin sessions 2026-09 pt96]]
-- [[Mission control]]
-- [[Meridian]]

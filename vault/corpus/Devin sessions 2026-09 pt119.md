@@ -299,5 +299,3 @@ The requested strategy improvements are:
 - [[Devin sessions 2026-09 pt121]]
 - [[Devin sessions 2026-09 pt123]]
 - [[Devin sessions 2026-09 pt112]]
-- [[Mission control]]
-- [[Meridian]]

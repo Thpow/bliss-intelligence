@@ -287,5 +287,3 @@ The active work is verification, not additional strategy development. Static sou
 - [[Devin sessions 2026-09 pt187]]
 - [[Devin sessions 2026-09 pt190]]
 - [[Devin sessions 2026-09 pt179]]
-- [[Mission control]]
-- [[Meridian]]

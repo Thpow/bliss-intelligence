@@ -309,5 +309,3 @@ The work had reached a **runtime verification and consolidation phase** for a pr
 - [[Devin sessions 2026-09 pt114]]
 - [[Devin sessions 2026-09 pt112]]
 - [[Devin sessions 2026-09 pt115]]
-- [[Mission control]]
-- [[Meridian]]

@@ -315,5 +315,3 @@ The…
 - [[Devin sessions 2026-09 pt125]]
 - [[Devin sessions 2026-09 pt130]]
 - [[Devin sessions 2026-09 pt122]]
-- [[Mission control]]
-- [[Meridian]]

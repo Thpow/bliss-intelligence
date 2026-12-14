@@ -308,5 +308,3 @@ The active role has repeatedly been **Output Reviewer / Next Steps**. No new str
 - [[Devin sessions 2026-09 pt132]]
 - [[Devin sessions 2026-09 pt129]]
 - [[Devin sessions 2026-09 pt131]]
-- [[Mission control]]
-- [[Meridian]]
