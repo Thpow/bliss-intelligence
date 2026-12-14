@@ -327,3 +327,5 @@ The active task is quality verification and release gating, not further implemen
 - [[Devin sessions 2026-09 pt86]]
 - [[Devin sessions 2026-09 pt87]]
 - [[Devin sessions 2026-09 pt115]]
+- [[Mission control]]
+- [[Meridian]]

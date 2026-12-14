@@ -257,3 +257,5 @@ Recurring concerns included:
 - [[Devin sessions 2026-09 pt75]]
 - [[Devin sessions 2026-09 pt82]]
 - [[Devin sessions 2026-09 pt89]]
+- [[Mission control]]
+- [[Meridian]]

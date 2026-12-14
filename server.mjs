@@ -10,6 +10,7 @@ import {chain,command,parse,providers} from './router.mjs'
 import {pulse} from './pulse.mjs'
 import {buildCorpus} from './corpus.mjs'
 import {relate} from './relate.mjs'
+import {writeCanvas} from './canvas.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -70,6 +71,7 @@ function finish(job,status,text){
       const text=(prior.startsWith(head)?prior:prior+'\n').replace(/(## Deliverables\n\n)/,`$1${line}`)
       writeFileSync(file+'.tmp',text.length>15000?text.slice(0,15000):text)
       renameSync(file+'.tmp',file)
+      writeCanvas()
     }
   }
   persist()

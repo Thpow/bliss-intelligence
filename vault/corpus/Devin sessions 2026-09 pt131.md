@@ -301,3 +301,5 @@ The user’s original requirements include:
 - [[Devin sessions 2026-09 pt133]]
 - [[Devin sessions 2026-09 pt129]]
 - [[Devin sessions 2026-09 pt132]]
+- [[Mission control]]
+- [[Meridian]]

@@ -127,3 +127,5 @@ The conversation focused on refining the personal website project, specifically 
 - [[Devin sessions 2026-08 pt23]]
 - [[Devin sessions 2026-08 pt22]]
 - [[Devin sessions 2026-08 pt20]]
+- [[Mission control]]
+- [[Meridian]]

@@ -307,3 +307,5 @@ Repository and environment:
 - [[Devin sessions 2026-09 pt25]]
 - [[Devin sessions 2026-09 pt23]]
 - [[Devin sessions 2026-09 pt26]]
+- [[Mission control]]
+- [[Meridian]]

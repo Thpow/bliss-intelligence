@@ -333,3 +333,5 @@ The user requested:
 - [[Devin sessions 2026-09 pt144]]
 - [[Devin sessions 2026-09 pt141]]
 - [[Devin sessions 2026-09 pt139]]
+- [[Mission control]]
+- [[Meridian]]

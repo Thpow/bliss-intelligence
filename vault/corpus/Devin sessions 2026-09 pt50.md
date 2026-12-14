@@ -296,3 +296,5 @@ The immediate task is to preserve and commit a stabilization patch. Earlier code
 - [[Devin sessions 2026-09 pt51]]
 - [[Devin sessions 2026-09 pt53]]
 - [[Devin sessions 2026-09 pt52]]
+- [[Mission control]]
+- [[Meridian]]

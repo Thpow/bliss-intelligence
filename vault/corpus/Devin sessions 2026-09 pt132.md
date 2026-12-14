@@ -289,3 +289,5 @@ The required…
 - [[Devin sessions 2026-09 pt130]]
 - [[Devin sessions 2026-09 pt121]]
 - [[Devin sessions 2026-09 pt133]]
+- [[Mission control]]
+- [[Meridian]]

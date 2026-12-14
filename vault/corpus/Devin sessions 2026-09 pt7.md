@@ -308,3 +308,5 @@ The implementation documented optional ACP/Devin…
 - [[Devin sessions 2026-09 pt2]]
 - [[Devin sessions 2026-09 pt42]]
 - [[Devin sessions 2026-09 pt17]]
+- [[Mission control]]
+- [[Meridian]]

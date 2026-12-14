@@ -165,3 +165,5 @@ The project involves rewriting a personal website from scratch, adhering to an "
 - [[Devin sessions 2026-08 pt19]]
 - [[Devin sessions 2026-08 pt5]]
 - [[Devin sessions 2026-08 pt9]]
+- [[Mission control]]
+- [[Meridian]]

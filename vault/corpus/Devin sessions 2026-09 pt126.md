@@ -308,3 +308,5 @@ The reported strategy stack addresses:
 - [[Devin sessions 2026-09 pt128]]
 - [[Devin sessions 2026-09 pt127]]
 - [[Devin sessions 2026-09 pt124]]
+- [[Mission control]]
+- [[Meridian]]

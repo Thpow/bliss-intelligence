@@ -182,3 +182,5 @@ what drops iron wool and where are these creatures, specifically on sarducca
 - [[Devin sessions 2026-10]]
 - [[Devin sessions 2026-09 pt17]]
 - [[Devin sessions 2026-11]]
+- [[Mission control]]
+- [[Meridian]]

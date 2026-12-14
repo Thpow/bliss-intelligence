@@ -293,3 +293,5 @@ The current work is a verification gate for a broad profitability stack already 
 - [[Devin sessions 2026-09 pt175]]
 - [[Devin sessions 2026-09 pt174]]
 - [[Devin sessions 2026-09 pt179]]
+- [[Mission control]]
+- [[Meridian]]

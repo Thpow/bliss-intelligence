@@ -310,3 +310,5 @@ The intended workflow is:
 - [[Devin sessions 2026-09 pt210]]
 - [[Devin sessions 2026-09 pt213]]
 - [[Devin sessions 2026-09 pt206]]
+- [[Mission control]]
+- [[Meridian]]

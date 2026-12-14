@@ -327,3 +327,5 @@ The operator must:
 - [[Devin sessions 2026-09 pt50]]
 - [[Devin sessions 2026-09 pt52]]
 - [[Devin sessions 2026-09 pt51]]
+- [[Mission control]]
+- [[Meridian]]

@@ -300,3 +300,5 @@ The intended end state is a bot with:
 - [[Devin sessions 2026-09 pt156]]
 - [[Devin sessions 2026-09 pt153]]
 - [[Devin sessions 2026-09 pt166]]
+- [[Mission control]]
+- [[Meridian]]

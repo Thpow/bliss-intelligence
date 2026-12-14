@@ -268,3 +268,5 @@ The diagnosis must:
 - [[Devin sessions 2026-09 pt31]]
 - [[Devin sessions 2026-09 pt29]]
 - [[Devin sessions 2026-09 pt25]]
+- [[Mission control]]
+- [[Meridian]]

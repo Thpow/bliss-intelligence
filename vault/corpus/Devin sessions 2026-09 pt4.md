@@ -390,3 +390,5 @@ Confirm you understand your role.
 - [[Devin sessions 2026-09 pt5]]
 - [[Devin sessions 2026-09 pt2]]
 - [[Devin sessions 2026-09 pt6]]
+- [[Mission control]]
+- [[Meridian]]

@@ -294,3 +294,5 @@ The latest report establishes:
 - [[Devin sessions 2026-09 pt9]]
 - [[Devin sessions 2026-09 pt11]]
 - [[Devin sessions 2026-09 pt12]]
+- [[Mission control]]
+- [[Meridian]]

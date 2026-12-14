@@ -117,3 +117,5 @@ The ongoing task is to rewrite a personal website from scratch, adhering to an "
 - [[Devin sessions 2026-08 pt18]]
 - [[Devin sessions 2026-08 pt19]]
 - [[Devin sessions 2026-08 pt21]]
+- [[Mission control]]
+- [[Meridian]]

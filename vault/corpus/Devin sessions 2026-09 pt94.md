@@ -311,3 +311,5 @@ The active role is Agent 6 Documentation. The agent must not modify implementati
 - [[Devin sessions 2026-09 pt93]]
 - [[Devin sessions 2026-09 pt95]]
 - [[Devin sessions 2026-09 pt98]]
+- [[Mission control]]
+- [[Meridian]]

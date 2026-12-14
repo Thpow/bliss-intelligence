@@ -319,3 +319,5 @@ The active sub-task is runtime verification of an implementation that was previo
 - [[Devin sessions 2026-09 pt208]]
 - [[Devin sessions 2026-09 pt210]]
 - [[Devin sessions 2026-09 pt206]]
+- [[Mission control]]
+- [[Meridian]]

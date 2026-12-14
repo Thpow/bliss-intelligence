@@ -269,3 +269,5 @@ The immediate sub-task is to preserve and freeze a stabilization patch before an
 - [[Devin sessions 2026-09 pt45]]
 - [[Devin sessions 2026-09 pt46]]
 - [[Devin sessions 2026-09 pt48]]
+- [[Mission control]]
+- [[Meridian]]

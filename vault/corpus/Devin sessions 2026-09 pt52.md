@@ -283,3 +283,5 @@ The current operational sub-task is narrower: preserve and apply the previously 
 - [[Devin sessions 2026-09 pt51]]
 - [[Devin sessions 2026-09 pt54]]
 - [[Devin sessions 2026-09 pt53]]
+- [[Mission control]]
+- [[Meridian]]

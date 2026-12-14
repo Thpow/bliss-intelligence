@@ -306,3 +306,5 @@ The active sub-task is quality and longevity review of a frozen strategy backlog
 - [[Devin sessions 2026-09 pt87]]
 - [[Devin sessions 2026-09 pt85]]
 - [[Devin sessions 2026-09 pt88]]
+- [[Mission control]]
+- [[Meridian]]

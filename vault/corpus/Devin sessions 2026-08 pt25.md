@@ -119,3 +119,5 @@ make it so the automation has a web dashboard which you can attach and fund / us
 - [[Devin sessions 2026-08 pt10]]
 - [[Devin sessions 2026-08 pt16]]
 - [[Devin sessions 2026-08 pt17]]
+- [[Mission control]]
+- [[Meridian]]

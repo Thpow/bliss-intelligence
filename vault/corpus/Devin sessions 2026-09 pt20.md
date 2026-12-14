@@ -337,3 +337,5 @@ The expected analysis must clearly distinguish synthetic paper simulation from l
 - [[Devin sessions 2026-09 pt5]]
 - [[Devin sessions 2026-09 pt6]]
 - [[Devin sessions 2026-09 pt42]]
+- [[Mission control]]
+- [[Meridian]]

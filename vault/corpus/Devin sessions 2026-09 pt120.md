@@ -317,3 +317,5 @@ The intended strategy improvements are:
 - [[Devin sessions 2026-09 pt121]]
 - [[Devin sessions 2026-09 pt118]]
 - [[Devin sessions 2026-09 pt122]]
+- [[Mission control]]
+- [[Meridian]]

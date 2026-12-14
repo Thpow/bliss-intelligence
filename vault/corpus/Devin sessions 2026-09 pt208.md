@@ -302,3 +302,5 @@ The implementation work was completed earlier, but…
 - [[Devin sessions 2026-09 pt210]]
 - [[Devin sessions 2026-09 pt211]]
 - [[Devin sessions 2026-09 pt213]]
+- [[Mission control]]
+- [[Meridian]]

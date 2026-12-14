@@ -295,3 +295,5 @@ No repository implementation work was requested or performed.
 - [[Devin sessions 2026-09 pt26]]
 - [[Devin sessions 2026-09 pt40]]
 - [[Devin sessions 2026-09 pt37]]
+- [[Mission control]]
+- [[Meridian]]

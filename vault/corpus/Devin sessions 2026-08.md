@@ -131,3 +131,5 @@ The project aims to improve the `devin-autopilot` project by iteratively enhanci
 - [[Devin sessions 2026-08 pt2]]
 - [[Devin sessions 2026-09 pt74]]
 - [[Devin sessions 2026-09 pt82]]
+- [[Mission control]]
+- [[Meridian]]

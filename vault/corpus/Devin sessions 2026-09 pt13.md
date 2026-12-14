@@ -293,3 +293,5 @@ The latest request concerns iteration **#532 / workflow counter #533**. The curr
 - [[Devin sessions 2026-09 pt17]]
 - [[Devin sessions 2026-09 pt18]]
 - [[Devin sessions 2026-09 pt2]]
+- [[Mission control]]
+- [[Meridian]]

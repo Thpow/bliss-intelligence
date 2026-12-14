@@ -167,3 +167,5 @@ using the source code to answer questions
 - [[Devin sessions 2026-10 pt2]]
 - [[Devin sessions 2026-09 pt17]]
 - [[Devin sessions 2026-09 pt80]]
+- [[Mission control]]
+- [[Desk architecture]]

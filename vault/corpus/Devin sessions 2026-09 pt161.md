@@ -317,3 +317,5 @@ The work moved from strategy implementation to verification and consolidation. T
 - [[Devin sessions 2026-09 pt160]]
 - [[Devin sessions 2026-09 pt173]]
 - [[Devin sessions 2026-09 pt186]]
+- [[Mission control]]
+- [[Meridian]]

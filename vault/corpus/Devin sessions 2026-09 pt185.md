@@ -291,3 +291,5 @@ The user’s requested strategy improvements are:
 - [[Devin sessions 2026-09 pt183]]
 - [[Devin sessions 2026-09 pt181]]
 - [[Devin sessions 2026-09 pt187]]
+- [[Mission control]]
+- [[Meridian]]

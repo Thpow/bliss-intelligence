@@ -133,3 +133,5 @@ The project, an immersive 3D research paper about the Devin Autopilot multi-agen
 - [[Devin sessions 2026-08 pt8]]
 - [[Devin sessions 2026-08 pt9]]
 - [[Devin sessions 2026-08 pt12]]
+- [[Mission control]]
+- [[Meridian]]

@@ -170,3 +170,5 @@ REWRITE THIS ENTIRE WEBSITE FROM SCRATCH. Do NOT be influenced by the current co
 - [[Devin sessions 2026-08 pt18]]
 - [[Devin sessions 2026-08 pt19]]
 - [[Devin sessions 2026-08 pt6]]
+- [[Mission control]]
+- [[Meridian]]

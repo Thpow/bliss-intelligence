@@ -311,3 +311,5 @@ The work is currently in a **verification freeze** after a broad strategy and op
 - [[Devin sessions 2026-09 pt168]]
 - [[Devin sessions 2026-09 pt170]]
 - [[Devin sessions 2026-09 pt172]]
+- [[Mission control]]
+- [[Meridian]]

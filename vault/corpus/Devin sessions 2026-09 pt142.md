@@ -310,3 +310,5 @@ No profitability…
 - [[Devin sessions 2026-09 pt124]]
 - [[Devin sessions 2026-09 pt144]]
 - [[Devin sessions 2026-09 pt140]]
+- [[Mission control]]
+- [[Meridian]]

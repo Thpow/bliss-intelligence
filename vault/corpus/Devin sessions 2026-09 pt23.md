@@ -322,3 +322,5 @@ The user clarified that simulations force paper mode internally and that these a
 - [[Devin sessions 2026-09 pt24]]
 - [[Devin sessions 2026-09 pt22]]
 - [[Devin sessions 2026-09 pt25]]
+- [[Mission control]]
+- [[Meridian]]

@@ -299,3 +299,5 @@ The work is in a **verification freeze**. A broad, uncommitted strategy and oper
 - [[Devin sessions 2026-09 pt158]]
 - [[Devin sessions 2026-09 pt154]]
 - [[Devin sessions 2026-09 pt160]]
+- [[Mission control]]
+- [[Meridian]]

@@ -305,3 +305,5 @@ The active work shifted to runtime verification and output review after a substa
 - [[Devin sessions 2026-09 pt211]]
 - [[Devin sessions 2026-09 pt210]]
 - [[Devin sessions 2026-09 pt208]]
+- [[Mission control]]
+- [[Meridian]]

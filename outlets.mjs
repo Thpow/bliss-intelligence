@@ -1,11 +1,11 @@
-import {readFileSync} from 'node:fs'
+import {readFileSync,existsSync} from 'node:fs'
 
 const money=n=>Math.round(n*100)/100
 const delivered=id=>{try{return readFileSync(`vault/outlets/${id}.md`,'utf8').split('\n').filter(l=>l.startsWith('- ')).length}catch{return 0}}
 
 export const outletNames={
   'signal-brief':'Signal Brief','replay-pro':'Replay Pro','atlas-api':'Catalyst Atlas',
-  'desk-kit':'Agent Desk Kit','risk-memo':'Risk Memo'}
+  'desk-kit':'Agent Desk Kit','risk-memo':'Risk Memo','shuffle-calc':'Forever Shuffle'}
 
 export function outlets({market,desk,jobs}){
   const active=jobs.filter(j=>['queued','waiting','running'].includes(j.status)).length
@@ -14,6 +14,8 @@ export function outlets({market,desk,jobs}){
   const theory=desk.theories.find(t=>t.underlying===market.symbol&&t.verdict==='APPROVED')||desk.theories.find(t=>t.underlying===market.symbol)
   const mapped=desk.events.length
   const stale=!desk.date
+  let shuffleItems=0
+  try{shuffleItems=(readFileSync('../src/data.js','utf8').match(/item\(/g)||[]).length}catch{}
   const catalog=[
     {id:'signal-brief',name:'Signal Brief',owner:'Editorial',channel:'paid email',price:9,fixed:45,target:10,
       evidence:signal?`${signal.ticker} ${signal.direction} / conf ${signal.confidence}`:'No matching archived signal',
@@ -29,7 +31,10 @@ export function outlets({market,desk,jobs}){
       gate:'1 buyer completes the local setup checklist',status:theory?'armed':'draft',note:'Desk architecture'},
     {id:'risk-memo',name:'Risk Memo',owner:'Risk',channel:'weekly memo',price:15,fixed:80,target:10,
       evidence:`max drawdown ${(market.drawdown*100).toFixed(1)}% / fees $${money(market.fees)}`,
-      gate:'memo flags one decision someone would otherwise miss',status:'armed',note:'Holdout checklist'}
+      gate:'memo flags one decision someone would otherwise miss',status:'armed',note:'Holdout checklist'},
+    {id:'shuffle-calc',name:'Forever Shuffle',owner:'Product',channel:'companion web tool',price:6,fixed:60,target:25,
+      evidence:shuffleItems?`${shuffleItems} priced items / engine + path tests present`:'Sibling app not found',
+      gate:'100 sessions or 5 wishlist signups before any spend',status:existsSync('../src/data.js')?'armed':'draft',note:'wolc sibling app'}
   ].map(o=>({...o,breakEven:Math.ceil(o.fixed/o.price),targetMrr:o.price*o.target,deliverables:delivered(o.id)}))
   return {
     asOf:new Date().toISOString(),

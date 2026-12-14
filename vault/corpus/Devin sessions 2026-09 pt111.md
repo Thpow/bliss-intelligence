@@ -305,3 +305,5 @@ The latest known state:
 - [[Devin sessions 2026-09 pt112]]
 - [[Devin sessions 2026-09 pt114]]
 - [[Devin sessions 2026-09 pt113]]
+- [[Mission control]]
+- [[Meridian]]

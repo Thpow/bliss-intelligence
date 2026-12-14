@@ -338,3 +338,5 @@ The accumulated profitability-fix stack is frozen and must be release-gated befo
 - [[Devin sessions 2026-09 pt115]]
 - [[Devin sessions 2026-09 pt114]]
 - [[Devin sessions 2026-09 pt112]]
+- [[Mission control]]
+- [[Meridian]]

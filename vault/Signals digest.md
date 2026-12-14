@@ -4,6 +4,11 @@
 
 Auto-maintained by the research pulse — newest first.
 
+- self-improving agent loops and RSI safety bounds — [[show-hn-federaide-a-tui-harness-with-p2p-multi-agent-routing-49273811.md]]
+- self-improving agent loops and RSI safety bounds — [[show-hn-familiar-open-source-local-ai-agent-for-macos-and-io-47323608.md]]
+- self-improving agent loops and RSI safety bounds — [[show-hn-localagent-v0-5-0-a-local-first-rust-agent-runtime-47382996.md]]
+- self-improving agent loops and RSI safety bounds — [[show-hn-hob-open-source-on-device-alternative-to-claude-cowo-50246238.md]]
+- self-improving agent loops and RSI safety bounds — [[tell-hn-we-ve-come-a-long-way-since-gpt-3-days-43859572.md]]
 - small local models routing and fallback — [[show-hn-plexe-ml-models-from-a-prompt-43906346]]
 - small local models routing and fallback — [[ask-hn-what-s-prolog-like-in-2024-40994552]]
 - small local models routing and fallback — [[show-hn-viche-oss-private-registry-for-agent-communication-47803235]]

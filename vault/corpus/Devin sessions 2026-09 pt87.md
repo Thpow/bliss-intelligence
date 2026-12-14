@@ -338,3 +338,5 @@ The strategy changes are considered statically complete and frozen. The active t
 - [[Devin sessions 2026-09 pt86]]
 - [[Devin sessions 2026-09 pt88]]
 - [[Devin sessions 2026-09 pt85]]
+- [[Mission control]]
+- [[Meridian]]

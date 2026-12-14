@@ -270,3 +270,5 @@ The work proceeded through several focused changes and reviews:
 - [[Devin sessions 2026-09 pt80]]
 - [[Devin sessions 2026-09 pt43]]
 - [[Devin sessions 2026-09 pt84]]
+- [[Mission control]]
+- [[Meridian]]
