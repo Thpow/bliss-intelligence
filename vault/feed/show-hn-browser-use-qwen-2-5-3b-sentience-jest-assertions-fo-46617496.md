@@ -8,3 +8,7 @@ points: 1
 date: 2026-01-14T15:52:58Z
 
 Filed by pulse.mjs on 2026-12-13T23:19:30.645Z as a fresh hn signal for the "multi-agent orchestration patterns" research loop.
+
+<!-- outlets -->
+## Relevant outlets
+- [[desk-kit]]

@@ -9,7 +9,7 @@ import {outlets,outletNames} from './outlets.mjs'
 import {chain,command,parse,providers} from './router.mjs'
 import {pulse} from './pulse.mjs'
 import {buildCorpus} from './corpus.mjs'
-import {relate} from './relate.mjs'
+import {relate,relateFeed} from './relate.mjs'
 import {writeCanvas} from './canvas.mjs'
 
 process.chdir(import.meta.dirname)
@@ -168,6 +168,7 @@ async function runPulse(launchJob=true){
   try{
     await buildCorpus().catch(e=>{pulseInfo.error='corpus: '+e.message})
     relate()
+    relateFeed()
     const result=await pulse()
     Object.assign(pulseInfo,{lastRun:new Date().toISOString(),topic:result.topic,newCount:result.newCount,brief:result.brief,error:result.errors?.join('; ')||null})
     if(result.feedNoteNames?.length){
