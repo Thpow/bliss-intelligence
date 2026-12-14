@@ -2,7 +2,7 @@
 import {spawn,spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {closeSync,cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from 'node:fs'
-import {join,relative,resolve,sep} from 'node:path'
+import {basename,dirname,join,relative,resolve,sep} from 'node:path'
 import {tmpdir} from 'node:os'
 
 export const visualViews=[
@@ -35,7 +35,7 @@ function chromePath(){
 
 
 function copyVerificationWorkspace(cwd,outDir){
- const workspace=mkdtempSync(join(tmpdir(),'bliss-visual-workspace-'))
+ const workspace=mkdtempSync(join(dirname(resolve(cwd)),`${basename(resolve(cwd))}.visual-`))
  const excludedOutput=resolve(cwd,outDir)
  cpSync(cwd,workspace,{recursive:true,filter:source=>{
   const rel=relative(cwd,source)
@@ -88,6 +88,16 @@ export async function verifyVisualCockpits({port=4391,outDir='runtime/visual-ver
  const child=spawn(process.execPath,['server.mjs'],{cwd:workspace,env:{...process.env,PORT:String(port)},stdio:['ignore',outFd,errFd],detached:false})
  closeSync(outFd)
  closeSync(errFd)
+ let cleaned=false
+ const cleanup=()=>{
+  if(cleaned)return
+  cleaned=true
+  child.kill('SIGTERM')
+  rmSync(workspace,{recursive:true,force:true})
+  if(!keepProfile)rmSync(profile,{recursive:true,force:true})
+ }
+ const interrupt=()=>{cleanup();process.exit(130)}
+ process.once('SIGINT',interrupt)
  try{
   await waitForServer(port,child)
   const views=[]
@@ -112,9 +122,8 @@ export async function verifyVisualCockpits({port=4391,outDir='runtime/visual-ver
   writeFileSync(join(outDir,'index.html'),htmlReport(report))
   return report
  }finally{
-  child.kill('SIGTERM')
-  rmSync(workspace,{recursive:true,force:true})
-  if(!keepProfile)rmSync(profile,{recursive:true,force:true})
+  process.removeListener('SIGINT',interrupt)
+  cleanup()
  }
 }
 
