@@ -104,7 +104,11 @@ function rowMatchesSetup(row,proposal){
  if(!row||typeof row!=='object')return false
  if(normalizeText(rowUnderlying(row))!==normalizeText(proposal.underlying))return false
  const setup=normalizeText(row.setup)
- if(setup)return setup===normalizeText(proposal.setup)
+ if(setup){
+  if(setup===normalizeText(proposal.setup))return true
+  if(setup===normalizeText(proposal.strategy))return true
+  return false
+ }
  const strategy=normalizeText(row.strategy??row.setupStrategy??row.strategyId)
  return Boolean(strategy)&&strategy===normalizeText(proposal.strategy)
 }

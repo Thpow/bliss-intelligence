@@ -43,6 +43,8 @@ test('coach week, adapter routing, setup labels, and small R values stay precise
  const proposal={underlying:'SPY',strategy:'put_spread',setup:'SPY put spread'}
  assert.equal(filterDatasetForProposal([{underlying:'SPY',setup:'SPY call spread',strategy:'put_spread'}],proposal).length,0)
  assert.equal(filterDatasetForProposal([{underlying:'SPY',setup:'SPY put spread'}],proposal).length,1)
+ assert.equal(filterDatasetForProposal([{underlying:'SPY',setup:'put spread'}],proposal).length,1)
+ assert.equal(filterDatasetForProposal([{underlying:'SPY',setup:'call spread'}],proposal).length,0)
 })
 
 test('coach proposal runs through edge lab and writes a cited verdict note',()=>{
