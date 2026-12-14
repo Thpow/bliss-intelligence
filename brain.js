@@ -111,6 +111,7 @@ export function paintBrain(canvas,brain,onSelect,selectedId){
   if(!canvas.isConnected)return
   advanceReplay(now)
   const visible=visibleNodes()
+  if(hover&&!visible.includes(hover))hover=null
   ensureScene(visible)
   c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h)
   transform()
