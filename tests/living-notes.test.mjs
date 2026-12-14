@@ -56,6 +56,27 @@ test('new corpus entries are incorporated on regeneration and files update atomi
  assert.deepEqual(verifyLivingNote(text,[first,second]).errors,[])
 })
 
+test('an unclosed generated section cannot swallow the next section or human text',t=>{
+ const {dir,cleanup}=fixture()
+ t.after(cleanup)
+ const entry=appendEntry(join(dir,'corpus'),{body:'fresh fact'})
+ const broken=[
+  '<!-- bliss:generated key="broken" -->',
+  'stale broken section',
+  '',
+  'Human text between sections.',
+  '',
+  '<!-- bliss:generated key="closed" limit="5" -->',
+  'stale closed section',
+  '<!-- /bliss:generated -->'
+ ].join('\n')
+ const updated=updateLivingNoteText(broken,[entry])
+ assert.match(updated,/Human text between sections\./)
+ assert.match(updated,/stale broken section/)
+ assert.doesNotMatch(updated,/stale closed section/)
+ assert.match(updated,new RegExp(`fresh fact \\[entry:${entry.id}\\]`))
+})
+
 test('verification rejects missing and unresolved citations',t=>{
  const {dir,cleanup}=fixture()
  t.after(cleanup)

@@ -1,7 +1,7 @@
 import {existsSync,readdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 
-const blockPattern=/<!--\s*bliss:generated(?<attrs>[\s\S]*?)-->(?<body>[\s\S]*?)<!--\s*\/bliss:generated\s*-->/g
+const blockPattern=/<!--\s*bliss:generated(?<attrs>[^\n]*?)-->(?<body>(?:(?!<!--\s*bliss:generated)[\s\S])*?)<!--\s*\/bliss:generated\s*-->/g
 const citationPattern=/\[entry:([0-9a-f]{64})\]/
 
 export function parseAttrs(text=''){
@@ -59,6 +59,8 @@ export function verifyLivingNote(text,entries){
 export function updateLivingNoteFile(file,entries){
  const before=readFileSync(file,'utf8')
  const after=updateLivingNoteText(before,entries)
+ const verification=verifyLivingNote(after,entries)
+ if(!verification.ok)throw Error(`living note verification failed: ${verification.errors.join('; ')}`)
  if(after!==before){
   const tmp=`${file}.tmp-${process.pid}`
   writeFileSync(tmp,after)
