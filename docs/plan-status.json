@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-14T06:02:09.562557Z",
+  "updated": "2026-12-14T06:06:21.852713Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -114,9 +114,9 @@
       "updated": "2026-12-14T06:02:09.562557Z"
     },
     "M2.6": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "ledger/mooney-adapter.mjs plus tools/import-mooney-ledger.mjs import mooney journals and live.sqlite3 read-only into PC4. Paper/live rows are separate; a real 4-window offline simulation imported idempotently as 42 fill orders with benchmark realized P&L exactly -365 cents, and regression tests enforce paper/live separation plus <1 cent benchmark agreement.",
+      "updated": "2026-12-14T06:06:21.852713Z"
     },
     "M2.7": {
       "status": "pending",
