@@ -168,3 +168,8 @@ summary{cursor:pointer;padding:5px 0}
 
 #mkinds span{cursor:pointer;user-select:none}
 #mkinds span.off{opacity:.3}
+#braingraph{height:590px;cursor:grab;background:radial-gradient(ellipse at 50% 50%,#10273999 0,#071019 68%);border-radius:10px}
+.grid.brain{grid-template-columns:2.2fr .8fr}
+.braincanvas{background:radial-gradient(ellipse at 50% 40%,#0f2230,#080f17 68%)}
+#braindetail{max-height:520px}
+@media(max-width:960px){.grid.brain{grid-template-columns:1fr}#braingraph{height:390px}}
