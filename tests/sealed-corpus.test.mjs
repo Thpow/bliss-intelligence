@@ -86,6 +86,17 @@ test('stale locks left by dead writers are reclaimed',t=>{
  assert.equal(readEntries(dir)[0].id,entry.id)
 })
 
+test('stale locks are reclaimed when a pid was reused',t=>{
+ const {dir,cleanup}=fixture()
+ t.after(cleanup)
+ const lock=join(dir,'.append-lock')
+ mkdirSync(lock,{recursive:true})
+ writeFileSync(join(lock,'owner'),JSON.stringify({pid:process.pid,startTime:'0',at:'2026-01-01T00:00:00.000Z'}))
+ utimesSync(lock,new Date('2026-01-01T00:00:00.000Z'),new Date('2026-01-01T00:00:00.000Z'))
+ const entry=appendEntry(dir,{body:'recovered after pid reuse'})
+ assert.equal(readEntries(dir)[0].id,entry.id)
+})
+
 test('concurrent writers serialize onto one valid chain',async t=>{
  const {dir,cleanup}=fixture()
  t.after(cleanup)

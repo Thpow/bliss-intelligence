@@ -93,6 +93,15 @@ function sleepSync(ms){
  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,ms)
 }
 
+function processStartTime(pid){
+ try{
+  const stat=readFileSync(`/proc/${pid}/stat`,'utf8')
+  return stat.slice(stat.lastIndexOf(')')+2).split(' ')[19]||null
+ }catch{
+  return null
+ }
+}
+
 function lockOwnerIsAlive(lockDir){
  try{
   const owner=JSON.parse(readFileSync(join(lockDir,'owner'),'utf8'))
@@ -100,10 +109,11 @@ function lockOwnerIsAlive(lockDir){
   if(!Number.isInteger(pid)||pid<=0)return false
   try{
    process.kill(pid,0)
-   return true
   }catch(error){
    return error.code==='EPERM'
   }
+  const startTime=processStartTime(pid)
+  return !owner.startTime||!startTime||owner.startTime===startTime
  }catch{
   return false
  }
@@ -115,7 +125,7 @@ function acquireCorpusLock(dir,timeoutMs=5000){
  for(;;){
   try{
    mkdirSync(lockDir)
-   writeFileSync(join(lockDir,'owner'),JSON.stringify({pid:process.pid,at:new Date().toISOString()}))
+   writeFileSync(join(lockDir,'owner'),JSON.stringify({pid:process.pid,startTime:processStartTime(process.pid),at:new Date().toISOString()}))
    return()=>rmSync(lockDir,{recursive:true,force:true})
   }catch(error){
    if(error.code!=='EEXIST')throw error
