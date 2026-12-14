@@ -214,9 +214,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M4.8": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "Workspace cockpit places the living brain, sealed-note reader and agent chat side by side. Neuron click-to-read works in the embedded brain; chat uses workspaceAnswer/packRecall over the sealed corpus under a 900-token budget, deduplicates repeated excerpts, explicitly reports no-evidence cases and cites full entry:<sha256> ids as clickable citation chips. Latest query terms are highlighted in the note. Browser-verified end-to-end: asked \u201cHow are live orders approved?\u201d, received cited corpus answers, clicked a neuron and a citation chip, and the note updated with highlighted key terms.",
+      "updated": "2026-12-14T07:35:19.803208Z"
     },
     "M4.9": {
       "status": "pending",
