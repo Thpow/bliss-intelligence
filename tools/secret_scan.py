@@ -89,6 +89,7 @@ def added_lines_in_commit(commit):
         cwd=ROOT,
         capture_output=True,
         text=True,
+        errors="replace",
         check=True,
     )
     for line in out.stdout.splitlines():
