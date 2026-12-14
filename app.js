@@ -247,10 +247,10 @@ function workspaceView(){
  <section class="workchat"><h3>Agent chat</h3><div id="chatlog" class="chatlog">${messages||'<div class="chatmsg assistant"><small>MERIDIAN</small><p>Ask about the sealed corpus. Answers pack ranked excerpts under a token budget and cite full entry ids.</p></div>'}</div><form id="workspaceask"><input name="query" required maxlength="600" placeholder="Ask the corpus…"><button class="primary">Ask</button></form></section></div></article>`
 }function strataView(){
  const report=strataJournal||{trips:[],summary:{},coach:{}}
- const cards=report.trips.map(trip=>`<button class="tradecard grade${trip.grade}" data-theory="${esc(trip.theoryId)}"><span class="grade">${trip.grade}</span><b>${esc(trip.underlying)} / ${esc(trip.strategy.replaceAll('_',' '))}</b><small>${esc(trip.theoryId)} · ${esc(trip.mode)} · ${esc(trip.outcome)}</small><em>${trip.r}R · ${usd(trip.netPnlUsd)}</em><span class="tag">THEORY NOTE</span></button>`).join('')
+ const cards=report.trips.map(trip=>`<button class="tradecard grade${trip.grade}" data-theory="${esc(trip.theoryId)}" data-focus-key="theory-${esc(trip.theoryId)}"><span class="grade">${trip.grade}</span><b>${esc(trip.underlying)} / ${esc(trip.strategy.replaceAll('_',' '))}</b><small>${esc(trip.theoryId)} · ${esc(trip.mode)} · ${esc(trip.outcome)}</small><em>${trip.r}R · ${usd(trip.netPnlUsd)}</em><span class="tag">THEORY NOTE</span></button>`).join('')
  return `<article class="strataview"><div class="row"><h2>Strata journal</h2><small>ORBITAL TRADE MEMORY · ${report.summary.count||0} CLOSED ROUND TRIPS</small></div>
  <div class="stratagrid"><section class="orbitpanel"><canvas id="strataorbit"></canvas><div class="orbitkey"><span><i class="win"></i>WIN</span><span><i class="loss"></i>LOSS</span><span>A inner / B mid / C outer</span></div></section>
- <aside class="coachpanel"><h3>Coach panel</h3><b>${esc(report.coach.setup||'no setup')}</b><p>${esc(report.coach.proposal)}</p><small>${esc(report.coach.verdict)}</small><span class="tag">REVIEW ONLY · autoApply false</span><h3>Trade cards</h3><div class="tradecards">${cards||'<small>No closed round trips yet.</small>'}</div></aside></div></article>`
+ <aside class="coachpanel" data-preserve-scroll="strata-coach"><h3>Coach panel</h3><b>${esc(report.coach.setup||'no setup')}</b><p>${esc(report.coach.proposal)}</p><small>${esc(report.coach.verdict)}</small><span class="tag">REVIEW ONLY · autoApply false</span><h3>Trade cards</h3><div class="tradecards">${cards||'<small>No closed round trips yet.</small>'}</div></aside></div></article>`
 }
 function paintStrata(canvas){
  const report=strataJournal||{trips:[]}
@@ -660,6 +660,9 @@ function editNote(n){
   }
 }
 function render(){
+  const scrollMemory={}
+  document.querySelectorAll('[data-preserve-scroll]').forEach(el=>scrollMemory[el.dataset.preserveScroll]=el.scrollTop)
+  const focusKey=document.activeElement?.dataset?.focusKey
   $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Brain:'Living mind corpus',Workspace:'Obsidian workspace',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
   $('#stamp').textContent='MERIDIAN  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
@@ -667,6 +670,8 @@ function render(){
     view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Workspace'?workspaceView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
     view==='Agents'?jobs():view==='Markets'?markets():
     notebook()
+  Object.entries(scrollMemory).forEach(([key,top])=>{const el=document.querySelector(`[data-preserve-scroll="${key}"]`);if(el)el.scrollTop=top})
+  if(focusKey)document.querySelector(`[data-focus-key="${focusKey}"]`)?.focus()
   if($('#ask'))$('#ask').onsubmit=async e=>{
     e.preventDefault()
     const q=e.target.q.value
