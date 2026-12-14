@@ -26,7 +26,7 @@ X-Atlas-Alert-Id: <alert id>
 
 `GET /api/atlas-alerts` requires `X-Atlas-Key`. Configure keys with the comma-separated `ATLAS_API_KEYS` environment variable; only SHA-256 digests are compared in memory. Each key is limited to 60 requests per minute and receives `X-RateLimit-*` response headers.
 
-Operator-only loopback endpoints:
+Operator endpoints require both the loopback desk header and `X-Atlas-Operator`, checked against the environment-only `ATLAS_OPERATOR_TOKEN` digest. When that token is not configured these routes fail closed with 503:
 
 - `GET /atlas-alerts` — recent derived alerts plus ingest/delivery status
 - `POST /atlas-alerts/publish` — request operator approval for one alert id
@@ -36,5 +36,6 @@ Webhook configuration:
 
 - `ATLAS_WEBHOOK_URL`
 - `ATLAS_WEBHOOK_SECRET`
+- `ATLAS_OPERATOR_TOKEN`
 
 No webhook is attempted when either value is absent. No live trading, publishing, or external autonomy is enabled by this service.

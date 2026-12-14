@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,readFileSync,rmSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {appendAlertEvents,atlasAlertsReport,authorizeApiKey,createRateLimiter,deriveAtlasAlerts,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,readAlertEvents,webhookSignature} from '../atlas/alerts.mjs'
+import {appendAlertEvents,atlasAlertsReport,authorizeApiKey,createRateLimiter,deriveAtlasAlerts,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,authorizeOperatorToken,readAlertEvents,webhookSignature} from '../atlas/alerts.mjs'
 
 const policy={default:'deny',sources:{'earth.hormuz-crossings':{license:'CC BY 4.0',attribution:'Fixture attribution'}}}
 const allowedEvent={entityId:'entity-1',pluginId:'earth.hormuz-crossings',label:'Hormuz crossing anomaly',latitude:26,longitude:56,timestamp:'2026-12-14T12:00:00Z',kind:'conflict',severity:.91}
@@ -71,6 +71,13 @@ test('api keys use hashes and fixed-window per-key limits',()=>{
  assert.equal(limiter('key-a',{now:60e3}).allowed,true)
 })
 
+test('atlas operator token fails closed and compares digests',()=>{
+ assert.equal(authorizeOperatorToken({configuredToken:'',providedToken:'x'}).status,503)
+ assert.equal(authorizeOperatorToken({configuredToken:'correct',providedToken:''}).status,401)
+ assert.equal(authorizeOperatorToken({configuredToken:'correct',providedToken:'wrong'}).status,403)
+ assert.equal(authorizeOperatorToken({configuredToken:'correct',providedToken:'correct'}).ok,true)
+})
+
 test('webhook delivery waits for approval, signs HMAC, retries and stays idempotent',async()=>{
  const dir=tmpdirPath()
  try{
@@ -117,7 +124,7 @@ test('webhook failures backoff before retry and eventually succeed',async()=>{
 
 test('server wires atlas api, operator endpoints and scheduled delivery',()=>{
  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
- for(const needle of ['/api/atlas-alerts','/atlas-alerts/publish','/atlas-alerts/deliver','runAtlasAlerts'])assert.ok(server.includes(needle),needle)
+ for(const needle of ['/api/atlas-alerts','/atlas-alerts/publish','/atlas-alerts/deliver','runAtlasAlerts','x-atlas-operator'])assert.ok(server.includes(needle),needle)
  assert.ok(readFileSync(new URL('../atlas/alerts.mjs',import.meta.url),'utf8').includes('ATLAS_API_KEYS'))
  const docs=readFileSync(new URL('../docs/atlas-alerts.md',import.meta.url),'utf8')
  assert.match(docs,/default-deny/)

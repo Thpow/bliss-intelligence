@@ -30,7 +30,7 @@ import {businessReview,fileBusinessReview,monthTrips,reviewMonthFor} from './bus
 import {strataReport,theoryNote} from './strata.mjs'
 import {mindstreamReport} from './mindstream.mjs'
 import {ingestMindstream,readSignalEvents} from './mindstream-ingest.mjs'
-import {atlasAlertsReport,authorizeApiKey,createRateLimiter,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,readAlertEvents} from './atlas/alerts.mjs'
+import {atlasAlertsReport,authorizeApiKey,authorizeOperatorToken,createRateLimiter,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,readAlertEvents} from './atlas/alerts.mjs'
 import {nebulaReport} from './nebula.mjs'
 import {engineCockpits} from './engines.mjs'
 import {canSpendUnits,governorDecision,loadQuota,quotaStatus,recordCycle,recordOffHoursWake} from './quota.mjs'
@@ -542,6 +542,14 @@ createServer(async(req,res)=>{
         return res.end(JSON.stringify({error:'atlas api rate limit exceeded',resetAt:rate.resetAt}))
       }
       return res.end(JSON.stringify(atlasAlertsReport('runtime/atlas-alerts')))
+    }
+    const atlasOperatorRoute=(req.method==='GET'&&path==='/atlas-alerts')||(req.method==='POST'&&['/atlas-alerts/publish','/atlas-alerts/deliver'].includes(path))
+    if(atlasOperatorRoute){
+      const auth=authorizeOperatorToken({providedToken:req.headers['x-atlas-operator']})
+      if(!auth.ok){
+        res.writeHead(auth.status)
+        return res.end(JSON.stringify({error:auth.error}))
+      }
     }
     if(req.headers['x-meridian']!=='desk') return res.writeHead(403).end()
     if(req.method==='GET'&&path==='/graph') return res.end(JSON.stringify({nodes,links}))

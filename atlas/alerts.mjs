@@ -140,6 +140,15 @@ export function parseApiKeys(value=process.env.ATLAS_API_KEYS||''){
  return new Set(String(value).split(',').map(key=>key.trim()).filter(Boolean).map(hashApiKey))
 }
 
+export function authorizeOperatorToken({configuredToken=process.env.ATLAS_OPERATOR_TOKEN||'',providedToken}={}){
+ if(!configuredToken)return {ok:false,status:503,error:'atlas operator token is not configured'}
+ if(!providedToken)return {ok:false,status:401,error:'missing atlas operator token'}
+ const a=Buffer.from(hash(`atlas-operator:${providedToken}`))
+ const b=Buffer.from(hash(`atlas-operator:${configuredToken}`))
+ if(a.length===b.length&&timingSafeEqual(a,b))return {ok:true}
+ return {ok:false,status:403,error:'invalid atlas operator token'}
+}
+
 export function authorizeApiKey({configuredKeys,providedKey}){
  if(!configuredKeys?.size)return {ok:false,status:503,error:'atlas api keys are not configured'}
  if(!providedKey)return {ok:false,status:401,error:'missing atlas api key'}
