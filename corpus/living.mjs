@@ -1,7 +1,7 @@
 import {existsSync,readdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 
-const blockPattern=/<!--\s*bliss:generated(?<attrs>(?:(?!-->)[\s\S])*?)-->(?<body>(?:(?!<!--\s*bliss:generated)[\s\S])*?)<!--\s*\/bliss:generated\s*-->/g
+const blockPattern=/<!--\s*bliss:generated(?<attrs>(?:(?!<!--|-->)[\s\S])*?)-->(?<body>(?:(?!<!--\s*bliss:generated)[\s\S])*?)<!--\s*\/bliss:generated\s*-->/g
 const citationPattern=/\[entry:([0-9a-f]{64})\]/
 
 export function parseAttrs(text=''){

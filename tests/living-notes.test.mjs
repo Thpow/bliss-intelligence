@@ -95,6 +95,20 @@ test('an unclosed generated section cannot swallow the next section or human tex
  assert.match(updated,new RegExp(`fresh fact \\[entry:${entry.id}\\]`))
 })
 
+test('an unfinished opener cannot borrow an unrelated comment ending',t=>{
+ const {dir,cleanup}=fixture()
+ t.after(cleanup)
+ const entry=appendEntry(join(dir,'corpus'),{body:'fresh fact'})
+ const broken=[
+  '<!-- bliss:generated key="broken"',
+  'operator text that must survive',
+  '<!-- unrelated comment -->',
+  'more operator text',
+  '<!-- /bliss:generated -->'
+ ].join('\n')
+ assert.equal(updateLivingNoteText(broken,[entry]),broken)
+})
+
 test('verification rejects missing and unresolved citations',t=>{
  const {dir,cleanup}=fixture()
  t.after(cleanup)
