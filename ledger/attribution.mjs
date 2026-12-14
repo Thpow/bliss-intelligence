@@ -66,6 +66,19 @@ function attributionSplit({entry,exit,grossEdgeUsd,executionCostUsd}){
  return split
 }
 
+export function summarizeTrips(trips){
+ const wins=trips.filter(trip=>trip.outcome==='win').length
+ const losses=trips.filter(trip=>trip.outcome==='loss').length
+ return {
+  count:trips.length,
+  wins,
+  losses,
+  netPnlUsd:money(trips.reduce((sum,trip)=>sum+trip.netPnlUsd,0)),
+  meanR:trips.length?money(trips.reduce((sum,trip)=>sum+trip.r,0)/trips.length):0,
+  totalInitialRiskUsd:money(trips.reduce((sum,trip)=>sum+trip.initialRiskUsd,0))
+ }
+}
+
 export function attributeRoundTrips(orders,{through=null,theoryAudit=false,centerId='PC3'}={}){
  const sorted=[...orders].sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)))
  const opens=sorted.filter(order=>isOpen(order)&&(!through||String(order.createdAt)<=through))
@@ -115,19 +128,10 @@ export function attributeRoundTrips(orders,{through=null,theoryAudit=false,cente
    thesis:entry.thesis||''
   })
  }
- const wins=trips.filter(trip=>trip.outcome==='win').length
- const losses=trips.filter(trip=>trip.outcome==='loss').length
  return {
   generatedAt:new Date().toISOString(),
   trips,
-  summary:{
-   count:trips.length,
-   wins,
-   losses,
-   netPnlUsd:money(trips.reduce((sum,trip)=>sum+trip.netPnlUsd,0)),
-   meanR:trips.length?money(trips.reduce((sum,trip)=>sum+trip.r,0)/trips.length):0,
-   totalInitialRiskUsd:money(trips.reduce((sum,trip)=>sum+trip.initialRiskUsd,0))
-  },
+  summary:summarizeTrips(trips),
   theoryAudit,
   methodology:'Historical exits are reconstructed from the latest close order per contract. Most sas close records are unconfirmed, so values are conservative order-intent audits, not broker fill truth. Gross edge is mark value minus entry debit; haircut is execution shortfall plus recorded review fees; thesis/timing/exit split the gross edge with transparent deterministic weights and reconcile exactly to net P&L.'
  }
