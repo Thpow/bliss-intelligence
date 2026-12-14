@@ -56,7 +56,7 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
   const context=[adapter.coachProposalId,adapter.coachSetup].filter(Boolean).join(' ')
   const contextText=context?` ${context}`:''
   const hypothesis=result.hypothesis.replace(/\s+/g,' ')
-  const body=`Edge lab verdict ${adapter.id}${contextText}: OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)}, expectancy ${round(oosMetrics.expectancy)}, drawdown ${round(oosMetrics.maxDrawdown)}; window ${window.start}..${window.end}; verdict ${result.verdict}; hypothesis ${hypothesis}`
+  const body=`Edge lab verdict: ${result.verdict}; adapter ${adapter.id}${contextText}; OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)}, expectancy ${round(oosMetrics.expectancy)}, drawdown ${round(oosMetrics.maxDrawdown)}; window ${window.start}..${window.end}; hypothesis ${hypothesis}`
   const sourceRefs=[`edge-lab:${runId}`,`edge-lab-adapter:${adapter.id}`]
   if(adapter.coachProposalId)sourceRefs.push(`coach-proposal:${adapter.coachProposalId}`)
   const entry=appendEntry(corpusDir,{

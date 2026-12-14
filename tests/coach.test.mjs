@@ -33,7 +33,7 @@ test('coach proposal runs through edge lab and writes a cited verdict note',()=>
  try{
   const attribution={trips:[trip(1,-20,-.5),trip(2,-10,-.25)]}
   const options=Array.from({length:10},(_,index)=>({
-   at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,
+   at:`2026-01-${String(index+1).padStart(2,'0')}T12:34:56.789Z`,
    expectedMovePct:.08,
    atmIvPct:.05,
    spreadPct:.01,
@@ -50,6 +50,9 @@ test('coach proposal runs through edge lab and writes a cited verdict note',()=>
   const note=readFileSync(result.edgeLab.noteFile,'utf8')
   assert.match(note,new RegExp(result.proposal.id))
   assert.match(note,/OOS trades/)
+  const generatedLine=note.split('\n').find(line=>line.startsWith('- '))
+  assert.ok(generatedLine.includes('research-accepted'))
+  assert.ok(generatedLine.indexOf('research-accepted')<60)
   assert.match(note,/\[entry:[0-9a-f]{64}\]/)
   const sealedBody=readEntries(join(dir,'corpus')).at(-1).body
   assert.match(sealedBody,/SPY put spread/)
