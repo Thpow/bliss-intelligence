@@ -40,7 +40,11 @@ ${sections.map(section=>`<h2>${esc(section.mode)} mode round trips</h2><div clas
 }
 
 export function trackRecordFromLedger(ledgerFile='runtime/ledger.sqlite',{now=new Date()}={}){
- if(!existsSync(ledgerFile))return trackRecordData({attribution:attributeRoundTrips([]),pnl:{entries:[],totals:[]},now})
+ if(!existsSync(ledgerFile)){
+  const attribution=attributeRoundTrips([])
+  attribution.theoryAudit=attributeRoundTrips([],{theoryAudit:true}).summary
+  return trackRecordData({attribution,pnl:{entries:[],totals:[]},now})
+ }
  const db=openLedger(ledgerFile)
  try{
   const rows=db.prepare("select raw_json from orders where center_id='PC3' order by placed_at").all()

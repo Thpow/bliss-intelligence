@@ -53,6 +53,7 @@ test('missing ledger reads as empty without creating a database',()=>{
  const file=join(dir,'ledger.sqlite')
  const data=trackRecordFromLedger(file,{now:new Date('2026-12-14T00:00:00Z')})
  assert.equal(data.attribution.summary.count,0)
+ assert.deepEqual(data.attribution.theoryAudit,{count:0,wins:0,losses:0,netPnlUsd:0,meanR:0,totalInitialRiskUsd:0})
  assert.equal(existsSync(file),false)
 })
 test('track record writes html and machine json',()=>{
