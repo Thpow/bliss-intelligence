@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-14T03:42:00.658132Z",
+  "updated": "2026-12-14T04:40:05.768700Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -79,9 +79,9 @@
       "updated": "2026-12-14T03:42:00.658132Z"
     },
     "M1.6": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "corpus/importers.mjs plus tools/import-captures.mjs implement independent Claude/Codex, ChatGPT/Claude/Gemini web export, Obsidian scan/watch, git history, and Slack import switches; sample-corpus tests verify idempotency, original timestamps, human/machine provenance, and revision parents.",
+      "updated": "2026-12-14T04:40:05.768700Z"
     },
     "M1.7": {
       "status": "pending",
