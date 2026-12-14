@@ -5,7 +5,7 @@ const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
 const pct=n=>(n*100).toFixed(2)+'%'
 const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
 const active=j=>['waiting','running','queued'].includes(j.status)
-let state,graph,borders,brain,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,selectedBrainId,workspaceChat=[],workspaceTerms=[],view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
+let state,graph,borders,brain,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,selectedBrainId,workspaceChat=[],workspaceTerms=[],view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
 async function api(path,data){
   const r=await fetch('/'+path,{method:data?'POST':'GET',headers:{'X-Meridian':'desk','Content-Type':'application/json'},body:JSON.stringify(data)})
   const result=await r.json()
@@ -28,6 +28,7 @@ async function load(force=true){
     if(view==='Brain'||view==='Workspace')brain=await api('brain')
     costs=await api('costs')
     if(view==='Strata')strataJournal=await api('strata')
+    if(view==='Mindstream')mindstreamData=await api('mindstream')
     if(view==='Pipeline')pipeline=await api('pipeline')
     if(view==='Budget')budgetGate=await api('budgets')
     if(view==='Pnl')pnlBoard=await api('pnl')
@@ -298,6 +299,50 @@ async function openTheory(theoryId){
   const result=await api('theory-note',{theoryId})
   modal(`<h2>${esc(theoryId)}</h2><pre>${esc(result.note)}</pre>`)
  }catch(err){error(err)}
+}
+function mindstreamView(){
+ const report=mindstreamData||{events:[],counts:{}}
+ const cards=report.events.map(event=>`<article class="alertcard ${event.decision}" data-focus-key="stream-${esc(event.id)}"><div class="row"><b>${esc(event.source)}</b><span class="tag">${esc(event.decision)}</span></div>
+ <small>${esc(event.role)} · ${esc(event.provider)}${event.worker?' · '+esc(event.worker):''} · ${time(event.created)}</small><p>${esc((event.brief||'').slice(0,220))}</p>
+ <div class="streamgrade"><span>GRADE ${event.grade?`${event.grade.score}/10`:'—'}</span><span>DECISION ${esc(event.decision.toUpperCase())}</span>${event.grade?.offTask?'<span class="down">OFF TASK</span>':''}</div>${event.grade?.reasons?.length?`<small>${esc(event.grade.reasons.join(' · '))}</small>`:''}</article>`).join('')
+ return `<article class="mindstreamview"><div class="row"><h2>Mindstream</h2><small>RADIAL LIVE EVENTS · ${report.events.length||0} CARDS</small></div>
+ <div class="streamgrid"><section class="streamringpanel"><canvas id="mindstreamring"></canvas><div class="streamcounts">${Object.entries(report.counts).map(([key,count])=>`<span><i class="${key}"></i>${esc(key.toUpperCase())} ${count}</span>`).join('')}</div></section>
+ <section class="streamcards" data-preserve-scroll="mindstream-cards">${cards||'<small>No live pulse or outlet events yet.</small>'}</section></div></article>`
+}
+function paintMindstream(canvas){
+ const report=mindstreamData||{events:[]}
+ const {ctx:c,w,h}=surface(canvas)
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const cx=w*.5,cy=h*.5,radius=Math.min(w,h)*.37
+ const colors={'in-flight':'#56c9ff',accepted:'#56f4b7',review:'#ffbc61','retry-required':'#ff607e',ungraded:'#a8b6c2'}
+ const paint=now=>{
+  c.clearRect(0,0,w,h)
+  c.fillStyle='#03080d';c.fillRect(0,0,w,h)
+  const drift=reduced?0:now/26000
+  for(let ring=0;ring<4;ring++){
+   c.strokeStyle=`rgba(86,201,255,${.08+ring*.025})`;c.lineWidth=1;c.beginPath();c.arc(cx,cy,radius*(.35+ring*.2),0,Math.PI*2);c.stroke()
+  }
+  const events=report.events.map((event,index)=>{
+   const angle=index*2.399963+drift
+   const rr=radius*(.62+(index%4)*.1)
+   return {...event,x:cx+Math.cos(angle)*rr,y:cy+Math.sin(angle)*rr,angle}
+  })
+  const glow=c.createRadialGradient(cx,cy,0,cx,cy,62)
+  glow.addColorStop(0,'#eaf6f4');glow.addColorStop(.22,'#56f4b766');glow.addColorStop(1,'#56f4b700')
+  c.fillStyle=glow;c.beginPath();c.arc(cx,cy,62,0,Math.PI*2);c.fill()
+  c.fillStyle='#061014';c.beginPath();c.arc(cx,cy,34,0,Math.PI*2);c.fill()
+  c.strokeStyle='#56f4b788';c.stroke()
+  c.fillStyle='#eaf6f4';c.textAlign='center';c.fillText('AI HUB',cx,cy-2);c.fillText(`${report.events.length} EVENTS`,cx,cy+13);c.textAlign='left'
+  for(const event of events){
+   const color=colors[event.decision]||'#a8b6c2'
+   c.strokeStyle=color+'55';c.lineWidth=event.grade?.score>=7?1.7:.9;c.beginPath();c.moveTo(cx,cy);c.lineTo(event.x,event.y);c.stroke()
+   c.fillStyle=c.shadowColor=color;c.shadowBlur=14
+   c.beginPath();c.arc(event.x,event.y,event.decision==='in-flight'?6:4.5,0,Math.PI*2);c.fill();c.shadowBlur=0
+   c.fillStyle='#d8edf3';c.fillText(event.grade?`G${event.grade.score}`:'G—',event.x+8,event.y+3)
+  }
+  if(!reduced)frame=requestAnimationFrame(paint)
+ }
+ paint(window.performance.now())
 }
 
 function pipelineView(){
@@ -663,11 +708,11 @@ function render(){
   const scrollMemory={}
   document.querySelectorAll('[data-preserve-scroll]').forEach(el=>scrollMemory[el.dataset.preserveScroll]=el.scrollTop)
   const focusKey=document.activeElement?.dataset?.focusKey
-  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Brain:'Living mind corpus',Workspace:'Obsidian workspace',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
+  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Mindstream:'Mindstream',Brain:'Living mind corpus',Workspace:'Obsidian workspace',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
   $('#stamp').textContent='MERIDIAN  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
   $('#content').innerHTML=view==='Overview'?`${flow()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
-    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Workspace'?workspaceView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
+    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Workspace'?workspaceView():view==='Mindstream'?mindstreamView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
     view==='Agents'?jobs():view==='Markets'?markets():
     notebook()
   Object.entries(scrollMemory).forEach(([key,top])=>{const el=document.querySelector(`[data-preserve-scroll="${key}"]`);if(el)el.scrollTop=top})
@@ -803,6 +848,7 @@ function draw(){
    const selectedEntry=brain?.entries.find(entry=>entry.id===selectedBrainId)
    if(selectedEntry)$('#workspacenote').innerHTML=workspaceNote(selectedEntry)
   }
+  if($('#mindstreamring'))paintMindstream($('#mindstreamring'))
   if($('#strataorbit'))paintStrata($('#strataorbit'))
   if($('#braingraph')){
    paintBrain($('#braingraph'),brain,entry=>{selectedBrainId=entry.id;$('#braindetail').innerHTML=brainDetail(entry)},selectedBrainId)
@@ -817,7 +863,7 @@ document.onclick=e=>{
   const b=e.target.closest('button,[data-note],[data-mk]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);return}
-  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Strata')strataJournal=null;if(view==='Pipeline')pipeline=null;if(view==='Budget')budgetGate=null;if(view==='Pnl')pnlBoard=null;if(view==='Approvals')approvalInbox=null;load(true);scrollTo(0,0)}
+  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Mindstream')mindstreamData=null;if(view==='Strata')strataJournal=null;if(view==='Pipeline')pipeline=null;if(view==='Budget')budgetGate=null;if(view==='Pnl')pnlBoard=null;if(view==='Approvals')approvalInbox=null;load(true);scrollTo(0,0)}
   if(b.cite){selectedBrainId=b.cite;render();return}
   if(b.theory)openTheory(b.theory)
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))

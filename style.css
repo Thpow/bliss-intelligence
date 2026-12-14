@@ -290,3 +290,20 @@ mark{background:#ffbc6155;color:#ffe0ad;border-radius:3px;padding:0 2px;box-shad
 .tradecard.gradeC{border-color:#725233}.tradecard.gradeC .grade{background:#332211;color:#ffbc61}
 .tradecard small,.tradecard em{grid-column:2/4;color:#89aab7;font-size:10px}.tradecard .tag{grid-column:3;justify-self:end}
 @media(max-width:980px){.stratagrid{grid-template-columns:1fr;height:auto}.orbitpanel{height:520px}#strataorbit{min-height:0}}
+
+.mindstreamview{border:1px solid var(--line);border-radius:15px;padding:18px;background:radial-gradient(ellipse at 24% 10%,#17324a99,transparent 45%),linear-gradient(135deg,#08131d,#05090f)}
+.streamgrid{display:grid;grid-template-columns:57% 43%;gap:14px;height:700px}
+.streamringpanel,.streamcards{border:1px solid #29414d;border-radius:13px;background:#071119cc;padding:12px;min-width:0}
+.streamringpanel{display:flex;flex-direction:column}
+#mindstreamring{flex:1;width:100%;min-height:0;border-radius:10px;background:radial-gradient(ellipse,#0a1a2d,#02060a 75%)}
+.streamcounts{display:flex;flex-wrap:wrap;gap:10px;color:#89aab7;font-size:9px;margin-top:8px}
+.streamcounts i{display:inline-block;width:7px;height:7px;border-radius:99px;margin-right:4px}.streamcounts .in-flight{background:#56c9ff}.streamcounts .accepted{background:#56f4b7}.streamcounts .review{background:#ffbc61}.streamcounts .retry-required{background:#ff607e}.streamcounts .ungraded{background:#a8b6c2}
+.streamcards{overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:8px}
+.alertcard{flex-shrink:0;border:1px solid #29414d;border-left-width:4px;border-radius:11px;padding:12px;background:#0a151e;animation:streamin .55s ease both}
+.alertcard.accepted{border-left-color:#56f4b7}.alertcard.in-flight{border-left-color:#56c9ff}.alertcard.review{border-left-color:#ffbc61}.alertcard.retry-required{border-left-color:#ff607e}.alertcard.ungraded{border-left-color:#a8b6c2}
+.alertcard p{font-size:11px;color:#b8cbd0;line-height:1.45;margin:7px 0;white-space:pre-wrap}.alertcard small{color:#89aab7;line-height:1.45}
+.alertcard .row{align-items:flex-start}.alertcard .row b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.streamgrade{display:flex;gap:10px;flex-wrap:wrap;font:9px var(--mono);color:#62d8ff;margin:7px 0}
+@keyframes streamin{from{transform:translateX(16px) scale(.98);filter:brightness(.55)}to{transform:none;filter:none}}
+@media(prefers-reduced-motion:reduce){.alertcard{animation:none}}
+@media(max-width:980px){.streamgrid{grid-template-columns:1fr;height:auto}.streamringpanel{height:480px}.streamcards{max-height:520px}}
