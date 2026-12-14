@@ -21,6 +21,7 @@ import {decideApproval,refreshApprovals,requestApproval,requireApproval} from '.
 import {gradeJobOutput} from './grader.mjs'
 import {readEntries} from './corpus/sealed.mjs'
 import {workspaceAnswer} from './workspace.mjs'
+import {attributeRoundTrips} from './ledger/attribution.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -340,6 +341,15 @@ createServer(async(req,res)=>{
       const result=budgetStatus(db,{budgets:loadBudgets('runtime/budgets.json')})
       db.close()
       return res.end(JSON.stringify(result))
+    }
+    if(req.method==='GET'&&path==='/attribution'){
+      const db=openLedger('runtime/ledger.sqlite')
+      try{
+       const rows=db.prepare("select raw_json from orders where center_id='PC3' order by placed_at").all()
+       const orders=rows.map(row=>JSON.parse(row.raw_json))
+       res.end(JSON.stringify({...attributeRoundTrips(orders,{theoryAudit:true}),all:attributeRoundTrips(orders)}))
+      }finally{db.close()}
+      return
     }
     if(req.method==='GET'&&path==='/pnl'){
       const db=openLedger('runtime/ledger.sqlite')

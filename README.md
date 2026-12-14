@@ -131,6 +131,15 @@ under a 900-token budget, deduplicates repeated evidence and cites full
 `entry:<sha256>` ids. It does not invent an answer when the corpus has no
 matching evidence.
 
+## Post-trade attribution
+
+`GET /attribution` reconstructs closed PC3 round trips from the unified
+ledger. Each closed position carries a theory id, initial-risk R and a
+cent-reconciling thesis/timing/haircut/exit split. The frozen sas audit
+fixture reproduces the historical 3W/7L ≈ -$43 sample (actual reconstructed
+net -$41.84); details are in `docs/attribution-audit.md` and
+`docs/attribution-audit.json`.
+
 ## Private access
 
 Loopback only. No app login or public endpoint. For another device with

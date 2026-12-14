@@ -1,0 +1,1808 @@
+[
+  {
+    "id": "6b0d7b46-b1f8-4fac-9553-1973f260328f",
+    "signalId": "5a07e82a2532213f",
+    "underlying": "XLE",
+    "strategy": "long_call",
+    "quantity": 1,
+    "limitPrice": 0.71,
+    "estimatedPremiumUsd": 71.0,
+    "status": "cancelled",
+    "thesis": "XLE shows bullish pressure from ai-semiconductors, fed-rates, geopolitical-conflict, natural-disaster across 4 source(s); market movement agrees with event direction",
+    "createdAt": "2026-11-30T13:33:58.295Z",
+    "updatedAt": "2026-11-30T15:27:25.938Z",
+    "request": {
+      "order": {
+        "legs": [
+          {
+            "side": "buy",
+            "option_id": "b688b793-090a-4840-a41f-bd4cbc9653ac",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          }
+        ],
+        "type": "limit",
+        "price": "0.71",
+        "quantity": "1",
+        "chain_symbol": "XLE",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      },
+      "contract": {
+        "type": "call",
+        "strike": "65.0000",
+        "expiration": "2026-12-31",
+        "instrumentId": "b688b793-090a-4840-a41f-bd4cbc9653ac"
+      },
+      "signalScore": 58.370000000000005,
+      "signalConfidence": 0.92,
+      "marketConfirmation": "market movement agrees with event direction"
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0d7bc4-d4fd-4c86-a089-4408f93abdc5",
+    "signalId": "30e5ed014f09e377",
+    "underlying": "XLE",
+    "strategy": "long_call",
+    "quantity": 1,
+    "limitPrice": 0.71,
+    "estimatedPremiumUsd": 71.0,
+    "status": "cancelled",
+    "thesis": "XLE shows bullish pressure from ai-semiconductors, china-trade, fed-rates, geopolitical-conflict across 5 source(s); market movement agrees with event direction",
+    "createdAt": "2026-11-30T13:36:03.575Z",
+    "updatedAt": "2026-11-30T15:19:10.041Z",
+    "request": {
+      "order": {
+        "legs": [
+          {
+            "side": "buy",
+            "option_id": "b688b793-090a-4840-a41f-bd4cbc9653ac",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          }
+        ],
+        "type": "limit",
+        "price": "0.71",
+        "quantity": "1",
+        "chain_symbol": "XLE",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      },
+      "contract": {
+        "type": "call",
+        "strike": "65.0000",
+        "expiration": "2026-12-31",
+        "instrumentId": "b688b793-090a-4840-a41f-bd4cbc9653ac"
+      },
+      "signalScore": 78.03,
+      "signalConfidence": 0.92,
+      "marketConfirmation": "market movement agrees with event direction"
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0d7c47-66cd-4375-a8ac-6c0f91f69cdc",
+    "signalId": "c85829edc8e1408f",
+    "underlying": "TLT",
+    "strategy": "long_call",
+    "quantity": 1,
+    "limitPrice": 0.26,
+    "estimatedPremiumUsd": 26.0,
+    "status": "filled",
+    "thesis": "TLT shows bullish pressure from ai-semiconductors, fed-rates, geopolitical-conflict, oil-supply across 4 source(s); market movement conflicts; treat as contrarian or wait for confirmation",
+    "createdAt": "2026-11-30T13:38:14.575Z",
+    "updatedAt": "2026-11-30T15:06:26.753Z",
+    "request": {
+      "order": {
+        "legs": [
+          {
+            "side": "buy",
+            "option_id": "8103d309-b55f-4ea9-8ba5-a85efacd1441",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          }
+        ],
+        "type": "limit",
+        "price": "0.26",
+        "quantity": "1",
+        "chain_symbol": "TLT",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      },
+      "contract": {
+        "type": "call",
+        "strike": "84.0000",
+        "expiration": "2026-12-31",
+        "instrumentId": "8103d309-b55f-4ea9-8ba5-a85efacd1441"
+      },
+      "signalScore": 43.98,
+      "signalConfidence": 0.92,
+      "marketConfirmation": "market movement conflicts; treat as contrarian or wait for confirmation"
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0d93df-2400-444f-81c5-f26cf4c74e6c",
+    "signalId": "8103d309-b55f-4ea9-8ba5-a85efacd1441",
+    "underlying": "TLT",
+    "strategy": "exit_agent_contradicts_approved_tlt_put_thesis",
+    "quantity": 1,
+    "limitPrice": 0.2,
+    "estimatedPremiumUsd": 0.0,
+    "status": "unconfirmed",
+    "thesis": "",
+    "createdAt": "2026-11-30T15:18:54.164Z",
+    "updatedAt": "2026-11-30T15:18:54.164Z",
+    "request": {
+      "exit": {
+        "mark": 0.205,
+        "pnlPct": -18.0,
+        "reason": "agent_contradicts_approved_tlt_put_thesis",
+        "estimatedProceedsUsd": 20.0
+      },
+      "order": {
+        "legs": [
+          {
+            "side": "sell",
+            "option_id": "8103d309-b55f-4ea9-8ba5-a85efacd1441",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          }
+        ],
+        "type": "limit",
+        "price": "0.20",
+        "quantity": "1",
+        "chain_symbol": "TLT",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      }
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0d9897-db92-4686-9fdb-7d242cb60ee5",
+    "signalId": "agent-f057ac0c-5818-484d-b4ba-c8c6c3c476bf",
+    "underlying": "XLE",
+    "strategy": "long_call",
+    "quantity": 1,
+    "limitPrice": 1.24,
+    "estimatedPremiumUsd": 124.0,
+    "status": "filled",
+    "thesis": "T-2026-004 energy escalation expressed through liquid energy equities because direct USO single-leg premium fails the $200 clamp: Hormuz/Saudi energy disruption repricing while XLE remains liquid and defined-risk.",
+    "createdAt": "2026-11-30T15:39:03.797Z",
+    "updatedAt": "2026-11-30T15:39:07.346Z",
+    "request": {
+      "order": {
+        "legs": [
+          {
+            "side": "buy",
+            "option_id": "a65027da-10a2-4137-a562-2e55162ae9fe",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          }
+        ],
+        "type": "limit",
+        "price": "1.24",
+        "quantity": "1",
+        "chain_symbol": "XLE",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      },
+      "contract": {
+        "type": "call",
+        "strike": "64.0000",
+        "expiration": "2026-12-31",
+        "instrumentId": "a65027da-10a2-4137-a562-2e55162ae9fe"
+      },
+      "signalScore": 78.0,
+      "signalConfidence": 0.78,
+      "marketConfirmation": "agent-directed theory execution"
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0d9b09-2547-416b-9d54-5ebf1f7c0124",
+    "signalId": "agent-32952fad-795e-49d9-9adc-e24aed49dff9",
+    "underlying": "TLT",
+    "strategy": "long_put",
+    "quantity": 1,
+    "limitPrice": 0.4,
+    "estimatedPremiumUsd": 40.0,
+    "status": "filled",
+    "thesis": "T-2026-003 debasement/term-premium regime: product TLT market structure bearish while conflict-driven energy supply disruption raises inflation persistence; long put inside 21-45 DTE clamp.",
+    "createdAt": "2026-11-30T15:49:29.852Z",
+    "updatedAt": "2026-12-01T17:51:13.888Z",
+    "request": {
+      "order": {
+        "legs": [
+          {
+            "side": "buy",
+            "option_id": "534b8dfd-8d4b-4d7a-ba88-4731f78f4264",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          }
+        ],
+        "type": "limit",
+        "price": "0.40",
+        "quantity": "1",
+        "chain_symbol": "TLT",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      },
+      "contract": {
+        "type": "put",
+        "strike": "79.0000",
+        "expiration": "2026-12-31",
+        "instrumentId": "534b8dfd-8d4b-4d7a-ba88-4731f78f4264"
+      },
+      "signalScore": 74.0,
+      "signalConfidence": 0.74,
+      "marketConfirmation": "agent-directed theory execution"
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0d9c92-71cb-410c-bffe-603e89e2c867",
+    "signalId": "agent-f356bde8-e48c-458c-af7a-4c9a94359a5c",
+    "underlying": "HYG",
+    "strategy": "long_put",
+    "quantity": 1,
+    "limitPrice": 0.46,
+    "estimatedPremiumUsd": 46.0,
+    "status": "filled",
+    "thesis": "T-2026-001 high-yield credit complacency: physical Hormuz disruption and energy/insurance cost shock can restart input-price pressure while product HYG structure is already bearish; long cheap put as tail hedge inside clamps.",
+    "createdAt": "2026-11-30T15:56:02.995Z",
+    "updatedAt": "2026-11-30T15:56:40.083Z",
+    "request": {
+      "order": {
+        "legs": [
+          {
+            "side": "buy",
+            "option_id": "b4d09900-2eb4-49f2-8f78-b5b558f312de",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          }
+        ],
+        "type": "limit",
+        "price": "0.46",
+        "quantity": "1",
+        "chain_symbol": "HYG",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      },
+      "contract": {
+        "type": "put",
+        "strike": "76.0000",
+        "expiration": "2026-12-31",
+        "instrumentId": "b4d09900-2eb4-49f2-8f78-b5b558f312de"
+      },
+      "signalScore": 73.0,
+      "signalConfidence": 0.73,
+      "marketConfirmation": "agent-directed theory execution"
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0db023-ad68-4150-9cc1-0757350f3ea4",
+    "signalId": "agent-8be4a378-febb-41a9-aa7e-acf4390a9439",
+    "underlying": "USO",
+    "strategy": "long_call_spread",
+    "quantity": 1,
+    "limitPrice": 1.02,
+    "estimatedPremiumUsd": 102.0,
+    "status": "filled",
+    "thesis": "T-2026-004 Hormuz physical-flow impairment remains unresolved; use defined-risk direct crude upside instead of a naked far-OTM call.",
+    "createdAt": "2026-11-30T17:19:31.728Z",
+    "updatedAt": "2026-11-30T17:20:57.543Z",
+    "request": {
+      "order": {
+        "legs": [
+          {
+            "side": "buy",
+            "option_id": "8e7283a7-d4e1-47e1-9907-4934ab92d540",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          },
+          {
+            "side": "sell",
+            "option_id": "7570ced9-5ba3-40ab-9cc5-f25782702106",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          }
+        ],
+        "type": "limit",
+        "price": "1.02",
+        "quantity": "1",
+        "direction": "debit",
+        "chain_symbol": "USO",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      },
+      "contract": {
+        "legs": [
+          {
+            "side": "buy",
+            "strike": 150.0,
+            "optionId": "8e7283a7-d4e1-47e1-9907-4934ab92d540"
+          },
+          {
+            "side": "sell",
+            "strike": 155.0,
+            "optionId": "7570ced9-5ba3-40ab-9cc5-f25782702106"
+          }
+        ],
+        "width": 5.0,
+        "netDebit": 1.02,
+        "expiration": "2026-12-31"
+      },
+      "confidence": 0.82,
+      "agentDirected": true,
+      "allowWideSpread": true
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.08"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0dc18c-bbd3-4e49-8c44-8a268037f8f2",
+    "signalId": "a65027da-10a2-4137-a562-2e55162ae9fe",
+    "underlying": "XLE",
+    "strategy": "exit_agent_roll_into_tactical_xle_spread",
+    "quantity": 1,
+    "limitPrice": 0.98,
+    "estimatedPremiumUsd": 0.0,
+    "status": "unconfirmed",
+    "thesis": "",
+    "createdAt": "2026-11-30T18:33:48.250Z",
+    "updatedAt": "2026-11-30T18:33:48.250Z",
+    "request": {
+      "exit": {
+        "mark": 1.035,
+        "pnlPct": -16.53225806451614,
+        "reason": "agent_roll_into_tactical_xle_spread",
+        "estimatedProceedsUsd": 98.0
+      },
+      "order": {
+        "legs": [
+          {
+            "side": "sell",
+            "option_id": "a65027da-10a2-4137-a562-2e55162ae9fe",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          }
+        ],
+        "type": "limit",
+        "price": "0.98",
+        "quantity": "1",
+        "chain_symbol": "XLE",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      }
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0dc1a9-9793-4bd1-92ff-7f84fef0fc19",
+    "signalId": "agent-1df79ced-95cd-4833-bb4b-8e8065959e9e",
+    "underlying": "XLE",
+    "strategy": "long_call_spread",
+    "quantity": 1,
+    "limitPrice": 0.92,
+    "estimatedPremiumUsd": 92.0,
+    "status": "filled",
+    "thesis": "T-2026-006 tactical roll: Hormuz mine/flow impairment can reprice energy equities quickly; replace inefficient Dec31 single with lower-breakeven defined-risk spread.",
+    "createdAt": "2026-11-30T18:34:17.630Z",
+    "updatedAt": "2026-11-30T18:35:12.063Z",
+    "request": {
+      "order": {
+        "legs": [
+          {
+            "side": "buy",
+            "option_id": "057b7d46-dab5-4782-ae9b-23339a43a16b",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          },
+          {
+            "side": "sell",
+            "option_id": "126c0c8b-3be8-4cfd-9b57-bb6d271641bc",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          }
+        ],
+        "type": "limit",
+        "price": "0.92",
+        "quantity": "1",
+        "direction": "debit",
+        "chain_symbol": "XLE",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      },
+      "contract": {
+        "legs": [
+          {
+            "side": "buy",
+            "strike": 62.5,
+            "optionId": "057b7d46-dab5-4782-ae9b-23339a43a16b"
+          },
+          {
+            "side": "sell",
+            "strike": 65.0,
+            "optionId": "126c0c8b-3be8-4cfd-9b57-bb6d271641bc"
+          }
+        ],
+        "width": 2.5,
+        "netDebit": 0.92,
+        "expiration": "2026-12-18"
+      },
+      "confidence": 0.79,
+      "agentDirected": true,
+      "allowWideSpread": false
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.08"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0ee4d7-e151-4a25-a945-7c7ae15cedd7",
+    "signalId": "057b7d46-dab5-4782-ae9b-23339a43a16b:buy|126c0c8b-3be8-4cfd-9b57-bb6d271641bc:sell",
+    "underlying": "XLE",
+    "strategy": "exit_agent_xle_breakout_rejected_harvest",
+    "quantity": 1,
+    "limitPrice": 1.06,
+    "estimatedPremiumUsd": 0.0,
+    "status": "unconfirmed",
+    "thesis": "",
+    "createdAt": "2026-12-01T15:16:39.653Z",
+    "updatedAt": "2026-12-01T15:16:39.653Z",
+    "request": {
+      "exit": {
+        "pnlPct": 23.369565217391273,
+        "reason": "agent_xle_breakout_rejected_harvest",
+        "groupId": "057b7d46-dab5-4782-ae9b-23339a43a16b:buy|126c0c8b-3be8-4cfd-9b57-bb6d271641bc:sell",
+        "longOptionId": "057b7d46-dab5-4782-ae9b-23339a43a16b",
+        "valuePerUnit": 113.49999999999996,
+        "shortOptionId": "126c0c8b-3be8-4cfd-9b57-bb6d271641bc",
+        "estimatedProceedsUsd": 106.0
+      },
+      "order": {
+        "legs": [
+          {
+            "side": "sell",
+            "option_id": "057b7d46-dab5-4782-ae9b-23339a43a16b",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          },
+          {
+            "side": "buy",
+            "option_id": "126c0c8b-3be8-4cfd-9b57-bb6d271641bc",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          }
+        ],
+        "type": "limit",
+        "price": "1.06",
+        "quantity": "1",
+        "direction": "credit",
+        "chain_symbol": "XLE",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      }
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0eea1b-bc8c-4fdf-9826-6b80ce07e25d",
+    "signalId": "7570ced9-5ba3-40ab-9cc5-f25782702106:sell|8e7283a7-d4e1-47e1-9907-4934ab92d540:buy",
+    "underlying": "USO",
+    "strategy": "exit_agent_uso_strength_harvest_flow_recovery",
+    "quantity": 1,
+    "limitPrice": 1.13,
+    "estimatedPremiumUsd": 0.0,
+    "status": "unconfirmed",
+    "thesis": "",
+    "createdAt": "2026-12-01T15:39:08.020Z",
+    "updatedAt": "2026-12-01T15:39:08.020Z",
+    "request": {
+      "exit": {
+        "pnlPct": 46.84210526315783,
+        "reason": "agent_uso_strength_harvest_flow_recovery",
+        "groupId": "7570ced9-5ba3-40ab-9cc5-f25782702106:sell|8e7283a7-d4e1-47e1-9907-4934ab92d540:buy",
+        "longOptionId": "8e7283a7-d4e1-47e1-9907-4934ab92d540",
+        "valuePerUnit": 139.49999999999994,
+        "shortOptionId": "7570ced9-5ba3-40ab-9cc5-f25782702106",
+        "estimatedProceedsUsd": 113.0
+      },
+      "order": {
+        "legs": [
+          {
+            "side": "sell",
+            "option_id": "8e7283a7-d4e1-47e1-9907-4934ab92d540",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          },
+          {
+            "side": "buy",
+            "option_id": "7570ced9-5ba3-40ab-9cc5-f25782702106",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          }
+        ],
+        "type": "limit",
+        "price": "1.13",
+        "quantity": "1",
+        "direction": "credit",
+        "chain_symbol": "USO",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      }
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0eecc9-27f3-43e5-84f5-bdac1cc6d444",
+    "signalId": "agent-5cfba2f2-7e34-480d-bd3e-28c51dc2ae4f",
+    "underlying": "UNG",
+    "strategy": "long_call_spread",
+    "quantity": 1,
+    "limitPrice": 0.37,
+    "estimatedPremiumUsd": 37.0,
+    "status": "filled",
+    "thesis": "T-2026-009 natural gas breakout continuation: UNG above VWAP/opening-range high as front gas reprices sharply; small defined-risk tactical convexity",
+    "createdAt": "2026-12-01T15:50:33.494Z",
+    "updatedAt": "2026-12-01T15:52:24.126Z",
+    "request": {
+      "order": {
+        "legs": [
+          {
+            "side": "buy",
+            "option_id": "6601a821-214d-4162-945f-9da5bd1b9415",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          },
+          {
+            "side": "sell",
+            "option_id": "5fb78e2a-edd4-4c59-b851-e0c64c33a521",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          }
+        ],
+        "type": "limit",
+        "price": "0.37",
+        "quantity": "1",
+        "direction": "debit",
+        "chain_symbol": "UNG",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      },
+      "contract": {
+        "legs": [
+          {
+            "side": "buy",
+            "strike": 10.0,
+            "optionId": "6601a821-214d-4162-945f-9da5bd1b9415"
+          },
+          {
+            "side": "sell",
+            "strike": 11.0,
+            "optionId": "5fb78e2a-edd4-4c59-b851-e0c64c33a521"
+          }
+        ],
+        "width": 1.0,
+        "netDebit": 0.37,
+        "expiration": "2026-12-18"
+      },
+      "confidence": 0.73,
+      "agentDirected": true,
+      "allowWideSpread": false
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0efb2b-496b-4352-a204-e139eb3df7f7",
+    "signalId": "5fb78e2a-edd4-4c59-b851-e0c64c33a521:sell|6601a821-214d-4162-945f-9da5bd1b9415:buy",
+    "underlying": "UNG",
+    "strategy": "exit_agent_ung_breakout_failed_below_10",
+    "quantity": 1,
+    "limitPrice": 0.3,
+    "estimatedPremiumUsd": 0.0,
+    "status": "unconfirmed",
+    "thesis": "",
+    "createdAt": "2026-12-01T16:51:55.306Z",
+    "updatedAt": "2026-12-01T16:51:55.306Z",
+    "request": {
+      "exit": {
+        "pnlPct": -12.50000000000002,
+        "reason": "agent_ung_breakout_failed_below_10",
+        "groupId": "5fb78e2a-edd4-4c59-b851-e0c64c33a521:sell|6601a821-214d-4162-945f-9da5bd1b9415:buy",
+        "longOptionId": "6601a821-214d-4162-945f-9da5bd1b9415",
+        "valuePerUnit": 31.499999999999993,
+        "shortOptionId": "5fb78e2a-edd4-4c59-b851-e0c64c33a521",
+        "estimatedProceedsUsd": 30.0
+      },
+      "order": {
+        "legs": [
+          {
+            "side": "sell",
+            "option_id": "6601a821-214d-4162-945f-9da5bd1b9415",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          },
+          {
+            "side": "buy",
+            "option_id": "5fb78e2a-edd4-4c59-b851-e0c64c33a521",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          }
+        ],
+        "type": "limit",
+        "price": "0.30",
+        "quantity": "1",
+        "direction": "credit",
+        "chain_symbol": "UNG",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      }
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0efb54-f4d9-4964-a9ed-99e29195d1a4",
+    "signalId": "agent-e0ed4bf2-0e6d-4132-b4d1-23703e1d7660",
+    "underlying": "USO",
+    "strategy": "long_call_spread",
+    "quantity": 1,
+    "limitPrice": 0.67,
+    "estimatedPremiumUsd": 67.0,
+    "status": "filled",
+    "thesis": "T-2026-010 conditional re-entry triggered: USO held above opening-range high near144 with elevated volume while Hormuz flow remains depressed",
+    "createdAt": "2026-12-01T16:52:36.739Z",
+    "updatedAt": "2026-12-01T16:53:15.133Z",
+    "request": {
+      "order": {
+        "legs": [
+          {
+            "side": "buy",
+            "option_id": "c5910142-1dd3-44d6-90cb-7ad2e7dabf46",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          },
+          {
+            "side": "sell",
+            "option_id": "73141556-764e-48e2-9268-59005c33e5c5",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          }
+        ],
+        "type": "limit",
+        "price": "0.67",
+        "quantity": "1",
+        "direction": "debit",
+        "chain_symbol": "USO",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      },
+      "contract": {
+        "legs": [
+          {
+            "side": "buy",
+            "strike": 152.0,
+            "optionId": "c5910142-1dd3-44d6-90cb-7ad2e7dabf46"
+          },
+          {
+            "side": "sell",
+            "strike": 155.0,
+            "optionId": "73141556-764e-48e2-9268-59005c33e5c5"
+          }
+        ],
+        "width": 3.0,
+        "netDebit": 0.67,
+        "expiration": "2026-12-18"
+      },
+      "confidence": 0.72,
+      "agentDirected": true,
+      "allowWideSpread": false
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0efbd6-d83c-4b6e-8068-d686ccb0218b",
+    "signalId": "534b8dfd-8d4b-4d7a-ba88-4731f78f4264",
+    "underlying": "TLT",
+    "strategy": "exit_agent_tlt_profit_target_scaleout",
+    "quantity": 1,
+    "limitPrice": 0.75,
+    "estimatedPremiumUsd": 0.0,
+    "status": "unconfirmed",
+    "thesis": "",
+    "createdAt": "2026-12-01T16:54:47.055Z",
+    "updatedAt": "2026-12-01T16:54:47.055Z",
+    "request": {
+      "exit": {
+        "mark": 0.67,
+        "pnlPct": 67.5,
+        "reason": "agent_tlt_profit_target_scaleout",
+        "estimatedProceedsUsd": 75.0
+      },
+      "order": {
+        "legs": [
+          {
+            "side": "sell",
+            "option_id": "534b8dfd-8d4b-4d7a-ba88-4731f78f4264",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          }
+        ],
+        "type": "limit",
+        "price": "0.75",
+        "quantity": "1",
+        "chain_symbol": "TLT",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      }
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.02"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0efcf2-fa93-46bd-8cdd-46146da943d8",
+    "signalId": "73141556-764e-48e2-9268-59005c33e5c5:sell|c5910142-1dd3-44d6-90cb-7ad2e7dabf46:buy",
+    "underlying": "USO",
+    "strategy": "exit_agent_uso_breakout_failed_below_zone",
+    "quantity": 1,
+    "limitPrice": 0.5,
+    "estimatedPremiumUsd": 0.0,
+    "status": "unconfirmed",
+    "thesis": "",
+    "createdAt": "2026-12-01T16:59:30.376Z",
+    "updatedAt": "2026-12-01T16:59:30.376Z",
+    "request": {
+      "exit": {
+        "pnlPct": -17.164179104477594,
+        "reason": "agent_uso_breakout_failed_below_zone",
+        "groupId": "73141556-764e-48e2-9268-59005c33e5c5:sell|c5910142-1dd3-44d6-90cb-7ad2e7dabf46:buy",
+        "longOptionId": "c5910142-1dd3-44d6-90cb-7ad2e7dabf46",
+        "valuePerUnit": 55.500000000000014,
+        "shortOptionId": "73141556-764e-48e2-9268-59005c33e5c5",
+        "estimatedProceedsUsd": 50.0
+      },
+      "order": {
+        "legs": [
+          {
+            "side": "sell",
+            "option_id": "c5910142-1dd3-44d6-90cb-7ad2e7dabf46",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          },
+          {
+            "side": "buy",
+            "option_id": "73141556-764e-48e2-9268-59005c33e5c5",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          }
+        ],
+        "type": "limit",
+        "price": "0.50",
+        "quantity": "1",
+        "direction": "credit",
+        "chain_symbol": "USO",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      }
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0f08d2-bc2f-4b70-a36a-5146f1b4699d",
+    "signalId": "534b8dfd-8d4b-4d7a-ba88-4731f78f4264",
+    "underlying": "TLT",
+    "strategy": "exit_agent_tlt_protect_large_winner_at_resistance",
+    "quantity": 1,
+    "limitPrice": 0.63,
+    "estimatedPremiumUsd": 0.0,
+    "status": "unconfirmed",
+    "thesis": "",
+    "createdAt": "2026-12-01T17:50:10.760Z",
+    "updatedAt": "2026-12-01T17:50:10.760Z",
+    "request": {
+      "exit": {
+        "mark": 0.63,
+        "pnlPct": 57.49999999999999,
+        "reason": "agent_tlt_protect_large_winner_at_resistance",
+        "estimatedProceedsUsd": 63.0
+      },
+      "order": {
+        "legs": [
+          {
+            "side": "sell",
+            "option_id": "534b8dfd-8d4b-4d7a-ba88-4731f78f4264",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          }
+        ],
+        "type": "limit",
+        "price": "0.63",
+        "quantity": "1",
+        "chain_symbol": "TLT",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      }
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.02"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0f0908-5db6-415e-be36-8441b41474df",
+    "signalId": "534b8dfd-8d4b-4d7a-ba88-4731f78f4264",
+    "underlying": "TLT",
+    "strategy": "exit_agent_tlt_protect_large_winner_at_resistance_repriced",
+    "quantity": 1,
+    "limitPrice": 0.62,
+    "estimatedPremiumUsd": 0.0,
+    "status": "unconfirmed",
+    "thesis": "",
+    "createdAt": "2026-12-01T17:51:04.525Z",
+    "updatedAt": "2026-12-01T17:51:04.525Z",
+    "request": {
+      "exit": {
+        "mark": 0.625,
+        "pnlPct": 56.25,
+        "reason": "agent_tlt_protect_large_winner_at_resistance_repriced",
+        "estimatedProceedsUsd": 62.0
+      },
+      "order": {
+        "legs": [
+          {
+            "side": "sell",
+            "option_id": "534b8dfd-8d4b-4d7a-ba88-4731f78f4264",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          }
+        ],
+        "type": "limit",
+        "price": "0.62",
+        "quantity": "1",
+        "chain_symbol": "TLT",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      }
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.02"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0f0955-41aa-44c1-8fac-85d9f8767c12",
+    "signalId": "b4d09900-2eb4-49f2-8f78-b5b558f312de",
+    "underlying": "HYG",
+    "strategy": "exit_agent_hyg_tail_hedge_no_confirmation_cleanup",
+    "quantity": 1,
+    "limitPrice": 0.4,
+    "estimatedPremiumUsd": 0.0,
+    "status": "unconfirmed",
+    "thesis": "",
+    "createdAt": "2026-12-01T17:52:21.977Z",
+    "updatedAt": "2026-12-01T17:52:21.977Z",
+    "request": {
+      "exit": {
+        "mark": 0.43,
+        "pnlPct": -6.521739130434782,
+        "reason": "agent_hyg_tail_hedge_no_confirmation_cleanup",
+        "estimatedProceedsUsd": 40.0
+      },
+      "order": {
+        "legs": [
+          {
+            "side": "sell",
+            "option_id": "b4d09900-2eb4-49f2-8f78-b5b558f312de",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          }
+        ],
+        "type": "limit",
+        "price": "0.40",
+        "quantity": "1",
+        "chain_symbol": "HYG",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      }
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.02"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0f0abe-c2ae-4d14-b649-1e7d81a0c690",
+    "signalId": "agent-7905adfc-b1f6-4385-ab2b-0746501c6f50",
+    "underlying": "GLD",
+    "strategy": "long_put_spread",
+    "quantity": 1,
+    "limitPrice": 0.95,
+    "estimatedPremiumUsd": 95.0,
+    "status": "filled",
+    "thesis": "T-2026-011 triggered: GLD held below 330 for two completed five-minute bars while below VWAP, with elevated volume and a strong dollar near resistance",
+    "createdAt": "2026-12-01T17:58:23.251Z",
+    "updatedAt": "2026-12-01T18:30:32.909Z",
+    "request": {
+      "order": {
+        "legs": [
+          {
+            "side": "buy",
+            "option_id": "fe708a1d-4637-471a-814a-018b6278c5cd",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          },
+          {
+            "side": "sell",
+            "option_id": "032b5b2a-3a3e-4acd-bb7a-440b41a85b74",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          }
+        ],
+        "type": "limit",
+        "price": "0.95",
+        "quantity": "1",
+        "direction": "debit",
+        "chain_symbol": "GLD",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      },
+      "contract": {
+        "legs": [
+          {
+            "side": "buy",
+            "strike": 322.0,
+            "optionId": "fe708a1d-4637-471a-814a-018b6278c5cd"
+          },
+          {
+            "side": "sell",
+            "strike": 319.0,
+            "optionId": "032b5b2a-3a3e-4acd-bb7a-440b41a85b74"
+          }
+        ],
+        "width": 3.0,
+        "netDebit": 0.95,
+        "expiration": "2026-12-18"
+      },
+      "confidence": 0.72,
+      "agentDirected": true,
+      "allowWideSpread": false
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0f0b42-832b-4023-87b5-fe302027cf47",
+    "signalId": "032b5b2a-3a3e-4acd-bb7a-440b41a85b74:sell|fe708a1d-4637-471a-814a-018b6278c5cd:buy",
+    "underlying": "GLD",
+    "strategy": "exit_agent_gld_profit_target",
+    "quantity": 1,
+    "limitPrice": 1.5,
+    "estimatedPremiumUsd": 0.0,
+    "status": "unconfirmed",
+    "thesis": "",
+    "createdAt": "2026-12-01T18:00:35.169Z",
+    "updatedAt": "2026-12-01T18:00:35.169Z",
+    "request": {
+      "exit": {
+        "pnlPct": -10.526315789473712,
+        "reason": "agent_gld_profit_target",
+        "groupId": "032b5b2a-3a3e-4acd-bb7a-440b41a85b74:sell|fe708a1d-4637-471a-814a-018b6278c5cd:buy",
+        "longOptionId": "fe708a1d-4637-471a-814a-018b6278c5cd",
+        "valuePerUnit": 84.99999999999997,
+        "shortOptionId": "032b5b2a-3a3e-4acd-bb7a-440b41a85b74",
+        "estimatedProceedsUsd": 150.0
+      },
+      "order": {
+        "legs": [
+          {
+            "side": "sell",
+            "option_id": "fe708a1d-4637-471a-814a-018b6278c5cd",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          },
+          {
+            "side": "buy",
+            "option_id": "032b5b2a-3a3e-4acd-bb7a-440b41a85b74",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          }
+        ],
+        "type": "limit",
+        "price": "1.50",
+        "quantity": "1",
+        "direction": "credit",
+        "chain_symbol": "GLD",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      }
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b0f123b-eca9-4c48-9d0f-2977570a9968",
+    "signalId": "032b5b2a-3a3e-4acd-bb7a-440b41a85b74:sell|fe708a1d-4637-471a-814a-018b6278c5cd:buy",
+    "underlying": "GLD",
+    "strategy": "exit_agent_gld_breakdown_failed_reclaim_330",
+    "quantity": 1,
+    "limitPrice": 0.7,
+    "estimatedPremiumUsd": 0.0,
+    "status": "unconfirmed",
+    "thesis": "",
+    "createdAt": "2026-12-01T18:30:19.699Z",
+    "updatedAt": "2026-12-01T18:30:19.699Z",
+    "request": {
+      "exit": {
+        "pnlPct": -15.789473684210495,
+        "reason": "agent_gld_breakdown_failed_reclaim_330",
+        "groupId": "032b5b2a-3a3e-4acd-bb7a-440b41a85b74:sell|fe708a1d-4637-471a-814a-018b6278c5cd:buy",
+        "longOptionId": "fe708a1d-4637-471a-814a-018b6278c5cd",
+        "valuePerUnit": 80.00000000000003,
+        "shortOptionId": "032b5b2a-3a3e-4acd-bb7a-440b41a85b74",
+        "estimatedProceedsUsd": 70.0
+      },
+      "order": {
+        "legs": [
+          {
+            "side": "sell",
+            "option_id": "fe708a1d-4637-471a-814a-018b6278c5cd",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          },
+          {
+            "side": "buy",
+            "option_id": "032b5b2a-3a3e-4acd-bb7a-440b41a85b74",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          }
+        ],
+        "type": "limit",
+        "price": "0.70",
+        "quantity": "1",
+        "direction": "credit",
+        "chain_symbol": "GLD",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      }
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b103a2c-f3ff-4213-8d58-192065ea7cc5",
+    "signalId": "agent-b1b4df59-cc76-471f-8668-07e6f15cae09",
+    "underlying": "XLE",
+    "strategy": "long_call_spread",
+    "quantity": 1,
+    "limitPrice": 0.88,
+    "estimatedPremiumUsd": 88.0,
+    "status": "filled",
+    "thesis": "T-2026-016 XLE confirmed multi-bar opening-range energy breakout; depressed Hormuz flow; defined-risk 64/66 vertical",
+    "createdAt": "2026-12-02T15:33:00.826Z",
+    "updatedAt": "2026-12-02T15:35:02.390Z",
+    "request": {
+      "order": {
+        "legs": [
+          {
+            "side": "buy",
+            "option_id": "d15973b8-89eb-49f0-ade2-1465e24769f7",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          },
+          {
+            "side": "sell",
+            "option_id": "095cb4a0-d6e2-4144-9d6c-973a94815e27",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          }
+        ],
+        "type": "limit",
+        "price": "0.88",
+        "quantity": "1",
+        "direction": "debit",
+        "chain_symbol": "XLE",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      },
+      "contract": {
+        "legs": [
+          {
+            "side": "buy",
+            "strike": 64.0,
+            "optionId": "d15973b8-89eb-49f0-ade2-1465e24769f7"
+          },
+          {
+            "side": "sell",
+            "strike": 66.0,
+            "optionId": "095cb4a0-d6e2-4144-9d6c-973a94815e27"
+          }
+        ],
+        "width": 2.0,
+        "netDebit": 0.88,
+        "expiration": "2026-12-18"
+      },
+      "confidence": 0.74,
+      "agentDirected": true,
+      "allowWideSpread": false
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b1040b3-6c70-4297-8c49-227ae2577940",
+    "signalId": "095cb4a0-d6e2-4144-9d6c-973a94815e27:sell|d15973b8-89eb-49f0-ade2-1465e24769f7:buy",
+    "underlying": "XLE",
+    "strategy": "exit_agent_t_2026_016_invalidation__two_completed_minute_closes_at_below_63_95_opening_range_breakout_line",
+    "quantity": 1,
+    "limitPrice": 0.73,
+    "estimatedPremiumUsd": 0.0,
+    "status": "unconfirmed",
+    "thesis": "",
+    "createdAt": "2026-12-02T16:00:51.423Z",
+    "updatedAt": "2026-12-02T16:00:51.423Z",
+    "request": {
+      "exit": {
+        "pnlPct": -11.363636363636347,
+        "reason": "agent_t_2026_016_invalidation__two_completed_minute_closes_at_below_63_95_opening_range_breakout_line",
+        "groupId": "095cb4a0-d6e2-4144-9d6c-973a94815e27:sell|d15973b8-89eb-49f0-ade2-1465e24769f7:buy",
+        "longOptionId": "d15973b8-89eb-49f0-ade2-1465e24769f7",
+        "valuePerUnit": 78.00000000000001,
+        "shortOptionId": "095cb4a0-d6e2-4144-9d6c-973a94815e27",
+        "estimatedProceedsUsd": 73.0
+      },
+      "order": {
+        "legs": [
+          {
+            "side": "sell",
+            "option_id": "d15973b8-89eb-49f0-ade2-1465e24769f7",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          },
+          {
+            "side": "buy",
+            "option_id": "095cb4a0-d6e2-4144-9d6c-973a94815e27",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          }
+        ],
+        "type": "limit",
+        "price": "0.73",
+        "quantity": "1",
+        "direction": "credit",
+        "chain_symbol": "XLE",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      }
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b11803e-58d8-44cd-8e70-cbbb32a4d5fa",
+    "signalId": "agent-e765845a-b03a-4620-bff8-41a471836709",
+    "underlying": "SLV",
+    "strategy": "long_call_spread",
+    "quantity": 1,
+    "limitPrice": 0.83,
+    "estimatedPremiumUsd": 83.0,
+    "status": "filled",
+    "thesis": "T-2026-021 silver hard-asset breakout: two completed regular-session closes above 41.71, price above VWAP; defined-risk swing only",
+    "createdAt": "2026-12-03T14:44:14.411Z",
+    "updatedAt": "2026-12-03T14:45:13.999Z",
+    "request": {
+      "order": {
+        "legs": [
+          {
+            "side": "buy",
+            "option_id": "5b1f5940-4015-4e9a-a6c9-afcbd190b8d5",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          },
+          {
+            "side": "sell",
+            "option_id": "cda1c340-400f-4885-9b4e-1d3a9fd1a2a1",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          }
+        ],
+        "type": "limit",
+        "price": "0.83",
+        "quantity": "1",
+        "direction": "debit",
+        "chain_symbol": "SLV",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      },
+      "contract": {
+        "legs": [
+          {
+            "side": "buy",
+            "strike": 42.0,
+            "optionId": "5b1f5940-4015-4e9a-a6c9-afcbd190b8d5"
+          },
+          {
+            "side": "sell",
+            "strike": 44.0,
+            "optionId": "cda1c340-400f-4885-9b4e-1d3a9fd1a2a1"
+          }
+        ],
+        "width": 2.0,
+        "netDebit": 0.83,
+        "expiration": "2027-01-15"
+      },
+      "confidence": 0.74,
+      "agentDirected": true,
+      "allowWideSpread": false
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b118069-696d-4294-a886-f517eacf75cb",
+    "signalId": "5b1f5940-4015-4e9a-a6c9-afcbd190b8d5:buy|cda1c340-400f-4885-9b4e-1d3a9fd1a2a1:sell",
+    "underlying": "SLV",
+    "strategy": "exit_agent_tactical_watchdog_invalidation",
+    "quantity": 1,
+    "limitPrice": 0.75,
+    "estimatedPremiumUsd": 0.0,
+    "status": "unconfirmed",
+    "thesis": "",
+    "createdAt": "2026-12-03T14:44:57.371Z",
+    "updatedAt": "2026-12-03T14:44:57.371Z",
+    "request": {
+      "exit": {
+        "pnlPct": -5.4216867469879695,
+        "reason": "agent_tactical_watchdog_invalidation",
+        "groupId": "5b1f5940-4015-4e9a-a6c9-afcbd190b8d5:buy|cda1c340-400f-4885-9b4e-1d3a9fd1a2a1:sell",
+        "longOptionId": "5b1f5940-4015-4e9a-a6c9-afcbd190b8d5",
+        "valuePerUnit": 78.49999999999999,
+        "shortOptionId": "cda1c340-400f-4885-9b4e-1d3a9fd1a2a1",
+        "estimatedProceedsUsd": 75.0
+      },
+      "order": {
+        "legs": [
+          {
+            "side": "sell",
+            "option_id": "5b1f5940-4015-4e9a-a6c9-afcbd190b8d5",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          },
+          {
+            "side": "buy",
+            "option_id": "cda1c340-400f-4885-9b4e-1d3a9fd1a2a1",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          }
+        ],
+        "type": "limit",
+        "price": "0.75",
+        "quantity": "1",
+        "direction": "credit",
+        "chain_symbol": "SLV",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      }
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b119585-31b2-4407-a5fa-e2cae14d2c4e",
+    "signalId": "agent-0c4eb6f3-81cc-407a-9e97-6bb04ead10d5",
+    "underlying": "SLV",
+    "strategy": "long_call_spread",
+    "quantity": 1,
+    "limitPrice": 0.76,
+    "estimatedPremiumUsd": 76.0,
+    "status": "filled",
+    "thesis": "T-2026-029 silver post-opening-range continuation swing",
+    "createdAt": "2026-12-03T16:15:01.811Z",
+    "updatedAt": "2026-12-03T16:16:19.370Z",
+    "request": {
+      "order": {
+        "legs": [
+          {
+            "side": "buy",
+            "option_id": "40d1f41a-dc57-44e8-b9c1-64767bf96623",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          },
+          {
+            "side": "sell",
+            "option_id": "8aa02a98-8dc6-4fb0-9b5a-7972cb45b040",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          }
+        ],
+        "type": "limit",
+        "price": "0.76",
+        "quantity": "1",
+        "direction": "debit",
+        "chain_symbol": "SLV",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      },
+      "contract": {
+        "legs": [
+          {
+            "side": "buy",
+            "strike": 43.0,
+            "optionId": "40d1f41a-dc57-44e8-b9c1-64767bf96623"
+          },
+          {
+            "side": "sell",
+            "strike": 45.0,
+            "optionId": "8aa02a98-8dc6-4fb0-9b5a-7972cb45b040"
+          }
+        ],
+        "width": 2.0,
+        "netDebit": 0.76,
+        "expiration": "2027-01-15"
+      },
+      "confidence": 0.74,
+      "agentDirected": true,
+      "allowWideSpread": false
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b119d37-4cca-44a5-9fc5-dd05f923b52d",
+    "signalId": "40d1f41a-dc57-44e8-b9c1-64767bf96623:buy|8aa02a98-8dc6-4fb0-9b5a-7972cb45b040:sell",
+    "underlying": "SLV",
+    "strategy": "exit_agent_t_2026_029_invalidation__sustained_opening_range_failure__futures_non_confirmation__dollar_strength",
+    "quantity": 1,
+    "limitPrice": 0.66,
+    "estimatedPremiumUsd": 0.0,
+    "status": "unconfirmed",
+    "thesis": "",
+    "createdAt": "2026-12-03T16:47:51.890Z",
+    "updatedAt": "2026-12-03T16:47:51.890Z",
+    "request": {
+      "exit": {
+        "pnlPct": -9.86842105263158,
+        "reason": "agent_t_2026_029_invalidation__sustained_opening_range_failure__futures_non_confirmation__dollar_strength",
+        "groupId": "40d1f41a-dc57-44e8-b9c1-64767bf96623:buy|8aa02a98-8dc6-4fb0-9b5a-7972cb45b040:sell",
+        "longOptionId": "40d1f41a-dc57-44e8-b9c1-64767bf96623",
+        "valuePerUnit": 68.5,
+        "shortOptionId": "8aa02a98-8dc6-4fb0-9b5a-7972cb45b040",
+        "estimatedProceedsUsd": 66.0
+      },
+      "order": {
+        "legs": [
+          {
+            "side": "sell",
+            "option_id": "40d1f41a-dc57-44e8-b9c1-64767bf96623",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          },
+          {
+            "side": "buy",
+            "option_id": "8aa02a98-8dc6-4fb0-9b5a-7972cb45b040",
+            "ratio_quantity": 1,
+            "position_effect": "close"
+          }
+        ],
+        "type": "limit",
+        "price": "0.66",
+        "quantity": "1",
+        "direction": "credit",
+        "chain_symbol": "SLV",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      }
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b11a061-0edd-411c-bf27-9cd4034ccec2",
+    "signalId": "agent-dcf22f96-e1c9-45c8-9cd0-2eba91661df8",
+    "underlying": "XLU",
+    "strategy": "long_call_spread",
+    "quantity": 1,
+    "limitPrice": 0.81,
+    "estimatedPremiumUsd": 81.0,
+    "status": "cancelled",
+    "thesis": "T-2026-031 utilities AI-power-demand breakout: fresh data-center power agreements, 20d breakout retest, non-extended swing structure",
+    "createdAt": "2026-12-03T17:01:21.939Z",
+    "updatedAt": "2026-12-03T17:04:36.422Z",
+    "request": {
+      "order": {
+        "legs": [
+          {
+            "side": "buy",
+            "option_id": "72070829-ce9a-47b3-8e8a-cc4de067e4b2",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          },
+          {
+            "side": "sell",
+            "option_id": "289b462e-0902-4f2f-9d34-2d6460471404",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          }
+        ],
+        "type": "limit",
+        "price": "0.81",
+        "quantity": "1",
+        "direction": "debit",
+        "chain_symbol": "XLU",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      },
+      "contract": {
+        "legs": [
+          {
+            "side": "buy",
+            "strike": 44.0,
+            "optionId": "72070829-ce9a-47b3-8e8a-cc4de067e4b2"
+          },
+          {
+            "side": "sell",
+            "strike": 46.0,
+            "optionId": "289b462e-0902-4f2f-9d34-2d6460471404"
+          }
+        ],
+        "width": 2.0,
+        "netDebit": 0.81,
+        "expiration": "2027-01-15"
+      },
+      "confidence": 0.76,
+      "agentDirected": true,
+      "allowWideSpread": false
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "6b11a241-9f4c-43d2-a7f1-e8f4e3aa16fe",
+    "signalId": "agent-2e30bb5d-ade1-43ed-8246-20f5674fe8ed",
+    "underlying": "XLU",
+    "strategy": "long_call_spread",
+    "quantity": 1,
+    "limitPrice": 0.83,
+    "estimatedPremiumUsd": 83.0,
+    "status": "filled",
+    "thesis": "T-2026-031 utilities AI-power-demand breakout: fresh data-center power agreements, 20d breakout retest, non-extended swing structure",
+    "createdAt": "2026-12-03T17:09:21.656Z",
+    "updatedAt": "2026-12-03T17:10:46.500Z",
+    "request": {
+      "order": {
+        "legs": [
+          {
+            "side": "buy",
+            "option_id": "72070829-ce9a-47b3-8e8a-cc4de067e4b2",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          },
+          {
+            "side": "sell",
+            "option_id": "289b462e-0902-4f2f-9d34-2d6460471404",
+            "ratio_quantity": 1,
+            "position_effect": "open"
+          }
+        ],
+        "type": "limit",
+        "price": "0.83",
+        "quantity": "1",
+        "direction": "debit",
+        "chain_symbol": "XLU",
+        "market_hours": "regular_hours",
+        "time_in_force": "gfd",
+        "account_number": "795387828",
+        "underlying_type": "equity"
+      },
+      "contract": {
+        "legs": [
+          {
+            "side": "buy",
+            "strike": 44.0,
+            "optionId": "72070829-ce9a-47b3-8e8a-cc4de067e4b2"
+          },
+          {
+            "side": "sell",
+            "strike": 46.0,
+            "optionId": "289b462e-0902-4f2f-9d34-2d6460471404"
+          }
+        ],
+        "width": 2.0,
+        "netDebit": 0.83,
+        "expiration": "2027-01-15"
+      },
+      "confidence": 0.76,
+      "agentDirected": true,
+      "allowWideSpread": false
+    },
+    "response": {
+      "review": {
+        "data": {
+          "fees": {
+            "total_fee": "0.04"
+          }
+        }
+      }
+    }
+  }
+]
