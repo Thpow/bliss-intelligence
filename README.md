@@ -135,6 +135,16 @@ under a 900-token budget, deduplicates repeated evidence and cites full
 `entry:<sha256>` ids. It does not invent an answer when the corpus has no
 matching evidence.
 
+## Visual cockpit verification
+
+`npm run visual:verify` starts the local server on an isolated port, opens every
+routed cockpit in headless Chrome, captures desktop screenshots and rendered
+DOM evidence, and writes `runtime/visual-verification/index.html` plus
+`report.json`. A view fails if its title or key health/gate evidence is absent,
+if its screenshot is empty, or if the combined screenshot+DOM probe exceeds the
+five-second cockpit budget. Runtime screenshots are evidence artifacts and are
+not committed.
+
 ## Post-trade attribution
 
 `GET /attribution` reconstructs closed PC3 round trips from the unified
