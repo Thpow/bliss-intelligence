@@ -273,3 +273,20 @@ mark{background:#ffbc6155;color:#ffe0ad;border-radius:3px;padding:0 2px;box-shad
 #workspaceask input{margin:0!important}
 #workspaceask .primary{width:auto}
 @media(max-width:1060px){.workgrid{grid-template-columns:1fr}.workbrain canvas{min-height:330px}}
+
+.strataview{border:1px solid var(--line);border-radius:15px;padding:18px;background:radial-gradient(ellipse at 28% 12%,#12325088,transparent 48%),linear-gradient(135deg,#081520,#050a10)}
+.stratagrid{display:grid;grid-template-columns:64% 36%;gap:14px;height:680px}
+.orbitpanel,.coachpanel{border:1px solid #29414d;border-radius:13px;background:#071119cc;padding:12px;min-width:0}
+.orbitpanel{display:flex;flex-direction:column}
+#strataorbit{flex:1;width:100%;min-height:0;border-radius:10px;background:radial-gradient(ellipse,#0b1a2a,#02060a 74%)}
+.orbitkey{display:flex;gap:16px;color:#89aab7;font-size:10px;margin-top:8px}
+.orbitkey i{display:inline-block;width:8px;height:8px;border-radius:99px;margin-right:5px}.orbitkey .win{background:#56f4b7}.orbitkey .loss{background:#ff607e}
+.coachpanel{overflow:auto}.coachpanel h3{margin-top:10px}.coachpanel>b{color:#62d8ff}.coachpanel p{font-size:13px;line-height:1.55}.coachpanel>small{display:block;color:#91afba;line-height:1.5;margin:8px 0}
+.tradecards{display:grid;gap:9px;margin-top:8px}
+.tradecard{text-align:left;border:1px solid #29414d;border-radius:11px;padding:10px;background:#0a151e;color:#d8edf3;display:grid;grid-template-columns:auto 1fr auto;gap:3px 9px;align-items:center}
+.tradecard .grade{grid-row:span 3;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#17283a;color:#eaf6f4;box-shadow:0 0 12px #56c9ff33}
+.tradecard.gradeA{border-color:#2d715c}.tradecard.gradeA .grade{background:#103b31;color:#56f4b7}
+.tradecard.gradeB{border-color:#2a5f79}.tradecard.gradeB .grade{background:#102d3e;color:#56c9ff}
+.tradecard.gradeC{border-color:#725233}.tradecard.gradeC .grade{background:#332211;color:#ffbc61}
+.tradecard small,.tradecard em{grid-column:2/4;color:#89aab7;font-size:10px}.tradecard .tag{grid-column:3;justify-self:end}
+@media(max-width:980px){.stratagrid{grid-template-columns:1fr;height:auto}.orbitpanel{height:520px}#strataorbit{min-height:0}}
