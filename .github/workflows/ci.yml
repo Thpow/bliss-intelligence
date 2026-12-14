@@ -22,4 +22,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/secret_scan.py --check
+        with:
+          fetch-depth: 0
+      - name: Scan tree and pushed history
+        run: |
+          python3 tools/secret_scan.py --check
+          base_ref="${{ github.base_ref }}"
+          if [ -z "$base_ref" ]; then base_ref=main; fi
+          if git rev-parse --verify -q "origin/$base_ref" >/dev/null; then
+            base=$(git merge-base "origin/$base_ref" HEAD)
+            python3 tools/secret_scan.py --check --range="$base..HEAD"
+          fi

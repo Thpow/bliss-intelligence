@@ -2,9 +2,10 @@
 """High-signal committed-secret scanner for Bliss.
 
 Usage:
-  python3 tools/secret_scan.py            # report
-  python3 tools/secret_scan.py --check    # exit 1 on unreviewed findings
-  python3 tools/secret_scan.py --update   # write tools/secret_scan.allow
+  python3 tools/secret_scan.py                         # report current tree
+  python3 tools/secret_scan.py --check                 # exit 1 on unreviewed findings
+  python3 tools/secret_scan.py --check --range=A..B    # also scan lines added in a commit range
+  python3 tools/secret_scan.py --update                # write tools/secret_scan.allow
 """
 import hashlib
 import pathlib
@@ -14,6 +15,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ALLOW = ROOT / "tools" / "secret_scan.allow"
+ZERO_SHA = "0" * 40
 
 PATTERNS = [
     ("private-key", re.compile(r"-----BEGIN (RSA |EC |OPENSSH |PGP |DSA )?PRIVATE KEY")),
@@ -42,6 +44,20 @@ def tracked_files():
     return [ROOT / line.strip() for line in out.stdout.splitlines() if line.strip()]
 
 
+def scan_line(rel, number, line):
+    found = []
+    for name, pattern in PATTERNS:
+        match = pattern.search(line)
+        if not match:
+            continue
+        value = match.group(2) if name == "generic-secret-assign" and match.lastindex and match.lastindex >= 2 else match.group(0)
+        if SAFE_VALUE.search(value or ""):
+            continue
+        digest = hashlib.sha256(f"{rel}|{line.strip()}".encode()).hexdigest()[:16]
+        found.append((rel, number, name, digest, line.strip()))
+    return found
+
+
 def findings():
     found = []
     for path in tracked_files():
@@ -53,15 +69,49 @@ def findings():
         except (UnicodeDecodeError, OSError):
             continue
         for number, line in enumerate(text.splitlines(), 1):
-            for name, pattern in PATTERNS:
-                match = pattern.search(line)
-                if not match:
-                    continue
-                value = match.group(2) if name == "generic-secret-assign" and match.lastindex and match.lastindex >= 2 else match.group(0)
-                if SAFE_VALUE.search(value or ""):
-                    continue
-                digest = hashlib.sha256(f"{rel}|{line.strip()}".encode()).hexdigest()[:16]
-                found.append((rel, number, name, digest, line.strip()))
+            found.extend(scan_line(rel, number, line))
+    return found
+
+
+def range_args(argv):
+    ranges = []
+    for index, arg in enumerate(argv):
+        if arg == "--range" and index + 1 < len(argv):
+            ranges.append(argv[index + 1])
+        elif arg.startswith("--range="):
+            ranges.append(arg.split("=", 1)[1])
+    return [item for item in ranges if item and ".." in item]
+
+
+def added_lines_in_commit(commit):
+    out = subprocess.run(
+        ["git", "diff-tree", "--root", "--no-commit-id", "--unified=0", "-r", commit],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    for line in out.stdout.splitlines():
+        if line.startswith("+") and not line.startswith("+++"):
+            yield line[1:]
+
+
+def history_findings(ranges):
+    found = []
+    commits = []
+    seen = set()
+    for commit_range in ranges:
+        out = subprocess.run(
+            ["git", "rev-list", commit_range], cwd=ROOT, capture_output=True, text=True, check=True
+        )
+        for commit in out.stdout.splitlines():
+            if commit not in seen:
+                seen.add(commit)
+                commits.append(commit)
+    for commit in commits:
+        rel = f"history:{commit[:12]}"
+        for number, line in enumerate(added_lines_in_commit(commit), 1):
+            found.extend(scan_line(rel, number, line))
     return found
 
 
@@ -76,7 +126,13 @@ def load_allow():
 
 
 def main():
+    ranges = range_args(sys.argv[1:])
     found = findings()
+    try:
+        found.extend(history_findings(ranges))
+    except subprocess.CalledProcessError as error:
+        print(f"secret-scan history error: {error.stderr.strip() or error}")
+        return 2
     if "--update" in sys.argv:
         ALLOW.write_text(
             "# sha256(relpath + line) of reviewed secret-scan hits.\n"
@@ -90,8 +146,8 @@ def main():
     allowed = load_allow()
     new = [item for item in found if item[3] not in allowed]
     print(f"{len(found)} hits, {len(new)} unlisted")
-    for rel, number, name, _digest, line in new:
-        print(f"  NEW  {rel}:{number} [{name}] {line[:90]}")
+    for rel, number, name, digest, _line in new:
+        print(f"  NEW  {rel}:{number} [{name}] digest:{digest}")
     if "--check" in sys.argv and new:
         return 1
     return 0
