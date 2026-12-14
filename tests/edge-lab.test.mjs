@@ -109,3 +109,23 @@ test('invalid spy warm-up rows do not shift out-of-sample decision indexes',()=>
  assert.equal(adapter.evaluate(rows,{tradesFrom:8}).trades,5)
  assert.equal(adapter.evaluate(corrupt,{tradesFrom:8}).trades,5)
 })
+
+test('coach verdict notes preserve millisecond data windows despite long context',()=>{
+ const dir=tempdir()
+ try{
+  const rows=Array.from({length:8},(_,index)=>({
+   at:`2026-01-${String(index+1).padStart(2,'0')}T12:34:56.789Z`,
+   close:100+index
+  }))
+  const adapter={
+   id:'spy-rules',
+   hypothesis:'long coach hypothesis '+'x'.repeat(180),
+   coachProposalId:'proposal-'+'y'.repeat(90),
+   evaluate(rows){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}
+  }
+  runEdgeLab({strategies:[adapter],datasets:{'spy-rules':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),at:'2026-02-01T00:00:00.000Z',runId:'full-window',trainFraction:.5})
+  const note=readFileSync(join(dir,'vault','Edge lab full-window.md'),'utf8')
+  assert.ok(note.includes('window 2026-01-01T12:34:56.789Z..2026-01-08T12:34:56.789Z'),note)
+  assert.ok(note.includes(adapter.hypothesis))
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})

@@ -22,7 +22,7 @@ function noteFileName(runId){
 
 export function writeEdgeLabVerdictNote({file,runId,entries}){
  mkdirSync(dirname(file),{recursive:true})
- const generated=`<!-- bliss:generated source="edge-lab:${runId}" limit="20" -->\n<!-- /bliss:generated -->`
+ const generated=`<!-- bliss:generated source="edge-lab:${runId}" limit="20" preview="full" -->\n<!-- /bliss:generated -->`
  if(!existsSync(file))writeFileSync(file,`# Edge lab verdict — ${runId}\n\n${generated}\n`)
  else{
   const current=readFileSync(file,'utf8')
