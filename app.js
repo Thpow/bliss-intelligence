@@ -791,13 +791,14 @@ function unified(canvas){
         c.shadowBlur=0
       }
     }
-    const pulse=reduced?0:Math.sin(now/900)*4
-    c.fillStyle=c.shadowColor=delta<0?'#ff607e':'#53fac0';c.shadowBlur=16
-    c.beginPath();c.arc(hub.x,hub.y,17+pulse,0,Math.PI*2);c.fill();c.shadowBlur=0
-    c.fillStyle='#0a2429';c.beginPath();c.arc(hub.x,hub.y,15.5+pulse,0,Math.PI*2);c.fill()
-    c.fillStyle=delta<0?'#ff607e':'#53fac0';c.textAlign='center';c.font='bold 13px Consolas,monospace'
+    const pulse=reduced?0:Math.sin(now/900)*(dense?1.5:4)
+    const radius=(dense?11:17)+pulse
+    c.fillStyle=c.shadowColor=delta<0?'#ff607e':'#53fac0';c.shadowBlur=dense?7:16
+    c.beginPath();c.arc(hub.x,hub.y,radius,0,Math.PI*2);c.fill();c.shadowBlur=0
+    c.fillStyle='#0a2429';c.beginPath();c.arc(hub.x,hub.y,radius-1.5,0,Math.PI*2);c.fill()
+    c.fillStyle=delta<0?'#ff607e':'#53fac0';c.textAlign='center';c.font=`bold ${dense?10:13}px Consolas,monospace`
     c.fillText(m.symbol,hub.x,hub.y+1)
-    c.font='10px Consolas,monospace';c.fillText((delta<0?'':'+')+usd(delta),hub.x,hub.y+13)
+    c.font=`${dense?8:10}px Consolas,monospace`;c.fillText((delta<0?'':'+')+usd(delta),hub.x,hub.y+(dense?11:13))
     c.textAlign='left'
     if(!reduced)scheduleCanvasFrame(canvas,paint)
   }
