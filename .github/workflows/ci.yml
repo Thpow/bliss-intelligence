@@ -32,6 +32,8 @@ jobs:
             before="${{ github.event.before }}"
             if [ "$before" != "0000000000000000000000000000000000000000" ] && git rev-parse --verify -q "$before^{commit}" >/dev/null; then
               base="$before"
+            elif git rev-parse --verify -q origin/main >/dev/null; then
+              base=$(git merge-base origin/main HEAD || true)
             fi
           else
             base_ref="${{ github.base_ref }}"
@@ -41,4 +43,6 @@ jobs:
           fi
           if [ -n "$base" ]; then
             python3 tools/secret_scan.py --check --range="$base..HEAD"
+          else
+            python3 tools/secret_scan.py --check --range=HEAD
           fi

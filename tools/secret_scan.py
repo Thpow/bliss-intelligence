@@ -80,7 +80,7 @@ def range_args(argv):
             ranges.append(argv[index + 1])
         elif arg.startswith("--range="):
             ranges.append(arg.split("=", 1)[1])
-    return [item for item in ranges if item and ".." in item]
+    return [item for item in ranges if item]
 
 
 def commit_parents(commit):
