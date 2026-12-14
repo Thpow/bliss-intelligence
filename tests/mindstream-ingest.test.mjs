@@ -62,6 +62,12 @@ test('pulse files fall back to valid metadata when discovered text is malformed'
  assert.equal(signals[0].at,'2026-12-14T12:29:40.000Z')
 })
 
+test('missing expiration remains absent rather than becoming epoch',()=>{
+ const signal=makeSignal({at:'2026-12-14T12:30:00Z',source:'unit',sourceRef:'unit:no-expiry',symbol:'SPY',expiresAt:null})
+ assert.equal('expiresAt' in signal,false)
+ assert.equal(validateContract('Signal',signal).valid,true)
+})
+
 test('freshness acceptance uses newly added events rather than already deduped history',async t=>{
  const dir=fixture(t)
  const root=fixture(t)

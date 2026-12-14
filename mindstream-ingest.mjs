@@ -8,10 +8,12 @@ const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
 const cleanSymbol=(value,fallback='MKT')=>String(value||fallback).toUpperCase().replace(/[^A-Z0-9._-]+/g,'').slice(0,24)||fallback
 const direction=value=>['bullish','bearish','volatility','neutral'].includes(value)?value:'neutral'
 function dateIso(value,fallback){
- const time=new Date(value)
- if(!Number.isNaN(+time))return time.toISOString()
- const backup=new Date(fallback)
- return Number.isNaN(+backup)?null:backup.toISOString()
+ const parse=input=>{
+  if(input===null||input===undefined||input==='')return null
+  const time=new Date(input)
+  return Number.isNaN(+time)?null:time.toISOString()
+ }
+ return parse(value)||parse(fallback)
 }
 export function makeSignal({at,centerId='PC2',mode='paper',source,sourceRef,symbol,direction:dir='neutral',confidence=.5,thesis='',expiresAt}){
  const eventAt=dateIso(at)
