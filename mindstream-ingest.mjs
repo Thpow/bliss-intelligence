@@ -100,14 +100,25 @@ function marketDirection(price){
  if(price<=.45)return 'bearish'
  return 'neutral'
 }
-export function kalshiMarketSignals(markets,{observedAt}={}){
+export function latestMarketRefs(events,prefix){
+ const latest=new Map()
+ for(const event of events||[]){
+  const parts=String(event.sourceRef||'').split(':')
+  if(parts[0]===prefix&&parts[1])latest.set(parts[1],event.sourceRef)
+ }
+ return latest
+}
+export function kalshiMarketSignals(markets,{observedAt,parents=new Map()}={}){
  return (markets||[]).map(market=>{
   const yes=Number(market.yes_bid_dollars??market.last_price_dollars??market.yes_ask_dollars??0)
   const version=market.updated_time||market.created_time
   const at=observedAt||version
   const underlying=market.ticker?.match(/^KX(BTC|ETH|SOL)/)?.[1]||market.event_ticker||market.ticker
+  const parent=parents instanceof Map?parents.get(market.ticker):parents?.[market.ticker]
+  const baseRef=`kalshi:${market.ticker}:${version}:${yes.toFixed(4)}`
+  const sourceRef=parent===baseRef||parent?.startsWith(`${baseRef}:`)?parent:`${baseRef}:${parent?hash(parent).slice(0,8):'genesis'}`
   return makeSignal({
-   at,centerId:'PC4',mode:'paper',source:'kalshi-market',sourceRef:`kalshi:${market.ticker}:${version}:${yes.toFixed(4)}`,
+   at,centerId:'PC4',mode:'paper',source:'kalshi-market',sourceRef,
    symbol:underlying,direction:marketDirection(yes),confidence:clamp(.35+Math.abs(yes-.5),.35,.95),
    thesis:`${market.title||market.ticker} · yes ${yes||'—'} · volume ${market.volume_fp||market.volume_24h_fp||'—'}`,
    expiresAt:market.close_time
@@ -138,7 +149,7 @@ async function fetchJson(fetchImpl,url){
  return response.json()
 }
 export async function collectMindstreamSignals({
- now=new Date(),wwvUrl,deskPath='../sas-geo-intelligence/trading-desk/intelligence/latest.md',vaultDir='vault/feed',fetchImpl=fetch,remote=true
+ now=new Date(),wwvUrl,kalshiParents=new Map(),deskPath='../sas-geo-intelligence/trading-desk/intelligence/latest.md',vaultDir='vault/feed',fetchImpl=fetch,remote=true
 }={}){
  const batches=[]
  batches.push({name:'sas-desk',signals:deskFileSignals(deskPath),error:null})
@@ -150,7 +161,7 @@ export async function collectMindstreamSignals({
     const groups=await Promise.allSettled(['KXBTC15M','KXETH15M','KXSOL15M'].map(series=>fetchJson(fetchImpl,`https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=${series}&status=open&limit=3`)))
     const markets=groups.filter(group=>group.status==='fulfilled').flatMap(group=>group.value.markets||[])
     if(!groups.some(group=>group.status==='fulfilled'))throw groups[0]?.reason||Error('Kalshi unavailable')
-    return kalshiMarketSignals(markets,{observedAt:now})
+    return kalshiMarketSignals(markets,{observedAt:now,parents:kalshiParents})
    }],
    ['polymarket-market',async()=>polymarketMarketSignals(await fetchJson(fetchImpl,'https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=8'),{observedAt:now})]
   ]
@@ -163,8 +174,9 @@ export async function collectMindstreamSignals({
  return batches
 }
 export async function ingestMindstream({dir='runtime/mindstream-events',now=new Date(),...options}={}){
- const batches=await collectMindstreamSignals({now,...options})
- const seen=new Set(readSignalEvents(dir).map(signal=>signal.sourceRef))
+ const priorEvents=readSignalEvents(dir)
+ const batches=await collectMindstreamSignals({now,kalshiParents:latestMarketRefs(priorEvents,'kalshi'),...options})
+ const seen=new Set(priorEvents.map(signal=>signal.sourceRef))
  const sources=[]
  let totals={rows:0,added:0,deduped:0,quarantined:0}
  for(const batch of batches){

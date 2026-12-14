@@ -65,8 +65,13 @@ test('remote source normalizers emit schema-valid signal events',()=>{
  assert.equal(wwv[0].centerId,'PC3')
  assert.equal(kalshi[0].direction,'bullish')
  assert.equal(poly[0].source,'polymarket-market')
- const changed=kalshiMarketSignals([{ticker:'KXBTC15M-1',title:'BTC up',yes_bid_dollars:'0.68',updated_time:'2026-12-14T12:30:00Z'}])
+ const changed=kalshiMarketSignals([{ticker:'KXBTC15M-1',title:'BTC up',yes_bid_dollars:'0.68',updated_time:'2026-12-14T12:30:00Z'}],{parents:new Map([['KXBTC15M-1',kalshi[0].sourceRef]])})
  assert.notEqual(changed[0].sourceRef,kalshi[0].sourceRef)
+ const unchanged=kalshiMarketSignals([{ticker:'KXBTC15M-1',title:'BTC up',yes_bid_dollars:'0.67',updated_time:'2026-12-14T12:30:00Z'}],{parents:new Map([['KXBTC15M-1',kalshi[0].sourceRef]])})
+ assert.equal(unchanged[0].sourceRef,kalshi[0].sourceRef)
+ const reversal=kalshiMarketSignals([{ticker:'KXBTC15M-1',title:'BTC up',yes_bid_dollars:'0.67',updated_time:'2026-12-14T12:30:00Z'}],{parents:new Map([['KXBTC15M-1',changed[0].sourceRef]])})
+ assert.notEqual(reversal[0].sourceRef,kalshi[0].sourceRef)
+ assert.notEqual(reversal[0].sourceRef,changed[0].sourceRef)
 })
 
 test('four mindstream sources flow end to end with fresh latency and rerun dedupe',async t=>{
