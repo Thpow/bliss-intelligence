@@ -119,7 +119,9 @@ function parseArgs(argv){
 async function main(){
  const [action,...rest]=process.argv.slice(2)
  if(!action||action==='--help'||action==='-h'){usage();return}
- const {flags,positional}=parseArgs(rest)
+ const {flags,positional}=action==='exec'
+  ?{flags:{},positional:rest[0]==='--'?rest.slice(1):rest}
+  :parseArgs(rest)
  let params={}
  if(action==='spawn'){
   const prompt=positional.join(' ')
