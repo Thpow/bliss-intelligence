@@ -5,6 +5,8 @@ x-mooney-build: &mooney-build
 
 services:
   postgres:
+    networks:
+      - runtime-internal
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: wwv
@@ -20,6 +22,8 @@ services:
     restart: unless-stopped
 
   redis:
+    networks:
+      - runtime-internal
     image: redis:7-alpine
     volumes:
       - redis-data:/data
@@ -31,6 +35,8 @@ services:
     restart: unless-stopped
 
   wwv-server:
+    networks:
+      - runtime-internal
     build:
       context: ../../sas-geo-intelligence
     environment:
@@ -51,6 +57,8 @@ services:
     restart: unless-stopped
 
   mooney-recorder:
+    networks:
+      - runtime-internal
     build: *mooney-build
     command: ["python", "-m", "mooney", "record", "--output", "/data", "--record-interval", "${MOONEY_RECORD_INTERVAL:-30}"]
     volumes:
@@ -58,6 +66,8 @@ services:
     restart: unless-stopped
 
   mooney-paper:
+    networks:
+      - runtime-internal
     build: *mooney-build
     command:
       - sh
@@ -68,6 +78,8 @@ services:
     restart: unless-stopped
 
   bliss-server:
+    networks:
+      - bliss-net
     build:
       context: ../
     environment:
@@ -103,6 +115,10 @@ services:
       bliss-server:
         condition: service_healthy
     restart: unless-stopped
+
+networks:
+  runtime-internal:
+  bliss-net:
 
 volumes:
   postgres-data:

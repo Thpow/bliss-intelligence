@@ -13,6 +13,7 @@ test('runtime stack starts every required service with restart policy',()=>{
  }
  assert.equal((compose.match(/restart: unless-stopped/g)||[]).length,7)
  assert.match(entrypoint,/docker compose .*up --build -d/)
+ assert.match(compose,/networks:\n  runtime-internal:\n  bliss-net:/)
 })
 
 test('runtime stack keeps operator interfaces on host loopback',()=>{
