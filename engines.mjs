@@ -9,8 +9,8 @@ const ENGINE_META={
  PC5:{name:'Kit distribution',engine:'Desk artifacts → operator adoption',outlets:['desk-kit','shuffle-calc'],key:'kits'}
 }
 
-function outletProgress(outlet){
- const status={draft:.12,armed:.45,holdout:.68,live:1}[outlet.status]??.2
+export function outletProgress(outlet){
+ const status={draft:.12,holdout:.35,armed:.68,live:1}[outlet.status]??.2
  const delivery=clamp((outlet.deliverables||0)/Math.max(1,outlet.target||1))
  return clamp(status*.72+delivery*.28)
 }

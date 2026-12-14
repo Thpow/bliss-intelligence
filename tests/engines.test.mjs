@@ -1,6 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {engineCockpits} from '../engines.mjs'
+import {engineCockpits,outletProgress} from '../engines.mjs'
+
+test('outlet progress increases when a holdout passes',()=>{
+ const base={id:'replay-pro',target:15,deliverables:0}
+ assert.ok(outletProgress({...base,status:'armed'})>outletProgress({...base,status:'holdout'}))
+})
 
 test('engine cockpits expose health and gate progress per profit center',()=>{
  const rows=engineCockpits({
