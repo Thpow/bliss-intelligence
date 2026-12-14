@@ -5,6 +5,7 @@ import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,readdirSync,s
 import {resolve} from 'node:path'
 import {atlas,desk,deskFromIntelligence,history,replay,symbols} from './market.mjs'
 import {fetchEntitySnapshot,fetchWwvService} from './wwv-service.mjs'
+import {syncAtlasSourceEvidence} from './corpus/atlas-sources.mjs'
 import {notes,saveNote,recall,search} from './memory.mjs'
 import {outlets,outletNames} from './outlets.mjs'
 import {chain,command,parse,providers} from './router.mjs'
@@ -78,7 +79,13 @@ persist()
 const pathFor=s=>`runtime/${s}.json`
 if(!existsSync(pathFor(state.symbol))) save(pathFor(state.symbol),await history(state.symbol))
 const market=()=>replay(read(pathFor(state.symbol)),state.window)
-let wwvDeskCache=null,wwvDeskError=null
+let wwvDeskCache=null,wwvDeskError=null,wwvCatalogCache=null,wwvCatalogAt=0
+async function wwvCatalog(){
+ if(wwvCatalogCache&&Date.now()-wwvCatalogAt<600000)return wwvCatalogCache
+ wwvCatalogCache=await fetchWwvService('/api/service/data-sources/catalog')
+ wwvCatalogAt=Date.now()
+ return wwvCatalogCache
+}
 async function refreshWwvDesk(){
   if(!process.env.CROSS_SERVICE_SECRET)return
   try{
@@ -86,6 +93,12 @@ async function refreshWwvDesk(){
     try{
       const entitySnapshot=await fetchEntitySnapshot()
       wwvDeskCache=deskFromIntelligence({...snapshot,worldEvents:entitySnapshot.entities||snapshot.worldEvents})
+      try{
+        const catalog=await wwvCatalog()
+        syncAtlasSourceEvidence({desk:wwvDeskCache,catalog,corpusDir:'runtime/corpus'})
+      }catch(corpusError){
+        wwvDeskCache.issues=[...(wwvDeskCache.issues||[]),`atlas source evidence unavailable: ${corpusError.message}`]
+      }
     }catch(entityError){
       snapshot.errors=[...(snapshot.errors||[]),`entity snapshot unavailable: ${entityError.message}`]
       wwvDeskCache=deskFromIntelligence(snapshot)
@@ -574,7 +587,9 @@ async function action(path,data){
   if(path==='/business-review/file')return writeMonthlyBusinessReview({force:data.force===true})
   if(path==='/wwv-sources/activate'){
     if(typeof data.id!=='string'||!/^[A-Za-z0-9._-]{1,180}$/.test(data.id))throw Error('Invalid source id')
-    return fetchWwvService(`/api/service/data-sources/${encodeURIComponent(data.id)}/activate`,{method:'POST'})
+    const result=await fetchWwvService(`/api/service/data-sources/${encodeURIComponent(data.id)}/activate`,{method:'POST'})
+    wwvCatalogAt=0
+    return result
   }
   if(path==='/corpus')return buildCorpus()
   if(path==='/steer'){
