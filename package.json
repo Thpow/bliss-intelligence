@@ -12,10 +12,13 @@
     "link:local": "node tools/local-link.mjs",
     "verify:migration": "node tools/verify-vault-migration.mjs",
     "export:proof": "node tools/export-proof.mjs",
-    "verify:proof": "node tools/verify-proof.mjs"
+    "verify:proof": "node tools/verify-proof.mjs",
+    "validate:contracts": "node --test tests/contracts.test.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
     "d3-array": "3.2.4",
     "d3-geo": "3.1.1"
   }
