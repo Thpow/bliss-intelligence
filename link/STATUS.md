@@ -1,7 +1,7 @@
 # local-link status
 
-- updated: 2026-12-14T09:14:46.298Z
-- tunnel: https://materials-endless-absence-press.trycloudflare.com
+- updated: 2026-12-14T14:15:11.675Z
+- tunnel: https://mice-steering-cds-zealand.trycloudflare.com
 - http: http://127.0.0.1:4318 (bearer token required)
 - sessions: 7 total, 0 running
 
