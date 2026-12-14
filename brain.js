@@ -178,7 +178,7 @@ export function paintBrain(canvas,brain,onSelect,selectedId){
    if(live())replay.index=0
    replay.playing=true
    replay.followLive=false
-   replay.lastAdvance=0
+   replay.lastAdvance=performance.now()
   }
   paint()
  }
