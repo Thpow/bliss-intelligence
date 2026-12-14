@@ -6,6 +6,7 @@ const compose=readFileSync('infra/docker-compose.yml','utf8')
 const dockerfile=readFileSync('Dockerfile','utf8')
 const docs=readFileSync('docs/runtime-stack.md','utf8')
 const entrypoint=readFileSync('infra/stack.sh','utf8')
+const bridge=readFileSync('slack/bridge.mjs','utf8')
 
 test('runtime stack starts every required service with restart policy',()=>{
  for(const service of ['postgres','wwv-server','mooney-paper','mooney-recorder','bliss-server','slack-bridge']){
@@ -20,6 +21,18 @@ test('runtime stack keeps operator interfaces on host loopback',()=>{
  assert.match(compose,/127\.0\.0\.1:\$\{BLISS_PORT:-4317\}:4317/)
  assert.match(compose,/127\.0\.0\.1:\$\{WWV_PORT:-8080\}:8080/)
  assert.doesNotMatch(compose,/^\s+- ["']\d+:\d+["']/m)
+})
+
+test('runtime stack shares loop heartbeats from wwv to the slack watchdog',()=>{
+ assert.match(compose,/WWV_LOOP_HEARTBEAT_FILE: \/app\/runtime\/loop-heartbeats\.json/)
+ assert.match(compose,/wwv-server:[\s\S]*?bliss-runtime:\/app\/runtime[\s\S]*?slack-bridge:[\s\S]*?bliss-runtime:\/app\/runtime/)
+ assert.match(docs,/Heartbeat watchdog/)
+ assert.match(docs,/>5 minute stale heartbeat/)
+})
+
+test('slack command startup is not blocked by watchdog paging',()=>{
+ assert.match(bridge,/watchdog\.tick\(\)\.catch/)
+ assert.doesNotMatch(bridge,/await watchdog\.tick\(\)/)
 })
 
 test('runtime stack does not bake secrets or live trading into images',()=>{

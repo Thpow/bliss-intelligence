@@ -3,6 +3,7 @@ import {WebClient} from '@slack/web-api'
 import {existsSync,readFileSync,writeFileSync,renameSync} from 'node:fs'
 import {setTimeout as sleep} from 'node:timers/promises'
 import {createTeam} from './team.mjs'
+import {createWatchdog} from '../pipeline/watchdog.mjs'
 
 const url='http://127.0.0.1:4317'
 async function desk(path,body){
@@ -34,6 +35,13 @@ async function main(){
     blocks:[{type:'section',text:{type:'plain_text',text}}]
   })
   const team=createTeam({channel,user,bot:auth.user_id,desk,post,threads,save})
+  const pagePost=(thread_ts,text)=>web.chat.postMessage({
+    channel,thread_ts,text,mrkdwn:true,unfurl_links:false,unfurl_media:false,
+    blocks:[{type:'section',text:{type:'mrkdwn',text}}]
+  })
+  const watchdog=createWatchdog({file:'../runtime/loop-heartbeats.json',post:pagePost,operator:user})
+  watchdog.tick().catch(()=>console.error('Heartbeat watchdog check failed; retrying.'))
+  setInterval(()=>watchdog.tick().catch(()=>console.error('Heartbeat watchdog check failed; retrying.')),30000)
   let queue=Promise.resolve()
   socket.on('app_mention',async({event,ack,body})=>{
     try{

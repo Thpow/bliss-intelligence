@@ -38,6 +38,12 @@ Then verify:
 
 Both web ports bind only to host loopback. Remote access remains a separate private-tunnel task (M4.12); do not publish these ports publicly.
 
+## Heartbeat watchdog
+
+The Slack bridge checks `runtime/loop-heartbeats.json` every 30 seconds. In the compose stack the sas `wwv-server` writes `PC3:exit-engine` and `PC3:desk_loop` heartbeats into the shared `bliss-runtime` volume. During the America/New_York market window, a missing, future-dated, or >5 minute stale heartbeat posts one Slack `PAGE` per stall; recovery rearms the alert. Off-hours stalls do not page.
+
+For a non-compose sas runtime, set `WWV_LOOP_HEARTBEAT_FILE` to the same JSON file the Slack bridge reads. `node tools/loop-heartbeat.mjs --desk=PC3 --loop=exit-engine` can write fixture heartbeats for local verification.
+
 ## Data and upgrades
 
 Named volumes retain the sealed corpus/runtime state, vault/mailbox writes, PostgreSQL, recorder archives, and mooney paper journals. To upgrade, pull the desired revision in each sibling repository and rerun `./infra/stack.sh`; compose rebuilds changed images and restarts only affected services.
