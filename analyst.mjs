@@ -8,7 +8,7 @@ const perf=`${symbol} / ${window}-day trend, ${points[0].date} to ${last.date}: 
 const signal=desk.signals.find(s=>s.startsWith(symbol+' '))||'No matching signal.'
 const scope=`${brief}\n\nHistorical scenario only. ${perf}`
 const reports={
-  Research:`${scope}\n\nDesk archive ${desk.date||'unavailable'}: ${signal}\nDo not extrapolate an archived signal. Re-check its catalyst against new data.`,
+  Research:`${scope}\n\nDesk archive ${desk.date||'unavailable'}: ${signal}\nDo not extrapolate an archived signal. Verify its catalyst against fresh data before use.`,
   Strategy:`${scope}\n\nAt last close: ${market.held?'invested':'cash'}. Compare on a new holdout period before selecting a window. Latest fills:\n${trades.slice(-4).map(t=>`${t.date} ${t.side} at $${t.close.toFixed(2)}`).join('\n')}`,
   Editorial:`Draft / The ${symbol} trend test\n\n${scope}\n\n${last.equity>last.benchmark?'The rule finished ahead in this sample.':'A passive holding finished at least as high.'} Results include 5 bps per fill but exclude taxes. Would the difference survive another year?`,
   Product:`Experiment / ${symbol} weekly monitor\n\n${scope}\n\nTest a paid email comparing drawdowns to the benchmark. Interview 10 ${symbol} readers; stop if fewer than 3 request a second issue. At $9 per month and $45 fixed cost, break-even is 5 subscribers before fees and labor.`,

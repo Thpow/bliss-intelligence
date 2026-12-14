@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import {execFileSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
 import {mkdtempSync,readFileSync,rmSync,writeFileSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
@@ -69,10 +70,13 @@ function runOllamaLocal(items,sessionId){
  const byId=new Map(rows.map(row=>[row.id,row.text]))
  return item=>byId.get(item.id)||''
 }
+function inputHash(item){
+ return createHash('sha256').update(JSON.stringify({id:item.id,type:item.type,role:item.role,brief:item.brief,requiredTerms:item.requiredTerms})).digest('hex')
+}
 function evaluate(provider,runner){
  return briefs.map(item=>{
   const text=runner(item)
-  return {id:item.id,type:item.type,provider,text,grade:gradeArtifact({type:item.type,brief:item.brief,text,requiredTerms:item.requiredTerms})}
+  return {id:item.id,type:item.type,provider,inputHash:inputHash(item),text,grade:gradeArtifact({type:item.type,brief:item.brief,text,requiredTerms:item.requiredTerms})}
  })
 }
 const opts=args()

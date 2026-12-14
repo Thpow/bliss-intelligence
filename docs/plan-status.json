@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-14T10:14:01.937644Z",
+  "updated": "2026-12-14T10:34:17.383788Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -299,9 +299,9 @@
       "updated": "2026-12-14T08:24:47.211855Z"
     },
     "M7.2": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "in_progress",
+      "notes": "improvement.mjs and tools/eval-delta.mjs now compare frozen grader eval reports, fail on score/off-task/provider regressions, and emit non-auto-applied proposals; first candidate improvement raises rules mean 9.3 to 10.0 with 0% off-task. Operator merge and weekly merged-improvement observation remain open.",
+      "updated": "2026-12-14T10:34:17.383788Z"
     },
     "M7.3": {
       "status": "completed",
