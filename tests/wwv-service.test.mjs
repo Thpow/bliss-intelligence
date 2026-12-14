@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
+import {mkdtempSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 import {createHash,createHmac} from 'node:crypto'
 import test from 'node:test'
 import {deskFromIntelligence} from '../market.mjs'
+import {syncAtlasSourceEvidence} from '../corpus/atlas-sources.mjs'
+import {verifyCorpus} from '../corpus/sealed.mjs'
 import {fetchEntitySnapshot,fetchMarketIntelligence,serviceSignature} from '../wwv-service.mjs'
 
 test('cross-service signature matches the canonical wwv contract',()=>{
@@ -42,6 +47,20 @@ test('entity firehose shape converts into atlas events',()=>{
  assert.equal(desk.events.length,1)
  assert.equal(desk.events[0].kind,'aviation')
  assert.equal(desk.events[0].source,'earth.opensky-aircraft')
+})
+
+test('atlas source evidence seeds deduplicated sealed corpus entries',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'atlas-source-corpus-'))
+ try{
+  const corpusDir=join(dir,'corpus')
+  const desk={events:[{source:'earth.opensky-aircraft'},{source:'earth.opensky-aircraft'},{source:'earthquakes'}]}
+  const catalog={sources:[{id:'earth.opensky-aircraft',name:'OpenSky Live Aircraft',category:'aviation',format:'json-mapped'}]}
+  const first=syncAtlasSourceEvidence({desk,catalog,corpusDir,at:new Date('2026-12-14T12:00:00Z')})
+  const second=syncAtlasSourceEvidence({desk,catalog,corpusDir,at:new Date('2026-12-14T12:01:00Z')})
+  assert.deepEqual(first,{sources:2,added:2,existing:0})
+  assert.deepEqual(second,{sources:2,added:0,existing:2})
+  assert.equal(verifyCorpus(corpusDir).ok,true)
+ }finally{rmSync(dir,{recursive:true,force:true})}
 })
 
 test('desk conversion maps live world events quotes and signals without file assets',()=>{
