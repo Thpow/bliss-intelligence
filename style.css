@@ -192,3 +192,21 @@ summary{cursor:pointer;padding:5px 0}
 .pipestation.blocked{border-color:#d95d72;box-shadow:0 0 18px #d95d7230,inset 0 0 22px #d95d7214}
 .pipestation.blocked b{color:#ff607e;text-shadow:0 0 12px #ff607e88}
 @media(max-width:960px){.pipechain{grid-template-columns:repeat(2,1fr)}}
+
+.budgetgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.budgetmode{border:1px solid #29414d;border-radius:12px;padding:14px;background:linear-gradient(180deg,#0c1b25,#081119);min-height:280px}
+.caphead{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;color:#89aab7;font-size:10px;letter-spacing:.06em;margin:10px 0}
+.capline{height:13px;background:#071017;border:1px solid #29414d;border-radius:99px;position:relative;overflow:hidden;margin-bottom:14px}
+.capline .fill{display:block;width:100%;height:100%;transform-origin:left center;background:linear-gradient(90deg,#53fac0,#f7ba7c,#ff607e);box-shadow:0 0 16px #53fac066}
+.capline i,.tradebar div i{position:absolute;top:-3px;bottom:-3px;width:2px;background:#eaf6f4;box-shadow:0 0 8px #fff}
+.tradebars{display:grid;gap:7px;max-height:150px;overflow:auto;margin-bottom:12px}
+.tradebar{display:grid;grid-template-columns:1.6fr 2fr .45fr;gap:8px;align-items:center;font-size:10px;color:#91afba}
+.tradebar small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tradebar div{height:8px;background:#071017;border-radius:99px;position:relative;overflow:hidden;border:1px solid #29414d}
+.tradebar div .fill{display:block;width:100%;height:100%;transform-origin:left center;background:#56c9ff;box-shadow:0 0 10px #56c9ff66}
+.tradebar.over div .fill{background:#ff607e;box-shadow:0 0 10px #ff607e88}
+.tradebar span{text-align:right}
+.budgetcards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.budgetcards article{border:1px solid #29414d;border-radius:9px;padding:10px;min-height:76px;background:#081119}
+.budgetcards h3{margin-bottom:7px}
+@media(max-width:960px){.budgetgrid,.budgetcards{grid-template-columns:1fr}.caphead{grid-template-columns:repeat(2,1fr)}}
