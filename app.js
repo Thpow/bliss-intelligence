@@ -5,7 +5,7 @@ const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
 const pct=n=>(n*100).toFixed(2)+'%'
 const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
 const active=j=>['waiting','running','queued'].includes(j.status)
-let state,graph,borders,brain,costs,pipeline,budgetGate,selectedBrainId,view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',brain:'Brain',pipeline:'Pipeline',budget:'Budget',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
+let state,graph,borders,brain,costs,pipeline,budgetGate,pnlBoard,selectedBrainId,view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',brain:'Brain',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
 async function api(path,data){
   const r=await fetch('/'+path,{method:data?'POST':'GET',headers:{'X-Meridian':'desk','Content-Type':'application/json'},body:JSON.stringify(data)})
   const result=await r.json()
@@ -29,6 +29,7 @@ async function load(force=true){
     costs=await api('costs')
     if(view==='Pipeline')pipeline=await api('pipeline')
     if(view==='Budget')budgetGate=await api('budgets')
+    if(view==='Pnl')pnlBoard=await api('pnl')
     const changed=!state||JSON.stringify(next)!==JSON.stringify(state)
     state=next
     const n=state.jobs.filter(active).length
@@ -248,6 +249,23 @@ function budgetView(){
   return `<article class="stack budgetview"><div class="row"><h2>Budget gates</h2><small>PAPER/LIVE SEPARATED &middot; LEDGER-DERIVED</small></div>
    <div class="budgetgrid">${centers.map(([center,value])=>Object.entries(value.modes).map(([mode,data])=>modeCard(center,mode,data)).join('')).join('')}</div>
    <small>Usage sums same-day cap-consuming buy orders directly from the unified ledger; cancelled, failed and rejected rows do not consume budget. Skipped count is computed from filter-rejection orders.</small></article>`
+}
+function pnlView(){
+  const entries=pnlBoard?.entries||[]
+  const totals=pnlBoard?.totals||[]
+  const max=Math.max(1,...entries.flatMap(row=>[row.revenue,row.cost,Math.abs(row.net)]))
+  const ratio=n=>Math.min(1,Math.abs(n)/max)
+  const bar=(n,kind)=>`<div class="pnlbar"><span class="${kind}" style="transform:scaleX(${ratio(n)})"></span></div>`
+  const modeCell=row=>`<div class="pnlmode ${row.net<0?'loss':'profit'}"><div class="row"><h3>${esc(row.mode.toUpperCase())} <small>${esc(row.currency)}</small></h3><b>${usd(row.net)}</b></div>
+   <div class="pnlmetrics"><span>REVENUE ${usd(row.revenue)}</span><span>COST ${usd(row.cost)}</span><span>NET ${usd(row.net)}</span></div>
+   <div class="pnlflow"><small>REVENUE</small>${bar(row.revenue,'revenue')}<small>COST</small>${bar(row.cost,'cost')}</div>
+   <small>${row.cashflowCount} operating ledger cashflows · capital flows ${usd(row.capitalNet)} · ${row.reconciles?'reconciles to the cent':'reconciliation error'}</small></div>`
+  const totalCard=row=>`<section class="pnltotal ${row.net<0?'loss':'profit'}"><small>GLOBAL ${esc(row.mode.toUpperCase())} / ${esc(row.currency)}</small><h3>${usd(row.net)}</h3><div><span>REVENUE ${usd(row.revenue)}</span><span>COST ${usd(row.cost)}</span></div>${bar(row.net,row.net<0?'cost':'revenue')}</section>`
+  const byCenter=Map.groupBy(entries,row=>row.centerId)
+  return `<article class="stack pnlview"><div class="row"><h2>Center P&amp;L</h2><small>REVENUE - COST = NET &middot; CENT-EXACT LEDGER RECONCILIATION</small></div>
+   <div class="pnlhero">${totals.map(totalCard).join('')}</div>
+   <div class="pnlgrid">${[...byCenter].map(([center,rows])=>`<section class="pnlcenter"><div class="row"><h2>${esc(center)}</h2><small>${esc(rows[0]?.centerName||'')}</small></div><div class="pnlmodes">${rows.map(modeCell).join('')}</div></section>`).join('')}</div>
+   <small>Operating revenue/cost uses signed ledger cashflows of kind pnl, rebate and fee. Deposits, withdrawals and transfers are capital movement, not operating P&amp;L.</small></article>`
 }
 const layers={world:true,mind:true,routes:true}
 function atlasView(){
@@ -553,11 +571,11 @@ function editNote(n){
   }
 }
 function render(){
-  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Brain:'Living mind corpus',Pipeline:'Pipeline stations',Budget:'Budget gates',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
+  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Brain:'Living mind corpus',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
   $('#stamp').textContent='MERIDIAN  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
   $('#content').innerHTML=view==='Overview'?`${flow()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
-    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Outlets'?outletsView():
+    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Outlets'?outletsView():
     view==='Agents'?jobs():view==='Markets'?markets():
     notebook()
   if($('#ask'))$('#ask').onsubmit=async e=>{
@@ -675,7 +693,7 @@ document.onclick=e=>{
   const b=e.target.closest('button,[data-note],[data-mk]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);return}
-  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Pipeline')pipeline=null;if(view==='Budget')budgetGate=null;load(true);scrollTo(0,0)}
+  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Pipeline')pipeline=null;if(view==='Budget')budgetGate=null;if(view==='Pnl')pnlBoard=null;load(true);scrollTo(0,0)}
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
   if(b.outlet){
     const o=state.revenue.outlets.find(x=>x.id===b.outlet)

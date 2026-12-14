@@ -16,6 +16,7 @@ import {openLedger} from './ledger/index.mjs'
 import {monthlyCosts} from './ledger/costs.mjs'
 import {pipelineStatus,readHeartbeats} from './pipeline/status.mjs'
 import {budgetStatus,loadBudgets} from './ledger/budgets.mjs'
+import {centerPnl} from './ledger/pnl.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -324,6 +325,12 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/budgets'){
       const db=openLedger('runtime/ledger.sqlite')
       const result=budgetStatus(db,{budgets:loadBudgets('runtime/budgets.json')})
+      db.close()
+      return res.end(JSON.stringify(result))
+    }
+    if(req.method==='GET'&&path==='/pnl'){
+      const db=openLedger('runtime/ledger.sqlite')
+      const result=centerPnl(db)
       db.close()
       return res.end(JSON.stringify(result))
     }

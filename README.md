@@ -86,6 +86,13 @@ Bars show same-day cap-consuming buy orders, cards surface orders that would
 cross the per-trade or daily cap, and skipped counts derive from rejected
 ledger orders rather than a parallel counter.
 
+The P&L view reads `/pnl` from the same SQLite ledger. Signed operating
+cashflows (`pnl`, `rebate`, `fee`) become revenue when positive and cost when
+negative, so `revenue - cost` reconciles exactly to net to the cent. Paper and
+live modes are separate per center and in the global rollups. Deposits,
+withdrawals and transfers are reported as capital movement, never operating
+profit or cost.
+
 ## Private access
 
 Loopback only. No app login or public endpoint. For another device with
