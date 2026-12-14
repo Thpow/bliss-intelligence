@@ -305,3 +305,11 @@ Across iterations, the bot has oscillated between inactivity, isolated regime wi
 Repository root:…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt2]]
+- [[Devin sessions 2026-09 pt3]]
+- [[Devin sessions 2026-09 pt12]]
+- [[Mission control]]
+- [[Meridian]]

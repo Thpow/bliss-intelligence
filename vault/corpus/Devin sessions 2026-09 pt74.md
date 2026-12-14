@@ -279,3 +279,11 @@ The work progressed through these priorities:
 - **Priority 5:**…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt45]]
+- [[Devin sessions 2026-09 pt82]]
+- [[Devin sessions 2026-09 pt80]]
+- [[Mission control]]
+- [[Meridian]]

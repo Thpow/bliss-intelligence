@@ -114,3 +114,11 @@ The project involves rewriting a personal portfolio into an immersive 3D researc
 - **Legacy Files Neutralized**: Since `exec` deletion was not possible, legacy files were neutralized by overwriting them with single-line comments using the `write` tool (messages 89-121). This included 22 files from the initial user…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-08 pt8]]
+- [[Devin sessions 2026-08 pt10]]
+- [[Devin sessions 2026-08 pt9]]
+- [[Mission control]]
+- [[Meridian]]

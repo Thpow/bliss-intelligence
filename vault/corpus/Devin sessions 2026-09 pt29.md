@@ -198,3 +198,11 @@ Produce a diagnosis of synthetic iteration `#653` using exactly these five top-l
 The report must compare the displayed current-best result with the exploratory branch, explain behavior across normal, trend, volatile, crash, and stale regimes, address evaluator and data-quality concerns, discuss hit-rate anomalies, explain the exact duplication of normal and volatile results, discuss incomplete stale metrics, address self-cross prevention and artificial-fill validity, explain why the exploratory and displayed-best scores are not safely rankable, recommend matched-seed and multi-seed validation, provide conservative exact parameter recommendations where…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt30]]
+- [[Devin sessions 2026-09 pt28]]
+- [[Devin sessions 2026-09 pt31]]
+- [[Mission control]]
+- [[Meridian]]

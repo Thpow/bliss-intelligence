@@ -286,3 +286,11 @@ The current work is verification and release gating, not further strategy develo
 7. Determine whether returns…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt99]]
+- [[Devin sessions 2026-09 pt114]]
+- [[Devin sessions 2026-09 pt112]]
+- [[Mission control]]
+- [[Meridian]]

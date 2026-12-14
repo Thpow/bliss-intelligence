@@ -108,3 +108,11 @@ The primary goal was to achieve visual confirmation of the personal website, whi
 *   **Site Code Completeness (messages 13, 33, 48):** Despite the lack of visual confirmation, the code is considered complete, with all major features implemented according to the art direction and technical requirements. Agent 4's type sweep confirmed no TypeScript errors, and Agent 2's comprehensive code review passed all checks.…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-08 pt14]]
+- [[Devin sessions 2026-08 pt13]]
+- [[Devin sessions 2026-08 pt12]]
+- [[Mission control]]
+- [[Meridian]]

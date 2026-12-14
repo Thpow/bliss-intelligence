@@ -344,3 +344,11 @@ The user repeatedly requested live execution, including:
 - “build live…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09]]
+- [[Devin sessions 2026-09 pt3]]
+- [[Devin sessions 2026-09 pt42]]
+- [[Mission control]]
+- [[Meridian]]

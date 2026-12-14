@@ -273,3 +273,11 @@ The work initially addressed five strategy priorities:
 Static reviews concluded those five priorities are implemented and covered by regression tests. However, dynamic verification has not been obtained because the `exec` tool repeatedly…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt80]]
+- [[Devin sessions 2026-09 pt82]]
+- [[Devin sessions 2026-09 pt89]]
+- [[Mission control]]
+- [[Meridian]]

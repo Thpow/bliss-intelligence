@@ -276,3 +276,11 @@ Profitability has not been established. There is no authoritative runtime eviden
 The current work is verification of an already implemented profitability stack. Static inspection reportedly found a ten-part set of changes in the working tree, but the changes are believed to be uncommitted and…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt132]]
+- [[Devin sessions 2026-09 pt130]]
+- [[Devin sessions 2026-09 pt135]]
+- [[Mission control]]
+- [[Meridian]]

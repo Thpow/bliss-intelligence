@@ -319,3 +319,11 @@ Required sequence:
 7. Analyze fills,…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt168]]
+- [[Devin sessions 2026-09 pt163]]
+- [[Devin sessions 2026-09 pt167]]
+- [[Meridian]]
+- [[Mission control]]

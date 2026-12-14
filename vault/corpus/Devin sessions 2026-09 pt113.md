@@ -303,3 +303,11 @@ The intended end state is a safer strategy that:
 The work had reached a **runtime verification and consolidation phase** for a previously implemented profitability stack. No further strategy features were supposed to be added until…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt114]]
+- [[Devin sessions 2026-09 pt112]]
+- [[Devin sessions 2026-09 pt115]]
+- [[Mission control]]
+- [[Meridian]]

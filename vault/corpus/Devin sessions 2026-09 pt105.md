@@ -292,3 +292,11 @@ Original requirements included:
 > “Reduce exposure limit rejects — Don't try to place orders on markets where we already…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt104]]
+- [[Devin sessions 2026-09 pt103]]
+- [[Devin sessions 2026-09 pt112]]
+- [[Mission control]]
+- [[Meridian]]

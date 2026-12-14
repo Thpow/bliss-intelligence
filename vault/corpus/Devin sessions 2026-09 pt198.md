@@ -276,3 +276,11 @@ The intended end state is to:
 The immediate active sub-task is documentation maintenance for the `Uncommitted Changes Inventory` section of…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt197]]
+- [[Devin sessions 2026-09 pt200]]
+- [[Devin sessions 2026-09 pt196]]
+- [[Mission control]]
+- [[Meridian]]

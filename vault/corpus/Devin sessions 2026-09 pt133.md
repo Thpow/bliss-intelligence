@@ -285,3 +285,11 @@ The user’s original requirements include:
 > “Track settlements — When a market…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt131]]
+- [[Devin sessions 2026-09 pt132]]
+- [[Devin sessions 2026-09 pt129]]
+- [[Mission control]]
+- [[Meridian]]

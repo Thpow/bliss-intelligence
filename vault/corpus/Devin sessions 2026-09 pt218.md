@@ -312,3 +312,11 @@ The requested areas were:
 3. Track market settlements and their…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt217]]
+- [[Devin sessions 2026-09 pt220]]
+- [[Devin sessions 2026-09 pt215]]
+- [[Mission control]]
+- [[Meridian]]

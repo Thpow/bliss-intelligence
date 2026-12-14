@@ -281,3 +281,11 @@ No verified profitability claim or `PROFITABLE:` commit has been established.
 The active work is verification, not additional strategy development. Static source review was reported complete, but authoritative runtime validation…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt187]]
+- [[Devin sessions 2026-09 pt190]]
+- [[Devin sessions 2026-09 pt179]]
+- [[Mission control]]
+- [[Meridian]]

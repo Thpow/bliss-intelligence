@@ -303,3 +303,11 @@ The intended end state is a safer, empirically validated strategy that:
   `PROFITABLE: <description of what made…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt134]]
+- [[Devin sessions 2026-09 pt130]]
+- [[Devin sessions 2026-09 pt133]]
+- [[Mission control]]
+- [[Meridian]]

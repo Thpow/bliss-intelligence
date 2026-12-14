@@ -300,3 +300,11 @@ The immediate goal is to:
 -…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt172]]
+- [[Devin sessions 2026-09 pt175]]
+- [[Devin sessions 2026-09 pt179]]
+- [[Mission control]]
+- [[Meridian]]

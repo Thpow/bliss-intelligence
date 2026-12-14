@@ -301,3 +301,11 @@ The current sub-task is a **verification freeze**, not additional strategy devel
 - Run the…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt170]]
+- [[Devin sessions 2026-09 pt166]]
+- [[Devin sessions 2026-09 pt172]]
+- [[Mission control]]
+- [[Meridian]]

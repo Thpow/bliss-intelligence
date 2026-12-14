@@ -294,3 +294,11 @@ The current sub-task is a verification freeze. The strategy and risk changes wer
 No further strategy changes should be made until execution is restored and runtime…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt181]]
+- [[Devin sessions 2026-09 pt185]]
+- [[Devin sessions 2026-09 pt179]]
+- [[Mission control]]
+- [[Meridian]]

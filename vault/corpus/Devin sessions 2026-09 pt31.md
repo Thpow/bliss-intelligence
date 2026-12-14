@@ -201,3 +201,11 @@ The diagnosis must:
 -…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt33]]
+- [[Devin sessions 2026-09 pt32]]
+- [[Devin sessions 2026-09 pt28]]
+- [[Mission control]]
+- [[Meridian]]

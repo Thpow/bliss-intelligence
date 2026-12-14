@@ -312,3 +312,11 @@ The intended end state is:
 The current task is runtime verification of an implementation that was previously…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt211]]
+- [[Devin sessions 2026-09 pt208]]
+- [[Devin sessions 2026-09 pt213]]
+- [[Mission control]]
+- [[Meridian]]

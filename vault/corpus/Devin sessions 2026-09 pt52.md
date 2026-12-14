@@ -277,3 +277,11 @@ The user explicitly identified these problems:
 The current operational sub-task is narrower: preserve and apply the previously prepared stabilization patch, commit it, and validate it. Autonomous execution has repeatedly failed because the execution tool is unavailable or connection/rate-limited,…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt51]]
+- [[Devin sessions 2026-09 pt54]]
+- [[Devin sessions 2026-09 pt53]]
+- [[Mission control]]
+- [[Meridian]]

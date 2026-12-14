@@ -297,3 +297,11 @@ No additional strategy features should be added before verification is complete.
 ### Strategy problems being addressed…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt127]]
+- [[Devin sessions 2026-09 pt124]]
+- [[Devin sessions 2026-09 pt126]]
+- [[Mission control]]
+- [[Meridian]]

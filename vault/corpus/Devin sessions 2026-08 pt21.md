@@ -121,3 +121,11 @@ The conversation focused on refining the personal website project, specifically 
 - **`paper-layout.tsx` style consistency**: `paper-layout.tsx` (lines 26-30) was updated to standardize `fontFamily`, `fontSize`, `opacity` (`0.7` → `0.5`), and `marginTop`…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-08 pt23]]
+- [[Devin sessions 2026-08 pt22]]
+- [[Devin sessions 2026-08 pt20]]
+- [[Mission control]]
+- [[Meridian]]

@@ -267,3 +267,11 @@ The intended end state is a bot that:
 - Uses a profitability-oriented autopilot fitness function that…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt198]]
+- [[Devin sessions 2026-09 pt195]]
+- [[Devin sessions 2026-09 pt200]]
+- [[Mission control]]
+- [[Meridian]]

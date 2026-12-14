@@ -168,3 +168,11 @@ Continuously improve the devin-autopilot project itself. Read the code in autopi
 Acknowledge your role in one sentence. Do not output an instruction yet.
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt43]]
+- [[Devin sessions 2026-09 pt44]]
+- [[Devin sessions 2026-09 pt89]]
+- [[Mission control]]
+- [[Meridian]]

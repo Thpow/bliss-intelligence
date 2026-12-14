@@ -22,3 +22,11 @@ Target coverage (VERIFY each URL with curl first):
 Rules: pure append, no duplicates. ASCII only. Validate: cargo +stable test -p wwv-ingest external::tests::core_packages_parse_and_load_without_required_keys -- --exact. Commit as thomas powell, push: git push -u origin HEAD. Clean tree when done.
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-12]]
+- [[Project sas-geo-intelligence]]
+- [[Devin sessions 2026-11]]
+- [[Mission control]]
+- [[Desk architecture]]

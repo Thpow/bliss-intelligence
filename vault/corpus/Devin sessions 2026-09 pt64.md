@@ -317,3 +317,11 @@ No profitability claim has been validated. There is no authoritative commit hash
 - Live trading must not be…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt63]]
+- [[Devin sessions 2026-09 pt61]]
+- [[Devin sessions 2026-09 pt62]]
+- [[Mission control]]
+- [[Meridian]]

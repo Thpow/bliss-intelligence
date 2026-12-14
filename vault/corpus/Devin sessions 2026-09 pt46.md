@@ -273,3 +273,11 @@ The intended end state is a safer, maker-only, test-verified strategy that prese
 The immediate work has been stabilization and verification of a set of risk/execution changes before further strategy experimentation. The team has repeatedly attempted to freeze the working copy in a commit and run compile, focused tests, and simulation. However, command execution has…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt48]]
+- [[Devin sessions 2026-09 pt45]]
+- [[Devin sessions 2026-09 pt47]]
+- [[Mission control]]
+- [[Meridian]]

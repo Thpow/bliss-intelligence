@@ -282,3 +282,11 @@ The intended end state is a bot that:
 - Creates a commit only after reliable positive evidence, with a message…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt207]]
+- [[Devin sessions 2026-09 pt200]]
+- [[Devin sessions 2026-09 pt202]]
+- [[Mission control]]
+- [[Meridian]]

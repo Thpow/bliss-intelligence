@@ -115,3 +115,11 @@ The primary goal of this conversation is to finally capture the build output, ge
         3.  `npx vite build --mode client > vite-output.txt 2>&1; echo "EXIT:$?"`…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-08 pt13]]
+- [[Devin sessions 2026-08 pt15]]
+- [[Devin sessions 2026-08 pt12]]
+- [[Mission control]]
+- [[Meridian]]

@@ -115,3 +115,11 @@ The conversation focused on identifying and resolving various build-related and 
         - **Fix**: Replaced with the correct monolith…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-08 pt13]]
+- [[Devin sessions 2026-08 pt12]]
+- [[Devin sessions 2026-08 pt10]]
+- [[Mission control]]
+- [[Meridian]]

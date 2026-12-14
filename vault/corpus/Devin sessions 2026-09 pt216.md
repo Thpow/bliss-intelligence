@@ -297,3 +297,11 @@ Profitability has **not** been established. No `PROFITABLE:` commit has been cre
 The active sub-task was narrowed to…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt220]]
+- [[Devin sessions 2026-09 pt203]]
+- [[Devin sessions 2026-09 pt180]]
+- [[Mission control]]
+- [[Meridian]]

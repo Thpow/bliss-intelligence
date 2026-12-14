@@ -286,3 +286,11 @@ The intended end state is to:
 - Demonstrate…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt172]]
+- [[Devin sessions 2026-09 pt173]]
+- [[Devin sessions 2026-09 pt174]]
+- [[Mission control]]
+- [[Meridian]]

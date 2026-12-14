@@ -311,3 +311,11 @@ The intended end state is:
 The active sub-task is output review and runtime verification after substantial strategy changes were reported as structurally…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt223]]
+- [[Devin sessions 2026-09 pt220]]
+- [[Devin sessions 2026-09 pt218]]
+- [[Mission control]]
+- [[Meridian]]

@@ -310,3 +310,11 @@ The original rationale was:
 The intended end…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt112]]
+- [[Devin sessions 2026-09 pt115]]
+- [[Devin sessions 2026-09 pt121]]
+- [[Mission control]]
+- [[Meridian]]

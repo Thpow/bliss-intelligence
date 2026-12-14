@@ -301,3 +301,11 @@ Profitability has **not** been established, and no `PROFITABLE:` commit has been
 The only authorized source change so far was a focused risk/reward default adjustment in…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt222]]
+- [[Devin sessions 2026-09 pt220]]
+- [[Devin sessions 2026-09 pt218]]
+- [[Mission control]]
+- [[Meridian]]

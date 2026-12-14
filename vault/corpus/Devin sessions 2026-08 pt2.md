@@ -133,3 +133,11 @@ Continuously improve the devin-autopilot project itself. Read the code in autopi
 Acknowledge your role in one sentence. Wait for instructions; do not act yet.
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-08]]
+- [[Devin sessions 2026-09 pt75]]
+- [[Devin sessions 2026-08 pt17]]
+- [[Mission control]]
+- [[Meridian]]

@@ -304,3 +304,11 @@ The intended end state is a safer, empirically validated implementation that:
 No profitability…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt124]]
+- [[Devin sessions 2026-09 pt144]]
+- [[Devin sessions 2026-09 pt140]]
+- [[Mission control]]
+- [[Meridian]]

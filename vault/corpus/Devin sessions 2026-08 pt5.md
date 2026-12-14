@@ -179,3 +179,11 @@ REWRITE THIS ENTIRE WEBSITE FROM SCRATCH. Do NOT be influenced by the current co
 The site must feel like a monumental digital structure — impossible architecture rendered in light and shadow. Think Escher meets Brutalism meets speculative…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-08 pt16]]
+- [[Devin sessions 2026-08 pt24]]
+- [[Devin sessions 2026-08 pt6]]
+- [[Mission control]]
+- [[Meridian]]

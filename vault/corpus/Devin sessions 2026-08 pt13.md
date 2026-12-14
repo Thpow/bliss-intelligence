@@ -120,3 +120,11 @@ The project is to rewrite a personal portfolio as an immersive 3D research paper
     - `createScene` in `scene.ts` was made `async` to…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-08 pt14]]
+- [[Devin sessions 2026-08 pt15]]
+- [[Devin sessions 2026-08 pt12]]
+- [[Mission control]]
+- [[Meridian]]

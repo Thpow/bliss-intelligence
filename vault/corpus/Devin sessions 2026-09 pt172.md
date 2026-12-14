@@ -287,3 +287,11 @@ The original strategy goals are:
 The current work is a verification gate for a broad profitability stack already present on disk but not committed. Runtime verification has not been…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt175]]
+- [[Devin sessions 2026-09 pt174]]
+- [[Devin sessions 2026-09 pt179]]
+- [[Mission control]]
+- [[Meridian]]

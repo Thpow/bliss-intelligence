@@ -322,3 +322,11 @@ The current candidate parameters are unchanged from the failed #556 mutation:
 - `LEVEL_SIZE_DECAY = 0.69`…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt18]]
+- [[Devin sessions 2026-09 pt17]]
+- [[Devin sessions 2026-09 pt12]]
+- [[Mission control]]
+- [[Meridian]]

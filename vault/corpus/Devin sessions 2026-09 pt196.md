@@ -253,3 +253,11 @@ The intended end state is a system that:
 - Uses a profitability-oriented autopilot fitness function that rewards returns while penalizing…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt198]]
+- [[Devin sessions 2026-09 pt200]]
+- [[Devin sessions 2026-09 pt197]]
+- [[Mission control]]
+- [[Meridian]]

@@ -321,3 +321,11 @@ Two parameters changed simultaneously:
 Iteration 793…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt64]]
+- [[Devin sessions 2026-09 pt63]]
+- [[Devin sessions 2026-09 pt60]]
+- [[Mission control]]
+- [[Meridian]]

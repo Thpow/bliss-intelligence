@@ -302,3 +302,11 @@ The user identified these specific causes of losses:
 5. Settlements were not tracked, preventing accurate accounting and strategy learning.…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt220]]
+- [[Devin sessions 2026-09 pt222]]
+- [[Devin sessions 2026-09 pt219]]
+- [[Mission control]]
+- [[Meridian]]

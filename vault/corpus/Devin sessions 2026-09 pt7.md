@@ -302,3 +302,11 @@ The user then requested repository independence from the local Devin installatio
 The implementation documented optional ACP/Devin…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt2]]
+- [[Devin sessions 2026-09 pt42]]
+- [[Devin sessions 2026-09 pt17]]
+- [[Mission control]]
+- [[Meridian]]

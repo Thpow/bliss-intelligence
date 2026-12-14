@@ -193,3 +193,11 @@ The current sub-task is to produce a diagnosis of synthetic iteration `#653` usi
 The diagnosis must compare the displayed current-best result with the exploratory branch, cover all five stress regimes, discuss evaluator and data-quality concerns, explain anomalous hit rates, explain the exact duplication of normal and volatile results, address incomplete stale metrics, discuss self-cross prevention and artificial-fill validity, explain why the two reported scores are not safely rankable, recommend matched-seed and multi-seed validation, offer conservative synthetic-paper candidate parameters where appropriate, and…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt33]]
+- [[Devin sessions 2026-09 pt31]]
+- [[Devin sessions 2026-09 pt40]]
+- [[Mission control]]
+- [[Meridian]]

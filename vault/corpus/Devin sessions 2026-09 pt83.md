@@ -264,3 +264,11 @@ The work proceeded through several focused changes and reviews:
 - Exit-fill behavior was investigated and found to have two major…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt80]]
+- [[Devin sessions 2026-09 pt43]]
+- [[Devin sessions 2026-09 pt84]]
+- [[Mission control]]
+- [[Meridian]]

@@ -297,3 +297,11 @@ The active work is release-gating an existing profitability-fix stack before add
 8. Evaluate fills, equity, profit…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt120]]
+- [[Devin sessions 2026-09 pt121]]
+- [[Devin sessions 2026-09 pt122]]
+- [[Mission control]]
+- [[Meridian]]

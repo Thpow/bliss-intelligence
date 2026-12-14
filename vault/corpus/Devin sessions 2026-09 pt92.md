@@ -268,3 +268,11 @@ The original priorities were:
 The immediate task is…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt91]]
+- [[Devin sessions 2026-09 pt90]]
+- [[Devin sessions 2026-09 pt93]]
+- [[Mission control]]
+- [[Meridian]]

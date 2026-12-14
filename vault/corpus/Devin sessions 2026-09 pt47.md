@@ -263,3 +263,11 @@ The intended end state is a safer, maker-only, test-verified strategy that prese
 The immediate sub-task is to preserve and freeze a stabilization patch before any further strategy experimentation. The work repeatedly encountered unavailable command execution and automatic working-copy reverts. The latest durable artifact is…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt45]]
+- [[Devin sessions 2026-09 pt46]]
+- [[Devin sessions 2026-09 pt48]]
+- [[Mission control]]
+- [[Meridian]]

@@ -281,3 +281,11 @@ The desired end state is to:
 - Only after positive runtime evidence, create…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt191]]
+- [[Devin sessions 2026-09 pt183]]
+- [[Devin sessions 2026-09 pt185]]
+- [[Mission control]]
+- [[Meridian]]

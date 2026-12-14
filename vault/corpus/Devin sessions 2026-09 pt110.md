@@ -296,3 +296,11 @@ The intended end state is a safer, test-backed strategy that:
 - Aggressively fills exits through…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt114]]
+- [[Devin sessions 2026-09 pt108]]
+- [[Devin sessions 2026-09 pt112]]
+- [[Mission control]]
+- [[Meridian]]

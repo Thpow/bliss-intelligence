@@ -443,3 +443,11 @@ Bullet list…
 - XLK: 162.796 (1.652%)
 - XLE: 62.46 (1.281%)
 - USO: 139.64…
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-11]]
+- [[Devin sessions 2026-09 pt80]]
+- [[Devin sessions 2026-12]]
+- [[Mission control]]
+- [[Meridian]]

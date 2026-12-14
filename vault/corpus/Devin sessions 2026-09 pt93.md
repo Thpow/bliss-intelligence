@@ -318,3 +318,11 @@ The user asked for code-level changes focused on:
 The work expanded into a stack of strategy and risk-control changes:…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt94]]
+- [[Devin sessions 2026-09 pt92]]
+- [[Devin sessions 2026-09 pt91]]
+- [[Mission control]]
+- [[Meridian]]

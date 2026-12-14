@@ -111,3 +111,11 @@ The ongoing task is to rewrite a personal website from scratch, adhering to an "
 - **`vitest` Installation/Configuration:** `vitest` was not installed,…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-08 pt18]]
+- [[Devin sessions 2026-08 pt19]]
+- [[Devin sessions 2026-08 pt21]]
+- [[Mission control]]
+- [[Meridian]]

@@ -314,3 +314,11 @@ No repository implementation work was requested or performed.
 - Repository:…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt37]]
+- [[Devin sessions 2026-09 pt34]]
+- [[Devin sessions 2026-09 pt36]]
+- [[Mission control]]
+- [[Meridian]]

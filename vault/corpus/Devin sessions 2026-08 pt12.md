@@ -112,3 +112,11 @@ The primary goal of this session was to progress towards a successful build by a
     *   `experience.tsx`: Verified Agent 1's changes to datum line and tech tags to subtle white, retaining cyan for section numbers. A secondary cyan accent…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-08 pt13]]
+- [[Devin sessions 2026-08 pt14]]
+- [[Devin sessions 2026-08 pt10]]
+- [[Mission control]]
+- [[Meridian]]

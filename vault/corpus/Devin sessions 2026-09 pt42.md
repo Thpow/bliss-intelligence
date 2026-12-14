@@ -353,3 +353,11 @@ Focus on diagnosis. Suggest specific parameter changes (e.g., "reduce MODEL_WEIG
 Confirm you…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt12]]
+- [[Devin sessions 2026-09 pt17]]
+- [[Devin sessions 2026-09 pt19]]
+- [[Mission control]]
+- [[Meridian]]

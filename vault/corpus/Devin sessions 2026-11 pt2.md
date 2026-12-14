@@ -25,3 +25,11 @@ The user is operating a live autonomous trading desk on the SAS Geo Intelligence
 continously improve the look of [Thpow/wip-personal-site](https://github.com/Thpow/wip-personal-site) using vision
 
 </details>
+
+<!-- related -->
+## Related
+- [[Project sas-geo-intelligence]]
+- [[Devin sessions 2026-11]]
+- [[Devin sessions 2026-09]]
+- [[Mission control]]
+- [[Desk architecture]]

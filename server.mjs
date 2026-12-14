@@ -9,6 +9,7 @@ import {outlets,outletNames} from './outlets.mjs'
 import {chain,command,parse,providers} from './router.mjs'
 import {pulse} from './pulse.mjs'
 import {buildCorpus} from './corpus.mjs'
+import {relate} from './relate.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -164,6 +165,7 @@ const pulseInfo={lastRun:null,topic:null,newCount:0,brief:null,error:null,batch:
 async function runPulse(launchJob=true){
   try{
     await buildCorpus().catch(e=>{pulseInfo.error='corpus: '+e.message})
+    relate()
     const result=await pulse()
     Object.assign(pulseInfo,{lastRun:new Date().toISOString(),topic:result.topic,newCount:result.newCount,brief:result.brief,error:result.errors?.join('; ')||null})
     if(result.feedNoteNames?.length){

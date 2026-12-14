@@ -302,3 +302,11 @@ The user’s stated priority order is:
 The current task is not to add another…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt99]]
+- [[Devin sessions 2026-09 pt100]]
+- [[Devin sessions 2026-09 pt97]]
+- [[Mission control]]
+- [[Meridian]]

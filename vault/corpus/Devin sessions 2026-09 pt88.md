@@ -321,3 +321,11 @@ The intended end state is a tested strategy that:
 The active task is quality verification and release gating, not further implementation. The strategy backlog was hard-frozen after static review. No runtime evidence has been supplied in the conversation, and attempts to use the execution tool have failed due to…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt86]]
+- [[Devin sessions 2026-09 pt87]]
+- [[Devin sessions 2026-09 pt115]]
+- [[Mission control]]
+- [[Meridian]]

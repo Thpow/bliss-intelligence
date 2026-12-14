@@ -110,3 +110,11 @@ The primary goal of the recent cycles has been to prepare and activate a 3D "Dig
 *   **Wrapper Refactored:** The…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-08 pt21]]
+- [[Devin sessions 2026-08 pt23]]
+- [[Devin sessions 2026-08 pt20]]
+- [[Mission control]]
+- [[Meridian]]

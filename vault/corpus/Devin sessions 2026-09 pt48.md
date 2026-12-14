@@ -321,3 +321,11 @@ The desired end state is a safer maker-only paper/live architecture with:
 The immediate task has been stabilization and preservation of previously…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt46]]
+- [[Devin sessions 2026-09 pt47]]
+- [[Devin sessions 2026-09 pt49]]
+- [[Mission control]]
+- [[Meridian]]

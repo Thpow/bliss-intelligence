@@ -283,3 +283,11 @@ The active task is verification and release gating, not further strategy develop
 5. Commit accumulated changes…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt105]]
+- [[Devin sessions 2026-09 pt103]]
+- [[Devin sessions 2026-09 pt106]]
+- [[Mission control]]
+- [[Meridian]]

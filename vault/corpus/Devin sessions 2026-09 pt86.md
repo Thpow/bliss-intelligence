@@ -300,3 +300,11 @@ The intended end state is a tested, durable strategy that:
 The active sub-task is quality and longevity review of a frozen strategy backlog. Static review is complete, but runtime verification is still blocked because execution attempts repeatedly failed with connection/permission errors. No…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt87]]
+- [[Devin sessions 2026-09 pt85]]
+- [[Devin sessions 2026-09 pt88]]
+- [[Mission control]]
+- [[Meridian]]

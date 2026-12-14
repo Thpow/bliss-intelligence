@@ -296,3 +296,11 @@ The work later expanded into stabilization and risk controls:
 -…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt61]]
+- [[Devin sessions 2026-09 pt59]]
+- [[Devin sessions 2026-09 pt50]]
+- [[Mission control]]
+- [[Meridian]]

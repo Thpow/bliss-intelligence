@@ -113,3 +113,11 @@ The main goal of this conversation was to fix several issues and implement new f
 make it so the automation has a web dashboard which you can attach and fund / use your phantom wallet with
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-08 pt10]]
+- [[Devin sessions 2026-08 pt16]]
+- [[Devin sessions 2026-08 pt17]]
+- [[Mission control]]
+- [[Meridian]]

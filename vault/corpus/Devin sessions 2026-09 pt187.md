@@ -288,3 +288,11 @@ No verified profitability claim or `PROFITABLE:` commit has been established.
 The current sub-task is verification, not additional strategy development. Source-level review was reported complete, but authoritative runtime validation remains unavailable or incomplete because…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt183]]
+- [[Devin sessions 2026-09 pt185]]
+- [[Devin sessions 2026-09 pt181]]
+- [[Mission control]]
+- [[Meridian]]

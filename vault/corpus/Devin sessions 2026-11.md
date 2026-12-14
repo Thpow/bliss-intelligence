@@ -181,3 +181,11 @@ Set up the SAS Geo Intelligence platform locally on Windows (`C:\Users\thoma\Doc
 - Server launch (detached so it survives shell exit; documented in committed `AGENTS.md`):…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Project sas-geo-intelligence]]
+- [[Devin sessions 2026-09 pt46]]
+- [[Devin sessions 2026-09 pt45]]
+- [[Mission control]]
+- [[Desk architecture]]

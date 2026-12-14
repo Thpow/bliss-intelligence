@@ -332,3 +332,11 @@ The user asked for:
 - Better signal quality using the official settlement index / CF Benchmarks feed…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt138]]
+- [[Devin sessions 2026-09 pt142]]
+- [[Devin sessions 2026-09 pt144]]
+- [[Mission control]]
+- [[Meridian]]

@@ -311,3 +311,11 @@ The work moved from strategy implementation to verification and consolidation. T
 1. Inspect authoritative Git state and…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt160]]
+- [[Devin sessions 2026-09 pt173]]
+- [[Devin sessions 2026-09 pt186]]
+- [[Mission control]]
+- [[Meridian]]

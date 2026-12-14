@@ -243,3 +243,11 @@ The bot currently LOSES money. It has gone from $10 to ~$0.92. Your job is to ma
 3. **Cash dropped from $3.74 to $0.92** — slow capital…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt92]]
+- [[Devin sessions 2026-09 pt91]]
+- [[Devin sessions 2026-09 pt76]]
+- [[Mission control]]
+- [[Meridian]]

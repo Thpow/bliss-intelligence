@@ -292,3 +292,11 @@ The work is blocked pending operator action. The working copy repeatedly reverte
 The latest authoritative…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt52]]
+- [[Devin sessions 2026-09 pt50]]
+- [[Devin sessions 2026-09 pt53]]
+- [[Mission control]]
+- [[Meridian]]

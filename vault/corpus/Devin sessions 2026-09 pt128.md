@@ -286,3 +286,11 @@ The intended end state is a tested strategy that:
 - Filters…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt126]]
+- [[Devin sessions 2026-09 pt127]]
+- [[Devin sessions 2026-09 pt130]]
+- [[Mission control]]
+- [[Meridian]]

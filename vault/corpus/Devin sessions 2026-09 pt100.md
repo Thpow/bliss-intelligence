@@ -300,3 +300,11 @@ The immediate task is **runtime verification of an already accumulated strategy-
 The work is…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt98]]
+- [[Devin sessions 2026-09 pt99]]
+- [[Devin sessions 2026-09 pt97]]
+- [[Mission control]]
+- [[Meridian]]

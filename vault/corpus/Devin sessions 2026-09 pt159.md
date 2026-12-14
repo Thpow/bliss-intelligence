@@ -300,3 +300,11 @@ The intended end state is a bot with:
 - Autopilot fitness criteria aligned with profitability and risk.…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt160]]
+- [[Devin sessions 2026-09 pt161]]
+- [[Devin sessions 2026-09 pt162]]
+- [[Mission control]]
+- [[Meridian]]

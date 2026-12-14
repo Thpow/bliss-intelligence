@@ -317,3 +317,11 @@ The original user requirements included:
 > “Improve signal quality — The signal engine uses…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt97]]
+- [[Devin sessions 2026-09 pt99]]
+- [[Devin sessions 2026-09 pt95]]
+- [[Mission control]]
+- [[Meridian]]

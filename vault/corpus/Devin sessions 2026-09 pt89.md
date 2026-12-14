@@ -241,3 +241,11 @@ You are working on Mooney, a Kalshi crypto market-making bot. The project is at 
 The bot currently…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt80]]
+- [[Devin sessions 2026-09 pt75]]
+- [[Devin sessions 2026-09 pt82]]
+- [[Mission control]]
+- [[Meridian]]

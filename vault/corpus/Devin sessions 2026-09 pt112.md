@@ -300,3 +300,11 @@ The original user rationale and requested changes were:
 > “Improve signal quality — The signal engine uses EMA/RSI/volatility but not the official settlement index. Wire in the CF…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt114]]
+- [[Devin sessions 2026-09 pt121]]
+- [[Devin sessions 2026-09 pt124]]
+- [[Mission control]]
+- [[Meridian]]

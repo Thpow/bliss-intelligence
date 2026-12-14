@@ -238,3 +238,11 @@ The user identified five strategic priorities:
 The assistant is Agent 2, “Output Reviewer / Next Steps,” and must not modify code. Each turn should provide only one focused, actionable instruction for Agent 2’s…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt45]]
+- [[Devin sessions 2026-09 pt82]]
+- [[Devin sessions 2026-09 pt43]]
+- [[Mission control]]
+- [[Meridian]]

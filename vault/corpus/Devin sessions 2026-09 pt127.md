@@ -310,3 +310,11 @@ Only documentation changes have been authorized in this phase. Code and tests mu
 The immediate work began with verification and documentation…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt125]]
+- [[Devin sessions 2026-09 pt126]]
+- [[Devin sessions 2026-09 pt124]]
+- [[Mission control]]
+- [[Meridian]]

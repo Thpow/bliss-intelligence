@@ -289,3 +289,11 @@ The original rationale that must remain preserved was:
 > “Improve signal quality — The signal engine uses EMA/RSI/volatility but not the official settlement index. Wire in the CF Benchmarks feed…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt121]]
+- [[Devin sessions 2026-09 pt109]]
+- [[Devin sessions 2026-09 pt112]]
+- [[Mission control]]
+- [[Meridian]]

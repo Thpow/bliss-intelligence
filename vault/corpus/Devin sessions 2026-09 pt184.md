@@ -273,3 +273,11 @@ The intended end state is a conservative, empirically validated strategy that:
 The current sub-task is verification after a feature freeze. Prior work is believed to have implemented the strategy and accounting changes, but authoritative runtime validation has not been completed because command execution repeatedly failed with…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt185]]
+- [[Devin sessions 2026-09 pt183]]
+- [[Devin sessions 2026-09 pt186]]
+- [[Mission control]]
+- [[Meridian]]

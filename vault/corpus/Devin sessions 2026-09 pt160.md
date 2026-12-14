@@ -310,3 +310,11 @@ The immediate objective is to:
 -…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt162]]
+- [[Devin sessions 2026-09 pt158]]
+- [[Devin sessions 2026-09 pt168]]
+- [[Mission control]]
+- [[Meridian]]

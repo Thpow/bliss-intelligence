@@ -288,3 +288,11 @@ The latest explicit implementation request was to add a round-trip edge safety g
 - Do not implement Kelly-sizing changes or any…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt152]]
+- [[Devin sessions 2026-09 pt156]]
+- [[Devin sessions 2026-09 pt150]]
+- [[Mission control]]
+- [[Meridian]]

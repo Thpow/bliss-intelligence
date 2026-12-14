@@ -284,3 +284,11 @@ Immediately before the current summary, the user provided the analyst’s report
 The latest analyst conclusion is that #550 is not robust, that the #547–#550 region is seed-noise dominated, and that the search should reset to the #536 or…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt16]]
+- [[Devin sessions 2026-09 pt14]]
+- [[Devin sessions 2026-09 pt2]]
+- [[Mission control]]
+- [[Meridian]]

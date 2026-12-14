@@ -285,3 +285,11 @@ The user’s requested strategy improvements are:
 7. Add risk controls including fee-aware sizing, probability caps, expected-edge checks, inventory management, settlement timing…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt183]]
+- [[Devin sessions 2026-09 pt181]]
+- [[Devin sessions 2026-09 pt187]]
+- [[Mission control]]
+- [[Meridian]]

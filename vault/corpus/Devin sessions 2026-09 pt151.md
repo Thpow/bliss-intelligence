@@ -291,3 +291,11 @@ The current on-disk stack reportedly includes ten profitability-related changes,
 Static review indicated the changes are present and internally consistent, but runtime…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt153]]
+- [[Devin sessions 2026-09 pt149]]
+- [[Devin sessions 2026-09 pt152]]
+- [[Mission control]]
+- [[Meridian]]

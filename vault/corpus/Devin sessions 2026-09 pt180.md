@@ -309,3 +309,11 @@ The original documentation-audit phase authorized only documentation changes. Co
 The immediate sub-task was to audit and correct…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt179]]
+- [[Devin sessions 2026-09 pt181]]
+- [[Devin sessions 2026-09 pt160]]
+- [[Mission control]]
+- [[Meridian]]

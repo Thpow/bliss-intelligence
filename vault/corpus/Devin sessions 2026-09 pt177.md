@@ -277,3 +277,11 @@ No verified profitability claim has been established, and no verified `PROFITABL
 The work shifted from implementing the feature stack to validating an already-developed set of profitability and risk-control…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt179]]
+- [[Devin sessions 2026-09 pt175]]
+- [[Devin sessions 2026-09 pt181]]
+- [[Mission control]]
+- [[Meridian]]

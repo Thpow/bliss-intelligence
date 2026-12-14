@@ -271,3 +271,11 @@ The user’s original priorities were:
 The user explicitly requires that a `PROFITABLE: ...` commit only be made after paper trading demonstrates consistent positive returns across multiple…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt92]]
+- [[Devin sessions 2026-09 pt90]]
+- [[Devin sessions 2026-09 pt93]]
+- [[Mission control]]
+- [[Meridian]]

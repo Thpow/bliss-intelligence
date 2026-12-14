@@ -284,3 +284,11 @@ The effort is blocked pending operator execution. The only confirmed durable cod
 The operator must preserve intentional work, apply the patch, commit it, run verification, and provide the commit hash and outputs. No further strategy changes should be made until that stabilization baseline is committed and…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt61]]
+- [[Devin sessions 2026-09 pt54]]
+- [[Devin sessions 2026-09 pt60]]
+- [[Mission control]]
+- [[Meridian]]

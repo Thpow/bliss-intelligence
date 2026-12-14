@@ -159,3 +159,11 @@ The project involves rewriting a personal website from scratch, adhering to an "
     *   **`phase0-verify.ts` Phantom Exports:** References to…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-08 pt19]]
+- [[Devin sessions 2026-08 pt5]]
+- [[Devin sessions 2026-08 pt9]]
+- [[Mission control]]
+- [[Meridian]]

@@ -278,3 +278,11 @@ The desired end state is a strategy that:
 - Completes complementary YES/NO pairs safely…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt172]]
+- [[Devin sessions 2026-09 pt174]]
+- [[Devin sessions 2026-09 pt179]]
+- [[Mission control]]
+- [[Meridian]]

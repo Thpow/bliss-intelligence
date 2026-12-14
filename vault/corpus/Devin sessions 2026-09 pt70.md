@@ -316,3 +316,11 @@ The current sub-task is operationally applying and verifying a prepared stabiliz
    -…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt71]]
+- [[Devin sessions 2026-09 pt72]]
+- [[Devin sessions 2026-09 pt64]]
+- [[Mission control]]
+- [[Meridian]]

@@ -32,3 +32,11 @@ Battle.net logins instead.
 
 This tool only launches, arranges, and focuses windows. It never sends
 input to a game client. Don't add AutoHotkey-style key cloning on top…
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-11]]
+- [[Project sas-geo-intelligence]]
+- [[Devin sessions 2026-09 pt80]]
+- [[Mission control]]
+- [[Meridian]]

@@ -284,3 +284,11 @@ The user's core requirements included:
 The active…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt77]]
+- [[Devin sessions 2026-09 pt92]]
+- [[Devin sessions 2026-09 pt91]]
+- [[Mission control]]
+- [[Meridian]]

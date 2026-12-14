@@ -266,3 +266,11 @@ The intended end state is to:
   `PROFITABLE: <description of what made it…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt183]]
+- [[Devin sessions 2026-09 pt191]]
+- [[Devin sessions 2026-09 pt166]]
+- [[Mission control]]
+- [[Meridian]]

@@ -293,3 +293,11 @@ The user specified five main causes of losses:
 The work is in a **verification freeze**. A broad, uncommitted strategy and operational improvement stack is believed to exist on disk, but runtime verification has not been completed. No additional strategy features should be added until the existing…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt158]]
+- [[Devin sessions 2026-09 pt154]]
+- [[Devin sessions 2026-09 pt160]]
+- [[Mission control]]
+- [[Meridian]]

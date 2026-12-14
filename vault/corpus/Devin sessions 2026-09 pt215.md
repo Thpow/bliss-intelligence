@@ -294,3 +294,11 @@ The intended end state is:
 The current sub-task is output review and runtime verification after substantial strategy changes were reported as structurally complete through static inspection. Profitability…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt217]]
+- [[Devin sessions 2026-09 pt218]]
+- [[Devin sessions 2026-09 pt220]]
+- [[Mission control]]
+- [[Meridian]]

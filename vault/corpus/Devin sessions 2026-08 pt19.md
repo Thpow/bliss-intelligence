@@ -142,3 +142,11 @@ The primary goal of this conversation was to achieve a "BUILD GREEN" state for t
     *   After initial build attempts with stubs, `tsc --noEmit` failed with "Type check failed," but specific error lines…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-08 pt18]]
+- [[Devin sessions 2026-08 pt17]]
+- [[Devin sessions 2026-08 pt9]]
+- [[Mission control]]
+- [[Meridian]]

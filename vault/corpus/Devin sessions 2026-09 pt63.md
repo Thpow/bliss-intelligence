@@ -316,3 +316,11 @@ The immediate task is operationally applying and verifying an already-prepared s
 8.…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt64]]
+- [[Devin sessions 2026-09 pt62]]
+- [[Devin sessions 2026-09 pt61]]
+- [[Mission control]]
+- [[Meridian]]

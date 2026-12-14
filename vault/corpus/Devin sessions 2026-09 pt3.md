@@ -307,3 +307,11 @@ Most recent headline/history facts:
 The current regime results for the…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt2]]
+- [[Devin sessions 2026-09]]
+- [[Devin sessions 2026-09 pt42]]
+- [[Mission control]]
+- [[Meridian]]

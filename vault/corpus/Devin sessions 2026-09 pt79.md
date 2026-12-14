@@ -240,3 +240,11 @@ The user initially requested focused improvements in `mooney/execution.py`, `moo
    - Genuine new entries retained per-market…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt74]]
+- [[Devin sessions 2026-09 pt45]]
+- [[Devin sessions 2026-09 pt83]]
+- [[Mission control]]
+- [[Meridian]]

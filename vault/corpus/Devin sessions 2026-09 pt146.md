@@ -294,3 +294,11 @@ Additional goals include:
 The current active sub-task is **Quality & Longevity verification**, not…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt144]]
+- [[Devin sessions 2026-09 pt145]]
+- [[Devin sessions 2026-09 pt148]]
+- [[Mission control]]
+- [[Meridian]]

@@ -296,3 +296,11 @@ Profitability has **not** been established, and no `PROFITABLE:` commit has been
 The implementation work was completed earlier, but…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt210]]
+- [[Devin sessions 2026-09 pt211]]
+- [[Devin sessions 2026-09 pt213]]
+- [[Mission control]]
+- [[Meridian]]

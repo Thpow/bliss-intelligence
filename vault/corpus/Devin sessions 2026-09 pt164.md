@@ -308,3 +308,11 @@ The intended end state is a bot with:
 - Bounded outcome-based…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt162]]
+- [[Devin sessions 2026-09 pt166]]
+- [[Devin sessions 2026-09 pt168]]
+- [[Mission control]]
+- [[Meridian]]

@@ -305,3 +305,11 @@ The user’s original strategy priorities were:
 The active role is Agent 6 Documentation. The agent must not modify implementation code. The most recent requested work was to update `AGENTS.md` documenting the pair-completion probability-cap relaxation and its interaction with…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt93]]
+- [[Devin sessions 2026-09 pt95]]
+- [[Devin sessions 2026-09 pt98]]
+- [[Mission control]]
+- [[Meridian]]

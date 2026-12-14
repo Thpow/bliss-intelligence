@@ -293,3 +293,11 @@ Iteration 793 was positive in all five reported regimes, but the evidence does n
 The required response is analytical only. No implementation, deployment, autopilot control, live-trading decision, or repository…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt63]]
+- [[Devin sessions 2026-09 pt64]]
+- [[Devin sessions 2026-09 pt61]]
+- [[Mission control]]
+- [[Meridian]]

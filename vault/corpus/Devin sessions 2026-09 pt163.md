@@ -315,3 +315,11 @@ The required sequence is:
 6. Run the seeded four-window simulation.…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt149]]
+- [[Devin sessions 2026-09 pt162]]
+- [[Devin sessions 2026-09 pt165]]
+- [[Mission control]]
+- [[Meridian]]

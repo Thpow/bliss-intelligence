@@ -299,3 +299,11 @@ The latest known state:
 - Work is blocked until command execution is stable or the operator supplies command…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt112]]
+- [[Devin sessions 2026-09 pt114]]
+- [[Devin sessions 2026-09 pt113]]
+- [[Mission control]]
+- [[Meridian]]

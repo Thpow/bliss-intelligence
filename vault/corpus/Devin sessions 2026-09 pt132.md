@@ -283,3 +283,11 @@ The active work is verification and repository inspection of a previously implem
 The required…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt130]]
+- [[Devin sessions 2026-09 pt121]]
+- [[Devin sessions 2026-09 pt133]]
+- [[Mission control]]
+- [[Meridian]]

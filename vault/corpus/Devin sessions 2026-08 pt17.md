@@ -164,3 +164,11 @@ PROJECT PROMPT:
 REWRITE THIS ENTIRE WEBSITE FROM SCRATCH. Do NOT be influenced by the current code, structure, or styling. Treat this as a greenfield project. The only things to preserve are: (1)…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-08 pt18]]
+- [[Devin sessions 2026-08 pt19]]
+- [[Devin sessions 2026-08 pt6]]
+- [[Mission control]]
+- [[Meridian]]

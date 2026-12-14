@@ -291,3 +291,11 @@ The intended end state is a strategy that:
 - Completes complementary YES/NO pairs safely where…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt181]]
+- [[Devin sessions 2026-09 pt183]]
+- [[Devin sessions 2026-09 pt178]]
+- [[Mission control]]
+- [[Meridian]]

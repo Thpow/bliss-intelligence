@@ -290,3 +290,11 @@ The motivation is that the previous strategy had poor risk/reward: expensive con
 The immediate task is to preserve and commit a stabilization patch. Earlier code changes repeatedly reverted because command execution was unavailable. The working copy was most recently confirmed reverted…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt51]]
+- [[Devin sessions 2026-09 pt53]]
+- [[Devin sessions 2026-09 pt52]]
+- [[Mission control]]
+- [[Meridian]]

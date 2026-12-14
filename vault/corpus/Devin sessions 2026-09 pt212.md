@@ -317,3 +317,11 @@ The intended end state is:
 The immediate task has been runtime verification and output review after a previous implementation was considered structurally…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt211]]
+- [[Devin sessions 2026-09 pt206]]
+- [[Devin sessions 2026-09 pt213]]
+- [[Mission control]]
+- [[Meridian]]

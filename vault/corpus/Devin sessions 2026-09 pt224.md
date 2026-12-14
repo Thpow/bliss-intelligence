@@ -290,3 +290,11 @@ Recurring concerns included:
 - Losing…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt223]]
+- [[Devin sessions 2026-09 pt220]]
+- [[Devin sessions 2026-09 pt201]]
+- [[Mission control]]
+- [[Meridian]]

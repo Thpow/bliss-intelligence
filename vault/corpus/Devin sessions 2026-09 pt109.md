@@ -293,3 +293,11 @@ The current active task is **runtime verification of a substantial accumulated s
 No profitability claim has been established. No `PROFITABLE:` commit…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt115]]
+- [[Devin sessions 2026-09 pt121]]
+- [[Devin sessions 2026-09 pt107]]
+- [[Mission control]]
+- [[Meridian]]

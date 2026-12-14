@@ -313,3 +313,11 @@ The requested strategy improvements are:
 - Make evolutionary fitness use realized,…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt151]]
+- [[Devin sessions 2026-09 pt148]]
+- [[Devin sessions 2026-09 pt143]]
+- [[Mission control]]
+- [[Meridian]]

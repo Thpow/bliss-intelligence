@@ -283,3 +283,11 @@ The latest supplied evaluation is iteration 791/current iteration 792. No implem
 - No…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt54]]
+- [[Devin sessions 2026-09 pt55]]
+- [[Devin sessions 2026-09 pt57]]
+- [[Mission control]]
+- [[Meridian]]

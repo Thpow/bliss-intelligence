@@ -165,3 +165,11 @@ PROJECT PROMPT:
 REWRITE THIS ENTIRE WEBSITE FROM SCRATCH. Do NOT be influenced by the current code, structure, or styling. Treat this as a greenfield project. The only things to preserve are: (1) the deployment configuration (Qwik + Cloudflare Pages via wrangler.toml, package.json scripts, vite.config.ts adapter setup), and (2) the profile/content…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-08 pt24]]
+- [[Devin sessions 2026-08 pt17]]
+- [[Devin sessions 2026-08 pt19]]
+- [[Mission control]]
+- [[Meridian]]

@@ -294,3 +294,11 @@ No profitability claim has been established. No verified `PROFITABLE:` commit ex
 The immediate sub-task is to verify and consolidate a broad profitability/risk implementation believed to be present in the working tree. It has not been…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt154]]
+- [[Devin sessions 2026-09 pt150]]
+- [[Devin sessions 2026-09 pt151]]
+- [[Mission control]]
+- [[Meridian]]

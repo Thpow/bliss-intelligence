@@ -296,3 +296,11 @@ The user requested code changes covering:
 - Prevention of new orders when market exposure is already at…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt175]]
+- [[Devin sessions 2026-09 pt174]]
+- [[Devin sessions 2026-09 pt177]]
+- [[Mission control]]
+- [[Meridian]]

@@ -292,3 +292,11 @@ The required response is analytical only. It should not modify code, deploy anyt
 ### Repository…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt59]]
+- [[Devin sessions 2026-09 pt64]]
+- [[Devin sessions 2026-09 pt62]]
+- [[Mission control]]
+- [[Meridian]]

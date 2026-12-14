@@ -309,3 +309,11 @@ The original rationale to preserve is:
 The intended end state is a tested strategy…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt141]]
+- [[Devin sessions 2026-09 pt136]]
+- [[Devin sessions 2026-09 pt145]]
+- [[Mission control]]
+- [[Meridian]]

@@ -127,3 +127,11 @@ The project, an immersive 3D research paper about the Devin Autopilot multi-agen
     - **Research Paper Content**: `src/data/paper.ts` was created with all five sections (Abstract, Methodology, Architecture, Results,…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-08 pt8]]
+- [[Devin sessions 2026-08 pt9]]
+- [[Devin sessions 2026-08 pt12]]
+- [[Mission control]]
+- [[Meridian]]

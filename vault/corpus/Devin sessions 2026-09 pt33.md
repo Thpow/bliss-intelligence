@@ -215,3 +215,11 @@ This is an analytical task only. No repository implementation work is requested.
   -…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt32]]
+- [[Devin sessions 2026-09 pt31]]
+- [[Devin sessions 2026-09 pt34]]
+- [[Mission control]]
+- [[Meridian]]

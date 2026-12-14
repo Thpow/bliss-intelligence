@@ -321,3 +321,11 @@ The operator must:
 4. Run compile checks,…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt50]]
+- [[Devin sessions 2026-09 pt52]]
+- [[Devin sessions 2026-09 pt51]]
+- [[Mission control]]
+- [[Meridian]]

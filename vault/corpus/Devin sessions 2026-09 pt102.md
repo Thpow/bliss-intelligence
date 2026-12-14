@@ -290,3 +290,11 @@ The required progression remains:
 1. Inspect the working tree and…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt124]]
+- [[Devin sessions 2026-09 pt103]]
+- [[Devin sessions 2026-09 pt99]]
+- [[Mission control]]
+- [[Meridian]]

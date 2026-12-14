@@ -278,3 +278,11 @@ The intended end state is to:
 - Make autopilot fitness reward profitability while penalizing…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt197]]
+- [[Devin sessions 2026-09 pt198]]
+- [[Devin sessions 2026-09 pt200]]
+- [[Mission control]]
+- [[Meridian]]

@@ -315,3 +315,11 @@ The only authorized source change so far was a focused risk/reward default chang
 - `stop_loss_pct`: `50`…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt216]]
+- [[Devin sessions 2026-09 pt218]]
+- [[Devin sessions 2026-09 pt222]]
+- [[Mission control]]
+- [[Meridian]]

@@ -152,3 +152,11 @@ The site must feel like a monumental digital structure — impossible architectu
 - A restrained, high-contrast palette: deep…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-08 pt19]]
+- [[Devin sessions 2026-08 pt18]]
+- [[Devin sessions 2026-08 pt8]]
+- [[Mission control]]
+- [[Meridian]]

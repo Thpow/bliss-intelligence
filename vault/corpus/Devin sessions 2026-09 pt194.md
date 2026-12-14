@@ -278,3 +278,11 @@ The intended end state is to:
 - Only after positive…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt190]]
+- [[Devin sessions 2026-09 pt192]]
+- [[Devin sessions 2026-09 pt193]]
+- [[Mission control]]
+- [[Meridian]]

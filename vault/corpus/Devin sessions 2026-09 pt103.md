@@ -296,3 +296,11 @@ The immediate task is verification and release gating, not additional strategy d
 6. Run the four-window simulation.…
 
 </details>
+
+<!-- related -->
+## Related
+- [[Devin sessions 2026-09 pt104]]
+- [[Devin sessions 2026-09 pt105]]
+- [[Devin sessions 2026-09 pt101]]
+- [[Mission control]]
+- [[Meridian]]
