@@ -229,9 +229,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M4.11": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "ledger/pnl.mjs aggregates signed operating cashflows (pnl/rebate/fee) with integer-cent arithmetic into revenue, cost and net per center and global totals, with paper/live modes separated and capital flows excluded. /pnl plus the P&L cockpit render global paper/live cards and per-center mode panels; legacy lowercase center ids roll into canonical uppercase centers. Browser-verified against the imported runtime ledger (PC4 paper net -$3.65 reconciled exactly).",
+      "updated": "2026-12-14T07:05:29.172021Z"
     },
     "M4.12": {
       "status": "pending",
