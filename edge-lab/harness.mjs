@@ -48,7 +48,8 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
    outOfSampleMetrics:{...oosMetrics,netPnl:round(oosMetrics.netPnl),expectancy:round(oosMetrics.expectancy),winRate:round(oosMetrics.winRate),maxDrawdown:round(oosMetrics.maxDrawdown),profitFactor:roundNullable(oosMetrics.profitFactor)},
    verdict:accepted?'research-accepted':'rejected'
   }
-  const body=`Edge lab verdict ${adapter.id}: hypothesis ${result.hypothesis}; window ${window.start}..${window.end}; train ${split.train.length}, OOS ${split.outOfSample.length}; OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)}, expectancy ${round(oosMetrics.expectancy)}, drawdown ${round(oosMetrics.maxDrawdown)}; verdict ${result.verdict}`
+  const shortHypothesis=result.hypothesis.replace(/\s+/g,' ').slice(0,64)
+  const body=`Edge lab verdict ${adapter.id}: OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)}, expectancy ${round(oosMetrics.expectancy)}, drawdown ${round(oosMetrics.maxDrawdown)}; window ${window.start}..${window.end}; verdict ${result.verdict}; hypothesis ${shortHypothesis}`
   const entry=appendEntry(corpusDir,{
    at,
    body,

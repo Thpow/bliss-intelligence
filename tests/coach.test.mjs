@@ -1,0 +1,69 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs'
+import {join} from 'node:path'
+import {tmpdir} from 'node:os'
+import {verifyCorpus} from '../corpus/sealed.mjs'
+import {mineSetupPatterns,proposeCoachExperiment,runCoachExperiment} from '../coach.mjs'
+
+function tempdir(){return mkdtempSync(join(tmpdir(),'coach-'))}
+function trip(index,pnl,r){
+ return {
+  underlying:'SPY',strategy:'put_spread',centerId:'PC3',outcome:pnl>0?'win':'loss',netPnlUsd:pnl,r,
+  closedAt:`2026-01-${String(index).padStart(2,'0')}T00:00:00Z`,
+  attribution:{thesisUsd:pnl*.5,timingUsd:pnl*.2,exitUsd:pnl*.3,haircutUsd:-1}
+ }
+}
+
+test('coach mines setup patterns deterministically and proposes a conservative experiment',()=>{
+ const attribution={trips:[trip(1,-20,-.5),trip(2,-10,-.25),trip(3,8,.2)]}
+ const patterns=mineSetupPatterns(attribution.trips)
+ assert.equal(patterns.length,1)
+ assert.equal(patterns[0].setup,'SPY put spread')
+ assert.equal(patterns[0].tradeCount,3)
+ const mined=proposeCoachExperiment(attribution,{now:new Date('2026-02-02T00:00:00Z')})
+ assert.equal(mined.proposal.adapterId,'options-spread')
+ assert.equal(mined.proposal.baseline.losses,2)
+ assert.equal(mined.proposal.autoApply,false)
+ assert.match(mined.proposal.hypothesis,/tighten entry selection/)
+})
+
+test('coach proposal runs through edge lab and writes a cited verdict note',()=>{
+ const dir=tempdir()
+ try{
+  const attribution={trips:[trip(1,-20,-.5),trip(2,-10,-.25)]}
+  const options=Array.from({length:10},(_,index)=>({
+   at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,
+   expectedMovePct:.08,
+   atmIvPct:.05,
+   spreadPct:.01,
+   returnPct:.025
+  }))
+  const result=runCoachExperiment({attribution,datasets:{'options-spread':options},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),now:new Date('2026-02-02T00:00:00Z')})
+  assert.equal(result.status,'tested')
+  assert.equal(result.edgeLab.results.length,1)
+  assert.equal(verifyCorpus(join(dir,'corpus')).count,1)
+  const note=readFileSync(result.edgeLab.noteFile,'utf8')
+  assert.match(note,new RegExp(result.proposal.id))
+  assert.match(note,/OOS trades/)
+  assert.match(note,/\[entry:[0-9a-f]{64}\]/)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('coach never fabricates a verdict when the adapter dataset is absent',()=>{
+ const dir=tempdir()
+ try{
+  const attribution={trips:[trip(1,-20,-.5),trip(2,-10,-.25)]}
+  const result=runCoachExperiment({attribution,datasets:{},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),now:new Date('2026-02-02T00:00:00Z')})
+  assert.equal(result.status,'missing-dataset')
+  assert.equal(result.missingDataset,'options-spread')
+  assert.equal(verifyCorpus(join(dir,'corpus')).count,0)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('server wires weekly coach cycle and strata exposes the experiment',()=>{
+ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
+ for(const needle of ['runCoachCycle','loadEdgeLabDatasets','/coach/run',"path==='/coach'",'edgeCoach'])assert.ok(server.includes(needle),needle)
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ assert.ok(app.includes('Edge Lab experiment'))
+})
