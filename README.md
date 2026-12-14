@@ -140,6 +140,16 @@ fixture reproduces the historical 3W/7L ≈ -$43 sample (actual reconstructed
 net -$41.84); details are in `docs/attribution-audit.md` and
 `docs/attribution-audit.json`.
 
+## Expectancy verdicts
+
+`GET /expectancy` groups round trips by center and strategy, then reports mean
+R plus deterministic 90% bootstrap confidence intervals. A strategy is
+promotable only with at least five round trips and a CI entirely above zero;
+negative/inconclusive strategies can never be promoted. `POST
+/expectancy/file-recommendations` files eligible recommendations into the
+sealed approval inbox as `clamp-change` requests. They are evidence and operator
+review prompts only: no clamp, autonomy or trading parameter is auto-applied.
+
 ## Private access
 
 Loopback only. No app login or public endpoint. For another device with

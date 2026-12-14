@@ -59,7 +59,7 @@ function attributionSplit({entry,exit,grossEdgeUsd,executionCostUsd}){
  return split
 }
 
-export function attributeRoundTrips(orders,{through=null,theoryAudit=false}={}){
+export function attributeRoundTrips(orders,{through=null,theoryAudit=false,centerId='PC3'}={}){
  const sorted=[...orders].sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)))
  const opens=sorted.filter(order=>isOpen(order)&&(!through||String(order.createdAt)<=through))
  const closes=sorted.filter(isClose)
@@ -85,6 +85,7 @@ export function attributeRoundTrips(orders,{through=null,theoryAudit=false}={}){
   const r=riskUsd?money(netPnlUsd/riskUsd):0
   trips.push({
    id:`${entry.id}->${exit.id}`,
+   centerId,
    theoryId:theoryIdFor(entry,exit),
    underlying:entry.underlying,
    strategy:entry.strategy,
