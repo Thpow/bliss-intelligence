@@ -325,7 +325,7 @@ function markets(){
     <article class="stack"><h2>Simulated fills / ${m.symbol}</h2><p>Yahoo Finance adjusted daily closes. $10,000 starting cash. Signal from the previous close, filled at the next close. All in or cash; 5 bps each way. No taxes or interest. In-sample only.</p><div class="scroll">${[...m.trades].reverse().map(t=>`<div class="line row">${t.date} <b class="${t.side==='Buy'?'mint':'gold'}">${t.side}</b> ${usd(t.close)} <small>Fee ${usd(t.fee)}</small></div>`).join('')}</div></article>`
 }
 const kindColor={Notebook:'#bba1ff',Agents:'#70eeb6',Corpus:'#f7ba7c',Feed:'#df8c88',Graphify:'#62d8ff'}
-let mindcam={k:1,x:0,y:0},mindmatches=new Set(),mindsel=null,mindnodes,mindedges
+let mindcam={k:1,x:0,y:0},mindmatches=new Set(),mindsel=null,mindnodes,mindedges,mindhidden=new Set(),mindrepaint=null
 function mindView(){
   const n=state.notes.length
   return `<div class="grid mind"><article><div class="row"><h2>Mind corpus</h2><small>${n} NOTES &middot; DRAG PAN &middot; WHEEL ZOOM</small></div>
@@ -380,7 +380,7 @@ function mindgraph(canvas){
   const kc=n=>kindColor[n.kind]||'#62d8ff'
   const counts={}
   for(const x of mindnodes)counts[x.n.kind]=(counts[x.n.kind]||0)+1
-  $('#mkinds').innerHTML=Object.entries(counts).map(([k,v])=>`<span data-c="${kindColor[k]}">&#9679; ${k} ${v}</span>`).join('')
+  $('#mkinds').innerHTML=Object.entries(counts).map(([k,v])=>`<span data-c="${kindColor[k]}" data-mk="${k}" class="${mindhidden.has(k)?'off':''}">&#9679; ${k} ${v}</span>`).join('')
   document.querySelectorAll('#mkinds [data-c]').forEach(el=>el.style.color=el.dataset.c)
   let hover=null,drag=null
   const toWorld=e=>({x:(e.offsetX-w*.06-mindcam.x)/mindcam.k,y:(e.offsetY-h*.5-mindcam.y)/mindcam.k})
@@ -389,11 +389,13 @@ function mindgraph(canvas){
     c.save();c.translate(w*.06+mindcam.x,h*.5+mindcam.y);c.scale(mindcam.k,mindcam.k)
     c.lineWidth=.6/mindcam.k
     for(const [A,B] of mindedges){
+      if(mindhidden.has(A.n.kind)||mindhidden.has(B.n.kind))continue
       c.strokeStyle=kindColor[A.n.kind]+'22'
       c.beginPath();c.moveTo(A.x,A.y);c.lineTo(B.x,B.y);c.stroke()
     }
     c.globalCompositeOperation='lighter'
     for(const x of mindnodes){
+      if(mindhidden.has(x.n.kind))continue
       const hot=mindmatches.has(x.n.name.toLowerCase()),sel=mindsel===x.n.name
       const r=Math.min(7,(1.4+Math.sqrt(x.deg)*1.2)*(hot?1.9:1)*(sel?1.7:1))
       c.fillStyle=kc(x.n)+(hot||sel?'55':'1e')
@@ -403,6 +405,7 @@ function mindgraph(canvas){
     }
     c.globalCompositeOperation='source-over'
     for(const x of mindnodes){
+      if(mindhidden.has(x.n.kind))continue
       const hot=mindmatches.has(x.n.name.toLowerCase()),sel=mindsel===x.n.name
       const r=Math.min(7,(1.4+Math.sqrt(x.deg)*1.2)*(hot?1.9:1)*(sel?1.7:1))
       if(x.deg>=7||hot||sel||x===hover){
@@ -412,11 +415,11 @@ function mindgraph(canvas){
     }
     c.restore()
   }
-  paint()
+  paint();mindrepaint=paint
   canvas.onpointermove=e=>{
     if(drag){mindcam.x+=e.offsetX-drag.x;mindcam.y+=e.offsetY-drag.y;drag={x:e.offsetX,y:e.offsetY};paint();return}
     const p=toWorld(e)
-    const near=mindnodes.map(x=>({x,d:Math.hypot(x.x-p.x,x.y-p.y)})).sort((a,b)=>a.d-b.d)[0]
+    const near=mindnodes.filter(x=>!mindhidden.has(x.n.kind)).map(x=>({x,d:Math.hypot(x.x-p.x,x.y-p.y)})).sort((a,b)=>a.d-b.d)[0]
     const hit=near&&near.d<12/mindcam.k?near.x:null
     if(hit!==hover){hover=hit;$('#mprobe').textContent=hit?`${hit.n.name} — ${hit.n.kind} · ${hit.deg} links`:'Hover a node · click to open it';paint()}
     canvas.style.cursor=hit?'pointer':drag?'grabbing':'grab'
@@ -633,7 +636,7 @@ window.onresize=draw
 $('#close').onclick=()=>$('#modal').close()
 $('#new').onclick=()=>mission()
 document.onclick=e=>{
-  const b=e.target.closest('button,[data-note]')?.dataset
+  const b=e.target.closest('button,[data-note],[data-mk]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);return}
   if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());render();scrollTo(0,0)}
@@ -644,6 +647,7 @@ document.onclick=e=>{
   }
   if(b.action)action(b.action,{}).then(render)
   if(b.note!=null){current=b.note;render();if(innerWidth<760)$('.reader').scrollIntoView()}
+  if(b.mk!=null){mindhidden.has(b.mk)?mindhidden.delete(b.mk):mindhidden.add(b.mk);e.target.classList.toggle('off');mindrepaint?.();return}
   if(b.mind!=null){
     const n=noteByName(b.mind)
     if(!n)return

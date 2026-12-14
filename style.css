@@ -165,3 +165,6 @@ summary{cursor:pointer;padding:5px 0}
 @media(max-width:760px){.notebook{display:block}.notebook aside:first-child{max-height:240px}.page h1{font-size:27px}.page{max-height:none}.reader{border:0}}
 @media(max-width:960px){.grid{grid-template-columns:1fr}.job{grid-template-columns:1fr 1fr 1fr 95px}.job em{display:none}.wrap{width:94%}nav{gap:0}.grid.mind{grid-template-columns:1fr}#mindgraph{height:340px}}
 @media(max-width:680px){header .wrap{flex-wrap:wrap;padding-top:13px;gap:4px}nav{order:3;width:100%;justify-content:space-between}nav button{padding:15px 5px}.heading{margin:22px 0}.heading small{font-size:10px}.primary{padding:10px;font-size:14px}article{padding:15px}.row{flex-wrap:wrap;gap:8px}.metrics{gap:12px}.metrics b{font-size:14px}.job{grid-template-columns:1fr 1fr 84px;gap:6px}.job small:last-child{display:none}dialog{padding:18px}.value span{font-size:14px}.grid{gap:14px}canvas{height:215px}#network{height:270px}}
+
+#mkinds span{cursor:pointer;user-select:none}
+#mkinds span.off{opacity:.3}
