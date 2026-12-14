@@ -80,7 +80,7 @@ export function paintBrain(canvas,brain,onSelect,selectedId){
  const live=()=>!times.length||replay.index>=times.length-1
  const visibleNodes=()=>nodes.filter(node=>{const at=+new Date(node.entry.at);return Number.isFinite(at)?at<=cutoffTime():live()})
  let cam={k:1,x:0,y:0},hover=null,drag=null,selected=selectedId?nodes.find(node=>node.entry.id===selectedId)?.entry||null:null
- let scene=null,sceneKey=''
+ let scene=null,sceneKey='',frame=null
  function ensureScene(visible){
   const key=`${w}x${h}:${brain?.count||0}:${brain?.head||''}:${visible.length}:${cutoffTime()}:${visible.at(-1)?.entry.id||'empty'}`
   if(!scene||sceneKey!==key){scene=renderScene(visible,w,h,Math.max(2,d));sceneKey=key}
@@ -102,6 +102,10 @@ export function paintBrain(canvas,brain,onSelect,selectedId){
   if(now-(replay.lastAdvance||0)<65)return
   replay.lastAdvance=now
   replay.index++
+ }
+ function schedule(){
+  if(frame!==null)return
+  frame=requestAnimationFrame(now=>{frame=null;paint(now)})
  }
  function paint(now=performance.now()){
   if(!canvas.isConnected)return
@@ -129,7 +133,7 @@ export function paintBrain(canvas,brain,onSelect,selectedId){
   c.fillStyle='#67d6ff88';c.font='10px Consolas,monospace'
   c.fillText(`BRAINSTEM / HASH CHAIN — ${visible.length}/${nodes.length}`,14,18)
   updateTransport(visible)
-  if(fresh.length||replay.playing)requestAnimationFrame(paint)
+  if((live()&&fresh.length)||replay.playing)schedule()
  }
  function point(e){return{x:(e.offsetX-w/2-cam.x)/cam.k+w/2,y:(e.offsetY-h/2-cam.y)/cam.k+h/2}}
  function nearest(e){
