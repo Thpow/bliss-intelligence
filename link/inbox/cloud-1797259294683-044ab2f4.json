@@ -1,0 +1,1 @@
+{"action":"spawn","params":{"prompt":"Read C:\\Users\\thoma\\Documents\\wolc\\meridian\\runtime\\shared-repos\\bliss\\docs\\edge-lab.md and reply with exactly the first heading you find.","provider":"devin","timeout_ms":180000}}
