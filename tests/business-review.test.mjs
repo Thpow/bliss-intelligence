@@ -74,6 +74,17 @@ test('business review cites corpus evidence and creates approval-gated recommend
  assert.match(readFileSync(join(dir,'Business review.md'),'utf8'),/Monthly business review — 2026-11/)
  db.close()
 })
+test('multiple qualifying strategies each reach the approval inbox',()=>{
+ const verdict=strategy=>({centerId:'PC3',strategy,promotionRecommended:true,meanR:.4,ci90R:[.1,.7],tradeCount:8,netPnlUsd:20,promotionRule:'test'})
+ const review=businessReview({pnl:{entries:[]},allocation:{rows:[]},attribution:{summary:{}},expectancy:{verdicts:[verdict('long_put'),verdict('call_spread')]},entries,now:new Date('2026-12-01T00:00:00Z')})
+ assert.equal(review.recommendations.length,2)
+ const dir=mkdtempSync(join(tmpdir(),'review-scale-'))
+ const result=fileBusinessReview(join(dir,'Business review.md'),join(dir,'approvals.json'),join(dir,'corpus'),review,{now:new Date('2026-12-01T00:00:00Z')})
+ assert.equal(result.requests.length,2)
+ const approvals=loadApprovals(join(dir,'approvals.json'))
+ assert.equal(approvals.length,2)
+ assert.notEqual(approvals[0].actionRef,approvals[1].actionRef)
+})
 test('automatic filing waits for the first of the month',()=>{
  const review=businessReview({pnl:{entries:[]},allocation:{rows:[]},attribution:{summary:{}},expectancy:{verdicts:[]},entries,now:new Date('2026-12-02T00:00:00Z')})
  const dir=mkdtempSync(join(tmpdir(),'review-wait-'))

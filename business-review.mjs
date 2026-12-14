@@ -69,9 +69,10 @@ export function businessReviewMarkdown(review){
 }
 
 export function reviewApprovalPayload(review,recommendation){
+ const discriminator=String(recommendation.verdict?.strategy||`${recommendation.center?.mode||'center'}-${recommendation.center?.currency||''}`).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'review'
  return {
   kind:'clamp-change',
-  actionRef:`business-review:${review.month}:${recommendation.centerId}:${recommendation.action}`,
+  actionRef:`business-review:${review.month}:${recommendation.centerId}:${recommendation.action}:${discriminator}`,
   title:recommendation.title,
   detail:`${recommendation.reason}. This monthly business-review recommendation is a prompt for operator review only; no cap, autonomy, publication or runtime state is changed automatically.`,
   payload:{month:review.month,...recommendation,autoApply:false}
