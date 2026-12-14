@@ -121,6 +121,16 @@ The frozen 20-brief acceptance set lives in `evals/grader-briefs.json`. Run
 local Ollama worker. Latest medians and off-task rates are reported in
 `docs/grader-eval.md`; the gate requires an off-task rate below 5%.
 
+## Corpus workspace
+
+The Workspace view places the growing brain, a sealed-note reader and a
+corpus-grounded chat panel side by side. Clicking a neuron or citation opens
+its full entry; terms from the latest question are highlighted in the note.
+Chat uses `POST /workspace-chat`, which packs ranked sealed-corpus excerpts
+under a 900-token budget, deduplicates repeated evidence and cites full
+`entry:<sha256>` ids. It does not invent an answer when the corpus has no
+matching evidence.
+
 ## Private access
 
 Loopback only. No app login or public endpoint. For another device with

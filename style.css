@@ -251,3 +251,25 @@ summary{cursor:pointer;padding:5px 0}
 .approvalactions{display:flex;gap:9px;margin-top:12px}
 button.danger{color:#ff8ca0;border-color:#6f2f3e;background:#210d14}
 @media(max-width:760px){.approvalsummary{grid-template-columns:repeat(2,1fr)}.approvalform>div{grid-template-columns:1fr}}
+
+.workspaceview{border:1px solid var(--line);border-radius:15px;padding:18px;background:radial-gradient(ellipse at 20% 0%,#18243a99,transparent 45%),linear-gradient(135deg,#0b151e,#070d13)}
+.workgrid{display:grid;grid-template-columns:34% 32% 34%;gap:12px;min-height:590px}
+.workgrid section{border:1px solid #29414d;border-radius:13px;background:#081119cc;padding:12px;min-width:0;overflow:hidden}
+.workbrain{display:flex;flex-direction:column}
+.workbrain canvas{flex:1;width:100%;min-height:510px;border-radius:9px;background:radial-gradient(ellipse,#121a2a,#04080d 72%)}
+.worknote{display:flex;flex-direction:column}
+#workspacenote{overflow:auto;min-height:0;flex:1;padding-right:4px}
+.workspacetext{font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+mark{background:#ffbc6155;color:#ffe0ad;border-radius:3px;padding:0 2px;box-shadow:0 0 8px #ffbc6133}
+.workchat{display:flex;flex-direction:column}
+.chatlog{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px;margin-bottom:10px}
+.chatmsg{border:1px solid #21303f;border-radius:11px;padding:10px;background:#0a1720;max-width:94%}
+.chatmsg.user{align-self:flex-end;background:#10231e;border-color:#245448}
+.chatmsg.assistant{align-self:flex-start}
+.chatmsg p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;margin-top:4px}
+.citations{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.citation{font:9px var(--mono);color:#62d8ff;background:#071625;border:1px solid #1e4d66;border-radius:99px;padding:3px 7px}
+#workspaceask{display:grid;grid-template-columns:1fr auto;gap:8px}
+#workspaceask input{margin:0!important}
+#workspaceask .primary{width:auto}
+@media(max-width:1060px){.workgrid{grid-template-columns:1fr}.workbrain canvas{min-height:330px}}

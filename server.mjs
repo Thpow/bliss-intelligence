@@ -19,6 +19,8 @@ import {budgetStatus,loadBudgets} from './ledger/budgets.mjs'
 import {centerPnl} from './ledger/pnl.mjs'
 import {decideApproval,refreshApprovals,requestApproval,requireApproval} from './approvals.mjs'
 import {gradeJobOutput} from './grader.mjs'
+import {readEntries} from './corpus/sealed.mjs'
+import {workspaceAnswer} from './workspace.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -265,6 +267,7 @@ async function action(path,data){
   if(path==='/approvals/request')return requestApproval(approvalStore,approvalCorpus,data)
   if(path==='/approvals/decide')return decideApproval(approvalStore,approvalCorpus,{...data,operator:data.operator||'operator:web'})
   if(path==='/approvals/check')return {approval:requireApproval(approvalStore,data)}
+  if(path==='/workspace-chat')return workspaceAnswer(readEntries('runtime/corpus'),data.query)
   if(path==='/corpus')return buildCorpus()
   if(path==='/steer'){
     if(typeof data.text!=='string'||!data.text.trim()||data.text.length>2000)throw Error('Steering note must be 1-2,000 characters')

@@ -5,7 +5,7 @@ const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
 const pct=n=>(n*100).toFixed(2)+'%'
 const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
 const active=j=>['waiting','running','queued'].includes(j.status)
-let state,graph,borders,brain,costs,pipeline,budgetGate,pnlBoard,approvalInbox,selectedBrainId,view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',brain:'Brain',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
+let state,graph,borders,brain,costs,pipeline,budgetGate,pnlBoard,approvalInbox,selectedBrainId,workspaceChat=[],workspaceTerms=[],view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',brain:'Brain',workspace:'Workspace',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
 async function api(path,data){
   const r=await fetch('/'+path,{method:data?'POST':'GET',headers:{'X-Meridian':'desk','Content-Type':'application/json'},body:JSON.stringify(data)})
   const result=await r.json()
@@ -25,7 +25,7 @@ async function load(force=true){
     graph??=await api('graph')
     borders??=await api('atlas')
     const next=await api('state')
-    if(view==='Brain')brain=await api('brain')
+    if(view==='Brain'||view==='Workspace')brain=await api('brain')
     costs=await api('costs')
     if(view==='Pipeline')pipeline=await api('pipeline')
     if(view==='Budget')budgetGate=await api('budgets')
@@ -230,6 +230,20 @@ function steer(){
   return `<article><div class="row"><h2>Steer the operator</h2><small>MAILBOX ${box.length?`/ ${box.length} PENDING`:''}</small></div>
     <form id="steer" class="row"><input name="text" required maxlength="2000" placeholder="Directive for the agent — checked before every phase" aria-label="Steering directive"><button class="primary">File</button></form>
     <div class="scroll">${box.map(m=>`<div class="line"><small>${m.priority?'<b class="gold">HIGH</b> ':''}${time(m.time)}</small> ${esc(m.preview)}</div>`).join('')||'<small>Inbox empty. File here, drop a .md in mailbox/inbox/, or use “@Meridian steer: …” in Slack.</small>'}</div></article>`
+}
+function workspaceNote(entry){
+ if(!entry)return '<p>Select a neuron to read the sealed memory note.</p>'
+ const body=esc(entry.body||entry.excerpt)
+ const highlighted=workspaceTerms.reduce((text,term)=>text.replace(new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\b`,'gi'),match=>`<mark>${match}</mark>`),body)
+ return `<div class="row"><small>ENTRY ${esc(entry.shortId)} / ${esc(entry.region)} / ${esc(entry.provenance)}</small><span class="tag">${new Date(entry.at).toLocaleDateString()}</span></div>
+ <div class="page workspacetext"><p>${highlighted}</p></div><small>full entry ${esc(entry.id)}</small>`
+}
+function workspaceView(){
+ const messages=workspaceChat.map(message=>`<div class="chatmsg ${message.role}"><small>${message.role==='user'?'OPERATOR':'MERIDIAN'} · ${new Date(message.at).toLocaleTimeString()}</small><p>${esc(message.text)}</p>${message.citations?.length?`<div class="citations">${message.citations.map(id=>`<button class="citation" data-cite="${esc(id)}">entry:${esc(id.slice(0,12))}</button>`).join('')}</div>`:''}</div>`).join('')
+ return `<article class="workspaceview"><div class="row"><h2>Obsidian workspace</h2><small>BRAIN + NOTE + CORPUS-GROUNDED CHAT</small></div>
+ <div class="workgrid"><section class="workbrain"><h3>Living corpus</h3><canvas id="workspacebrain"></canvas><small>pan/zoom · click a neuron</small></section>
+ <section class="worknote"><h3>Sealed note</h3><div id="workspacenote">${workspaceNote(selectedBrainId?brain?.entries.find(entry=>entry.id===selectedBrainId):null)}</div></section>
+ <section class="workchat"><h3>Agent chat</h3><div id="chatlog" class="chatlog">${messages||'<div class="chatmsg assistant"><small>MERIDIAN</small><p>Ask about the sealed corpus. Answers pack ranked excerpts under a token budget and cite full entry ids.</p></div>'}</div><form id="workspaceask"><input name="query" required maxlength="600" placeholder="Ask the corpus…"><button class="primary">Ask</button></form></section></div></article>`
 }
 function pipelineView(){
   const desks=Object.entries(pipeline?.desks||{})
@@ -591,11 +605,11 @@ function editNote(n){
   }
 }
 function render(){
-  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Brain:'Living mind corpus',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
+  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Brain:'Living mind corpus',Workspace:'Obsidian workspace',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
   $('#stamp').textContent='MERIDIAN  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
   $('#content').innerHTML=view==='Overview'?`${flow()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
-    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
+    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Workspace'?workspaceView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
     view==='Agents'?jobs():view==='Markets'?markets():
     notebook()
   if($('#ask'))$('#ask').onsubmit=async e=>{
@@ -607,6 +621,21 @@ function render(){
       $('#askout').innerHTML=r.notes.map(n=>`<button class="line row hit" data-mind="${esc(n.name)}"><b>${esc(n.name)}</b> <span class="tag">${n.kind}</span><br><small>${esc(n.snippet)}</small></button>`).join('')||'<p>No matches.</p>'
         +(r.graph.length?`<small>GRAPH REFS &middot; ${r.graph.map(esc).join(' · ')}</small>`:'')
       draw()
+    }catch(err){error(err)}
+  }
+  if($('#workspaceask'))$('#workspaceask').onsubmit=async e=>{
+    e.preventDefault()
+    const query=e.target.query.value.trim()
+    if(!query)return
+    e.target.reset()
+    workspaceChat.push({role:'user',text:query,at:new Date().toISOString()})
+    workspaceTerms=query.toLowerCase().match(/[a-z0-9][a-z0-9_-]{3,}/g)?.slice(0,10)||[]
+    render()
+    try{
+      const result=await api('workspace-chat',{query})
+      workspaceTerms=result.terms
+      workspaceChat.push({role:'assistant',text:result.answer,citations:result.citations,at:result.at})
+      render()
     }catch(err){error(err)}
   }
   if($('#approvalrequest'))$('#approvalrequest').onsubmit=async e=>{
@@ -709,6 +738,11 @@ function draw(){
   if($('#network'))map($('#network'))
   if($('#unified'))unified($('#unified'))
   if($('#mindgraph'))mindgraph($('#mindgraph'))
+  if($('#workspacebrain')){
+   paintBrain($('#workspacebrain'),brain,entry=>{selectedBrainId=entry.id;$('#workspacenote').innerHTML=workspaceNote(entry)},selectedBrainId)
+   const selectedEntry=brain?.entries.find(entry=>entry.id===selectedBrainId)
+   if(selectedEntry)$('#workspacenote').innerHTML=workspaceNote(selectedEntry)
+  }
   if($('#braingraph')){
    paintBrain($('#braingraph'),brain,entry=>{selectedBrainId=entry.id;$('#braindetail').innerHTML=brainDetail(entry)},selectedBrainId)
    const selectedEntry=brain?.entries.find(entry=>entry.id===selectedBrainId)
@@ -723,6 +757,7 @@ document.onclick=e=>{
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);return}
   if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Pipeline')pipeline=null;if(view==='Budget')budgetGate=null;if(view==='Pnl')pnlBoard=null;if(view==='Approvals')approvalInbox=null;load(true);scrollTo(0,0)}
+  if(b.cite){selectedBrainId=b.cite;render();return}
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
   if(b.outlet){
     const o=state.revenue.outlets.find(x=>x.id===b.outlet)
