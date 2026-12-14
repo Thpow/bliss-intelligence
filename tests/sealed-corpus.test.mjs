@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {spawn} from 'node:child_process'
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -61,4 +62,22 @@ test('trailing partial lines are detected',t=>{
  appendEntry(dir,{body:'first'})
  writeFileSync(corpusFile(dir),'{"kind":"memory-entry"',{flag:'a'})
  assert.throws(()=>verifyCorpus(dir),/trailing partial line/)
+})
+
+test('concurrent writers serialize onto one valid chain',async t=>{
+ const {dir,cleanup}=fixture()
+ t.after(cleanup)
+ const worker=new URL('./helpers/append-worker.mjs',import.meta.url).pathname
+ const run=label=>new Promise((resolve,reject)=>{
+  const child=spawn(process.execPath,[worker,dir,label,'8'],{stdio:['ignore','ignore','pipe']})
+  let stderr=''
+  child.stderr.on('data',part=>{stderr+=part})
+  child.on('error',reject)
+  child.on('exit',code=>code===0?resolve():reject(Error(`${label} exited ${code}: ${stderr}`)))
+ })
+ await Promise.all([run('one'),run('two'),run('three')])
+ const entries=readEntries(dir)
+ assert.equal(entries.length,24)
+ assert.deepEqual(verifyCorpus(dir).count,24)
+ assert.equal(new Set(entries.map(entry=>entry.id)).size,24)
 })

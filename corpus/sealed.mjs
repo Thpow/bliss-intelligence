@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto'
-import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdirSync,readFileSync,rmSync,statSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 
 const provenances=new Set(['human','machine','mixed'])
@@ -87,26 +87,55 @@ export function readEntries(dir){
  return entries
 }
 
+function sleepSync(ms){
+ Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,ms)
+}
+
+function acquireCorpusLock(dir,timeoutMs=5000){
+ const lockDir=join(dir,'.append-lock')
+ const start=Date.now()
+ for(;;){
+  try{
+   mkdirSync(lockDir)
+   writeFileSync(join(lockDir,'owner'),JSON.stringify({pid:process.pid,at:new Date().toISOString()}))
+   return()=>rmSync(lockDir,{recursive:true,force:true})
+  }catch(error){
+   if(error.code!=='EEXIST')throw error
+   try{
+    if(Date.now()-statSync(lockDir).mtimeMs>30000)rmSync(lockDir,{recursive:true,force:true})
+   }catch{}
+   if(Date.now()-start>timeoutMs)throw Error('timed out waiting for corpus append lock')
+   sleepSync(5)
+  }
+ }
+}
+
 export function appendEntry(dir,{body,provenance='machine',sourceRefs=[],parents=[],at}={}){
  if(!provenances.has(provenance))throw Error('provenance must be human, machine or mixed')
  if(typeof body!=='string'||!body.trim())throw Error('body must be a non-empty string')
  if(at!==undefined&&Number.isNaN(Date.parse(at)))throw Error('at must be an ISO date-time')
  mkdirSync(dir,{recursive:true})
- const state=verifyCorpus(dir)
- const known=new Set(readEntries(dir).map(entry=>entry.id))
- const parentList=normalizeParents(parents)
- for(const parent of parentList)if(!known.has(parent))throw Error(`unknown parent ${parent}`)
- const signed={
-  at:at||new Date().toISOString(),
-  body,
-  kind:'memory-entry',
-  parents:parentList,
-  prev:state.head,
-  provenance,
-  sourceRefs:normalizeSourceRefs(sourceRefs)
+ const unlock=acquireCorpusLock(dir)
+ try{
+  const entries=readEntries(dir)
+  const state=verifyEntries(entries)
+  const known=new Set(entries.map(entry=>entry.id))
+  const parentList=normalizeParents(parents)
+  for(const parent of parentList)if(!known.has(parent))throw Error(`unknown parent ${parent}`)
+  const signed={
+   at:at||new Date().toISOString(),
+   body,
+   kind:'memory-entry',
+   parents:parentList,
+   prev:state.head,
+   provenance,
+   sourceRefs:normalizeSourceRefs(sourceRefs)
+  }
+  const hash=hashEntry(signed)
+  const entry={...signed,id:hash,hash}
+  writeFileSync(corpusFile(dir),JSON.stringify(entry)+'\n',{encoding:'utf8',flag:'a'})
+  return entry
+ }finally{
+  unlock()
  }
- const hash=hashEntry(signed)
- const entry={...signed,id:hash,hash}
- writeFileSync(corpusFile(dir),JSON.stringify(entry)+'\n',{encoding:'utf8',flag:'a'})
- return entry
 }
