@@ -107,6 +107,20 @@ expected `kind` and `actionRef` immediately before acting. Pending, rejected,
 expired or mismatched approvals fail closed, so no live action should execute
 without a matching approved record.
 
+## Grader eval
+
+`grader.mjs` scores signals, theories and deliverables from 0-10 across
+relevance, evidence, type fit, actionability and risk/invalidation. Worker
+outputs marked off-task or scoring below 4 are treated as failures, so Omni
+falls through the normal provider chain instead of accepting a bad answer.
+Completed job details show the grader score.
+
+The frozen 20-brief acceptance set lives in `evals/grader-briefs.json`. Run
+`npm run eval:grader` for the deterministic rules provider. With
+`LOCAL_LINK_TOKEN` configured, `npm run eval:grader:all` also uses the free
+local Ollama worker. Latest medians and off-task rates are reported in
+`docs/grader-eval.md`; the gate requires an off-task rate below 5%.
+
 ## Private access
 
 Loopback only. No app login or public endpoint. For another device with
