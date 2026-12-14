@@ -28,4 +28,9 @@ Canonical objective ledger for [[Meridian]]. The operator steers via
 - Revenue sweep: daily auto-mission picks least-served armed outlet, files deliverable + Risk shadow review; posts to Slack feed thread.
 - Mind graph: corpus notes weave related wikilinks (corpus-internal + Notebook anchors); Graphify sub-clustered; recall() surfaces Corpus/Feed.
 - Bug fixed: #agents/#markets deep links fell back to Overview.
+## Loop 3 (2026-12-14)
+- Auto-sweep fired on timer: risk-memo completed via ollama; Builder via devin (quota restored).
+- Obsidian command canvas (vault/Meridian.canvas): Mission control hub + 10-node ring.
+- Outlet cards show deliverable counts; sweep last-run survives restarts.
+- Pulse topics expanded +6 revenue-aligned streams.
 
