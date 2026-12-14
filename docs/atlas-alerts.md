@@ -38,4 +38,6 @@ Webhook configuration:
 - `ATLAS_WEBHOOK_SECRET`
 - `ATLAS_OPERATOR_TOKEN`
 
+`infra/docker-compose.yml` passes all four Atlas variables through when they are exported by the secrets manager before `infra/stack.sh`; empty values leave the output disabled or fail closed.
+
 No webhook is attempted when either value is absent. No live trading, publishing, or external autonomy is enabled by this service.
