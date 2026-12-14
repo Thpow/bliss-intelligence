@@ -10,7 +10,9 @@
     "benchmark:recall": "node tools/recall-benchmark.mjs",
     "import:captures": "node tools/import-captures.mjs",
     "link:local": "node tools/local-link.mjs",
-    "verify:migration": "node tools/verify-vault-migration.mjs"
+    "verify:migration": "node tools/verify-vault-migration.mjs",
+    "export:proof": "node tools/export-proof.mjs",
+    "verify:proof": "node tools/verify-proof.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

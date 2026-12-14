@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-14T04:47:09.732399Z",
+  "updated": "2026-12-14T05:07:41.976Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -59,9 +59,9 @@
       "updated": "2026-12-14T03:36:09.207938Z"
     },
     "M1.2": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "corpus/proof.mjs exports UTC daily merkle roots and entry proofs with chain suffixes; tools/export-proof.mjs writes proofs/roots and dependency-free tools/verify-proof.mjs verifies entry hashes, chain linkage, merkle paths and expected roots/heads. Tests prove standalone verification passes and corrupted copies fail.",
+      "updated": "2026-12-14T05:07:41.976Z"
     },
     "M1.3": {
       "status": "completed",
