@@ -67,6 +67,8 @@ function renderScene(nodes,w,h,scale){
 }
 
 export function paintBrain(canvas,brain,onSelect,selectedId){
+ if(canvas.brainFrame!==undefined){cancelAnimationFrame(canvas.brainFrame);canvas.brainFrame=undefined}
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const d=devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight
  canvas.width=w*d;canvas.height=h*d
  const c=canvas.getContext('2d')
@@ -105,7 +107,12 @@ export function paintBrain(canvas,brain,onSelect,selectedId){
  }
  function schedule(){
   if(frame!==null)return
-  frame=requestAnimationFrame(now=>{frame=null;paint(now)})
+  canvas.brainFrame=requestAnimationFrame(now=>{
+   if(canvas.brainFrame!==undefined)canvas.brainFrame=undefined
+   frame=null
+   if(canvas.isConnected)paint(now)
+  })
+  frame=canvas.brainFrame
  }
  function paint(now=performance.now()){
   if(!canvas.isConnected)return
@@ -134,7 +141,7 @@ export function paintBrain(canvas,brain,onSelect,selectedId){
   c.fillStyle='#67d6ff88';c.font='10px Consolas,monospace'
   c.fillText(`BRAINSTEM / HASH CHAIN — ${visible.length}/${nodes.length}`,14,18)
   updateTransport(visible)
-  if((live()&&fresh.length)||replay.playing)schedule()
+  if(replay.playing||(!reduced&&live()&&fresh.length))schedule()
  }
  function point(e){return{x:(e.offsetX-w/2-cam.x)/cam.k+w/2,y:(e.offsetY-h/2-cam.y)/cam.k+h/2}}
  function nearest(e){
@@ -153,7 +160,7 @@ export function paintBrain(canvas,brain,onSelect,selectedId){
  canvas.onpointermove=e=>{
   if(drag){cam.x+=e.offsetX-drag.x;cam.y+=e.offsetY-drag.y;drag={x:e.offsetX,y:e.offsetY,sx:drag.sx,sy:drag.sy};paint();return}
   const next=hit(e)
-  if(next!==hover){hover=next;document.querySelector('#brainprobe').textContent=hover?`${hover.entry.shortId} · ${hover.entry.region} · ${hover.entry.provenance} · ${new Date(hover.entry.at).toLocaleString()}`:'Hover/click a neuron';paint()}
+  if(next!==hover){hover=next;const probe=document.querySelector('#brainprobe');if(probe)probe.textContent=hover?`${hover.entry.shortId} · ${hover.entry.region} · ${hover.entry.provenance} · ${new Date(hover.entry.at).toLocaleString()}`:'Hover/click a neuron';paint()}
   canvas.style.cursor=hover?'pointer':'grab'
  }
  canvas.onwheel=e=>{

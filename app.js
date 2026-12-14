@@ -91,7 +91,24 @@ function jobs(){
   return `<article class="stack"><div class="row"><h2>Agent activity</h2>${view==='Overview'?'<button class="link" data-view="Agents">All runs &rarr;</button>':`<small>${list.length} runs / 3 slots</small>`}</div><div class="jobs">
     ${list.map(j=>`<button class="job" data-job="${j.id}"><b>${j.role}${j.outlet?` <span class="tag layer on">${esc(j.outlet)}</span>`:''}</b><small>${esc(j.provider==='rules'?'Rules engine':j.worker?`${j.provider} → ${j.worker}`:j.model)}</small><em>${esc(j.brief)}</em><span class="status ${j.status}">${j.status}</span><small>${time(j.created)}${j.grade?` · G${j.grade.score}`:''}</small></button>`).join('')||'<p>Launch a mission to provision your first workers.</p>'}</div></article>`
 }
-let frame, replayKey, cursor, playing=false
+let replayKey, cursor, playing=false
+const canvasAnimations=new Map()
+function scheduleCanvasFrame(canvas,paint){
+ if(canvasAnimations.has(canvas))return
+ const id=requestAnimationFrame(now=>{
+  canvasAnimations.delete(canvas)
+  if(canvas.isConnected)paint(now)
+ })
+ canvasAnimations.set(canvas,id)
+}
+function cancelCanvasFrame(canvas){
+ const id=canvasAnimations.get(canvas)
+ if(id!==undefined){cancelAnimationFrame(id);canvasAnimations.delete(canvas)}
+}
+function cancelCanvasAnimations(){
+ for(const id of canvasAnimations.values())cancelAnimationFrame(id)
+ canvasAnimations.clear()
+}
 function flow(){
   const m=state.market,key=`${m.symbol}-${m.window}-${m.updated}`
   if(key!==replayKey){cursor=m.points.length-1;playing=false;replayKey=key}
@@ -206,10 +223,10 @@ function playFlow(){
       dot(cx,cy,core+3,blue+'22');dot(cx,cy,core,green);dot(cx,cy,core-1.3,'#0a2429')
       c.textAlign='center';c.fillStyle=green;c.font='bold 14px Consolas,monospace';c.fillText(symbol,cx,cy+5)
     }
-    if(!reduced||playing)frame=requestAnimationFrame(paint)
+    if(!reduced||playing)scheduleCanvasFrame(canvas,paint)
   }
   function update(){
-    cancelAnimationFrame(frame);last=0;tick=window.performance.now();sync();paint(tick)
+    cancelCanvasFrame(canvas);last=0;tick=window.performance.now();sync();paint(tick)
   }
   $('#seek').oninput=e=>{playing=false;cursor=+e.target.value;update()}
   $('#play').onclick=()=>{playing=!playing;if(cursor===points.length-1)cursor=0;update()}
@@ -344,7 +361,7 @@ function mindstreamView(){
  <small>${esc(event.role)} · ${esc(event.provider)}${event.worker?' · '+esc(event.worker):''} · ${time(event.created)}</small><p>${esc((event.brief||'').slice(0,220))}</p>
  <div class="streamgrade"><span>GRADE ${event.grade?`${event.grade.score}/10`:'—'}</span><span>DECISION ${esc(event.decision.toUpperCase())}</span>${event.grade?.offTask?'<span class="down">OFF TASK</span>':''}</div>${event.grade?.reasons?.length?`<small>${esc(event.grade.reasons.join(' · '))}</small>`:''}</article>`).join('')
  return `<article class="mindstreamview"><div class="row"><h2>Mindstream</h2><small>RADIAL LIVE EVENTS · ${report.events.length||0} CARDS</small></div>
- <div class="streamgrid"><section class="streamringpanel"><canvas id="mindstreamring"></canvas><div class="streamcounts">${Object.entries(report.counts).map(([key,count])=>`<span><i class="${key}"></i>${esc(key.toUpperCase())} ${count}</span>`).join('')}</div></section>
+ <div class="streamgrid"><section class="streamringpanel"><canvas id="mindstreamring" aria-label="Radial live event field"></canvas><small id="streamprobe">Hover or tap a node to inspect the linked card.</small><div class="streamcounts">${Object.entries(report.counts).map(([key,count])=>`<span><i class="${key}"></i>${esc(key.toUpperCase())} ${count}</span>`).join('')}</div></section>
  <section class="streamcards" data-preserve-scroll="mindstream-cards">${cards||'<small>No live pulse or outlet events yet.</small>'}</section></div></article>`
 }
 function paintMindstream(canvas){
@@ -353,37 +370,46 @@ function paintMindstream(canvas){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const cx=w*.5,cy=h*.5,radius=Math.min(w,h)*.37
  const colors={'in-flight':'#56c9ff',accepted:'#56f4b7',review:'#ffbc61','retry-required':'#ff607e',ungraded:'#a8b6c2','high-confidence':'#f7ba7c',observed:'#81bdf7'}
- let positioned=[],hoverId=null
+ let positioned=[],hoverId=null,pointer=null,shownHoverId=null,frozenDrift=null
  const hit=e=>positioned.map(event=>({event,distance:Math.hypot(event.x-e.offsetX,event.y-e.offsetY)})).sort((a,b)=>a.distance-b.distance)[0]
  const repaintIfStill=()=>{if(reduced)paint(window.performance.now())}
  canvas.onpointermove=e=>{
+  if(!pointer)frozenDrift=window.performance.now()/26000
+  pointer={x:e.offsetX,y:e.offsetY}
   const target=hit(e)
-  hoverId=target?.distance<16?target.event.id:null
+  hoverId=target?.distance<18?target.event.id:null
   canvas.style.cursor=hoverId?'pointer':'default'
   repaintIfStill()
  }
- canvas.onpointerleave=()=>{hoverId=null;canvas.style.cursor='default';repaintIfStill()}
+ canvas.onpointerleave=()=>{pointer=null;frozenDrift=null;hoverId=null;canvas.style.cursor='default';repaintIfStill()}
  canvas.onclick=e=>{
   const target=hit(e)
-  if(!target||target.distance>=16)return
+  if(!target||target.distance>=18)return
   const card=document.querySelector(`[data-stream-id="${CSS.escape(target.event.id)}"]`)
   card?.scrollIntoView({behavior:reduced?'auto':'smooth',block:'center'})
+  card?.focus({preventScroll:true})
   card?.classList.add('tracepulse')
   setTimeout(()=>card?.classList.remove('tracepulse'),1400)
  }
  const paint=now=>{
   c.clearRect(0,0,w,h)
   c.fillStyle='#03080d';c.fillRect(0,0,w,h)
-  const drift=reduced?0:now/26000
+  const drift=reduced?0:pointer?frozenDrift??now/26000:now/26000
   for(let ring=0;ring<4;ring++){
    c.strokeStyle=`rgba(86,201,255,${.08+ring*.025})`;c.lineWidth=1;c.beginPath();c.arc(cx,cy,radius*(.35+ring*.2),0,Math.PI*2);c.stroke()
   }
-  const events=report.events.map((event,index)=>{
-   const angle=index*2.399963+drift
-   const rr=radius*(.62+(index%4)*.1)
+  const events=report.events.map(event=>{
+   const seed=[...String(event.id)].reduce((value,char)=>((value*33+char.charCodeAt(0))>>>0),5381)
+   const angle=seed*2.399963+drift
+   const rr=radius*(.62+(seed%4)*.1)
    return {...event,x:cx+Math.cos(angle)*rr,y:cy+Math.sin(angle)*rr,angle}
   })
   positioned=events
+  if(pointer){
+   const target=hit({offsetX:pointer.x,offsetY:pointer.y})
+   hoverId=target?.distance<18?target.event.id:null
+   canvas.style.cursor=hoverId?'pointer':'default'
+  }
   const glow=c.createRadialGradient(cx,cy,0,cx,cy,62)
   glow.addColorStop(0,'#eaf6f4');glow.addColorStop(.22,'#56f4b766');glow.addColorStop(1,'#56f4b700')
   c.fillStyle=glow;c.beginPath();c.arc(cx,cy,62,0,Math.PI*2);c.fill()
@@ -398,6 +424,11 @@ function paintMindstream(canvas){
    c.fillStyle='#d8edf3';c.fillText(event.grade?`G${event.grade.score}`:'G—',event.x+8,event.y+3)
   }
   const hover=positioned.find(event=>event.id===hoverId)
+  if(shownHoverId!==hoverId){
+   shownHoverId=hoverId
+   const probe=document.querySelector('#streamprobe')
+   if(probe)probe.textContent=hover?`${hover.source} · ${hover.decision}${hover.grade?` · grade ${hover.grade.score}/10`:''}`:'Hover or tap a node to inspect the linked card.'
+  }
   if(hover){
    const color=colors[hover.decision]||'#a8b6c2'
    c.strokeStyle=color;c.lineWidth=1.6;c.beginPath();c.arc(hover.x,hover.y,11,0,Math.PI*2);c.stroke()
@@ -408,7 +439,7 @@ function paintMindstream(canvas){
    c.strokeStyle=color+'88';c.strokeRect(x-6,y-12,width,20)
    c.fillStyle='#eaf6f4';c.fillText(label,x,y+2)
   }
-  if(!reduced)frame=requestAnimationFrame(paint)
+  if(!reduced)scheduleCanvasFrame(canvas,paint)
  }
  paint(window.performance.now())
 }
@@ -462,7 +493,7 @@ function paintTorus(canvas){
    c.beginPath();c.arc(position.x,position.y,(1.8+Math.min(4,point.count*.22))*position.scale,0,Math.PI*2);c.fill();c.shadowBlur=0
   }
   c.fillStyle='#d8edf3';c.textAlign='center';c.fillText(`${report.points.length} hand-projected fills`,cx,22);c.textAlign='left'
-  if(!reduced)frame=requestAnimationFrame(paint)
+  if(!reduced)scheduleCanvasFrame(canvas,paint)
  }
  paint(window.performance.now())
 }
@@ -594,6 +625,8 @@ function unified(canvas){
     if(hit)mindlinks.push([r,hit])
   }
   const delta=m.points.at(-1).equity-10000
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  canvas.repaint=()=>paint(window.performance.now())
   canvas.onpointermove=e=>{
     const near=pts.map(p=>({p,d:Math.hypot(p.p[0]-e.offsetX,p.p[1]-e.offsetY)})).sort((a,b)=>a.d-b.d)[0]
     $('#probe').textContent=near&&near.d<14?`${near.p.title} — ${near.p.city} / ${near.p.ticker} / ${near.p.source}`:`${d.events.length} located events · ${d.unmatched} unmatched headlines · ${ring.length} memory nodes`
@@ -618,7 +651,6 @@ function unified(canvas){
       }
     }
     if(layers.routes){
-      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
       pts.forEach((e,i)=>{
         const [x,y]=e.p,mx=(x+hub.x)/2,my=Math.min(y,hub.y)-Math.abs(x-hub.x)*.18-14
         c.strokeStyle=themes[e.theme]+(e.ticker===m.symbol?'7a':'30');c.lineWidth=e.ticker===m.symbol?1.2:.7
@@ -637,7 +669,7 @@ function unified(canvas){
       c.fillStyle='#8fa7ac';c.font='bold 8px Consolas,monospace';c.fillText(e.ticker,e.p[0]+5,e.p[1]+3)
       c.font='11px Consolas,monospace'
     }
-    const pulse=matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.sin(now/900)*4
+    const pulse=reduced?0:Math.sin(now/900)*4
     c.fillStyle=c.shadowColor=delta<0?'#ff607e':'#53fac0';c.shadowBlur=16
     c.beginPath();c.arc(hub.x,hub.y,17+pulse,0,Math.PI*2);c.fill();c.shadowBlur=0
     c.fillStyle='#0a2429';c.beginPath();c.arc(hub.x,hub.y,15.5+pulse,0,Math.PI*2);c.fill()
@@ -645,9 +677,9 @@ function unified(canvas){
     c.fillText(m.symbol,hub.x,hub.y+1)
     c.font='10px Consolas,monospace';c.fillText((delta<0?'':'+')+usd(delta),hub.x,hub.y+13)
     c.textAlign='left'
-    frame=requestAnimationFrame(paint)
+    if(!reduced)scheduleCanvasFrame(canvas,paint)
   }
-  frame=requestAnimationFrame(paint)
+  paint(window.performance.now())
 }
 function outletsView(){
   const r=state.revenue
@@ -665,7 +697,7 @@ function markets(){
     <article class="stack"><h2>Simulated fills / ${m.symbol}</h2><p>Yahoo Finance adjusted daily closes. $10,000 starting cash. Signal from the previous close, filled at the next close. All in or cash; 5 bps each way. No taxes or interest. In-sample only.</p><div class="scroll">${[...m.trades].reverse().map(t=>`<div class="line row">${t.date} <b class="${t.side==='Buy'?'mint':'gold'}">${t.side}</b> ${usd(t.close)} <small>Fee ${usd(t.fee)}</small></div>`).join('')}</div></article>`
 }
 const kindColor={Notebook:'#bba1ff',Agents:'#70eeb6',Corpus:'#f7ba7c',Feed:'#df8c88',Graphify:'#62d8ff'}
-let mindcam={k:1,x:0,y:0},mindmatches=new Set(),mindsel=null,mindnodes,mindedges,mindhidden=new Set(),mindrepaint=null
+let mindcam={k:1,x:0,y:0},mindmatches=new Set(),mindsel=null,mindnodes,mindedges,mindhidden=new Set(),mindrepaint=null,mindLayoutKey='',mindFitKey=''
 function mindView(){
   const n=state.notes.length
   return `<div class="grid mind"><article><div class="row"><h2>Mind corpus</h2><small>${n} NOTES &middot; DRAG PAN &middot; WHEEL ZOOM</small></div>
@@ -708,7 +740,10 @@ function layoutMind(cw,ch){
     for(const x of nodes){const an=anchor(x.n.kind,x.n.name);x.x+=(an.x-x.x)*.05;x.y+=(an.y-x.y)*.05}
   }
   mindnodes=nodes;mindedges=edges
-  const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y)
+  fitMindCamera(cw,ch)
+}
+function fitMindCamera(cw,ch){
+  const xs=mindnodes.map(n=>n.x),ys=mindnodes.map(n=>n.y)
   const bx=(Math.max(...xs)+Math.min(...xs))/2,by=(Math.max(...ys)+Math.min(...ys))/2
   mindcam={k:Math.min(cw*.9/(Math.max(...xs)-Math.min(...xs)||1),ch*.9/(Math.max(...ys)-Math.min(...ys)||1)),x:0,y:0}
   mindcam.x=cw*.5-cw*.06-mindcam.k*bx
@@ -716,7 +751,9 @@ function layoutMind(cw,ch){
 }
 function mindgraph(canvas){
   const {ctx:c,w,h}=surface(canvas)
-  if(!mindnodes||mindnodes.length!==state.notes.length)layoutMind(w,h)
+  const layoutKey=state.notes.map(n=>`${n.name}:${n.version}`).join('|'),fitKey=`${w}x${h}`
+  if(!mindnodes||mindLayoutKey!==layoutKey){layoutMind(w,h);mindLayoutKey=layoutKey;mindFitKey=fitKey}
+  else if(mindFitKey!==fitKey){fitMindCamera(w,h);mindFitKey=fitKey}
   const kc=n=>kindColor[n.kind]||'#62d8ff'
   const counts={}
   for(const x of mindnodes)counts[x.n.kind]=(counts[x.n.kind]||0)+1
@@ -757,16 +794,16 @@ function mindgraph(canvas){
   }
   paint();mindrepaint=paint
   canvas.onpointermove=e=>{
-    if(drag){mindcam.x+=e.offsetX-drag.x;mindcam.y+=e.offsetY-drag.y;drag={x:e.offsetX,y:e.offsetY};paint();return}
+    if(drag){mindcam.x+=e.offsetX-drag.x;mindcam.y+=e.offsetY-drag.y;drag={x:e.offsetX,y:e.offsetY,sx:drag.sx,sy:drag.sy};paint();return}
     const p=toWorld(e)
     const near=mindnodes.filter(x=>!mindhidden.has(x.n.kind)).map(x=>({x,d:Math.hypot(x.x-p.x,x.y-p.y)})).sort((a,b)=>a.d-b.d)[0]
     const hit=near&&near.d<12/mindcam.k?near.x:null
     if(hit!==hover){hover=hit;$('#mprobe').textContent=hit?`${hit.n.name} — ${hit.n.kind} · ${hit.deg} links`:'Hover a node · click to open it';paint()}
     canvas.style.cursor=hit?'pointer':drag?'grabbing':'grab'
   }
-  canvas.onpointerdown=e=>{drag={x:e.offsetX,y:e.offsetY}}
+  canvas.onpointerdown=e=>{drag={x:e.offsetX,y:e.offsetY,sx:e.offsetX,sy:e.offsetY}}
   canvas.onpointerup=e=>{
-    const moved=drag&&Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)>4
+    const moved=drag&&Math.hypot(e.offsetX-drag.sx,e.offsetY-drag.sy)>4
     drag=null
     if(moved||!hover)return
     mindsel=hover.n.name
@@ -994,7 +1031,7 @@ function map(canvas){
   }
 }
 function draw(){
-  cancelAnimationFrame(frame)
+  cancelCanvasAnimations()
   if($('#radar'))playFlow()
   if($('#chart'))chart($('#chart'))
   if($('#network'))map($('#network'))
@@ -1027,7 +1064,7 @@ document.onkeydown=e=>{
 document.onclick=e=>{
   const b=e.target.closest('button,[data-note],[data-mk],[data-stream-id]')?.dataset
   if(!b)return
-  if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);return}
+  if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);$('#unified')?.repaint?.();return}
   if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Mindstream')mindstreamData=null;if(view==='Nebula')nebulaData=null;if(view==='Engines')engineData=null;if(view==='Strata')strataJournal=null;if(view==='Pipeline')pipeline=null;if(view==='Budget')budgetGate=null;if(view==='Pnl')pnlBoard=null;if(view==='Approvals')approvalInbox=null;load(true);scrollTo(0,0)}
   if(b.cite){selectedBrainId=b.cite;render();return}
   if(b.theory)openTheory(b.theory)
