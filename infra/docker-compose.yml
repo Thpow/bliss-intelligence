@@ -43,6 +43,8 @@ services:
     environment:
       WWV_BIND: 0.0.0.0:8080
       WWV_ENABLE_LIVE_INGEST: "true"
+      WWV_DATA_SOURCE_PROFILE: on-demand
+      WWV_ENABLED_SOURCES: ${WWV_ENABLED_SOURCES:-earth.gdelt-global-news-events,earth.nasa-eonet-events,earth.nasa-eonet-wildfires,earth.nasa-eonet-severeStorms,earth.nasa-eonet-floods,earth.nasa-eonet-volcanoes,earth.noaa-nws-active-alerts,earth.hormuz-transit-crossings,earth.faa-ground-delay-programs,earth.usgs-elevated-volcano-alerts,earth.bbc-world-news,earth.google-news-geopolitical-risk}
       WWV_EDITION: ${WWV_EDITION:-local}
       RUST_LOG: ${RUST_LOG:-info}
       DATABASE_URL: postgres://wwv:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the environment}@postgres:5432/wwv

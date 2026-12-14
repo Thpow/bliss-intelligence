@@ -670,7 +670,7 @@ function unified(canvas){
   $('#themes').innerHTML=Object.entries(themes).map(([t,color])=>`<span data-c="${color}">&#9679; ${esc(t)}</span>`).join('')
   document.querySelectorAll('#themes [data-c]').forEach(el=>el.style.color=el.dataset.c)
   const pts=d.events.map(e=>({...e,p:proj(e.coords)})).filter(e=>e.p)
-  const dense=pts.length>1000
+  const dense=pts.length>40
   const byTheme=new Map()
   for(const e of pts){
     const color=themes[e.theme]||'#81bdf7'
