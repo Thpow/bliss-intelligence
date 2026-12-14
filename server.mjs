@@ -25,6 +25,7 @@ import {attributeRoundTrips} from './ledger/attribution.mjs'
 import {expectancyVerdicts,fileExpectancyRecommendations} from './ledger/expectancy.mjs'
 import {fileVigilLetter,vigilLetter} from './letter.mjs'
 import {trackRecordFromLedger,writeTrackRecord} from './track-record.mjs'
+import {allocateAgentTime,chooseOutlet,ensureWeeklyAllocationNote,readAllocatorOverrides} from './allocation.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -214,8 +215,11 @@ function sweepOutlets(){
     const date=new Date().toISOString().slice(0,10)
     const armed=r.outlets.filter(o=>o.status==='armed'&&!state.jobs.some(j=>j.eventId===`sweep:${o.id}:${date}`))
     if(!armed.length)return
-    const count=id=>{try{return readFileSync(`vault/outlets/${id}.md`,'utf8').split('\n').filter(l=>l.startsWith('- ')).length}catch{return 0}}
-    const pick=armed.sort((a,b)=>count(a.id)-count(b.id))[0]
+    const pick=chooseOutlet(armed,allocationReport())
+    if(!pick){
+     Object.assign(sweepInfo,{lastRun:new Date().toISOString(),outlet:null,batch:null,error:null,skipped:'all eligible outlets paused'})
+     return sweepInfo
+    }
     const linked=existsSync('vault/feed')?readdirSync('vault/feed')
       .filter(f=>f.endsWith('.md')&&readFileSync(`vault/feed/${f}`,'utf8').includes(`[[${pick.id}]]`))
       .map(f=>readFileSync(`vault/feed/${f}`,'utf8').split('\n')[0].replace(/^#\s*/,'')).slice(-3):[]
@@ -279,6 +283,23 @@ function regenerateTrackRecord(){
   return {error:error.message}
  }
 }
+function allocationReport(now=new Date()){
+ const db=openLedger('runtime/ledger.sqlite')
+ let costs=[]
+ try{costs=monthlyCosts(db)}finally{db.close()}
+ const revenue=outlets({market:market(),desk:desk(),jobs:state.jobs})
+ return allocateAgentTime({outlets:revenue.outlets,monthlyCosts:costs,overrides:readAllocatorOverrides(),now})
+}
+function writeWeeklyAllocation({force=false}={}){
+ try{
+  const result=ensureWeeklyAllocationNote('vault/Allocation.md',allocationReport(),{force})
+  if(result.created)console.log(`Weekly allocation note written: ${result.file}`)
+  return result
+ }catch(error){
+  console.error(`Allocation note skipped: ${error.message}`)
+  return {error:error.message}
+ }
+}
 
 async function action(path,data){
   if(path==='/run') return launch(data)
@@ -321,6 +342,7 @@ async function action(path,data){
   }
   if(path==='/workspace-chat')return workspaceAnswer(readEntries('runtime/corpus'),data.query)
   if(path==='/track-record/regenerate')return regenerateTrackRecord()
+  if(path==='/allocation/write')return writeWeeklyAllocation({force:true})
   if(path==='/corpus')return buildCorpus()
   if(path==='/steer'){
     if(typeof data.text!=='string'||!data.text.trim()||data.text.length>2000)throw Error('Steering note must be 1-2,000 characters')
@@ -396,6 +418,7 @@ createServer(async(req,res)=>{
     }
     if(req.method==='GET'&&path==='/letter/preview')return res.end(JSON.stringify(vigilDraft()))
     if(req.method==='GET'&&path==='/track-record')return res.end(JSON.stringify(trackRecordReport()))
+    if(req.method==='GET'&&path==='/allocation')return res.end(JSON.stringify(allocationReport()))
     if(req.method==='GET'&&path==='/expectancy')return res.end(JSON.stringify(expectancyReport()))
     if(req.method==='GET'&&path==='/attribution'){
       const db=openLedger('runtime/ledger.sqlite')
@@ -435,4 +458,6 @@ setTimeout(maybeFileVigilLetter,30000)
 setInterval(maybeFileVigilLetter,3600e3).unref()
 setTimeout(regenerateTrackRecord,20000)
 setInterval(regenerateTrackRecord,24*3600e3).unref()
+setTimeout(writeWeeklyAllocation,25000)
+setInterval(writeWeeklyAllocation,6*3600e3).unref()
 setInterval(sweepOutlets,6*3600e3).unref()

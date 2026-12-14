@@ -294,9 +294,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M7.1": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "allocation.mjs implements share proportional to (target monthly revenue \u00d7 gate progress) \u00f7 cost basis, where cost basis is outlet fixed cost plus current-month ledger cost and a $1 denominator floor. outlets.mjs now maps products to profit centers. server.mjs exposes /allocation and POST /allocation/write, writes vault/Allocation.md once per ISO week, checks every six hours, and sweepOutlets selects armed work with chooseOutlet instead of least-deliverables-first. Operator overrides are mailbox lines `allocator-override: <outlet-or-center-id> <0-10 multiplier> [reason]`; later notes win. Runtime verification for 2026-W51 produced signal-brief 28.5%, atlas-api 21.0%, risk-memo 20.9%, shuffle-calc 13.9%, replay-pro 11.4%, desk-kit 4.3%, with rationale in vault/Allocation.md.",
+      "updated": "2026-12-14T08:24:47.211855Z"
     },
     "M7.2": {
       "status": "pending",

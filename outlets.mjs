@@ -17,22 +17,22 @@ export function outlets({market,desk,jobs}){
   let shuffleItems=0
   try{shuffleItems=(readFileSync('../src/data.js','utf8').match(/item\(/g)||[]).length}catch{}
   const catalog=[
-    {id:'signal-brief',name:'Signal Brief',owner:'Editorial',channel:'paid email',price:9,fixed:45,target:10,
+    {id:'signal-brief',centerId:'PC1',name:'Signal Brief',owner:'Editorial',channel:'paid email',price:9,fixed:45,target:10,
       evidence:signal?`${signal.ticker} ${signal.direction} / conf ${signal.confidence}`:'No matching archived signal',
       gate:'3 qualified readers request the second issue',status:signal?'armed':'draft',note:'Geo catalysts'},
-    {id:'replay-pro',name:'Replay Pro',owner:'Strategy',channel:'research tool',price:19,fixed:120,target:15,
+    {id:'replay-pro',centerId:'PC3',name:'Replay Pro',owner:'Strategy',channel:'research tool',price:19,fixed:120,target:15,
       evidence:`${market.symbol} ${market.window}D replay / ${market.holdout.fills} holdout fills`,
       gate:'out-of-sample return stays positive after costs',status:market.holdout.test>0?'armed':'holdout',note:'SPY trend study'},
-    {id:'atlas-api',name:'Catalyst Atlas',owner:'Builder',channel:'embeddable map',price:29,fixed:160,target:12,
+    {id:'atlas-api',centerId:'PC2',name:'Catalyst Atlas',owner:'Builder',channel:'embeddable map',price:29,fixed:160,target:12,
       evidence:`${mapped} located events / ${desk.unmatched} unmapped headlines`,
       gate:'2 analysts renew after one dated refresh',status:mapped>=6?'armed':'draft',note:'Geo catalysts'},
-    {id:'desk-kit',name:'Agent Desk Kit',owner:'Product',channel:'templates + skills',price:49,fixed:220,target:8,
+    {id:'desk-kit',centerId:'PC5',name:'Agent Desk Kit',owner:'Product',channel:'templates + skills',price:49,fixed:220,target:8,
       evidence:theory?`${theory.id} ${theory.underlying} / ${theory.verdict.toLowerCase()} ${theory.structure}`:'No matching theory',
       gate:'1 buyer completes the local setup checklist',status:theory?'armed':'draft',note:'Desk architecture'},
-    {id:'risk-memo',name:'Risk Memo',owner:'Risk',channel:'weekly memo',price:15,fixed:80,target:10,
+    {id:'risk-memo',centerId:'PC1',name:'Risk Memo',owner:'Risk',channel:'weekly memo',price:15,fixed:80,target:10,
       evidence:`max drawdown ${(market.drawdown*100).toFixed(1)}% / fees $${money(market.fees)}`,
       gate:'memo flags one decision someone would otherwise miss',status:'armed',note:'Holdout checklist'},
-    {id:'shuffle-calc',name:'Forever Shuffle',owner:'Product',channel:'companion web tool',price:6,fixed:60,target:25,
+    {id:'shuffle-calc',centerId:'PC5',name:'Forever Shuffle',owner:'Product',channel:'companion web tool',price:6,fixed:60,target:25,
       evidence:shuffleItems?`${shuffleItems} priced items / engine + path tests present`:'Sibling app not found',
       gate:'100 sessions or 5 wishlist signups before any spend',status:existsSync('../src/data.js')?'armed':'draft',note:'wolc sibling app'}
   ].map(o=>({...o,breakEven:Math.ceil(o.fixed/o.price),targetMrr:o.price*o.target,deliverables:delivered(o.id)}))
