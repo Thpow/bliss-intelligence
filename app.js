@@ -637,6 +637,20 @@ function pnlView(){
    <div class="pnlgrid">${[...byCenter].map(([center,rows])=>`<section class="pnlcenter"><div class="row"><h2>${esc(center)}</h2><small>${esc(rows[0]?.centerName||'')}</small></div><div class="pnlmodes">${rows.map(modeCell).join('')}</div></section>`).join('')}</div>
    <small>Operating revenue/cost uses signed ledger cashflows of kind pnl, rebate and fee. Deposits, withdrawals and transfers are capital movement, not operating P&amp;L.</small></article>`
 }
+async function loadSources(query=''){
+ const el=$('#sources')
+ if(!el)return
+ el.innerHTML='<small>Scanning the indexed source constellation…</small>'
+ try{
+  const data=await api('wwv-sources?limit=60'+(query?`&q=${encodeURIComponent(query)}`:''))
+  const active=new Set(data.activeIds||[])
+  const profiles=(data.profileCounts||[]).map(item=>`${esc(item.profile)} ${item.count}`).join(' · ')
+  el.innerHTML=`<small>${data.totalDiscovered.toLocaleString()} indexed sources · ${data.activeCount} active · ${data.totalMatches.toLocaleString()} matches${query?` for “${esc(query)}”`:''}<br>${profiles}</small>`+
+   (data.sources||[]).map(source=>`<div class="line row sourceow"><div><b>${esc(source.name)}</b><br><small>${esc(source.id)} · ${esc(source.category)} · ${esc(source.format)} · ${esc(source.profile)}</small></div>${active.has(source.id)?'<span class="tag">ACTIVE</span>':`<button class="tag" data-source-activate="${esc(source.id)}">activate</button>`}</div>`).join('')||'<small>No indexed sources matched.</small>'
+ }catch(error){
+  el.innerHTML=`<small class="negative">Source catalog unavailable: ${esc(error.message)}</small>`
+ }
+}
 const layers={world:true,mind:true,routes:true}
 function atlasView(){
   const d=state.desk
@@ -648,7 +662,7 @@ function atlasView(){
     <small id="probe">${d.events.length} located events &middot; ${d.unmatched} unmatched headlines &middot; ${esc(d.issues[0]||'')}</small></article>
   <div class="grid"><article><h2>Quotes <small class="gold">${esc(d.date?.slice(0,10)||'')}</small></h2><div class="scroll">${d.quotes.map(q=>`<div class="line row">${q.ticker} <b>${q.price}</b> <small class="${q.change<0?'negative':'mint'}">${q.change>0?'+':''}${q.change}%</small></div>`).join('')||'No archived quotes.'}</div>
     <h2>Desk theories</h2><div class="scroll">${d.theories.map(t=>`<div class="line row" title="${esc(t.title)}">${t.id} <b>${esc(t.underlying||'')}</b> ${esc(t.structure||'')} <small class="${t.verdict==='APPROVED'?'mint':t.verdict==='REJECTED'?'negative':'gold'}">${t.verdict}</small></div>`).join('')||'No theories archived.'}</div></article>
-    <article><h2>Located events</h2><div class="scroll">${d.events.slice(0,200).map((e,index)=>`<button type="button" class="line atlasentity" data-atlas-entity="${index}"><b>${esc(e.ticker)}</b> ${esc(e.title)}<br><small>${esc(e.city)} &middot; ${esc(e.theme)} &middot; ${esc(e.source)} &middot; sev ${e.severity??'—'}</small></button>`).join('')||'No located events.'}${d.events.length>200?`<small>Showing first 200 of ${d.events.length}; use the map probe/click for dense entities.</small>`:''}</div></article></div>`
+    <article><h2>Source constellation</h2><form id="sourcefilter" class="tools"><input id="sourceq" data-focus-key="sourceq" placeholder="Search 30k+ indexed world sources"><button>Filter</button></form><div class="scroll sourcebrowser" data-preserve-scroll="sources" id="sources"><small>Source catalog loading…</small></div><h2>Located events</h2><div class="scroll">${d.events.slice(0,200).map((e,index)=>`<button type="button" class="line atlasentity" data-atlas-entity="${index}"><b>${esc(e.ticker)}</b> ${esc(e.title)}<br><small>${esc(e.city)} &middot; ${esc(e.theme)} &middot; ${esc(e.source)} &middot; sev ${e.severity??'—'}</small></button>`).join('')||'No located events.'}${d.events.length>200?`<small>Showing first 200 of ${d.events.length}; use the map probe/click for dense entities.</small>`:''}</div></article></div>`
 }
 async function openAtlasEntity(entity){
  try{
@@ -1063,6 +1077,10 @@ function render(){
     e.target.reset()
     await action('steer',{text,source:'ui'})
   }
+  if($('#sourcefilter'))$('#sourcefilter').onsubmit=async e=>{
+    e.preventDefault()
+    loadSources($('#sourceq').value.trim())
+  }
   if($('#search')){$('#search').oninput=tree;tree()}
   if($('#write'))$('#write').onclick=()=>editNote()
   if($('#edit'))$('#edit').onclick=()=>editNote(noteByName(current))
@@ -1147,6 +1165,7 @@ function draw(){
   if($('#chart'))chart($('#chart'))
   if($('#network'))map($('#network'))
   if($('#unified'))unified($('#unified'))
+  if($('#sources')&&!$('#sources').dataset.loaded){$('#sources').dataset.loaded='1';loadSources()}
   if($('#mindgraph'))mindgraph($('#mindgraph'))
   if($('#workspacebrain')){
    paintBrain($('#workspacebrain'),brain,entry=>{selectedBrainId=entry.id;$('#workspacenote').innerHTML=workspaceNote(entry)},selectedBrainId)
@@ -1200,6 +1219,7 @@ document.onclick=e=>{
   }
   if(b.approve)action('approvals/decide',{id:b.approve,decision:'approved',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
   if(b.reject)action('approvals/decide',{id:b.reject,decision:'rejected',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
+  if(b.sourceActivate)action('wwv-sources/activate',{id:b.sourceActivate}).then(()=>loadSources($('#sourceq')?.value.trim()||'')).catch(error)
   if(b.action)action(b.action,{}).then(render)
   if(b.note!=null){current=b.note;render();if(innerWidth<760)$('.reader').scrollIntoView()}
   if(b.mk!=null){mindhidden.has(b.mk)?mindhidden.delete(b.mk):mindhidden.add(b.mk);e.target.classList.toggle('off');mindrepaint?.();return}
