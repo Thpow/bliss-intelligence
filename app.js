@@ -765,9 +765,9 @@ const kindColor={Notebook:'#bba1ff',Agents:'#70eeb6',Corpus:'#f7ba7c',Feed:'#df8
 let mindcam={k:1,x:0,y:0},mindmatches=new Set(),mindsel=null,mindnodes,mindedges,mindhidden=new Set(),mindrepaint=null,mindLayoutKey='',mindFitKey=''
 function mindView(){
   const n=state.notes.length
-  return `<div class="grid mind"><article><div class="row"><h2>Mind corpus</h2><small>${n} NOTES &middot; DRAG PAN &middot; WHEEL ZOOM</small></div>
+  return `<div class="grid mind"><article><div class="row"><h2>Mind corpus</h2><small>${n} NOTES &middot; CLUSTERED BY SOURCE &middot; DRAG PAN &middot; WHEEL ZOOM</small></div>
   <canvas id="mindgraph" aria-label="Vault note graph"></canvas>
-  <div class="key" id="mkinds"></div><small id="mprobe">Hover a node &middot; click to open it</small></article>
+  <div class="key" id="mkinds"></div><small id="mprobe">Hover a node &middot; click to open it &middot; overview emphasizes hub edges</small></article>
   <article><div class="row"><h2>Second mind</h2><small>RANKED RECALL</small></div>
   <form id="ask" class="row"><input name="q" required maxlength="300" placeholder="Ask across every session, note and feed item" aria-label="Ask the mind"><button class="primary">Query</button></form>
   <div class="scroll" id="askout"><small>Ranked matches across Notebook, Agents, Corpus, Feed and Graphify notes. Querying highlights nodes in the graph.</small></div>
@@ -778,31 +778,25 @@ function layoutMind(cw,ch){
   const byname=new Map(nodes.map(x=>[x.n.name.toLowerCase(),x]))
   const edges=[]
   for(const x of nodes)for(const l of x.n.links){const t=byname.get(l.toLowerCase());if(t&&t!==x){edges.push([x,t]);x.deg++;t.deg++}}
-  const kinds=['Notebook','Agents','Corpus','Feed','Graphify'],W=1500,H=1000,cx=W/2,cy=H/2
-  const anchor=(k,name='')=>{
-    const a=Math.max(0,kinds.indexOf(k))/5*Math.PI*2-Math.PI/2
-    let x=cx+460*Math.cos(a),y=cy+290*Math.sin(a)
-    if(k==='Graphify'){
-      const h=[...name].reduce((s,c)=>s+c.charCodeAt(0),0)%4,sa=h/4*Math.PI*2
-      x+=180*Math.cos(sa);y+=115*Math.sin(sa)
-    }
-    return {x,y}
+  const clusters={
+    Notebook:{x:245,y:235,radius:105,phase:.2},
+    Agents:{x:500,y:205,radius:130,phase:1.4},
+    Feed:{x:935,y:220,radius:170,phase:2.2},
+    Graphify:{x:500,y:690,radius:255,phase:2.9},
+    Corpus:{x:1050,y:665,radius:255,phase:.7}
   }
-  nodes.forEach((x,i)=>{const an=anchor(x.n.kind,x.n.name),a=i*2.4;x.x=an.x+120*Math.cos(a);x.y=an.y+95*Math.sin(a)})
-  for(let it=0;it<200;it++){
-    const alpha=1-it/200
-    for(let a=0;a<nodes.length;a++)for(let b=a+1;b<nodes.length;b++){
-      const A=nodes[a],B=nodes[b]
-      let dx=B.x-A.x,dy=B.y-A.y,d2=dx*dx+dy*dy||1
-      const rep=1600*alpha/Math.sqrt(d2)/d2
-      A.x-=dx*rep;A.y-=dy*rep;B.x+=dx*rep;B.y+=dy*rep
-    }
-    for(const [A,B] of edges){
-      const rest=A.n.kind==='Graphify'&&B.n.kind==='Graphify'?46:26
-      const dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1,f=(d-rest)*.025*alpha
-      A.x+=dx/d*f;A.y+=dy/d*f;B.x-=dx/d*f;B.y-=dy/d*f
-    }
-    for(const x of nodes){const an=anchor(x.n.kind,x.n.name);x.x+=(an.x-x.x)*.05;x.y+=(an.y-x.y)*.05}
+  const kinds=['Notebook','Agents','Corpus','Feed','Graphify']
+  for(const kind of kinds){
+    const group=nodes.filter(x=>x.n.kind===kind).sort((a,b)=>b.deg-a.deg||a.n.name.localeCompare(b.n.name))
+    const cluster=clusters[kind]||{x:750,y:500,radius:220,phase:0}
+    group.forEach((x,index)=>{
+      const fraction=(index+.5)/Math.max(1,group.length)
+      const radius=cluster.radius*Math.sqrt(fraction)
+      const angle=cluster.phase+index*2.399963
+      const wobble=(index%7-3)*.55
+      x.x=cluster.x+Math.cos(angle)*(radius+wobble)*1.05
+      x.y=cluster.y+Math.sin(angle)*(radius+wobble)*.82
+    })
   }
   mindnodes=nodes;mindedges=edges
   fitMindCamera(cw,ch)
@@ -825,14 +819,17 @@ function mindgraph(canvas){
   $('#mkinds').innerHTML=Object.entries(counts).map(([k,v])=>`<span data-c="${kindColor[k]}" data-mk="${k}" class="${mindhidden.has(k)?'off':''}">&#9679; ${k} ${v}</span>`).join('')
   document.querySelectorAll('#mkinds [data-c]').forEach(el=>el.style.color=el.dataset.c)
   let hover=null,drag=null
+  const overviewLabels=new Set([...mindnodes].sort((a,b)=>b.deg-a.deg||a.n.name.localeCompare(b.n.name)).slice(0,10))
   const toWorld=e=>({x:(e.offsetX-w*.06-mindcam.x)/mindcam.k,y:(e.offsetY-h*.5-mindcam.y)/mindcam.k})
   function paint(){
     c.clearRect(0,0,w,h)
     c.save();c.translate(w*.06+mindcam.x,h*.5+mindcam.y);c.scale(mindcam.k,mindcam.k)
     c.lineWidth=.6/mindcam.k
+    const overview=mindcam.k<.72
     for(const [A,B] of mindedges){
       if(mindhidden.has(A.n.kind)||mindhidden.has(B.n.kind))continue
-      c.strokeStyle=kindColor[A.n.kind]+'22'
+      if(overview&&Math.max(A.deg,B.deg)<3)continue
+      c.strokeStyle=kindColor[A.n.kind]+(overview?'1f':'22')
       c.beginPath();c.moveTo(A.x,A.y);c.lineTo(B.x,B.y);c.stroke()
     }
     c.globalCompositeOperation='lighter'
@@ -846,13 +843,19 @@ function mindgraph(canvas){
       c.beginPath();c.arc(x.x,x.y,r,0,Math.PI*2);c.fill()
     }
     c.globalCompositeOperation='source-over'
+    const labelBoxes=[]
     for(const x of mindnodes){
       if(mindhidden.has(x.n.kind))continue
       const hot=mindmatches.has(x.n.name.toLowerCase()),sel=mindsel===x.n.name
       const r=Math.min(7,(1.4+Math.sqrt(x.deg)*1.2)*(hot?1.9:1)*(sel?1.7:1))
-      if(x.deg>=7||hot||sel||x===hover){
-        c.fillStyle=x===hover||sel?'#eaf6f4':kc(x.n);c.font=`${Math.max(9,10/mindcam.k)}px Consolas,monospace`
-        c.fillText(x.n.name.slice(0,38),x.x+r+2,x.y+3)
+      const structural=mindcam.k<.9?overviewLabels.has(x):x.deg>=3
+      const label=x.n.name.slice(0,38)
+      const screenX=w*.06+mindcam.x+x.x*mindcam.k,screenY=h*.5+mindcam.y+x.y*mindcam.k,width=Math.min(220,label.length*6.2)
+      const crowded=labelBoxes.some(box=>Math.abs(screenX-box.x)<(width+box.width)/2+8&&Math.abs(screenY-box.y)<11)
+      if((structural&&!crowded)||hot||sel||x===hover){
+        c.fillStyle=x===hover||sel?'#eaf6f4':kc(x.n);c.font=`${10/mindcam.k}px Consolas,monospace`
+        c.fillText(label,x.x+r+2,x.y+3)
+        labelBoxes.push({x:screenX,y:screenY,width})
       }
     }
     c.restore()
