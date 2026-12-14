@@ -70,7 +70,7 @@ const recallCases=cases.slice(0,20).map(item=>{
 const baselineHits=recallCases.filter(item=>item.baseline).length
 const corpusHits=recallCases.filter(item=>item.corpus).length
 const report={
- generatedAt:new Date().toISOString(),
+ generatedAt:entries.at(-1)?.at||null,
  corpus:state,
  vaultFiles:files.length,
  importedNotes:byFile.size,
