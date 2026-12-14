@@ -232,3 +232,22 @@ summary{cursor:pointer;padding:5px 0}
 .pnlbar .revenue{background:linear-gradient(90deg,#1dbd8d,#56f4b7);box-shadow:0 0 10px #56f4b766}
 .pnlbar .cost{background:linear-gradient(90deg,#b83c58,#ff607e);box-shadow:0 0 10px #ff607e66}
 @media(max-width:960px){.pnlhero,.pnlgrid{grid-template-columns:1fr}}
+
+
+.approvalsummary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.approvalsummary section{border:1px solid #29414d;border-radius:11px;padding:12px;background:#0b1720;text-align:center}
+.approvalsummary b{display:block;font-size:23px;margin-top:4px;color:#eaf6f4}
+.approvalform{border:1px solid #29414d;border-radius:12px;padding:14px;background:linear-gradient(135deg,#0d1c24,#081118);margin-bottom:14px}
+.approvalform>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.approvalform .primary{width:auto;margin-top:4px}
+.approvallist{display:grid;gap:12px}
+.approval{border:1px solid #29414d;border-radius:12px;padding:15px;background:#0a141c;position:relative;overflow:hidden}
+.approval:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:#5f7f8b;box-shadow:0 0 14px currentColor}
+.approval.pending:before{background:#ffbc61}
+.approval.approved:before{background:#56f4b7}
+.approval.rejected:before,.approval.expired:before{background:#ff607e}
+.approvalmeta{display:flex;flex-wrap:wrap;gap:10px;color:#8da1b6;font:10px var(--mono);margin:6px 0 10px}
+.approval pre{max-height:150px;overflow:auto;background:#050b10;border:1px solid #21303f;border-radius:8px;padding:9px;font-size:10px}
+.approvalactions{display:flex;gap:9px;margin-top:12px}
+button.danger{color:#ff8ca0;border-color:#6f2f3e;background:#210d14}
+@media(max-width:760px){.approvalsummary{grid-template-columns:repeat(2,1fr)}.approvalform>div{grid-template-columns:1fr}}
