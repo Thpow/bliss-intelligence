@@ -22,6 +22,7 @@ import {gradeJobOutput} from './grader.mjs'
 import {readEntries} from './corpus/sealed.mjs'
 import {workspaceAnswer} from './workspace.mjs'
 import {attributeRoundTrips} from './ledger/attribution.mjs'
+import {expectancyVerdicts,fileExpectancyRecommendations} from './ledger/expectancy.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -234,6 +235,17 @@ function mailbox(){
 }
 let loading=false
 const secretSlots=new Map()
+function pc3Trips(){
+ const db=openLedger('runtime/ledger.sqlite')
+ try{
+  const rows=db.prepare("select raw_json from orders where center_id='PC3' order by placed_at").all()
+  return attributeRoundTrips(rows.map(row=>JSON.parse(row.raw_json))).trips
+ }finally{db.close()}
+}
+function expectancyReport(){
+ return expectancyVerdicts(pc3Trips())
+}
+
 async function action(path,data){
   if(path==='/run') return launch(data)
   if(path==='/secret-slot'&&['app','bot'].includes(data.kind)){
@@ -268,6 +280,10 @@ async function action(path,data){
   if(path==='/approvals/request')return requestApproval(approvalStore,approvalCorpus,data)
   if(path==='/approvals/decide')return decideApproval(approvalStore,approvalCorpus,{...data,operator:data.operator||'operator:web'})
   if(path==='/approvals/check')return {approval:requireApproval(approvalStore,data)}
+  if(path==='/expectancy/file-recommendations'){
+   const report=expectancyReport()
+   return {requests:fileExpectancyRecommendations(approvalStore,approvalCorpus,report),report}
+  }
   if(path==='/workspace-chat')return workspaceAnswer(readEntries('runtime/corpus'),data.query)
   if(path==='/corpus')return buildCorpus()
   if(path==='/steer'){
@@ -342,6 +358,7 @@ createServer(async(req,res)=>{
       db.close()
       return res.end(JSON.stringify(result))
     }
+    if(req.method==='GET'&&path==='/expectancy')return res.end(JSON.stringify(expectancyReport()))
     if(req.method==='GET'&&path==='/attribution'){
       const db=openLedger('runtime/ledger.sqlite')
       try{

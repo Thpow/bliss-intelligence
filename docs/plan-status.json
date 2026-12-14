@@ -174,9 +174,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M3.8": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "ledger/expectancy.mjs groups attribution round trips by center and strategy, computes deterministic 90% percentile-bootstrap CIs over per-trip R, and encodes the promotion rule: minimum 5 round trips plus CI entirely above zero. Negative/inconclusive CI never promotes. /expectancy exposes runtime verdicts; /expectancy/file-recommendations files eligible strategies into the sealed approval inbox as clamp-change requests with autoApply=false and idempotent actionRef dedupe. Tests prove positive CI promotions, small-sample rejection, negative CI non-promotion, corpus sealing and no auto-application.",
+      "updated": "2026-12-14T07:58:22.139668Z"
     },
     "M4.1": {
       "status": "completed",
