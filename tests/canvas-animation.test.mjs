@@ -35,3 +35,10 @@ test('mindstream nodes keep stable seeded positions and expose a text probe',()=
  assert.ok(mindstream.includes('streamprobe'))
  assert.ok(app.includes('Hover or tap a node to inspect the linked card.'))
 })
+
+test('mindstream probe has a fixed single-line layout under the canvas',()=>{
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ assert.match(css,/#streamprobe\{[^}]*height:14px/)
+ assert.match(css,/#streamprobe\{[^}]*white-space:nowrap/)
+ assert.match(css,/#streamprobe\{[^}]*overflow:hidden/)
+})
