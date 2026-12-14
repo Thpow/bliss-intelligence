@@ -5,7 +5,7 @@ const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
 const pct=n=>(n*100).toFixed(2)+'%'
 const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
 const active=j=>['waiting','running','queued'].includes(j.status)
-let state,graph,borders,brain,selectedBrainId,view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',brain:'Brain',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
+let state,graph,borders,brain,costs,selectedBrainId,view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',brain:'Brain',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
 async function api(path,data){
   const r=await fetch('/'+path,{method:data?'POST':'GET',headers:{'X-Meridian':'desk','Content-Type':'application/json'},body:JSON.stringify(data)})
   const result=await r.json()
@@ -26,6 +26,7 @@ async function load(force=true){
     borders??=await api('atlas')
     const next=await api('state')
     if(view==='Brain')brain=await api('brain')
+    costs=await api('costs')
     const changed=!state||JSON.stringify(next)!==JSON.stringify(state)
     state=next
     const n=state.jobs.filter(active).length
@@ -208,6 +209,11 @@ function performance(){
     <div class="key"><span class="mint">Trend rule</span><span class="gold">Buy &amp; hold ${pct(p.benchmark/10000-1)}</span></div>
     <canvas id="chart" aria-label="Equity versus buy and hold"></canvas>
     <div class="metrics">${Object.entries({'Max drawdown':pct(m.drawdown),'Fills':m.trades.length,'Costs':usd(m.fees),'Last close':p.date}).map(([k,v])=>`<small>${k}<b>${v}</b></small>`).join('')}</div></article>`
+}
+function costLedger(){
+  const items=costs?.monthlyCosts||[]
+  return `<article><div class="row"><h2>Cost ledger</h2><small>MONTHLY / CENTER</small></div>
+    <div class="scroll">${items.map(item=>`<div class="line row"><b>${item.month}</b> ${esc(item.centerId)} <small>${esc(item.provider)} · ${esc(item.costType)} · ${item.mode}</small> <span class="negative">${usd(item.amount)}</span></div>`).join('')||'<small>No imported costs. Use tools/import-cost-ledger.mjs; unattributed costs default to OPS.</small>'}</div></article>`
 }
 function network(){
   return `<article><div class="row"><h2>Knowledge graph</h2><small>GRAPHIFY</small></div><canvas id="network" aria-label="Broker code relationships"></canvas>
@@ -527,7 +533,7 @@ function render(){
   $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Brain:'Living mind corpus',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
   $('#stamp').textContent='MERIDIAN  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
-  $('#content').innerHTML=view==='Overview'?`${flow()}<div class="grid">${performance()}${steer()}${network()}</div>${jobs()}`:
+  $('#content').innerHTML=view==='Overview'?`${flow()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
     view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Outlets'?outletsView():
     view==='Agents'?jobs():view==='Markets'?markets():
     notebook()

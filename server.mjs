@@ -12,6 +12,8 @@ import {buildCorpus} from './corpus.mjs'
 import {relate,relateFeed} from './relate.mjs'
 import {writeCanvas} from './canvas.mjs'
 import {brainPayload} from './corpus/brain.mjs'
+import {openLedger} from './ledger/index.mjs'
+import {monthlyCosts} from './ledger/costs.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -305,6 +307,12 @@ createServer(async(req,res)=>{
     if(req.headers['x-meridian']!=='desk') return res.writeHead(403).end()
     if(req.method==='GET'&&path==='/graph') return res.end(JSON.stringify({nodes,links}))
     if(req.method==='GET'&&path==='/brain')return res.end(JSON.stringify(brainPayload('runtime/corpus')))
+    if(req.method==='GET'&&path==='/costs'){
+      const db=openLedger('runtime/ledger.sqlite')
+      const result=monthlyCosts(db)
+      db.close()
+      return res.end(JSON.stringify({monthlyCosts:result}))
+    }
     if(req.method==='GET'&&path==='/atlas')return res.end(coastlines)
     if(req.method==='GET'&&path==='/jobs') return res.end(JSON.stringify({jobs:state.jobs.filter(j=>j.eventId),symbol:state.symbol}))
     if(req.method==='GET'&&path==='/state'){
