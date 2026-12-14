@@ -90,6 +90,56 @@ function theories(){
   })
 }
 
+
+export function deskFromIntelligence(snapshot,{source='wwv:market-intelligence'}={}){
+  const news=Array.isArray(snapshot?.news)?snapshot.news:[]
+  const correlations=Array.isArray(snapshot?.correlations)?snapshot.correlations:[]
+  const newsById=new Map(news.map(item=>[item.id,item]))
+  const tickerByEntity=new Map()
+  for(const correlation of correlations){
+    const entity=correlation.entityId||correlation.entity_id
+    const item=newsById.get(correlation.newsId||correlation.news_id)
+    const ticker=item?.impactedAssets?.[0]||item?.impacted_assets?.[0]
+    if(entity&&ticker&&!tickerByEntity.has(entity))tickerByEntity.set(entity,ticker)
+  }
+  const worldEvents=Array.isArray(snapshot?.worldEvents)?snapshot.worldEvents:Array.isArray(snapshot?.world_events)?snapshot.world_events:[]
+  const events=worldEvents.slice(0,10000).map((event,index)=>{
+    const entity=event.entityId||event.entity_id||`entity-${index+1}`
+    return {
+      id:`wwv-${entity}`,
+      kind:event.kind||'event',
+      title:event.label||entity,
+      severity:Number.isFinite(Number(event.severity))?Number(event.severity):null,
+      city:event.label||entity,
+      coords:[Number(event.longitude),Number(event.latitude)],
+      theme:event.kind||'World',
+      ticker:tickerByEntity.get(entity)||'SPY',
+      source:event.pluginId||event.plugin_id||source,
+      date:event.timestamp||snapshot?.generatedAt||snapshot?.generated_at||null
+    }
+  }).filter(event=>Number.isFinite(event.coords[0])&&Number.isFinite(event.coords[1]))
+  const quotes=(snapshot?.quotes||[]).map(quote=>({ticker:quote.symbol,price:quote.price,change:quote.changePercent??quote.change_percent}))
+  const signalDetails=(snapshot?.optionSignals||snapshot?.option_signals||[]).map(signal=>({
+    ticker:signal.underlying||signal.symbol||signal.ticker,
+    direction:signal.direction||signal.bias||'unknown',
+    structure:signal.structure||signal.strategy||'signal',
+    confidence:signal.confidence??null,
+    score:signal.score??null,
+    summary:signal.thesis||signal.summary||''
+  }))
+  return {
+    date:snapshot?.generatedAt||snapshot?.generated_at||null,
+    source,
+    signals:signalDetails.map(item=>`${item.ticker} ${item.direction} ${item.structure} conf=${item.confidence} score=${item.score} | ${item.summary}`),
+    signalDetails,
+    quotes,
+    events,
+    theories:[],
+    unmatched:Math.max(0,news.length-correlations.length),
+    issues:[...(snapshot?.errors||[]),'Live wwv API snapshot consumed through the cross-service interface']
+  }
+}
+
 export function desk(){
   const path='../sas-geo-intelligence/trading-desk/intelligence/latest.md'
   if(!existsSync(path))return {date:null,source:path,signals:[],signalDetails:[],quotes:[],events:[],theories:theories(),unmatched:0,issues:['Archive unavailable']}

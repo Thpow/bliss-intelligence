@@ -2,6 +2,7 @@ import {createHash,createHmac,timingSafeEqual} from 'node:crypto'
 import {appendFileSync,existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {validateContract,writeContractRecord} from '../contracts/index.mjs'
+import {fetchMarketIntelligence} from '../wwv-service.mjs'
 
 const hash=text=>createHash('sha256').update(String(text)).digest('hex')
 const number=(value,fallback=0)=>Number.isFinite(Number(value))?Number(value):fallback
@@ -135,7 +136,7 @@ async function fetchJson(fetchImpl,url){
 }
 
 export async function ingestAtlasAlerts({dir='runtime/atlas-alerts',wwvUrl=process.env.WWV_API_URL||'http://127.0.0.1:8080',fetchImpl=fetch,policy=loadSourcePolicy(),now=new Date()}={}){
- const payload=await fetchJson(fetchImpl,`${wwvUrl.replace(/\/$/,'')}/api/ai/market-intelligence`)
+ const payload=await fetchMarketIntelligence({baseUrl:wwvUrl,fetchImpl})
  const derived=deriveAtlasAlerts(payload,{policy})
  const prior=readAlertEvents(dir)
  const result=appendAlertEvents(dir,derived.alerts,{at:now.toISOString(),seen:new Set(prior.map(alert=>alert.sourceRef))})

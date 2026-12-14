@@ -3,7 +3,8 @@ import {randomUUID} from 'node:crypto'
 import {execFile} from 'node:child_process'
 import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,readdirSync,statSync} from 'node:fs'
 import {resolve} from 'node:path'
-import {atlas,desk,history,replay,symbols} from './market.mjs'
+import {atlas,desk,deskFromIntelligence,history,replay,symbols} from './market.mjs'
+import {fetchWwvService} from './wwv-service.mjs'
 import {notes,saveNote,recall,search} from './memory.mjs'
 import {outlets,outletNames} from './outlets.mjs'
 import {chain,command,parse,providers} from './router.mjs'
@@ -77,6 +78,25 @@ persist()
 const pathFor=s=>`runtime/${s}.json`
 if(!existsSync(pathFor(state.symbol))) save(pathFor(state.symbol),await history(state.symbol))
 const market=()=>replay(read(pathFor(state.symbol)),state.window)
+let wwvDeskCache=null,wwvDeskError=null
+async function refreshWwvDesk(){
+  if(!process.env.CROSS_SERVICE_SECRET)return
+  try{
+    const snapshot=await fetchWwvService('/api/service/market-intelligence')
+    wwvDeskCache=deskFromIntelligence(snapshot)
+    wwvDeskError=null
+  }catch(error){
+    wwvDeskError=error.message
+  }
+}
+function deskData(){
+  if(wwvDeskCache)return wwvDeskCache
+  const fallback=desk()
+  if(wwvDeskError)fallback.issues=[...(fallback.issues||[]),`wwv API desk unavailable: ${wwvDeskError}`]
+  return fallback
+}
+refreshWwvDesk()
+setInterval(refreshWwvDesk,60000).unref()
 const children=new Map()
 function teardownJobWorkspace(job,status){
   try{
@@ -197,7 +217,7 @@ function launch({brief,provider,model,team,parent,eventId,outlet,secretKeys}){
   if(!['rules','ollama','devin','omni'].includes(provider)&&!process.env.MERIDIAN_PROVIDERS?.split(',').includes(provider)) throw Error('Enable this provider locally first. See README.')
   if(outlet!==undefined&&!Object.hasOwn(outletNames,outlet)) throw Error('Unknown outlet')
   if(state.jobs.filter(active).length+team.length>15) throw Error('Queue full')
-  const batch=randomUUID().slice(0,12), after=[], snapshot=market(), geo=desk()
+  const batch=randomUUID().slice(0,12), after=[], snapshot=market(), geo=deskData()
   const previous=parent?state.jobs.filter(j=>j.batch===parent):[]
   if(parent&&(!previous.length||previous.some(j=>active(j)||j.symbol!==snapshot.symbol)))throw Error('Wait for the previous team and check ticker')
   const quotaDecision=governorDecision(quotaFile,'agent-job',{manual:true})
@@ -295,7 +315,7 @@ function sweepOutlets({manual=false}={}){
   if(!governor.allow){Object.assign(sweepInfo,{skipped:governor.reason});return sweepInfo}
   sweepInfo.skipped=null
   try{
-    const r=outlets({market:market(),desk:desk(),jobs:state.jobs})
+    const r=outlets({market:market(),desk:deskData(),jobs:state.jobs})
     const date=new Date().toISOString().slice(0,10)
     const armed=r.outlets.filter(o=>o.status==='armed'&&!state.jobs.some(j=>j.eventId===`sweep:${o.id}:${date}`))
     if(!armed.length)return
@@ -376,7 +396,7 @@ function allocationReport(now=new Date()){
  const db=openLedger('runtime/ledger.sqlite')
  let costs=[]
  try{costs=monthlyCosts(db)}finally{db.close()}
- const revenue=outlets({market:market(),desk:desk(),jobs:state.jobs})
+ const revenue=outlets({market:market(),desk:deskData(),jobs:state.jobs})
  return allocateAgentTime({outlets:revenue.outlets,monthlyCosts:costs,overrides:readAllocatorOverrides(),now})
 }
 function writeWeeklyAllocation({force=false}={}){
@@ -447,7 +467,7 @@ function enginesData(){
   pnl=centerPnl(db)
   pipeline=pipelineStatus({heartbeats:readHeartbeats('runtime/pipeline-heartbeats.json'),db})
  }finally{db.close()}
- const m=market(),geo=desk()
+ const m=market(),geo=deskData()
  const revenue=outlets({market:m,desk:geo,jobs:state.jobs})
  return engineCockpits({outlets:revenue.outlets,pnlEntries:pnl.entries,allocationRows:allocationReport().rows,pipeline,mindstream:currentMindstream(),strata:strataData(),nebula:nebulaData()})
 }
@@ -679,7 +699,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/atlas')return res.end(coastlines)
     if(req.method==='GET'&&path==='/jobs') return res.end(JSON.stringify({jobs:state.jobs.filter(j=>j.eventId),symbol:state.symbol}))
     if(req.method==='GET'&&path==='/state'){
-      const m=market(),geo=desk()
+      const m=market(),geo=deskData()
       return res.end(JSON.stringify({jobs:state.jobs,market:m,desk:geo,revenue:outlets({market:m,desk:geo,jobs:state.jobs}),symbols,roles,providers,notes:notes(),mailbox:mailbox(),pulse:pulseInfo,quota:quotaSnapshot(),sweep:{...sweepInfo,lastRun:sweepInfo.lastRun||state.jobs.filter(j=>j.eventId?.startsWith('sweep:')).map(j=>j.created).sort().pop()||null}}))
     }
     if(req.method!=='POST'||req.headers.origin!==`http://${host}`) return res.writeHead(403).end()

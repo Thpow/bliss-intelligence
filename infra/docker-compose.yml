@@ -48,6 +48,7 @@ services:
       DATABASE_URL: postgres://wwv:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the environment}@postgres:5432/wwv
       REDIS_URL: redis://redis:6379
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in the environment}
+      CROSS_SERVICE_SECRET: ${CROSS_SERVICE_SECRET:?set CROSS_SERVICE_SECRET in the environment}
       WWV_LOOP_HEARTBEAT_FILE: /app/runtime/loop-heartbeats.json
     volumes:
       - bliss-runtime:/app/runtime
@@ -91,6 +92,7 @@ services:
       BIND_HOST: 0.0.0.0
       PORT: "4317"
       WWV_API_URL: http://wwv-server:8080
+      CROSS_SERVICE_SECRET: ${CROSS_SERVICE_SECRET:?set CROSS_SERVICE_SECRET in the environment}
       ATLAS_API_KEYS: ${ATLAS_API_KEYS:-}
       ATLAS_OPERATOR_TOKEN: ${ATLAS_OPERATOR_TOKEN:-}
       ATLAS_WEBHOOK_URL: ${ATLAS_WEBHOOK_URL:-}
