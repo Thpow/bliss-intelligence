@@ -2,8 +2,9 @@ import Ajv2020 from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
 import {appendFileSync,mkdirSync,readdirSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
 
-const contractRoot=new URL('.',import.meta.url).pathname
+const contractRoot=fileURLToPath(new URL('.',import.meta.url))
 
 export function contractNames(root=contractRoot){
  return readdirSync(root).filter(file=>file.endsWith('.schema.json')).map(file=>file.slice(0,-'.schema.json'.length)).sort()

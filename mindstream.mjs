@@ -12,8 +12,25 @@ export function signalSource(job){
  return fresh||job.outlet||job.symbol||'operator mission'
 }
 
-export function mindstreamReport(jobs=[],{limit=18,now=new Date()}={}){
- const events=jobs.filter(job=>job.eventId).sort((a,b)=>b.created-a.created).slice(0,limit).map((job,index)=>({
+export function signalEventCard(signal){
+ const confidence=Number(signal.confidence)||0
+ return {
+  id:signal.id,
+  eventId:signal.sourceRef,
+  role:'Signal',
+  provider:signal.source,
+  worker:null,
+  source:`${signal.source} · ${signal.symbol}`,
+  brief:signal.thesis||signal.sourceRef,
+  status:'observed',
+  decision:confidence>=.7?'high-confidence':'observed',
+  grade:null,
+  created:+new Date(signal.at),
+  confidence
+ }
+}
+export function mindstreamReport(jobs=[],{limit=18,now=new Date(),signalEvents=[]}={}){
+ const jobEvents=jobs.filter(job=>job.eventId).map(job=>({
   id:job.id,
   eventId:job.eventId,
   role:job.role,
@@ -24,8 +41,9 @@ export function mindstreamReport(jobs=[],{limit=18,now=new Date()}={}){
   status:job.status,
   decision:eventDecision(job),
   grade:job.grade?{score:job.grade.score,offTask:job.grade.offTask,reasons:job.grade.reasons||[]}:null,
-  created:job.created,
-  orbit:index
+  created:job.created
  }))
- return {generatedAt:now.toISOString(),events,counts:Object.fromEntries(['in-flight','accepted','review','retry-required','ungraded'].map(decision=>[decision,events.filter(event=>event.decision===decision).length]))}
+ const events=[...signalEvents.map(signalEventCard),...jobEvents].filter(event=>Number.isFinite(event.created)).sort((a,b)=>b.created-a.created).slice(0,limit).map((event,index)=>({...event,orbit:index}))
+ const keys=['in-flight','accepted','review','retry-required','ungraded','high-confidence','observed']
+ return {generatedAt:now.toISOString(),events,counts:Object.fromEntries(keys.map(decision=>[decision,events.filter(event=>event.decision===decision).length]))}
 }

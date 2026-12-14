@@ -334,7 +334,7 @@ function paintMindstream(canvas){
  const {ctx:c,w,h}=surface(canvas)
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const cx=w*.5,cy=h*.5,radius=Math.min(w,h)*.37
- const colors={'in-flight':'#56c9ff',accepted:'#56f4b7',review:'#ffbc61','retry-required':'#ff607e',ungraded:'#a8b6c2'}
+ const colors={'in-flight':'#56c9ff',accepted:'#56f4b7',review:'#ffbc61','retry-required':'#ff607e',ungraded:'#a8b6c2','high-confidence':'#f7ba7c',observed:'#81bdf7'}
  const paint=now=>{
   c.clearRect(0,0,w,h)
   c.fillStyle='#03080d';c.fillRect(0,0,w,h)
