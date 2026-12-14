@@ -19,10 +19,10 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
  return Object.entries(ENGINE_META).map(([centerId,meta])=>{
   const linked=outlets.filter(outlet=>meta.outlets.includes(outlet.id))
   const allocation=allocationRows.filter(row=>row.centerId===centerId)
-  const pnl=pnlEntries.filter(entry=>String(entry.centerId).toUpperCase()===centerId)
-  const net=money(pnl.reduce((sum,entry)=>sum+Number(entry.net||0),0))
-  const cost=money(pnl.reduce((sum,entry)=>sum+Number(entry.cost||0),0))
-  const revenue=money(pnl.reduce((sum,entry)=>sum+Number(entry.revenue||0),0))
+  const pnlBuckets=pnlEntries.filter(entry=>String(entry.centerId).toUpperCase()===centerId&&Number(entry.cashflowCount||0)>0).map(entry=>({mode:entry.mode,currency:entry.currency||'USD',net:money(entry.net),revenue:money(entry.revenue),cost:money(entry.cost),cashflowCount:entry.cashflowCount}))
+  const net=pnlBuckets.length?money(Math.min(...pnlBuckets.map(entry=>Number(entry.net||0)))):0
+  const cost=pnlBuckets.length===1?pnlBuckets[0].cost:0
+  const revenue=pnlBuckets.length===1?pnlBuckets[0].revenue:0
   const outletGate=linked.length?linked.reduce((sum,outlet)=>sum+outletProgress(outlet),0)/linked.length:0
   const share=allocation.reduce((sum,row)=>sum+Number(row.share||0),0)
   let activity=0,metric='no runtime evidence',next='Produce the first evidence artifact.',progress=outletGate
@@ -58,6 +58,6 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
   }
   progress=clamp(progress*.62+activity*.28+clamp(share*2)*.1)
   const state=progress>=.65&&net>=0?'healthy':progress>=.35?'progressing':activity>0?'attention':'idle'
-  return {centerId,...meta,outlets:linked,allocationShare:share,net,revenue,cost,activity,progress,state,metric,next,generatedAt:now.toISOString()}
+  return {centerId,...meta,outlets:linked,allocationShare:share,net,revenue,cost,pnlBuckets,activity,progress,state,metric,next,generatedAt:now.toISOString()}
  })
 }
