@@ -40,7 +40,7 @@ async function load(force=true){
     state=next
     const n=state.jobs.filter(active).length
     const fresh=state.pulse?.lastRun&&Date.now()-new Date(state.pulse.lastRun)<4e6
-    $('#health').innerHTML=[['DESK','mint'],[`JOBS ${n}`,n?'mint':'dim'],[`PULSE ${state.pulse?.lastRun?(fresh?'ON':'STALE'):'OFF'}`,state.pulse?.lastRun?(fresh?'mint':'gold'):'dim'],[`MAIL ${state.mailbox?.length||0}`,state.mailbox?.length?'gold':'dim']]
+    $('#health').innerHTML=[['DESK','mint'],[`JOBS ${n}`,n?'mint':'dim'],[`PULSE ${state.pulse?.lastRun?(fresh?'ON':'STALE'):'OFF'}`,state.pulse?.lastRun?(fresh?'mint':'gold'):'dim'],[`MAIL ${state.mailbox?.length||0}`,state.mailbox?.length?'gold':'dim'],[`QUOTA ${state.quota?.unitsUsed??0}/${state.quota?.dailyUnitCap??40}`,state.quota?.alert?'gold':'dim']]
       .map(([t,c])=>`<span class="led ${c}">${t}</span>`).join('')
     if(force||changed) render()
   }catch(e){$('#health').textContent='Disconnected';error(e)}
