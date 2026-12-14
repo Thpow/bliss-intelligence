@@ -22,7 +22,7 @@ test('allocator applies target revenue times gate progress divided by cost',()=>
 test('mailbox operator overrides can suppress or boost allocation',()=>{
  const dir=mkdtempSync(join(tmpdir(),'alloc-mailbox-'))
  mkdirSync(join(dir,'inbox'),{recursive:true})
- writeFileSync(join(dir,'inbox','note.md'),'allocator-override: cheap 0 pause cheap outlet\nallocator-override: PC5 2 prioritize kit\n')
+ writeFileSync(join(dir,'inbox','note.md'),'allocator-override: cheap 0 pause cheap outlet\r\nallocator-override: PC5 2 prioritize kit\r\n')
  const overrides=readAllocatorOverrides(dir)
  const allocation=allocateAgentTime({outlets,overrides,now:new Date('2026-12-14T00:00:00Z')})
  assert.equal(allocation.rows.find(row=>row.outletId==='cheap').score,0)

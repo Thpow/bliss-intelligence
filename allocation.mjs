@@ -26,7 +26,7 @@ export function readAllocatorOverrides(root='mailbox'){
  }
  for(const {file} of files.sort((a,b)=>a.time-b.time)){
   for(const line of readFileSync(file,'utf8').split('\n')){
-   const match=line.match(/^allocator-override:\s*([a-z0-9-]+)\s+(10|\d(?:\.\d+)?)(?:\s+(.+))?$/i)
+   const match=line.trimEnd().match(/^allocator-override:\s*([a-z0-9-]+)\s+(10|\d(?:\.\d+)?)(?:\s+(.+))?$/i)
    if(match)overrides[match[1]]={multiplier:Number(match[2]),reason:match[3]||'operator mailbox override',source:file}
   }
  }
