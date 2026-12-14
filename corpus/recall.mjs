@@ -48,15 +48,17 @@ function fitText(text,maxTokens){
 function sentenceParts(text){
  const parts=[]
  let start=0
+ const closingQuotes=new Set(`'"”’)]}`.split(''))
  for(let index=0;index<text.length;index++){
   const char=text[index]
   const decimalPoint=char==='.'&&/\d/.test(text[index-1]||'')&&/\d/.test(text[index+1]||'')
-  const punctuation='.!?'.includes(char)&&!decimalPoint&&(!text[index+1]||/\s/.test(text[index+1]))
+  let end=index+1
+  if('.!?'.includes(char)&&!decimalPoint)while(closingQuotes.has(text[end]))end++
+  const punctuation='.!?'.includes(char)&&!decimalPoint&&(!text[end]||/\s/.test(text[end]))
   if(char==='\n'||punctuation){
-   const end=punctuation?index+1:index
-   const part=text.slice(start,end).trim()
+   const part=text.slice(start,punctuation?end:index).trim()
    if(part)parts.push(part)
-   start=index+1
+   start=punctuation?end:index+1
   }
  }
  const tail=text.slice(start).trim()

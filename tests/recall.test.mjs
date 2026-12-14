@@ -56,6 +56,13 @@ test('excerpts prefer the most query-relevant sentence',()=>{
  assert.match(excerptFor(item,'forced exits DTE'),/exit engine/)
 })
 
+test('quoted sentence endings are searchable as their own excerpts',()=>{
+ const quoted='The report said "the target was 590.25."'
+ const entries=[entry('quoted',`${quoted} Later commentary discusses unrelated positioning.`)]
+ const excerpt=excerptFor(entries[0],'target 590.25')
+ assert.equal(excerpt,quoted)
+})
+
 test('excerpts preserve decimal values inside sentences',()=>{
  const item=entry('a','Setup context. SPY closing price was 590.25 after the reversal. Other detail.')
  const excerpt=excerptFor(item,'closing price')
