@@ -18,6 +18,7 @@ import {pipelineStatus,readHeartbeats} from './pipeline/status.mjs'
 import {budgetStatus,loadBudgets} from './ledger/budgets.mjs'
 import {centerPnl} from './ledger/pnl.mjs'
 import {decideApproval,refreshApprovals,requestApproval,requireApproval} from './approvals.mjs'
+import {gradeJobOutput} from './grader.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -112,6 +113,9 @@ function start(job){
           if(error)throw Error(error.killed?'Worker timed out':err.trim().slice(-600)||'Worker failed. Check provider configuration.')
           const text=parse(kind,out)
           if(!text)throw Error('Empty worker response')
+          const grade=gradeJobOutput(job,text)
+          job.grade={score:grade.score,offTask:grade.offTask,dimensions:grade.dimensions,reasons:grade.reasons}
+          if(grade.offTask||grade.score<4)throw Error(`Grader rejected response (${grade.score}/10${grade.offTask?', off-task':''})`)
           finish(job,'complete',text)
         }catch(e){
           const later=next.shift()

@@ -164,9 +164,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M3.6": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "grader.mjs implements a 0-10 relevance/evidence/type-fit/actionability/risk rubric for signals, theories and deliverables with an off-task detector. server.mjs stores job grades and treats off-task or <4 outputs as worker failures, causing Omni to retry down the provider chain; Agent activity/detail surfaces scores. The frozen 20-brief eval set lives in evals/grader-briefs.json. Actual eval report: rules median 10.0, ollama-local median 9.0, both 0/20 off-task (0.0%, below 5%); local Ollama executed through local-link session 7b5bb6f6-1b0. End-to-end rules mission completed with grade 8/10.",
+      "updated": "2026-12-14T07:28:03.570331Z"
     },
     "M3.7": {
       "status": "pending",

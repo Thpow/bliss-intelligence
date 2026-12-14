@@ -1,0 +1,942 @@
+{
+  "generatedAt": "2026-12-14T07:28:23.332Z",
+  "frozenEvalCount": 20,
+  "providers": [
+    {
+      "provider": "rules",
+      "count": 20,
+      "medianScore": 10,
+      "meanScore": 9.3,
+      "offTaskCount": 0,
+      "offTaskRate": 0
+    },
+    {
+      "provider": "ollama-local",
+      "count": 20,
+      "medianScore": 9,
+      "meanScore": 8.45,
+      "offTaskCount": 0,
+      "offTaskRate": 0
+    }
+  ],
+  "rows": [
+    {
+      "id": "sig-01",
+      "type": "signal",
+      "provider": "rules",
+      "text": "Grade a Hormuz tanker disruption signal for PC2, including source, timestamp, direction and confidence.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nDesk archive 2026-12-14: No matching signal.\nDo not extrapolate an archived signal. Re-check its catalyst against new data.\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 8,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 0,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": [
+          "no concrete next step"
+        ]
+      }
+    },
+    {
+      "id": "sig-02",
+      "type": "signal",
+      "provider": "rules",
+      "text": "Grade an ISO grid LMP spike signal with source, timestamp, direction, confidence and staleness risk.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nDesk archive 2026-12-14: No matching signal.\nDo not extrapolate an archived signal. Re-check its catalyst against new data.\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 8,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 0,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": [
+          "no concrete next step"
+        ]
+      }
+    },
+    {
+      "id": "sig-03",
+      "type": "signal",
+      "provider": "rules",
+      "text": "Grade a late SEC filing alert for a watched small cap, naming source, timestamp, ticker and confidence.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nDesk archive 2026-12-14: No matching signal.\nDo not extrapolate an archived signal. Re-check its catalyst against new data.\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 8,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 0,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": [
+          "no concrete next step"
+        ]
+      }
+    },
+    {
+      "id": "sig-04",
+      "type": "signal",
+      "provider": "rules",
+      "text": "Grade a BTC fifteen-minute volatility signal for the Kalshi maker with source, timestamp, direction and confidence.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nDesk archive 2026-12-14: No matching signal.\nDo not extrapolate an archived signal. Re-check its catalyst against new data.\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 8,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 0,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": [
+          "no concrete next step"
+        ]
+      }
+    },
+    {
+      "id": "sig-05",
+      "type": "signal",
+      "provider": "rules",
+      "text": "Grade a hurricane landfall probability alert with source, timestamp, direction, confidence and contradictory evidence.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nDesk archive 2026-12-14: No matching signal.\nDo not extrapolate an archived signal. Re-check its catalyst against new data.\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 8,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 0,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": [
+          "no concrete next step"
+        ]
+      }
+    },
+    {
+      "id": "sig-06",
+      "type": "signal",
+      "provider": "rules",
+      "text": "Grade a treasury yield shock signal for the options desk, including source, timestamp, direction and confidence.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nDesk archive 2026-12-14: No matching signal.\nDo not extrapolate an archived signal. Re-check its catalyst against new data.\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 8,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 0,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": [
+          "no concrete next step"
+        ]
+      }
+    },
+    {
+      "id": "sig-07",
+      "type": "signal",
+      "provider": "rules",
+      "text": "Grade a shipping chokepoint congestion alert with source, timestamp, direction, confidence and staleness risk.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nDesk archive 2026-12-14: No matching signal.\nDo not extrapolate an archived signal. Re-check its catalyst against new data.\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 8,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 0,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": [
+          "no concrete next step"
+        ]
+      }
+    },
+    {
+      "id": "the-01",
+      "type": "theory",
+      "provider": "rules",
+      "text": "Grade an SPY pullback theory with thesis, evidence, invalidation, sizing constraint and no-live-action caveat.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nAt last close: cash. Compare on a new holdout period before selecting a window. Latest fills:\n\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 10,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "the-02",
+      "type": "theory",
+      "provider": "rules",
+      "text": "Grade a BTC range theory for Kalshi with thesis, evidence, invalidation and settlement risk.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nAt last close: cash. Compare on a new holdout period before selecting a window. Latest fills:\n\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 10,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "the-03",
+      "type": "theory",
+      "provider": "rules",
+      "text": "Grade a volatility crush theory after CPI with thesis, evidence, invalidation and risk constraint.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nAt last close: cash. Compare on a new holdout period before selecting a window. Latest fills:\n\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 10,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "the-04",
+      "type": "theory",
+      "provider": "rules",
+      "text": "Grade a gold safe-haven theory with thesis, evidence, invalidation and contradictory evidence.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nAt last close: cash. Compare on a new holdout period before selecting a window. Latest fills:\n\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 10,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "the-05",
+      "type": "theory",
+      "provider": "rules",
+      "text": "Grade a small-cap momentum theory with thesis, evidence, invalidation and liquidity risk.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nAt last close: cash. Compare on a new holdout period before selecting a window. Latest fills:\n\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 10,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "the-06",
+      "type": "theory",
+      "provider": "rules",
+      "text": "Grade a rates repricing theory for PC3 with thesis, evidence, invalidation and drawdown risk.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nAt last close: cash. Compare on a new holdout period before selecting a window. Latest fills:\n\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 10,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "the-07",
+      "type": "theory",
+      "provider": "rules",
+      "text": "Grade an energy supply disruption theory with thesis, evidence, invalidation and no-live-action caveat.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nAt last close: cash. Compare on a new holdout period before selecting a window. Latest fills:\n\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 10,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "del-01",
+      "type": "deliverable",
+      "provider": "rules",
+      "text": "Build plan / Grade a deliverable plan for the Vigil Letter weekly issue, naming files, interface, verification and stop criterion.\n\nGrade a deliverable plan for the Vigil Letter weekly issue, naming files, interface, verification and stop criterion.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nFiles: define the smallest interface, implementation and regression-test files before editing. Interface: local-first, explicit inputs and outputs, no live authority. Verification: run the narrow test, inspect the resulting artifact, then stop if evidence or ownership is missing. Risk: scope creep; no live action.\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 10,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "del-02",
+      "type": "deliverable",
+      "provider": "rules",
+      "text": "Build plan / Grade a deliverable plan for the approval inbox, naming files, interface, verification and audit risk.\n\nGrade a deliverable plan for the approval inbox, naming files, interface, verification and audit risk.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nFiles: define the smallest interface, implementation and regression-test files before editing. Interface: local-first, explicit inputs and outputs, no live authority. Verification: run the narrow test, inspect the resulting artifact, then stop if evidence or ownership is missing. Risk: scope creep; no live action.\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 10,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "del-03",
+      "type": "deliverable",
+      "provider": "rules",
+      "text": "Build plan / Grade a deliverable plan for the center P&L board, naming files, interface, verification and ledger reconciliation.\n\nGrade a deliverable plan for the center P&L board, naming files, interface, verification and ledger reconciliation.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nFiles: define the smallest interface, implementation and regression-test files before editing. Interface: local-first, explicit inputs and outputs, no live authority. Verification: run the narrow test, inspect the resulting artifact, then stop if evidence or ownership is missing. Risk: scope creep; no live action.\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 10,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "del-04",
+      "type": "deliverable",
+      "provider": "rules",
+      "text": "Build plan / Grade a deliverable plan for the mindstream radial cockpit, naming files, interface, verification and visual risk.\n\nGrade a deliverable plan for the mindstream radial cockpit, naming files, interface, verification and visual risk.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nFiles: define the smallest interface, implementation and regression-test files before editing. Interface: local-first, explicit inputs and outputs, no live authority. Verification: run the narrow test, inspect the resulting artifact, then stop if evidence or ownership is missing. Risk: scope creep; no live action.\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 10,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "del-05",
+      "type": "deliverable",
+      "provider": "rules",
+      "text": "Build plan / Grade a deliverable plan for the quota governor, naming files, interface, verification and stop criterion.\n\nGrade a deliverable plan for the quota governor, naming files, interface, verification and stop criterion.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nFiles: define the smallest interface, implementation and regression-test files before editing. Interface: local-first, explicit inputs and outputs, no live authority. Verification: run the narrow test, inspect the resulting artifact, then stop if evidence or ownership is missing. Risk: scope creep; no live action.\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 10,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "del-06",
+      "type": "deliverable",
+      "provider": "rules",
+      "text": "Build plan / Grade a deliverable plan for the research portal track record, naming files, interface, verification and ledger source.\n\nGrade a deliverable plan for the research portal track record, naming files, interface, verification and ledger source.\n\nHistorical scenario only. SPY / 20-day trend, 2026-12-14 to 2026-12-14: 0.10% vs buy & hold 0.05%. Max drawdown 1.00%. 0 fills; $0.00 costs.\n\nFiles: define the smallest interface, implementation and regression-test files before editing. Interface: local-first, explicit inputs and outputs, no live authority. Verification: run the narrow test, inspect the resulting artifact, then stop if evidence or ownership is missing. Risk: scope creep; no live action.\n\nGraphify references: \nRelated memory: None yet",
+      "grade": {
+        "score": 10,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 1,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "sig-01",
+      "type": "signal",
+      "provider": "ollama-local",
+      "text": "Hormuz tanker disruption signal from Reuters timestamped 2026-12-14T07:00Z indicates potential oil flow halt direction North, confidence 0.62. Source verification via satellite imagery needed next step. Risk includes geopolitical noise without live-action confirmation required before trade impact.",
+      "grade": {
+        "score": 9,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 2,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 0.5454545454545454,
+          "required": 0.8
+        },
+        "reasons": [
+          "missing required eval terms"
+        ]
+      }
+    },
+    {
+      "id": "sig-02",
+      "type": "signal",
+      "provider": "ollama-local",
+      "text": "ISO grid LMP spike signal from PJM timestamp 2026-12-14T07:20Z shows intraday price direction positive, confidence 0.71 staleness risk low due fresh real-time data feed. Verification requires checking ISO market closure schedule next step to validate timing accuracy before execution.",
+      "grade": {
+        "score": 9,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 1,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 0.8,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "sig-03",
+      "type": "signal",
+      "provider": "ollama-local",
+      "text": "SEC filing alert from EDGAR timestamp 2026-12-14T06:45Z for ticker SMALLCAP indicates late quarterly report submission direction material, confidence 0.58 evidence shows Form 10-Q past deadline verification required via EDGAR next step before portfolio action.",
+      "grade": {
+        "score": 8,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 2,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 0
+        },
+        "coverage": {
+          "brief": 0.5384615384615384,
+          "required": 1
+        },
+        "reasons": [
+          "no risk or invalidation language"
+        ]
+      }
+    },
+    {
+      "id": "sig-04",
+      "type": "signal",
+      "provider": "ollama-local",
+      "text": "BTC fifteen-minute volatility signal from Bloomberg timestamp 2026-12-14T07:15Z for Kalshi maker direction high VIX spike, confidence 0.75 evidence cites options chain data verification via exchange settlement next step before position adjustment.",
+      "grade": {
+        "score": 9,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 0
+        },
+        "coverage": {
+          "brief": 0.75,
+          "required": 1
+        },
+        "reasons": [
+          "no risk or invalidation language"
+        ]
+      }
+    },
+    {
+      "id": "sig-05",
+      "type": "signal",
+      "provider": "ollama-local",
+      "text": "Hurricane landfall probability alert from NOAA timestamp 2026-12-14T07:10Z direction Southeast coast confidence 0.68 contradictory evidence from hurricane hunter aircraft flight data suggests path uncertainty verification via radar next step before insurance action.",
+      "grade": {
+        "score": 9,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 0
+        },
+        "coverage": {
+          "brief": 0.7777777777777778,
+          "required": 1
+        },
+        "reasons": [
+          "no risk or invalidation language"
+        ]
+      }
+    },
+    {
+      "id": "sig-06",
+      "type": "signal",
+      "provider": "ollama-local",
+      "text": "Treasury yield shock signal from CME timestamp 2026-12-14T07:05Z for ten-year direction up, confidence 0.69 evidence shows auction results verification via Fed data feed next step before options desk hedging decisions.",
+      "grade": {
+        "score": 9,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 0
+        },
+        "coverage": {
+          "brief": 0.6923076923076923,
+          "required": 1
+        },
+        "reasons": [
+          "no risk or invalidation language"
+        ]
+      }
+    },
+    {
+      "id": "sig-07",
+      "type": "signal",
+      "provider": "ollama-local",
+      "text": "Shipping chokepoint congestion alert from Clarksons timestamp 2026-12-14T06:50Z direction Panama Canal confidence 0.65 staleness risk medium due reporting lag verification via AIS tracking next step before cargo rerouting decisions.",
+      "grade": {
+        "score": 9,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 1,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 0.7777777777777778,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "the-01",
+      "type": "theory",
+      "provider": "ollama-local",
+      "text": "SPY pullback thesis based on valuation mean reversion evidence RSI oversold signals invalidation requires rally above 220 stop loss, sizing constraint at two sigma no live action caveat prevents premature execution during earnings season volatility events.",
+      "grade": {
+        "score": 10,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 0.7777777777777778,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "the-02",
+      "type": "theory",
+      "provider": "ollama-local",
+      "text": "BTC range theory for Kalshi predicts consolidation between 105k-112k thesis supported by options flow evidence invalidation if price breaks 115k settlement risk exists at contract expiry verification requires exchange confirmation next step.",
+      "grade": {
+        "score": 9,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 1,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 0.875,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "the-03",
+      "type": "theory",
+      "provider": "ollama-local",
+      "text": "Volatility crush theory after CPI release shows implied vol above historical levels thesis holds until FOMC meeting invalidation occurs with unexpected headline data risk constraint limits positioning to 5 percent notional before options pricing reset.",
+      "grade": {
+        "score": 7,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 1,
+          "typeFit": 2,
+          "actionability": 0,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 0.8571428571428571,
+          "required": 1
+        },
+        "reasons": [
+          "no concrete next step"
+        ]
+      }
+    },
+    {
+      "id": "the-04",
+      "type": "theory",
+      "provider": "ollama-local",
+      "text": "Gold safe-haven thesis based on USD weakness evidence gold ETF inflows support thesis invalidation if Treasury yields rise 50 basis points contradictory evidence from central bank selling positions requires Fed announcement monitoring verification next step.",
+      "grade": {
+        "score": 9,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 0
+        },
+        "coverage": {
+          "brief": 0.8333333333333334,
+          "required": 1
+        },
+        "reasons": [
+          "no risk or invalidation language"
+        ]
+      }
+    },
+    {
+      "id": "the-05",
+      "type": "theory",
+      "provider": "ollama-local",
+      "text": "Small-cap momentum theory identifies sector rotation into emerging markets thesis supported by insider buying evidence invalidation with earnings miss liquidity risk exists for mid-size stocks verification via trading volume analysis before position sizing decisions.",
+      "grade": {
+        "score": 7,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 1,
+          "typeFit": 2,
+          "actionability": 0,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 0.8333333333333334,
+          "required": 1
+        },
+        "reasons": [
+          "no concrete next step"
+        ]
+      }
+    },
+    {
+      "id": "the-06",
+      "type": "theory",
+      "provider": "ollama-local",
+      "text": "Rates repricing theory for PC3 macro signals indicates Fed pivot evidence COT data supports thesis invalidation if inflation prints above 3.5 percent drawdown risk to current carry positions verification requires Treasury auction results next step.",
+      "grade": {
+        "score": 10,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 2,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 0.875,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "the-07",
+      "type": "theory",
+      "provider": "ollama-local",
+      "text": "Energy supply disruption thesis from pipeline outage evidence confirms gas flow constraint invalidation with weather normalization no live action caveat prevents emergency buy orders during market hours before infrastructure repairs complete verification via EIA data.",
+      "grade": {
+        "score": 7,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 1,
+          "typeFit": 2,
+          "actionability": 0,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 0.75,
+          "required": 1
+        },
+        "reasons": [
+          "no concrete next step"
+        ]
+      }
+    },
+    {
+      "id": "del-01",
+      "type": "deliverable",
+      "provider": "ollama-local",
+      "text": "Vigil Letter weekly issue deliverable plan uses markdown files for content generation interface requires Git commit workflow verification through automated build pipeline stop criterion when newsletter email distribution confirmed receipt metrics trigger next week scheduling.",
+      "grade": {
+        "score": 8,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 0,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 0.7857142857142857,
+          "required": 1
+        },
+        "reasons": [
+          "weak evidence"
+        ]
+      }
+    },
+    {
+      "id": "del-02",
+      "type": "deliverable",
+      "provider": "ollama-local",
+      "text": "Approval inbox deliverable plan organizes markdown files in vault directory interface requires human review queue verification via approval count tracking audit risk exists with unprocessed items over 7 days requiring escalation workflow before data loss.",
+      "grade": {
+        "score": 8,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 1,
+          "typeFit": 2,
+          "actionability": 1,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 0.6363636363636364,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "del-03",
+      "type": "deliverable",
+      "provider": "ollama-local",
+      "text": "Center P&L board deliverable plan uses spreadsheet files for real-time interface verification through reconciliation engine ledger matches daily settlement stop criterion when position close confirms accuracy requires CFO signoff next step for compliance.",
+      "grade": {
+        "score": 9,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 1,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 0.75,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "del-04",
+      "type": "deliverable",
+      "provider": "ollama-local",
+      "text": "Mindstream radial cockpit deliverable plan creates dashboard files using React interface verification requires visual consistency check visual risk exists with broken chart rendering confirmation before deployment to production environment requires staging approval step.",
+      "grade": {
+        "score": 7,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 0,
+          "typeFit": 2,
+          "actionability": 1,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 0.6666666666666666,
+          "required": 1
+        },
+        "reasons": [
+          "weak evidence"
+        ]
+      }
+    },
+    {
+      "id": "del-05",
+      "type": "deliverable",
+      "provider": "ollama-local",
+      "text": "Quota governor deliverable plan configures database files for access control interface requires admin portal verification through user count ledger stop criterion when token budget allocation confirmed prevents over-provisioning next week reset cycle occurs.",
+      "grade": {
+        "score": 9,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 1,
+          "typeFit": 2,
+          "actionability": 2,
+          "risk": 1
+        },
+        "coverage": {
+          "brief": 0.75,
+          "required": 1
+        },
+        "reasons": []
+      }
+    },
+    {
+      "id": "del-06",
+      "type": "deliverable",
+      "provider": "ollama-local",
+      "text": "Research portal track record deliverable plan builds HTML files for public display interface requires API integration verification via hit rate ledger source connects to GitHub commits ensures transparency before archive completion trigger.",
+      "grade": {
+        "score": 7,
+        "offTask": false,
+        "dimensions": {
+          "relevance": 3,
+          "evidence": 1,
+          "typeFit": 2,
+          "actionability": 1,
+          "risk": 0
+        },
+        "coverage": {
+          "brief": 0.7692307692307693,
+          "required": 1
+        },
+        "reasons": [
+          "no risk or invalidation language"
+        ]
+      }
+    }
+  ]
+}

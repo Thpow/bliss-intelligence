@@ -72,6 +72,7 @@ function mission(j){
 function jobDetail(j){
   modal(`<h2>${j.role} / ${j.symbol}</h2><small>${esc(j.provider)} &middot; ${esc(j.model)} &middot; ${j.status}</small>
     <h3>MISSION ${j.batch}</h3><p>${esc(j.brief)}</p><h3>WORKSPACE</h3><p>runtime/${j.id} &middot; ${new Date(j.created).toLocaleString()}${j.worker?` &middot; via ${esc(j.worker)}`:''}</p>
+    ${j.grade?`<h3>GRADER</h3><p><b class="${j.grade.offTask?'negative':'mint'}">${j.grade.score}/10${j.grade.offTask?' · OFF-TASK':''}</b> ${esc((j.grade.reasons||[]).join('; '))}</p>`:''}
     <pre>${esc(j.output||'Processing. Reopen this report for the latest result.')}</pre>
     <button id="jobAction">${active(j)?'Cancel job':'Run again'}</button>`)
   $('#jobAction').onclick=()=>active(j)?action('cancel',{id:j.id}):mission(j)
@@ -79,7 +80,7 @@ function jobDetail(j){
 function jobs(){
   const list=view==='Overview'?state.jobs.slice(0,5):state.jobs
   return `<article class="stack"><div class="row"><h2>Agent activity</h2>${view==='Overview'?'<button class="link" data-view="Agents">All runs &rarr;</button>':`<small>${list.length} runs / 3 slots</small>`}</div><div class="jobs">
-    ${list.map(j=>`<button class="job" data-job="${j.id}"><b>${j.role}${j.outlet?` <span class="tag layer on">${esc(j.outlet)}</span>`:''}</b><small>${esc(j.provider==='rules'?'Rules engine':j.worker?`${j.provider} → ${j.worker}`:j.model)}</small><em>${esc(j.brief)}</em><span class="status ${j.status}">${j.status}</span><small>${time(j.created)}</small></button>`).join('')||'<p>Launch a mission to provision your first workers.</p>'}</div></article>`
+    ${list.map(j=>`<button class="job" data-job="${j.id}"><b>${j.role}${j.outlet?` <span class="tag layer on">${esc(j.outlet)}</span>`:''}</b><small>${esc(j.provider==='rules'?'Rules engine':j.worker?`${j.provider} → ${j.worker}`:j.model)}</small><em>${esc(j.brief)}</em><span class="status ${j.status}">${j.status}</span><small>${time(j.created)}${j.grade?` · G${j.grade.score}`:''}</small></button>`).join('')||'<p>Launch a mission to provision your first workers.</p>'}</div></article>`
 }
 let frame, replayKey, cursor, playing=false
 function flow(){
