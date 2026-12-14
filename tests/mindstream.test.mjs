@@ -12,6 +12,8 @@ test('mindstream exposes source grade and decision for live cards',()=>{
  assert.equal(eventDecision(jobs[0]),'accepted')
  assert.equal(eventDecision(jobs[1]),'retry-required')
  assert.equal(eventDecision(jobs[2]),'in-flight')
+ assert.equal(eventDecision({status:'cancelled',grade:{score:1,offTask:true}}),'cancelled')
+ assert.equal(eventDecision({status:'failed',grade:{score:1,offTask:true}}),'failed')
  const report=mindstreamReport(jobs)
  assert.equal(report.events.length,3)
  assert.equal(report.events[0].source,'Fed shock / oil / rates')

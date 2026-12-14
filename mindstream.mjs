@@ -1,4 +1,5 @@
 export function eventDecision(job){
+ if(job.status==='cancelled'||job.status==='failed')return job.status
  if(['queued','waiting','running'].includes(job.status))return 'in-flight'
  if(job.grade?.offTask||Number(job.grade?.score??10)<4)return 'retry-required'
  if(job.grade&&job.grade.score>=7)return 'accepted'
