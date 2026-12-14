@@ -43,6 +43,7 @@ test('accounts, orders, fills, positions and cashflows carry provenance and upse
  upsertOrder(db,{id:'order-1',centerId:'desk',mode:'paper',source:'test',sourceRef:'order-import',accountId:'acct-paper',broker:'paper',symbol:'SPY',side:'buy',quantity:1,orderType:'limit',limitPrice:1.2,status:'filled',placedAt:'2026-12-14T00:00:00Z',updatedAt:'2026-12-14T00:01:00Z'})
  assert.equal(rows(db,'orders').length,1)
  assert.equal(rows(db,'orders')[0].status,'filled')
+ upsertOrder(db,{id:'order-unconfirmed',centerId:'desk',mode:'paper',source:'test',sourceRef:'order-import',broker:'paper',symbol:'SPY',side:'buy',quantity:1,orderType:'limit',status:'unconfirmed'})
  upsertFill(db,{id:'fill-1',centerId:'desk',mode:'paper',source:'test',sourceRef:'fill-import',orderId:'order-1',price:1.2,quantity:1,fee:0.01,filledAt:'2026-12-14T00:00:30Z'})
  upsertPosition(db,{id:'pos-1',centerId:'desk',mode:'paper',source:'test',sourceRef:'position-import',accountId:'acct-paper',symbol:'SPY',quantity:1,averagePrice:1.2})
  upsertCashflow(db,{id:'cash-1',centerId:'desk',mode:'paper',source:'test',sourceRef:'cash-import',accountId:'acct-paper',amount:-1.21,kind:'pnl',occurredAt:'2026-12-14T00:00:30Z'})

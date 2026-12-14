@@ -39,7 +39,7 @@ CREATE TABLE orders (
   quantity REAL NOT NULL CHECK(quantity > 0),
   order_type TEXT NOT NULL CHECK(order_type IN ('market','limit')),
   limit_price REAL CHECK(limit_price IS NULL OR limit_price > 0),
-  status TEXT NOT NULL CHECK(status IN ('staged','queued','confirmed','partially_filled','filled','cancelled','rejected','failed')),
+  status TEXT NOT NULL CHECK(status IN ('staged','queued','unconfirmed','confirmed','partially_filled','filled','cancelled','rejected','failed')),
   theory_id TEXT,
   placed_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
