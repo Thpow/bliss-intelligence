@@ -43,3 +43,6 @@ or commit tokens. New tokens go through `/secret/<nonce>` or `connect.ps1`.
 Research, Strategy, Editorial, Product, Builder, Distribution, Ops, Ledger,
 Risk. Providers: `rules` (no inference), `ollama` (JCode+qwen3.5:9b),
 `devin` (Devin CLI), `omni` (router fallback chain).
+
+## Long-term plan
+`vault/Roadmap.md` holds the phased roadmap, autonomy ladder and open operator decisions. Work the current phase unless the mailbox says otherwise.

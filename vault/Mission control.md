@@ -1,5 +1,7 @@
 # Mission control
 
+Long-term plan: [[Roadmap]]
+
 Canonical objective ledger for [[Meridian]]. The operator steers via
 `mailbox/inbox/`; this note is the durable record of what we're building and why.
 

@@ -3,7 +3,7 @@ import {outletNames} from './outlets.mjs'
 
 // Regenerates vault/Meridian.canvas — Mission control hub ringed by core notes + every outlet.
 export function writeCanvas(){
-  const ring=['Meridian.md','Signals digest.md','Desk architecture.md','SPY trend study.md','Holdout checklist.md',
+  const ring=['Meridian.md','Roadmap.md','Signals digest.md','Desk architecture.md','SPY trend study.md','Holdout checklist.md',
     ...Object.keys(outletNames).map(id=>`outlets/${id}.md`)]
     .filter(f=>existsSync(`vault/${f}`))
   const nodes=[{id:'hub',type:'file',file:'Mission control.md',x:-210,y:-160,width:420,height:320}]

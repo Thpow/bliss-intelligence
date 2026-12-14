@@ -282,5 +282,5 @@ The immediate active sub-task is documentation maintenance for the `Uncommitted 
 - [[Devin sessions 2026-09 pt197]]
 - [[Devin sessions 2026-09 pt200]]
 - [[Devin sessions 2026-09 pt196]]
+- [[Roadmap]]
 - [[Mission control]]
-- [[Meridian]]

@@ -114,5 +114,5 @@ The primary goal was to achieve visual confirmation of the personal website, whi
 - [[Devin sessions 2026-08 pt14]]
 - [[Devin sessions 2026-08 pt13]]
 - [[Devin sessions 2026-08 pt12]]
+- [[Roadmap]]
 - [[Mission control]]
-- [[Meridian]]

@@ -199,5 +199,5 @@ Rules: pure append, no duplicates of existing packages. ASCII only. Validate: ca
 - [[Project sas-geo-intelligence]]
 - [[Devin sessions 2026-11]]
 - [[Devin sessions 2026-09 pt80]]
+- [[Roadmap]]
 - [[Mission control]]
-- [[Desk architecture]]

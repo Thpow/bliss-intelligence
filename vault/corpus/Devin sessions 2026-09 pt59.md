@@ -290,5 +290,5 @@ The operator must preserve intentional work, apply the patch, commit it, run ver
 - [[Devin sessions 2026-09 pt61]]
 - [[Devin sessions 2026-09 pt54]]
 - [[Devin sessions 2026-09 pt60]]
+- [[Roadmap]]
 - [[Mission control]]
-- [[Meridian]]

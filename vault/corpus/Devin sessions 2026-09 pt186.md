@@ -294,7 +294,7 @@ The current conclusion remains **BLOCKED / AT-RISK**, not runtime-green.…
 <!-- related -->
 ## Related
 - [[Devin sessions 2026-09 pt173]]
-- [[Devin sessions 2026-09 pt187]]
 - [[Devin sessions 2026-09 pt201]]
+- [[Devin sessions 2026-09 pt187]]
+- [[Roadmap]]
 - [[Mission control]]
-- [[Meridian]]

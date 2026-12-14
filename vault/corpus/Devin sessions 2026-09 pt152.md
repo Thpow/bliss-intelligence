@@ -300,5 +300,5 @@ The immediate sub-task is to verify and consolidate a broad profitability/risk i
 - [[Devin sessions 2026-09 pt154]]
 - [[Devin sessions 2026-09 pt150]]
 - [[Devin sessions 2026-09 pt151]]
+- [[Roadmap]]
 - [[Mission control]]
-- [[Meridian]]

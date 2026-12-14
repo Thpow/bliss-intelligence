@@ -282,5 +282,5 @@ The current work is verification of an already implemented profitability stack. 
 - [[Devin sessions 2026-09 pt132]]
 - [[Devin sessions 2026-09 pt130]]
 - [[Devin sessions 2026-09 pt135]]
+- [[Roadmap]]
 - [[Mission control]]
-- [[Meridian]]

@@ -296,5 +296,5 @@ The immediate sub-task is a stabilization gate before further strategy experimen
 - [[Devin sessions 2026-09 pt71]]
 - [[Devin sessions 2026-09 pt70]]
 - [[Devin sessions 2026-09 pt64]]
+- [[Roadmap]]
 - [[Mission control]]
-- [[Meridian]]

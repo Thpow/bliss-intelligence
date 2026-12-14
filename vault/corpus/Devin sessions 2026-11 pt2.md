@@ -31,5 +31,5 @@ continously improve the look of [Thpow/wip-personal-site](https://github.com/Thp
 - [[Project sas-geo-intelligence]]
 - [[Devin sessions 2026-11]]
 - [[Devin sessions 2026-09 pt46]]
+- [[Roadmap]]
 - [[Mission control]]
-- [[Desk architecture]]

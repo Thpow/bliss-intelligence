@@ -302,5 +302,5 @@ The immediate task is verification and release gating, not additional strategy d
 - [[Devin sessions 2026-09 pt104]]
 - [[Devin sessions 2026-09 pt105]]
 - [[Devin sessions 2026-09 pt101]]
+- [[Roadmap]]
 - [[Mission control]]
-- [[Meridian]]

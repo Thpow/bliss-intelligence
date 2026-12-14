@@ -289,5 +289,5 @@ The active task is verification and release gating, not further strategy develop
 - [[Devin sessions 2026-09 pt105]]
 - [[Devin sessions 2026-09 pt103]]
 - [[Devin sessions 2026-09 pt106]]
+- [[Roadmap]]
 - [[Mission control]]
-- [[Meridian]]

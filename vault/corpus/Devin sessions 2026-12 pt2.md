@@ -28,5 +28,5 @@ Rules: pure append, no duplicates. ASCII only. Validate: cargo +stable test -p w
 - [[Devin sessions 2026-12]]
 - [[Project sas-geo-intelligence]]
 - [[Devin sessions 2026-11]]
+- [[Roadmap]]
 - [[Mission control]]
-- [[Desk architecture]]
