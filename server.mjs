@@ -30,6 +30,7 @@ import {businessReview,fileBusinessReview,monthTrips,reviewMonthFor} from './bus
 import {strataReport,theoryNote} from './strata.mjs'
 import {mindstreamReport} from './mindstream.mjs'
 import {ingestMindstream,readSignalEvents} from './mindstream-ingest.mjs'
+import {atlasAlertsReport,authorizeApiKey,authorizeOperatorToken,createRateLimiter,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,readAlertEvents} from './atlas/alerts.mjs'
 import {nebulaReport} from './nebula.mjs'
 import {engineCockpits} from './engines.mjs'
 import {canSpendUnits,governorDecision,loadQuota,quotaStatus,recordCycle,recordOffHoursWake} from './quota.mjs'
@@ -243,6 +244,25 @@ async function runMindstreamIngest(){
 function currentMindstream(){
  return mindstreamReport(state.jobs,{signalEvents:readSignalEvents('runtime/mindstream-events')})
 }
+const atlasAlertInfo={lastRun:null,running:false,ingest:null,delivery:null,error:null}
+async function runAtlasAlerts(){
+ if(atlasAlertInfo.running)return atlasAlertInfo
+ atlasAlertInfo.running=true
+ const at=new Date().toISOString()
+ try{
+  try{
+   atlasAlertInfo.ingest=await ingestAtlasAlerts()
+   atlasAlertInfo.error=null
+  }catch(error){atlasAlertInfo.error=error.message}
+  try{
+   atlasAlertInfo.delivery=await deliverAlertWebhooks({alerts:readAlertEvents('runtime/atlas-alerts'),approvals:refreshApprovals(approvalStore)})
+  }catch(error){atlasAlertInfo.delivery={error:error.message}}
+  atlasAlertInfo.lastRun=at
+ }finally{atlasAlertInfo.running=false}
+ return atlasAlertInfo
+}
+const atlasApiKeys=parseApiKeys()
+const atlasApiLimiter=createRateLimiter({limit:60,windowMs:60e3})
 const sweepInfo={lastRun:null,outlet:null,batch:null,error:null}
 function sweepOutlets({manual=false}={}){
   const governor=governCycle('sweep',{manual})
@@ -422,6 +442,19 @@ async function action(path,data){
     return {notes:search(data.q),graph:related(data.q).graph}
   }
   if(path==='/approvals/request')return requestApproval(approvalStore,approvalCorpus,data)
+  if(path==='/atlas-alerts/publish'){
+   const alert=readAlertEvents('runtime/atlas-alerts').find(item=>item.id===data.alertId)
+   if(!alert)throw Error('atlas alert not found')
+   return requestApproval(approvalStore,approvalCorpus,{
+    kind:'publish',
+    actionRef:`atlas-alert:${alert.id}`,
+    title:`Publish Atlas alert ${alert.id.slice(0,18)}`,
+    detail:`${alert.severity.toUpperCase()} · ${alert.message}`,
+    payload:{alertId:alert.id,sourceRef:alert.sourceRef,severity:alert.severity},
+    requestedBy:data.requestedBy||'atlas-alerts'
+   })
+  }
+  if(path==='/atlas-alerts/deliver')return deliverAlertWebhooks({alerts:readAlertEvents('runtime/atlas-alerts'),approvals:refreshApprovals(approvalStore)})
   if(path==='/approvals/decide')return decideApproval(approvalStore,approvalCorpus,{...data,operator:data.operator||'operator:web'})
   if(path==='/approvals/check')return {approval:requireApproval(approvalStore,data)}
   if(path==='/letter/file')return fileVigilLetter(approvalStore,approvalCorpus,vigilDraft(),{force:data.force===true})
@@ -494,6 +527,30 @@ createServer(async(req,res)=>{
       res.setHeader('Content-Type',type+'; charset=utf-8')
       return res.end(readFileSync(file))
     }
+    if(req.method==='GET'&&path==='/api/atlas-alerts'){
+      const auth=authorizeApiKey({configuredKeys:atlasApiKeys,providedKey:req.headers['x-atlas-key']})
+      if(!auth.ok){
+        res.writeHead(auth.status)
+        return res.end(JSON.stringify({error:auth.error}))
+      }
+      const rate=atlasApiLimiter(auth.keyHash)
+      res.setHeader('X-RateLimit-Limit','60')
+      res.setHeader('X-RateLimit-Remaining',String(rate.remaining))
+      res.setHeader('X-RateLimit-Reset',rate.resetAt)
+      if(!rate.allowed){
+        res.writeHead(429)
+        return res.end(JSON.stringify({error:'atlas api rate limit exceeded',resetAt:rate.resetAt}))
+      }
+      return res.end(JSON.stringify(atlasAlertsReport('runtime/atlas-alerts')))
+    }
+    const atlasOperatorRoute=(req.method==='GET'&&path==='/atlas-alerts')||(req.method==='POST'&&['/atlas-alerts/publish','/atlas-alerts/deliver'].includes(path))
+    if(atlasOperatorRoute){
+      const auth=authorizeOperatorToken({providedToken:req.headers['x-atlas-operator']})
+      if(!auth.ok){
+        res.writeHead(auth.status)
+        return res.end(JSON.stringify({error:auth.error}))
+      }
+    }
     if(req.headers['x-meridian']!=='desk') return res.writeHead(403).end()
     if(req.method==='GET'&&path==='/graph') return res.end(JSON.stringify({nodes,links}))
     if(req.method==='GET'&&path==='/brain')return res.end(JSON.stringify(brainPayload('runtime/corpus')))
@@ -523,6 +580,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/expectancy')return res.end(JSON.stringify(expectancyReport()))
     if(req.method==='GET'&&path==='/mindstream')return res.end(JSON.stringify(currentMindstream()))
     if(req.method==='GET'&&path==='/mindstream-ingest')return res.end(JSON.stringify(mindstreamIngestInfo))
+    if(req.method==='GET'&&path==='/atlas-alerts')return res.end(JSON.stringify({...atlasAlertsReport('runtime/atlas-alerts'),ingest:atlasAlertInfo}))
     if(req.method==='GET'&&path==='/nebula')return res.end(JSON.stringify(nebulaData()))
     if(req.method==='GET'&&path==='/engines')return res.end(JSON.stringify({engines:enginesData(),generatedAt:new Date().toISOString()}))
     if(req.method==='GET'&&path==='/quota')return res.end(JSON.stringify({quota:quotaSnapshot(),policy:'automatic pulse/sweep heartbeats only Mon–Fri 09:00–16:15 ET; daily unit cap with 70% alert; manual operator runs remain available within cap'}))
@@ -572,5 +630,7 @@ setInterval(()=>writeMonthlyBusinessReview(),6*3600e3).unref()
 setInterval(sweepOutlets,6*3600e3).unref()
 setTimeout(runMindstreamIngest,20000)
 setInterval(runMindstreamIngest,90e3).unref()
+setTimeout(runAtlasAlerts,25000)
+setInterval(runAtlasAlerts,120e3).unref()
 setTimeout(offHoursWake,15000)
 setInterval(offHoursWake,3600e3).unref()

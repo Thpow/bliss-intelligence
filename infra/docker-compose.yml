@@ -91,6 +91,10 @@ services:
       BIND_HOST: 0.0.0.0
       PORT: "4317"
       WWV_API_URL: http://wwv-server:8080
+      ATLAS_API_KEYS: ${ATLAS_API_KEYS:-}
+      ATLAS_OPERATOR_TOKEN: ${ATLAS_OPERATOR_TOKEN:-}
+      ATLAS_WEBHOOK_URL: ${ATLAS_WEBHOOK_URL:-}
+      ATLAS_WEBHOOK_SECRET: ${ATLAS_WEBHOOK_SECRET:-}
     ports:
       - "127.0.0.1:${BLISS_PORT:-4317}:4317"
     volumes:

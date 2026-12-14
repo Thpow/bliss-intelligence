@@ -1,0 +1,205 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {mkdtempSync,readFileSync,rmSync,existsSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {appendAlertEvents,atlasAlertsReport,authorizeApiKey,createRateLimiter,deriveAtlasAlerts,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,authorizeOperatorToken,readAlertEvents,webhookSignature} from '../atlas/alerts.mjs'
+
+const policy={default:'deny',sources:{'earth.hormuz-crossings':{license:'CC BY 4.0',attribution:'Fixture attribution'}}}
+const allowedEvent={entityId:'entity-1',pluginId:'earth.hormuz-crossings',label:'Hormuz crossing anomaly',latitude:26,longitude:56,timestamp:'2026-12-14T12:00:00Z',kind:'conflict',severity:.91}
+const deniedEvent={entityId:'entity-2',pluginId:'earth.coinbase-bitcoin-orderbook',label:'Restricted market source',latitude:0,longitude:0,timestamp:'2026-12-14T12:00:00Z',kind:'market',severity:1}
+
+function tmpdirPath(){
+ return mkdtempSync(join(tmpdir(),'atlas-alerts-'))
+}
+
+test('derived alerts use only redistributable sources and omit raw headlines',()=>{
+ const result=deriveAtlasAlerts({
+  generatedAt:'2026-12-14T12:05:00Z',
+  worldEvents:[allowedEvent,deniedEvent,{...allowedEvent,entityId:'entity-low',severity:.2}],
+  correlations:[{newsId:'news-1',newsTitle:'COPYRIGHTED HEADLINE',entityId:'entity-1',entityLabel:'Hormuz crossing anomaly',pluginId:'earth.hormuz-crossings',reason:'shared location/event terminology',strength:.95}]
+ },{policy})
+ assert.equal(result.alerts.length,2)
+ assert.equal(result.skipped.notRedistributable,1)
+ assert.equal(result.skipped.belowThreshold,1)
+ assert.ok(result.alerts.every(alert=>alert.centerId==='PC2'&&alert.mode==='paper'))
+ assert.ok(result.alerts.some(alert=>alert.severity==='critical'))
+ assert.ok(result.alerts.every(alert=>alert.message.includes('Attribution: Fixture attribution')))
+ assert.ok(!JSON.stringify(result.alerts).includes('COPYRIGHTED HEADLINE'))
+})
+
+test('correlations cannot borrow an allowed license or collapse cross-plugin entities',()=>{
+ const sharedPolicy={default:'deny',sources:{'earth.hormuz-crossings':{license:'CC BY 4.0',attribution:'Allowed attribution'},'earth.allowed-market':{license:'CC0',attribution:'Market attribution'}}}
+ const second={...allowedEvent,entityId:'shared',pluginId:'earth.allowed-market'}
+ const deniedShared={...deniedEvent,entityId:'shared'}
+ const distinct=deriveAtlasAlerts({worldEvents:[{...allowedEvent,entityId:'shared'},second],correlations:[]},{policy:sharedPolicy})
+ assert.equal(distinct.alerts.length,2)
+ assert.ok(distinct.alerts.some(alert=>alert.entityRefs.includes('earth.hormuz-crossings')))
+ assert.ok(distinct.alerts.some(alert=>alert.entityRefs.includes('earth.allowed-market')))
+ const laundering=deriveAtlasAlerts({worldEvents:[deniedShared],correlations:[{entityId:'shared',pluginId:'earth.hormuz-crossings',newsId:'news-x',strength:.95}]},{policy:sharedPolicy})
+ assert.equal(laundering.alerts.length,0)
+ assert.equal(laundering.skipped.notRedistributable,1)
+ assert.equal(laundering.skipped.unverifiable,1)
+ const ambiguous=deriveAtlasAlerts({worldEvents:[{...allowedEvent,entityId:'shared'},second],correlations:[{entityId:'shared',newsId:'news-y',strength:.95}]},{policy:sharedPolicy})
+ assert.equal(ambiguous.skipped.unverifiable,1)
+ assert.equal(ambiguous.alerts.length,2)
+})
+
+test('alert append validates contracts and dedupes by sourceRef',()=>{
+ const dir=tmpdirPath()
+ try{
+  const {alerts}=deriveAtlasAlerts({worldEvents:[allowedEvent],correlations:[]},{policy})
+  const first=appendAlertEvents(dir,alerts,{at:'2026-12-14T12:10:00Z'})
+  const second=appendAlertEvents(dir,alerts,{at:'2026-12-14T12:11:00Z'})
+  assert.equal(first.added,1)
+  assert.equal(first.quarantined,0)
+  assert.equal(second.deduped,1)
+  assert.equal(readAlertEvents(dir).length,1)
+  const invalid={...alerts[0],id:'bad',sourceRef:'bad-ref',severity:'fatal'}
+  const bad=appendAlertEvents(dir,[invalid],{at:'2026-12-14T12:12:00Z'})
+  assert.equal(bad.quarantined,1)
+  assert.ok(existsSync(join(dir,'quarantine','Alert.jsonl')))
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('atlas ingest fetches internal wwv intelligence and stores derived alerts',async()=>{
+ const dir=tmpdirPath()
+ try{
+  const result=await ingestAtlasAlerts({dir,wwvUrl:'http://wwv.test/',policy,now:new Date('2026-12-14T12:20:00Z'),fetchImpl:async url=>{
+   assert.equal(url,'http://wwv.test/api/ai/market-intelligence')
+   return {ok:true,json:async()=>({generatedAt:'2026-12-14T12:19:00Z',worldEvents:[allowedEvent],correlations:[]})}
+  }})
+  assert.equal(result.added,1)
+  assert.equal(atlasAlertsReport(dir).count,1)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('api keys use hashes and fixed-window per-key limits',()=>{
+ const configured=parseApiKeys('alpha,beta')
+ assert.equal(configured.size,2)
+ assert.equal(authorizeApiKey({configuredKeys:configured,providedKey:'alpha'}).ok,true)
+ assert.equal(authorizeApiKey({configuredKeys:configured,providedKey:'wrong'}).status,403)
+ assert.equal(authorizeApiKey({configuredKeys:new Set(),providedKey:'alpha'}).status,503)
+ const limiter=createRateLimiter({limit:2,windowMs:60e3})
+ assert.equal(limiter('key-a',{now:0}).allowed,true)
+ assert.equal(limiter('key-a',{now:1000}).allowed,true)
+ assert.equal(limiter('key-a',{now:2000}).allowed,false)
+ assert.equal(limiter('key-b',{now:2000}).allowed,true)
+ assert.equal(limiter('key-a',{now:60e3}).allowed,true)
+})
+
+test('atlas operator token fails closed and compares digests',()=>{
+ assert.equal(authorizeOperatorToken({configuredToken:'',providedToken:'x'}).status,503)
+ assert.equal(authorizeOperatorToken({configuredToken:'correct',providedToken:''}).status,401)
+ assert.equal(authorizeOperatorToken({configuredToken:'correct',providedToken:'wrong'}).status,403)
+ assert.equal(authorizeOperatorToken({configuredToken:'correct',providedToken:'correct'}).ok,true)
+})
+
+test('webhook delivery waits for approval, signs HMAC, retries and stays idempotent',async()=>{
+ const dir=tmpdirPath()
+ try{
+  const {alerts}=deriveAtlasAlerts({worldEvents:[allowedEvent],correlations:[]},{policy})
+  const alert=alerts[0]
+  const future='2099-01-01T00:00:00.000Z'
+  const approved=[{kind:'publish',status:'approved',actionRef:`atlas-alert:${alert.id}`,expiresAt:future}]
+  const now=new Date('2026-12-14T12:30:00Z')
+  const unapproved=await deliverAlertWebhooks({dir,alerts,approvals:[],webhookUrl:'http://hook.test/path',secret:'shh',fetchImpl:async()=>({ok:true,status:200}),now})
+  assert.equal(unapproved.attempted,0)
+  const calls=[]
+  const first=await deliverAlertWebhooks({dir,alerts,approvals:approved,webhookUrl:'http://hook.test/path',secret:'shh',now,clock:()=>now,fetchImpl:async(url,options)=>{
+   calls.push({url,options})
+   return {ok:true,status:200}
+  }})
+  assert.equal(first.delivered,1)
+  assert.equal(calls.length,1)
+  const body=calls[0].options.body
+  assert.equal(calls[0].options.headers['x-atlas-signature'],webhookSignature('shh',body,now.toISOString()))
+  assert.equal(JSON.parse(body).alert.id,alert.id)
+  const second=await deliverAlertWebhooks({dir,alerts,approvals:approved,webhookUrl:'http://hook.test/path',secret:'shh',now:new Date('2026-12-14T12:31:00Z'),clock:()=>new Date('2026-12-14T12:31:00Z'),fetchImpl:async()=>({ok:true,status:200})})
+  assert.equal(second.attempted,0)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('webhook failures backoff before retry and eventually succeed',async()=>{
+ const dir=tmpdirPath()
+ try{
+  const {alerts}=deriveAtlasAlerts({worldEvents:[allowedEvent],correlations:[]},{policy})
+  const alert=alerts[0]
+  const approvals=[{kind:'publish',status:'approved',actionRef:`atlas-alert:${alert.id}`,expiresAt:'2099-01-01T00:00:00.000Z'}]
+  let calls=0
+  const fetchImpl=async()=>{calls++;return {ok:calls>1,status:calls>1?200:500}}
+  const t0=new Date('2026-12-14T12:30:00Z')
+  const first=await deliverAlertWebhooks({dir,alerts,approvals,webhookUrl:'http://hook.test',secret:'shh',fetchImpl,now:t0,clock:()=>t0,baseBackoffMs:1000})
+  assert.equal(first.failed,1)
+  const early=await deliverAlertWebhooks({dir,alerts,approvals,webhookUrl:'http://hook.test',secret:'shh',fetchImpl,now:new Date(+t0+500),clock:()=>new Date(+t0+500),baseBackoffMs:1000})
+  assert.equal(early.deferred,1)
+  const retry=await deliverAlertWebhooks({dir,alerts,approvals,webhookUrl:'http://hook.test',secret:'shh',fetchImpl,now:new Date(+t0+1000),clock:()=>new Date(+t0+1000),baseBackoffMs:1000})
+  assert.equal(retry.delivered,1)
+  assert.equal(calls,2)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('server wires atlas api, operator endpoints and scheduled delivery',()=>{
+ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
+ for(const needle of ['/api/atlas-alerts','/atlas-alerts/publish','/atlas-alerts/deliver','runAtlasAlerts','x-atlas-operator'])assert.ok(server.includes(needle),needle)
+ assert.ok(readFileSync(new URL('../atlas/alerts.mjs',import.meta.url),'utf8').includes('ATLAS_API_KEYS'))
+ const docs=readFileSync(new URL('../docs/atlas-alerts.md',import.meta.url),'utf8')
+ assert.match(docs,/default-deny/)
+ assert.match(docs,/HMAC/)
+ assert.match(docs,/60 requests per minute/)
+ const compose=readFileSync(new URL('../infra/docker-compose.yml',import.meta.url),'utf8')
+ for(const needle of ['ATLAS_API_KEYS','ATLAS_OPERATOR_TOKEN','ATLAS_WEBHOOK_URL','ATLAS_WEBHOOK_SECRET'])assert.ok(compose.includes(needle),needle)
+})
+
+test('approval expiry is rechecked immediately before each webhook post',async()=>{
+ const dir=tmpdirPath()
+ try{
+  const {alerts}=deriveAtlasAlerts({worldEvents:[allowedEvent,{...allowedEvent,entityId:'entity-second'}],correlations:[]},{policy})
+  assert.equal(alerts.length,2)
+  const approvals=alerts.map(alert=>({kind:'publish',status:'approved',actionRef:`atlas-alert:${alert.id}`,expiresAt:'2026-12-14T12:30:01.000Z'}))
+  let current=+new Date('2026-12-14T12:30:00.500Z')
+  let posts=0
+  const result=await deliverAlertWebhooks({dir,alerts,approvals,webhookUrl:'http://hook.test',secret:'shh',clock:()=>new Date(current),fetchImpl:async()=>{
+   posts++
+   current+=1500
+   return {ok:true,status:200}
+  }})
+  assert.equal(posts,1)
+  assert.equal(result.delivered,1)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('approved backlog outside the newest batch is drained oldest first',async()=>{
+ const dir=tmpdirPath()
+ try{
+  const events=Array.from({length:25},(_,index)=>({...allowedEvent,entityId:`entity-${index}`}))
+  const {alerts}=deriveAtlasAlerts({worldEvents:events,correlations:[]},{policy})
+  const approvals=[{kind:'publish',status:'approved',actionRef:`atlas-alert:${alerts[0].id}`,expiresAt:'2026-12-14T13:00:00Z'}]
+  let posts=0
+  const result=await deliverAlertWebhooks({dir,alerts,approvals,webhookUrl:'http://hook.test',secret:'shh',clock:()=>new Date('2026-12-14T12:00:00Z'),limit:20,fetchImpl:async()=>{posts++;return {ok:true,status:200}}})
+  assert.equal(posts,1)
+  assert.equal(result.attempted,1)
+  assert.equal(result.delivered,1)
+  const stored=JSON.parse(readFileSync(join(dir,'deliveries.json'),'utf8'))
+  assert.equal(stored[alerts[0].id].status,'delivered')
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('concurrent delivery runs are serialized and do not duplicate posts',async()=>{
+ const dir=tmpdirPath()
+ try{
+  const {alerts}=deriveAtlasAlerts({worldEvents:[allowedEvent],correlations:[]},{policy})
+  const alert=alerts[0]
+  const approvals=[{kind:'publish',status:'approved',actionRef:`atlas-alert:${alert.id}`,expiresAt:'2099-01-01T00:00:00.000Z'}]
+  let release
+  const gate=new Promise(resolve=>{release=resolve})
+  let posts=0
+  const fetchImpl=async()=>{posts++;await gate;return {ok:true,status:200}}
+  const first=deliverAlertWebhooks({dir,alerts,approvals,webhookUrl:'http://hook.test',secret:'shh',fetchImpl})
+  const second=deliverAlertWebhooks({dir,alerts,approvals,webhookUrl:'http://hook.test',secret:'shh',fetchImpl})
+  release()
+  const results=await Promise.all([first,second])
+  assert.equal(posts,1)
+  assert.deepEqual(results.map(result=>result.delivered),[1,0])
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})

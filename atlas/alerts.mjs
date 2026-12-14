@@ -1,0 +1,263 @@
+import {createHash,createHmac,timingSafeEqual} from 'node:crypto'
+import {appendFileSync,existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {validateContract,writeContractRecord} from '../contracts/index.mjs'
+
+const hash=text=>createHash('sha256').update(String(text)).digest('hex')
+const number=(value,fallback=0)=>Number.isFinite(Number(value))?Number(value):fallback
+const clamp=(value,min,max)=>Math.min(max,Math.max(min,value))
+const jsonHeaders={'content-type':'application/json'}
+
+function iso(value){
+ const date=new Date(value)
+ return Number.isNaN(+date)?null:date.toISOString()
+}
+function clone(value){return JSON.parse(JSON.stringify(value))}
+function writeJson(file,value){
+ writeFileSync(`${file}.tmp`,JSON.stringify(value,null,2)+'\n')
+ renameSync(`${file}.tmp`,file)
+}
+
+export function loadSourcePolicy(file=new URL('./redistributable-sources.json',import.meta.url)){
+ return JSON.parse(readFileSync(file,'utf8'))
+}
+
+export function sourcePolicyEntry(policy,pluginId){
+ return policy?.sources?.[pluginId]||null
+}
+
+export function makeAlert({at,centerId='PC2',mode='paper',source='atlas-alerts',sourceRef,severity='info',message,entityRefs=[]}){
+ const eventAt=iso(at)
+ return {
+  schemaVersion:1,
+  id:`alert_${hash(sourceRef).slice(0,24)}`,
+  at:eventAt,
+  centerId,
+  mode,
+  source,
+  sourceRef,
+  severity:['info','warning','critical'].includes(severity)?severity:'info',
+  message:String(message||'').slice(0,1200),
+  entityRefs:[...new Set((entityRefs||[]).filter(ref=>typeof ref==='string'&&ref.trim()).map(ref=>ref.slice(0,160)))]
+ }
+}
+
+export function deriveAtlasAlerts(snapshot,{policy=loadSourcePolicy(),minEventSeverity=.7,minCorrelationStrength=.75}={}){
+ const alerts=[]
+ const skipped={notRedistributable:0,belowThreshold:0,unverifiable:0}
+ const worldEvents=snapshot?.worldEvents||snapshot?.world_events||[]
+ const correlations=snapshot?.correlations||[]
+ const eventsById=new Map()
+ for(const event of worldEvents){
+  const pluginId=event.pluginId||event.plugin_id
+  const entityId=event.entityId||event.entity_id
+  if(entityId)eventsById.set(`${pluginId||''}:${entityId}`,{...event,pluginId,entityId})
+ }
+ for(const event of eventsById.values()){
+  const policyEntry=sourcePolicyEntry(policy,event.pluginId)
+  if(!policyEntry){skipped.notRedistributable++;continue}
+  const severity=clamp(number(event.severity),0,1)
+  if(severity<minEventSeverity){skipped.belowThreshold++;continue}
+  const at=iso(event.timestamp)||iso(snapshot?.generatedAt||snapshot?.generated_at)
+  const entityId=event.entityId
+  const sourceRef=`wwv:world:${event.pluginId}:${entityId}:${at||'undated'}:${severity.toFixed(2)}`
+  alerts.push(makeAlert({
+   at,centerId:'PC2',mode:'paper',sourceRef,
+   severity:severity>=.85?'critical':'warning',
+   message:`Derived geospatial risk alert: ${event.label||entityId} shows ${event.kind||'event'} severity ${severity.toFixed(2)}. This is a derived signal, not redistributed source content. Attribution: ${policyEntry.attribution}`,
+   entityRefs:[entityId,event.pluginId]
+  }))
+ }
+ for(const correlation of correlations){
+  const entityId=correlation.entityId||correlation.entity_id
+  const claimedPluginId=correlation.pluginId||correlation.plugin_id
+  let event=null
+  let pluginId=claimedPluginId
+  if(pluginId)event=eventsById.get(`${pluginId}:${entityId}`)
+  else{
+   const matches=[...eventsById.values()].filter(item=>item.entityId===entityId)
+   if(matches.length===1){
+    event=matches[0]
+    pluginId=event.pluginId
+   }
+  }
+  if(!event||!pluginId){skipped.unverifiable++;continue}
+  const policyEntry=sourcePolicyEntry(policy,pluginId)
+  if(!policyEntry){skipped.notRedistributable++;continue}
+  const strength=clamp(number(correlation.strength),0,1)
+  if(strength<minCorrelationStrength){skipped.belowThreshold++;continue}
+  const newsId=correlation.newsId||correlation.news_id
+  const at=iso(event?.timestamp)||iso(snapshot?.generatedAt||snapshot?.generated_at)
+  const sourceRef=`wwv:correlation:${pluginId}:${newsId}:${entityId}:${strength.toFixed(2)}`
+  alerts.push(makeAlert({
+   at,centerId:'PC2',mode:'paper',sourceRef,
+   severity:strength>=.9?'critical':'warning',
+   message:`Derived catalyst correlation: ${correlation.entityLabel||correlation.entity_label||entityId} corroborates a market-moving geospatial catalyst (${correlation.reason||'derived evidence overlap'}, strength ${strength.toFixed(2)}). This alert intentionally omits the underlying headline and raw source payload. Attribution: ${policyEntry.attribution}`,
+   entityRefs:[entityId,pluginId,newsId].filter(Boolean)
+  }))
+ }
+ return {alerts,skipped}
+}
+
+export function readAlertEvents(dir){
+ const file=join(dir,'Alert.jsonl')
+ if(!existsSync(file))return []
+ return readFileSync(file,'utf8').split('\n').filter(Boolean).map(line=>{
+  try{return JSON.parse(line)}catch{return null}
+ }).filter(Boolean)
+}
+
+export function appendAlertEvents(dir,alerts,{at=new Date().toISOString(),seen:sharedSeen}={}){
+ mkdirSync(dir,{recursive:true})
+ const file=join(dir,'Alert.jsonl')
+ const seen=sharedSeen||new Set(readAlertEvents(dir).map(alert=>alert.sourceRef))
+ const result={rows:alerts.length,added:0,deduped:0,quarantined:0,events:[]}
+ for(const alert of alerts){
+  if(seen.has(alert.sourceRef)){result.deduped++;continue}
+  const validation=validateContract('Alert',alert)
+  if(!validation.valid){
+   writeContractRecord({dir,name:'Alert',payload:alert,at})
+   result.quarantined++
+   continue
+  }
+  appendFileSync(file,`${JSON.stringify(alert)}\n`)
+  seen.add(alert.sourceRef)
+  result.added++
+  result.events.push(alert)
+ }
+ return result
+}
+
+async function fetchJson(fetchImpl,url){
+ const response=await fetchImpl(url,{signal:AbortSignal.timeout(10e3)})
+ if(!response.ok)throw Error(`GET ${url} failed ${response.status}`)
+ return response.json()
+}
+
+export async function ingestAtlasAlerts({dir='runtime/atlas-alerts',wwvUrl=process.env.WWV_API_URL||'http://127.0.0.1:8080',fetchImpl=fetch,policy=loadSourcePolicy(),now=new Date()}={}){
+ const payload=await fetchJson(fetchImpl,`${wwvUrl.replace(/\/$/,'')}/api/ai/market-intelligence`)
+ const derived=deriveAtlasAlerts(payload,{policy})
+ const prior=readAlertEvents(dir)
+ const result=appendAlertEvents(dir,derived.alerts,{at:now.toISOString(),seen:new Set(prior.map(alert=>alert.sourceRef))})
+ return {generatedAt:now.toISOString(),...result,skipped:derived.skipped,events:result.events}
+}
+
+export function hashApiKey(key){
+ return hash(`atlas-api-key:${key}`)
+}
+
+export function parseApiKeys(value=process.env.ATLAS_API_KEYS||''){
+ return new Set(String(value).split(',').map(key=>key.trim()).filter(Boolean).map(hashApiKey))
+}
+
+export function authorizeOperatorToken({configuredToken=process.env.ATLAS_OPERATOR_TOKEN||'',providedToken}={}){
+ if(!configuredToken)return {ok:false,status:503,error:'atlas operator token is not configured'}
+ if(!providedToken)return {ok:false,status:401,error:'missing atlas operator token'}
+ const a=Buffer.from(hash(`atlas-operator:${providedToken}`))
+ const b=Buffer.from(hash(`atlas-operator:${configuredToken}`))
+ if(a.length===b.length&&timingSafeEqual(a,b))return {ok:true}
+ return {ok:false,status:403,error:'invalid atlas operator token'}
+}
+
+export function authorizeApiKey({configuredKeys,providedKey}){
+ if(!configuredKeys?.size)return {ok:false,status:503,error:'atlas api keys are not configured'}
+ if(!providedKey)return {ok:false,status:401,error:'missing atlas api key'}
+ const digest=hashApiKey(providedKey)
+ for(const configured of configuredKeys){
+  const a=Buffer.from(digest)
+  const b=Buffer.from(configured)
+  if(a.length===b.length&&timingSafeEqual(a,b))return {ok:true,keyHash:digest}
+ }
+ return {ok:false,status:403,error:'invalid atlas api key'}
+}
+
+export function createRateLimiter({limit=60,windowMs=60e3}={}){
+ const buckets=new Map()
+ return (key,{now=Date.now()}={})=>{
+  const windowStart=Math.floor(now/windowMs)*windowMs
+  const bucket=buckets.get(key)||{windowStart,count:0}
+  if(bucket.windowStart!==windowStart){
+   bucket.windowStart=windowStart
+   bucket.count=0
+  }
+  bucket.count++
+  buckets.set(key,bucket)
+  if(buckets.size>128)for(const [bucketKey,item] of buckets)if(item.windowStart!==windowStart)buckets.delete(bucketKey)
+  return {allowed:bucket.count<=limit,remaining:Math.max(0,limit-bucket.count),resetAt:new Date(windowStart+windowMs).toISOString(),count:bucket.count}
+ }
+}
+
+export function loadDeliveries(file){
+ if(!existsSync(file))return {}
+ const parsed=JSON.parse(readFileSync(file,'utf8')||'{}')
+ if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('delivery store must be an object')
+ return parsed
+}
+export function saveDeliveries(file,deliveries){writeJson(file,deliveries)}
+
+export function webhookSignature(secret,body,timestamp){
+ return `sha256=${createHmac('sha256',secret).update(`${timestamp}.${body}`).digest('hex')}`
+}
+
+export function approvedPublishRefs(approvals,{now=new Date()}={}){
+ return new Set((approvals||[]).filter(approval=>approval.kind==='publish'&&approval.status==='approved'&&+new Date(approval.expiresAt)>+now).map(approval=>approval.actionRef))
+}
+
+function approvedPublishExpiries(approvals,{now=new Date()}={}){
+ return new Map((approvals||[]).filter(approval=>approval.kind==='publish'&&approval.status==='approved'&&+new Date(approval.expiresAt)>+now).map(approval=>[approval.actionRef,approval.expiresAt]))
+}
+
+async function deliverAlertWebhooksUnlocked({dir='runtime/atlas-alerts',alerts,approvals,webhookUrl=process.env.ATLAS_WEBHOOK_URL,secret=process.env.ATLAS_WEBHOOK_SECRET,fetchImpl=fetch,now=new Date(),clock=()=>new Date(),limit=20,maxAttempts=4,baseBackoffMs=30e3}={}){
+ const file=join(dir,'deliveries.json')
+ const deliveries=loadDeliveries(file)
+ const result={considered:0,approved:0,attempted:0,delivered:0,failed:0,deferred:0,skipped:false}
+ if(!webhookUrl||!secret){result.skipped=true;return {...result,reason:'webhook url or secret not configured'}}
+ const startedAt=clock()
+ const approved=approvedPublishExpiries(approvals,{now:startedAt})
+ const rows=alerts||[]
+ result.considered=rows.length
+ const candidates=rows.filter(alert=>{
+  const actionRef=`atlas-alert:${alert.id}`
+  if(!approved.has(actionRef))return false
+  const current=deliveries[alert.id]||{status:'pending',attempts:0}
+  if(current.status==='delivered'||current.status==='failed')return false
+  if(current.nextAttemptAt&&+new Date(current.nextAttemptAt)>+startedAt){result.deferred++;return false}
+  return true
+ })
+ result.approved=candidates.length
+ for(const alert of candidates.slice(0,limit)){
+  const actionRef=`atlas-alert:${alert.id}`
+  const current=deliveries[alert.id]||{status:'pending',attempts:0}
+  const attemptNow=clock()
+  if(+new Date(approved.get(actionRef))<=+attemptNow)continue
+  result.attempted++
+  const timestamp=attemptNow.toISOString()
+  const body=JSON.stringify({schemaVersion:1,type:'atlas-alert',approvalRef:actionRef,sentAt:timestamp,alert})
+  try{
+   const response=await fetchImpl(webhookUrl,{method:'POST',signal:AbortSignal.timeout(10e3),headers:{...jsonHeaders,'x-atlas-alert-id':alert.id,'x-atlas-timestamp':timestamp,'x-atlas-signature':webhookSignature(secret,body,timestamp)},body})
+   if(!response.ok)throw Error(`webhook failed ${response.status}`)
+   deliveries[alert.id]={status:'delivered',attempts:current.attempts+1,deliveredAt:timestamp,lastStatus:response.status}
+   result.delivered++
+  }catch(error){
+   const attempts=current.attempts+1
+   const exhausted=attempts>=maxAttempts
+   deliveries[alert.id]={status:exhausted?'failed':'pending',attempts,lastError:String(error.message||error).slice(0,240),lastAttemptAt:timestamp,...(exhausted?{}:{nextAttemptAt:new Date(+attemptNow+baseBackoffMs*2**(attempts-1)).toISOString()})}
+   result.failed++
+  }
+ }
+ mkdirSync(dir,{recursive:true})
+ saveDeliveries(file,deliveries)
+ return result
+}
+
+let deliveryQueue=Promise.resolve()
+export async function deliverAlertWebhooks(options={}){
+ const run=deliveryQueue.then(()=>deliverAlertWebhooksUnlocked(options))
+ deliveryQueue=run.catch(()=>{})
+ return run
+}
+
+export function atlasAlertsReport(dir='runtime/atlas-alerts',{limit=100}={}){
+ const alerts=readAlertEvents(dir).slice(-limit).reverse()
+ return {generatedAt:new Date().toISOString(),alerts,count:alerts.length,severities:alerts.reduce((acc,alert)=>({...acc,[alert.severity]:(acc[alert.severity]||0)+1}),{})}
+}
