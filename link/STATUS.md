@@ -1,6 +1,6 @@
 # local-link status
 
-- updated: 2026-12-14T15:19:04.854Z
+- updated: 2026-12-14T15:24:19.995Z
 - tunnel: https://mice-steering-cds-zealand.trycloudflare.com
 - http: http://127.0.0.1:4318 (bearer token required)
 - sessions: 14 total, 0 running
