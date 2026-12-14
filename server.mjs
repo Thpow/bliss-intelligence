@@ -17,6 +17,7 @@ import {monthlyCosts} from './ledger/costs.mjs'
 import {pipelineStatus,readHeartbeats} from './pipeline/status.mjs'
 import {budgetStatus,loadBudgets} from './ledger/budgets.mjs'
 import {centerPnl} from './ledger/pnl.mjs'
+import {decideApproval,refreshApprovals,requestApproval,requireApproval} from './approvals.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -215,6 +216,8 @@ function sweepOutlets(){
   }catch(e){sweepInfo.error=e.message}
   return sweepInfo
 }
+const approvalStore='runtime/approvals.json'
+const approvalCorpus='runtime/corpus'
 function mailbox(){
   if(!existsSync('mailbox/inbox'))return[]
   return readdirSync('mailbox/inbox').filter(f=>f.endsWith('.md')).map(f=>{
@@ -255,6 +258,9 @@ async function action(path,data){
     if(typeof data.q!=='string'||!data.q.trim()||data.q.length>300)throw Error('Query must be 1-300 characters')
     return {notes:search(data.q),graph:related(data.q).graph}
   }
+  if(path==='/approvals/request')return requestApproval(approvalStore,approvalCorpus,data)
+  if(path==='/approvals/decide')return decideApproval(approvalStore,approvalCorpus,{...data,operator:data.operator||'operator:web'})
+  if(path==='/approvals/check')return {approval:requireApproval(approvalStore,data)}
   if(path==='/corpus')return buildCorpus()
   if(path==='/steer'){
     if(typeof data.text!=='string'||!data.text.trim()||data.text.length>2000)throw Error('Steering note must be 1-2,000 characters')
@@ -334,6 +340,7 @@ createServer(async(req,res)=>{
       db.close()
       return res.end(JSON.stringify(result))
     }
+    if(req.method==='GET'&&path==='/approvals')return res.end(JSON.stringify({approvals:refreshApprovals(approvalStore),ttlMinutes:30}))
     if(req.method==='GET'&&path==='/atlas')return res.end(coastlines)
     if(req.method==='GET'&&path==='/jobs') return res.end(JSON.stringify({jobs:state.jobs.filter(j=>j.eventId),symbol:state.symbol}))
     if(req.method==='GET'&&path==='/state'){

@@ -5,7 +5,7 @@ const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
 const pct=n=>(n*100).toFixed(2)+'%'
 const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
 const active=j=>['waiting','running','queued'].includes(j.status)
-let state,graph,borders,brain,costs,pipeline,budgetGate,pnlBoard,selectedBrainId,view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',brain:'Brain',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
+let state,graph,borders,brain,costs,pipeline,budgetGate,pnlBoard,approvalInbox,selectedBrainId,view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',brain:'Brain',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
 async function api(path,data){
   const r=await fetch('/'+path,{method:data?'POST':'GET',headers:{'X-Meridian':'desk','Content-Type':'application/json'},body:JSON.stringify(data)})
   const result=await r.json()
@@ -30,6 +30,7 @@ async function load(force=true){
     if(view==='Pipeline')pipeline=await api('pipeline')
     if(view==='Budget')budgetGate=await api('budgets')
     if(view==='Pnl')pnlBoard=await api('pnl')
+    if(view==='Approvals')approvalInbox=await api('approvals')
     const changed=!state||JSON.stringify(next)!==JSON.stringify(state)
     state=next
     const n=state.jobs.filter(active).length
@@ -249,6 +250,24 @@ function budgetView(){
   return `<article class="stack budgetview"><div class="row"><h2>Budget gates</h2><small>PAPER/LIVE SEPARATED &middot; LEDGER-DERIVED</small></div>
    <div class="budgetgrid">${centers.map(([center,value])=>Object.entries(value.modes).map(([mode,data])=>modeCard(center,mode,data)).join('')).join('')}</div>
    <small>Usage sums same-day cap-consuming buy orders directly from the unified ledger; cancelled, failed and rejected rows do not consume budget. Skipped count is computed from filter-rejection orders.</small></article>`
+}
+function approvalView(){
+  const items=[...approvalInbox?.approvals||[]].sort((a,b)=>b.requestedAt.localeCompare(a.requestedAt))
+  const counts=items.reduce((out,item)=>(out[item.status]=(out[item.status]||0)+1,out),{})
+  const minutes=item=>Math.max(0,Math.ceil((new Date(item.expiresAt)-Date.now())/60000))
+  const card=item=>`<section class="approval ${esc(item.status)}"><div class="row"><h2>${esc(item.title)}</h2><span class="tag">${esc(item.status.toUpperCase())}</span></div>
+   <div class="approvalmeta"><span>${esc(item.id)}</span><span>${esc(item.kind)}</span><span>${esc(item.actionRef||'no action ref')}</span><span>expires ${time(item.expiresAt)} / ${minutes(item)}m left</span></div>
+   ${item.detail?`<p>${esc(item.detail)}</p>`:''}
+   ${Object.keys(item.payload||{}).length?`<pre>${esc(JSON.stringify(item.payload,null,2))}</pre>`:''}
+   <small>requested by ${esc(item.requestedBy)} at ${new Date(item.requestedAt).toLocaleString()}</small>
+   ${item.decision?`<small class="mint">${esc(item.decision.decision)} by ${esc(item.decision.operator)} · sealed entry ${esc(item.decision.corpusEntryId?.slice(0,12)||'')}</small>`:''}
+   ${item.status==='pending'?`<div class="approvalactions"><button class="primary" data-approve="${esc(item.id)}">Approve</button><button class="danger" data-reject="${esc(item.id)}">Reject</button></div>`:''}
+  </section>`
+  return `<article class="stack approvalview"><div class="row"><h2>Approval inbox</h2><small>30-MINUTE EXPIRY &middot; EVERY DECISION SEALED IN CORPUS</small></div>
+   <div class="approvalsummary">${['pending','approved','rejected','expired'].map(status=>`<section><small>${status.toUpperCase()}</small><b>${counts[status]||0}</b></section>`).join('')}</div>
+   <form id="approvalrequest" class="approvalform"><h3>Request approval</h3><div><label>Kind<select name="kind"><option>live-order</option><option>publish</option><option>clamp-change</option></select></label><label>Action reference<input name="actionRef" maxlength="160" placeholder="order/publish/clamp id"></label></div><label>Title<input required maxlength="140" name="title" placeholder="Human approval required"></label><label>Detail<textarea name="detail" maxlength="2000" placeholder="Evidence, payload and exact protected action"></textarea></label><button class="primary">File request</button></form>
+   <div class="approvallist">${items.map(card).join('')||'<small>No approval requests yet.</small>'}</div>
+   <small>Protected live-order, publish and clamp-change executors must call /approvals/check with the matching approval id before acting. Pending approvals older than 30 minutes cannot execute.</small></article>`
 }
 function pnlView(){
   const entries=pnlBoard?.entries||[]
@@ -571,11 +590,11 @@ function editNote(n){
   }
 }
 function render(){
-  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Brain:'Living mind corpus',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
+  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Brain:'Living mind corpus',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
   $('#stamp').textContent='MERIDIAN  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
   $('#content').innerHTML=view==='Overview'?`${flow()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
-    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Outlets'?outletsView():
+    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
     view==='Agents'?jobs():view==='Markets'?markets():
     notebook()
   if($('#ask'))$('#ask').onsubmit=async e=>{
@@ -587,6 +606,15 @@ function render(){
       $('#askout').innerHTML=r.notes.map(n=>`<button class="line row hit" data-mind="${esc(n.name)}"><b>${esc(n.name)}</b> <span class="tag">${n.kind}</span><br><small>${esc(n.snippet)}</small></button>`).join('')||'<p>No matches.</p>'
         +(r.graph.length?`<small>GRAPH REFS &middot; ${r.graph.map(esc).join(' · ')}</small>`:'')
       draw()
+    }catch(err){error(err)}
+  }
+  if($('#approvalrequest'))$('#approvalrequest').onsubmit=async e=>{
+    e.preventDefault()
+    const form=new FormData(e.target)
+    try{
+      await api('approvals/request',{kind:form.get('kind'),actionRef:form.get('actionRef'),title:form.get('title'),detail:form.get('detail'),requestedBy:'operator:web'})
+      approvalInbox=await api('approvals')
+      render()
     }catch(err){error(err)}
   }
   if($('#steer'))$('#steer').onsubmit=async e=>{
@@ -693,12 +721,14 @@ document.onclick=e=>{
   const b=e.target.closest('button,[data-note],[data-mk]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);return}
-  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Pipeline')pipeline=null;if(view==='Budget')budgetGate=null;if(view==='Pnl')pnlBoard=null;load(true);scrollTo(0,0)}
+  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Pipeline')pipeline=null;if(view==='Budget')budgetGate=null;if(view==='Pnl')pnlBoard=null;if(view==='Approvals')approvalInbox=null;load(true);scrollTo(0,0)}
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
   if(b.outlet){
     const o=state.revenue.outlets.find(x=>x.id===b.outlet)
     if(o)mission({brief:`Advance outlet "${o.name}" (${o.channel}, ${usd(o.price)}/mo, target MRR ${usd(o.targetMrr)}). Evidence: ${o.evidence}. Gate: ${o.gate}. Produce the next concrete artifact or validation step.`,role:o.owner,provider:'omni',model:'auto',outlet:o.id})
   }
+  if(b.approve)action('approvals/decide',{id:b.approve,decision:'approved',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
+  if(b.reject)action('approvals/decide',{id:b.reject,decision:'rejected',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
   if(b.action)action(b.action,{}).then(render)
   if(b.note!=null){current=b.note;render();if(innerWidth<760)$('.reader').scrollIntoView()}
   if(b.mk!=null){mindhidden.has(b.mk)?mindhidden.delete(b.mk):mindhidden.add(b.mk);e.target.classList.toggle('off');mindrepaint?.();return}

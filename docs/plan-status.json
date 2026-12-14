@@ -224,9 +224,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M4.10": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "approvals.mjs implements expiring live-order/publish/clamp-change approval requests with 30-minute TTL, duplicate actionRef reuse, fail-closed requireApproval checks and redaction of secret-looking payload fields. Web Approvals cockpit files requests and records approve/reject decisions; Slack bridge posts pending approvals into a dedicated thread and accepts operator approve/reject commands. Every request and decision is appended to the sealed corpus with the decision corpusEntryId stored on the approval. Browser-verified end-to-end: unapproved check blocked, approved check passed, web click approved a pending fixture and sealed entries verified.",
+      "updated": "2026-12-14T07:16:33.828850Z"
     },
     "M4.11": {
       "status": "completed",

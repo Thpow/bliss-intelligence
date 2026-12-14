@@ -9,7 +9,7 @@ function setup(){
     post:async(root,text)=>sent.push({root,text}),
     desk:async(path,data)=>{
       if(path==='jobs')return {jobs,symbol:'SPY'}
-      runs.push(data)
+      if(data)runs.push(data)
       return {batch:'batch'+runs.length}
     }})
   return {...client,sent,runs,jobs}
@@ -35,4 +35,27 @@ test('threaded delivery, replay protection, unrelated jobs and follow-up handoff
   await s.handle({...event,ts:'127.34',thread_ts:event.ts,text:'<@B1> ask editorial: Draft a brief'})
   assert.equal(s.runs[1].parent,'batch1')
   assert.deepEqual(s.runs[1].team,['Editorial'])
+})
+
+test('approval decisions are gated through the desk and approvals flush into a thread',async()=>{
+  const decisions=[],approval={
+    id:'ap-0123456789',kind:'live-order',title:'Test live order',detail:'human gate fixture',expiresAt:'2026-12-14T12:30:00.000Z',status:'pending',decision:null
+  }
+  const sent=[]
+  const client=createTeam({user:'U1',channel:'C1',bot:'B1',threads:{},save(){},
+    post:async(root,text)=>({ts:'root'+sent.push({root,text})}),
+    desk:async(path,data)=>{
+      if(path==='jobs')return {jobs:[],symbol:'SPY'}
+      if(path==='approvals')return {approvals:[approval]}
+      if(path==='approvals/decide'){decisions.push(data);approval.status=data.decision;approval.decision={operator:data.operator,corpusEntryId:'abc123'};return {ok:true}}
+      return {batch:'batch'}
+    }})
+  await client.handle({...event,text:'<@B1> approve ap-0123456789: verified'})
+  assert.equal(decisions.length,1)
+  assert.equal(decisions[0].decision,'approved')
+  assert.equal(decisions[0].operator,'slack:U1')
+  assert.match(sent.at(-1).text,/approved; decision sealed/)
+  approval.status='pending'
+  await client.flush()
+  assert.equal(sent.at(-1).text.includes('APPROVAL REQUIRED · ap-0123456789'),true)
 })

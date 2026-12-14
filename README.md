@@ -93,6 +93,20 @@ live modes are separate per center and in the global rollups. Deposits,
 withdrawals and transfers are reported as capital movement, never operating
 profit or cost.
 
+## Approval gate
+
+Live orders, publishes and clamp changes are represented as approval requests,
+never executed directly by this research server. Requests expire 30 minutes
+after creation. Operators can approve or reject them in the Approvals view or
+in Slack with `approve ap-xxxxxxxxxx` / `reject ap-xxxxxxxxxx` inside the
+approval thread. Every request and decision is appended to the sealed corpus;
+secret-looking payload fields are redacted before storage.
+
+Protected executors must call `POST /approvals/check` with the approval `id`,
+expected `kind` and `actionRef` immediately before acting. Pending, rejected,
+expired or mismatched approvals fail closed, so no live action should execute
+without a matching approved record.
+
 ## Private access
 
 Loopback only. No app login or public endpoint. For another device with

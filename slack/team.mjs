@@ -1,5 +1,5 @@
 const roles=['Research','Strategy','Editorial','Product','Builder','Distribution','Ops','Ledger','Risk']
-const usage='Mention me with "run all: brief", "run research,risk: brief", "steer: instruction" or "status". In a mission thread, use "ask editorial: question" to pass the last team’s reports to another agent.'
+const usage='Mention me with "run all: brief", "run research,risk: brief", "steer: instruction", "approvals", "approve ap-xxxxxxxxxx" or "status". In a mission thread, use "ask editorial: question" to pass the last team’s reports to another agent.'
 
 export function createTeam({channel,user,bot,desk,post,threads,save}){
   async function handle(event){
@@ -20,6 +20,17 @@ export function createTeam({channel,user,bot,desk,post,threads,save}){
     if(steer){
       const r=await desk('steer',{text:steer[1],source:'slack'}).catch(()=>null)
       return reply(r?'Steering note filed to the operator mailbox.':'Unable to file the steering note.')
+    }
+    if(text.toLowerCase()==='approvals'){
+      const result=await desk('approvals').catch(()=>null)
+      const pending=(result?.approvals||[]).filter(item=>item.status==='pending')
+      return reply(pending.map(item=>`${item.id} · ${item.kind} · ${item.title} · expires ${item.expiresAt}`).join('\n')||'No pending approvals.')
+    }
+    const decisionCommand=text.match(/^(approve|reject)\s+(ap-[0-9a-f]{10})(?:\s*:\s*([\s\S]{0,600}))?$/i)
+    if(decisionCommand){
+      const decision=decisionCommand[1].toLowerCase()==='approve'?'approved':'rejected'
+      const result=await desk('approvals/decide',{id:decisionCommand[2],decision,note:decisionCommand[3]||'',operator:`slack:${event.user}`}).catch(error=>null)
+      return reply(result?`${decisionCommand[2]} ${decision}; decision sealed in the corpus.`:`Unable to ${decisionCommand[1].toLowerCase()} ${decisionCommand[2]}. It may be decided, missing or expired.`)
     }
     const match=text.match(/^(run|ask)\s+([a-z, ]+):\s*([\s\S]{1,600})$/i)
     if(!match)return reply(usage)
@@ -52,6 +63,33 @@ export function createTeam({channel,user,bot,desk,post,threads,save}){
         m.done=m.sent.length===batch.length
         save()
         return
+      }
+    }
+    threads._approvals??={root:null,sent:[],decided:[]}
+    const approvalData=await desk('approvals').catch(()=>null)
+    const approvalItems=approvalData?.approvals||[]
+    const pendingApprovals=approvalItems.filter(item=>item.status==='pending'&&!threads._approvals.sent.includes(item.id))
+    const decidedApprovals=approvalItems.filter(item=>['approved','rejected'].includes(item.status)&&!threads._approvals.decided.includes(item.id))
+    if(pendingApprovals.length||decidedApprovals.length){
+      if(!threads._approvals.root){
+        const res=await post(undefined,'Approval inbox — live orders, publishes and clamp changes require an unexpired approval. Reply: approve ap-xxxxxxxxxx or reject ap-xxxxxxxxxx.')
+        if(res?.ts)threads._approvals.root=res.ts
+      }
+      if(threads._approvals.root){
+        const item=pendingApprovals[0]
+        if(item){
+          await post(threads._approvals.root,`APPROVAL REQUIRED · ${item.id}\n${item.kind} · ${item.title}\n${item.detail||'No detail.'}\nExpires ${item.expiresAt}. Reply: approve ${item.id} or reject ${item.id}`)
+          threads._approvals.sent.push(item.id)
+          save()
+          return
+        }
+        const decided=decidedApprovals[0]
+        if(decided){
+          await post(threads._approvals.root,`${decided.id} ${decided.status} by ${decided.decision?.operator||'operator'} · sealed ${decided.decision?.corpusEntryId?.slice(0,12)||''}`)
+          threads._approvals.decided.push(decided.id)
+          save()
+          return
+        }
       }
     }
     threads._pulse??={root:null,sent:[]}
