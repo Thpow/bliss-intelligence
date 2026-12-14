@@ -87,3 +87,9 @@ test('harness rejects missing datasets instead of fabricating a verdict',()=>{
   assert.throws(()=>runEdgeLab({strategies:defaultEdgeAdapters(),datasets:{},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault')}),/missing dataset/)
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
+
+test('options adapter skips explicit null inputs instead of treating them as zero',()=>{
+ const row={at:'2026-01-01T00:00:00Z',expectedMovePct:.1,atmIvPct:.02,spreadPct:null,returnPct:.03}
+ const adapter=defaultEdgeAdapters().find(item=>item.id==='options-spread')
+ assert.equal(adapter.evaluate([row]).trades,0)
+})
