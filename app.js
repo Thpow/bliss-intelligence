@@ -234,7 +234,7 @@ function operatingLoop(){
     ['05','ALLOCATE','Capital follows gates',`${state.quota?.unitsUsed??0}/${state.quota?.dailyUnitCap??40} units`,'approval-gated scale','Engines',state.quota?.alert?'gold':'mint']
   ]
   return `<article class="systemloop"><div class="row loophead"><div><h2>Operating loop</h2><small>MEMORY BEFORE AUTOMATION · EVIDENCE BEFORE DISTRIBUTION · SAFETY BEFORE SCALE</small></div><span class="tag">END-TO-END PURPOSE</span></div><div class="loopgrid">
-    ${steps.map(([num,verb,title,metric,detail,target,tone])=>`<button class="loopstep" data-view="${target}"><small>${num} · ${verb}</small><b>${title}</b><strong class="${esc(tone)}">${esc(metric)}</strong><em>${esc(detail)}</em></button>`).join('')}
+    ${steps.map(([num,verb,title,metric,detail,target,tone])=>`<button class="loopstep" data-view="${target}" data-focus-key="loop-${num}"><small>${num} · ${verb}</small><b>${title}</b><strong class="${esc(tone)}">${esc(metric)}</strong><em>${esc(detail)}</em></button>`).join('')}
   </div></article>`
 }
 function costLedger(){
