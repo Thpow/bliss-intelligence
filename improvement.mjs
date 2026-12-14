@@ -5,8 +5,32 @@ function providersByName(report){
  return new Map(report.providers.map(provider=>[provider.provider,provider]))
 }
 
+function suiteById(report){
+ const suite=new Map()
+ for(const row of report?.rows||[]){
+  if(!row.inputHash)throw Error('eval report rows must include inputHash; regenerate baseline and candidate with the current grader-eval tool')
+  if(!suite.has(row.id))suite.set(row.id,{type:row.type,inputHash:row.inputHash})
+ }
+ return suite
+}
+
+function suiteMismatch(baseline,candidate){
+ const before=suiteById(baseline)
+ const after=suiteById(candidate)
+ const differences=[]
+ for(const [id,row] of before){
+  const next=after.get(id)
+  if(!next)differences.push({id,missing:true})
+  else if(next.type!==row.type||next.inputHash!==row.inputHash)differences.push({id,changed:true})
+ }
+ for(const id of after.keys())if(!before.has(id))differences.push({id,added:true})
+ return differences
+}
+
 export function compareEvalReports(baseline,candidate){
  if(!baseline?.frozenEvalCount||baseline.frozenEvalCount!==candidate?.frozenEvalCount)throw Error('baseline and candidate must use the same frozen eval set')
+ const mismatches=suiteMismatch(baseline,candidate)
+ if(mismatches.length)return {generatedAt:new Date().toISOString(),passed:false,providers:[],regressions:[{suiteMismatch:mismatches}],suiteMismatch:mismatches,gate:'candidate must use the identical frozen eval inputs; median/mean score may not decrease, off-task rate may not increase, and evaluated providers may not be dropped'}
  const base=providersByName(baseline)
  const providers=[]
  const regressions=[]
@@ -26,17 +50,18 @@ export function compareEvalReports(baseline,candidate){
    offTaskDelta:round(current.offTaskRate-prior.offTaskRate)
   }
   providers.push(row)
-  if(row.medianDelta<0||row.meanDelta<0||row.offTaskDelta>0)regressions.push({
+  if(row.medianDelta<0||row.meanDelta<0||row.offTaskDelta>0||current.count!==prior.count)regressions.push({
    provider:current.provider,
    medianDelta:row.medianDelta,
    meanDelta:row.meanDelta,
-   offTaskDelta:row.offTaskDelta
+   offTaskDelta:row.offTaskDelta,
+   countDelta:current.count-prior.count
   })
  }
  for(const prior of baseline.providers){
   if(!candidate.providers.some(current=>current.provider===prior.provider))regressions.push({provider:prior.provider,missing:true})
  }
- return {generatedAt:new Date().toISOString(),passed:regressions.length===0,providers,regressions,gate:'median/mean score may not decrease, off-task rate may not increase, and evaluated providers may not be dropped'}
+ return {generatedAt:new Date().toISOString(),passed:regressions.length===0,providers,regressions,gate:'candidate must use the identical frozen eval inputs; median/mean score may not decrease, off-task rate may not increase, and evaluated providers may not be dropped'}
 }
 
 const reasonGuidance=[

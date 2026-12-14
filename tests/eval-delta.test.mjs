@@ -6,7 +6,7 @@ function report({median=9,mean=9,off=0,reasons=[]}={}){
  return {
   frozenEvalCount:20,
   providers:[{provider:'rules',count:20,medianScore:median,meanScore:mean,offTaskCount:off*20,offTaskRate:off}],
-  rows:reasons.map(reason=>({grade:{score:8,reasons:[reason]}}))
+  rows:(reasons.length?reasons:['ok']).map((reason,index)=>({id:`row-${index}`,type:'signal',provider:'rules',inputHash:`hash-${index}`,grade:{score:8,reasons:reason==='ok'?[]:[reason]}}))
  }
 }
 
@@ -23,6 +23,34 @@ test('eval delta fails score or off-task regressions',()=>{
  assert.equal(result.passed,false)
  assert.equal(result.regressions.length,1)
  assert.equal(result.regressions[0].provider,'rules')
+})
+
+test('eval delta fails when a frozen eval input changes',()=>{
+ const baseline=report()
+ const candidate=report()
+ candidate.rows=[{...candidate.rows[0],inputHash:'different-hash'}]
+ const result=compareEvalReports(baseline,candidate)
+ assert.equal(result.passed,false)
+ assert.equal(result.regressions[0].suiteMismatch[0].changed,true)
+})
+
+test('eval delta fails when frozen eval rows are added or removed',()=>{
+ const baseline=report()
+ const removed=report()
+ removed.rows=[]
+ assert.equal(compareEvalReports(baseline,removed).passed,false)
+ const added=report()
+ added.rows.push({id:'row-extra',type:'signal',provider:'rules',inputHash:'hash-extra',grade:{score:10,reasons:[]}})
+ assert.equal(compareEvalReports(baseline,added).passed,false)
+})
+
+test('eval delta fails when a provider evaluates fewer frozen rows',()=>{
+ const baseline=report()
+ const candidate=report({median:10,mean:10})
+ candidate.providers[0].count=19
+ const result=compareEvalReports(baseline,candidate)
+ assert.equal(result.passed,false)
+ assert.equal(result.regressions[0].countDelta,-1)
 })
 
 test('eval delta fails when a baseline provider is dropped',()=>{
