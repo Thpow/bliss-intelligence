@@ -1,8 +1,8 @@
 # local-link status
 
-- updated: 2026-12-14T07:18:12.794Z
+- updated: 2026-12-14T07:23:27.957Z
 - tunnel: https://materials-endless-absence-press.trycloudflare.com
 - http: http://127.0.0.1:4318 (bearer token required)
-- sessions: 5 total, 0 running
+- sessions: 6 total, 0 running
 
 Protocol: commit link/inbox/<id>.json {"action":...,"params":{...}} → results land in link/outbox/<id>.done.json
