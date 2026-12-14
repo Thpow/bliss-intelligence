@@ -14,7 +14,7 @@ test('runtime stack starts every required service with restart policy',()=>{
  }
  assert.equal((compose.match(/restart: unless-stopped/g)||[]).length,7)
  assert.match(entrypoint,/up --build -d/)
- assert.match(compose,/networks:\n  runtime-internal:\n  bliss-net:/)
+ assert.match(compose,/networks:\n  runtime-internal:\n  bliss-net:\n  wwv-api:/)
 })
 
 test('runtime stack keeps operator interfaces on host loopback',()=>{
@@ -28,6 +28,14 @@ test('runtime stack shares loop heartbeats from wwv to the slack watchdog',()=>{
  assert.match(compose,/wwv-server:[\s\S]*?bliss-runtime:\/app\/runtime[\s\S]*?slack-bridge:[\s\S]*?bliss-runtime:\/app\/runtime/)
  assert.match(docs,/Heartbeat watchdog/)
  assert.match(docs,/>5 minute stale heartbeat/)
+})
+
+test('bliss can consume the internal wwv api without exposing another host port',()=>{
+ assert.match(compose,/wwv-server:[\s\S]*?- wwv-api[\s\S]*?bliss-server:[\s\S]*?- wwv-api/)
+ assert.match(compose,/WWV_API_URL: http:\/\/wwv-server:8080/)
+ assert.match(docs,/Mindstream ingest/)
+ assert.match(docs,/quarantine\/Signal\.jsonl/)
+ assert.doesNotMatch(compose,/0\.0\.0\.0:\$\{WWV_PORT/)
 })
 
 test('slack command startup is not blocked by watchdog paging',()=>{

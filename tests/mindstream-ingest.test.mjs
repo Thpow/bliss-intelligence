@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict'
+import {mkdtempSync,readFileSync,rmSync,writeFileSync,mkdirSync,existsSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import test from 'node:test'
+import {appendSignalEvents,ingestMindstream,kalshiMarketSignals,makeSignal,polymarketMarketSignals,readSignalEvents,wwvOptionSignals} from '../mindstream-ingest.mjs'
+import {validateContract} from '../contracts/index.mjs'
+
+function fixture(t){
+ const dir=mkdtempSync(join(tmpdir(),'mindstream-ingest-'))
+ t.after(()=>rmSync(dir,{recursive:true,force:true}))
+ return dir
+}
+function response(payload){
+ return {ok:true,json:async()=>payload}
+}
+const now=new Date('2026-12-14T12:30:20.000Z')
+
+test('signal event storage dedupes by source ref and quarantines invalid payloads',t=>{
+ const dir=fixture(t)
+ const valid=makeSignal({at:'2026-12-14T12:30:00Z',source:'unit',sourceRef:'unit:1',symbol:'SPY',direction:'bullish',confidence:.7,thesis:'fresh evidence'})
+ const first=appendSignalEvents(dir,[valid])
+ assert.equal(first.added,1)
+ const second=appendSignalEvents(dir,[valid])
+ assert.equal(second.added,0)
+ assert.equal(second.deduped,1)
+ const invalid={...valid,sourceRef:'unit:bad',confidence:2}
+ const third=appendSignalEvents(dir,[invalid])
+ assert.equal(third.quarantined,1)
+ assert.equal(readSignalEvents(dir).length,1)
+ const quarantine=readFileSync(join(dir,'quarantine','Signal.jsonl'),'utf8')
+ assert.match(quarantine,/unit:bad/)
+ assert.equal(validateContract('Signal',valid).valid,true)
+})
+
+test('freshness acceptance uses newly added events rather than already deduped history',async t=>{
+ const dir=fixture(t)
+ const root=fixture(t)
+ const desk=join(root,'latest.md')
+ writeFileSync(desk,'2026-12-14T12:00:00Z\n\n## Option signals\n- SPY bullish call-spread conf=0.740 score=8.2 | Older backfill\n')
+ const vault=join(root,'feed')
+ mkdirSync(vault)
+ const fetchImpl=async()=>{throw Error('offline')}
+ const first=await ingestMindstream({dir,now,deskPath:desk,vaultDir:vault,fetchImpl,remote:false})
+ assert.equal(first.sources.find(source=>source.name==='sas-desk').newestLatencyMs,1820000)
+ const second=await ingestMindstream({dir,now,deskPath:desk,vaultDir:vault,fetchImpl,remote:false})
+ assert.equal(second.sources.find(source=>source.name==='sas-desk').newestLatencyMs,null)
+})
+
+test('remote source normalizers emit schema-valid signal events',()=>{
+ const wwv=wwvOptionSignals({generatedAt:'2026-12-14T12:30:00Z',optionSignals:[{id:'os-1',underlying:'SPY',direction:'bullish',strategy:'call debit spread',confidence:.74,generatedAt:'2026-12-14T12:29:55Z',timeframeDays:2,thesis:'rate shock evidence'}]})
+ const kalshi=kalshiMarketSignals([{ticker:'KXBTC15M-1',event_ticker:'KXBTC15M',title:'BTC up at noon',yes_bid_dollars:'0.67',volume_fp:'100',updated_time:'2026-12-14T12:30:00Z',close_time:'2026-12-14T12:45:00Z'}])
+ const poly=polymarketMarketSignals([{id:'p1',question:'Will BTC close higher today?',outcomePrices:'["0.62","0.38"]',liquidity:'10000',updatedAt:'2026-12-14T12:30:00Z',endDate:'2026-12-15T00:00:00Z'}])
+ for(const signal of [...wwv,...kalshi,...poly])assert.equal(validateContract('Signal',signal).valid,true,JSON.stringify(signal))
+ assert.equal(wwv[0].mode,'live')
+ assert.equal(wwv[0].centerId,'PC3')
+ assert.equal(kalshi[0].direction,'bullish')
+ assert.equal(poly[0].source,'polymarket-market')
+})
+
+test('four mindstream sources flow end to end with fresh latency and rerun dedupe',async t=>{
+ const dir=fixture(t)
+ const root=fixture(t)
+ const desk=join(root,'latest.md')
+ writeFileSync(desk,'2026-12-14T12:29:50Z\n\n## Option signals\n- SPY bullish call-spread conf=0.740 score=8.2 | Fed shock confirmed\n\n## Quotes\n')
+ const vault=join(root,'feed')
+ mkdirSync(vault)
+ writeFileSync(join(vault,'item.md'),'# Agent memory breakthrough\n\nsource: lobsters\nurl: https://example.test/item\npoints: 12\ndate: 2026-12-14T12:29:40Z\n')
+ const fetchImpl=async url=>{
+  if(String(url).includes('market-intelligence'))return response({generatedAt:'2026-12-14T12:30:00Z',optionSignals:[{id:'os-1',underlying:'QQQ',direction:'bearish',strategy:'put spread',confidence:.71,generatedAt:'2026-12-14T12:29:58Z',timeframeDays:1,thesis:'chip weakness'}]})
+  if(String(url).includes('KXBTC15M'))return response({markets:[{ticker:'KXBTC15M-1',title:'BTC up',yes_bid_dollars:'0.67',updated_time:'2026-12-14T12:30:00Z',close_time:'2026-12-14T12:45:00Z'}]})
+  if(String(url).includes('KXETH15M')||String(url).includes('KXSOL15M'))return response({markets:[]})
+  if(String(url).includes('polymarket'))return response([{id:'p1',question:'Will BTC close higher today?',outcomePrices:'["0.62","0.38"]',updatedAt:'2026-12-14T12:30:00Z'}])
+  throw Error('unexpected '+url)
+ }
+ const first=await ingestMindstream({dir,now,deskPath:desk,vaultDir:vault,fetchImpl,wwvUrl:'http://wwv.test'})
+ assert.equal(first.sourcesFlowing>=4,true,JSON.stringify(first.sources,null,2))
+ assert.equal(first.acceptance.atLeastFourSources,true)
+ assert.equal(first.acceptance.latencyUnder2Min,true)
+ assert.equal(first.totals.added>=5,true)
+ assert.equal(existsSync(join(dir,'Signal.jsonl')),true)
+ const second=await ingestMindstream({dir,now,deskPath:desk,vaultDir:vault,fetchImpl,wwvUrl:'http://wwv.test'})
+ assert.equal(second.totals.added,0)
+ assert.equal(second.totals.deduped,second.totals.rows)
+})

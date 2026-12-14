@@ -37,6 +37,7 @@ services:
   wwv-server:
     networks:
       - runtime-internal
+      - wwv-api
     build:
       context: ../../sas-geo-intelligence
     environment:
@@ -83,11 +84,13 @@ services:
   bliss-server:
     networks:
       - bliss-net
+      - wwv-api
     build:
       context: ../
     environment:
       BIND_HOST: 0.0.0.0
       PORT: "4317"
+      WWV_API_URL: http://wwv-server:8080
     ports:
       - "127.0.0.1:${BLISS_PORT:-4317}:4317"
     volumes:
@@ -124,6 +127,7 @@ services:
 networks:
   runtime-internal:
   bliss-net:
+  wwv-api:
 
 volumes:
   postgres-data:

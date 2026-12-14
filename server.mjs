@@ -29,6 +29,7 @@ import {allocateAgentTime,chooseOutlet,ensureWeeklyAllocationNote,readAllocatorO
 import {businessReview,fileBusinessReview,monthTrips,reviewMonthFor} from './business-review.mjs'
 import {strataReport,theoryNote} from './strata.mjs'
 import {mindstreamReport} from './mindstream.mjs'
+import {ingestMindstream,readSignalEvents} from './mindstream-ingest.mjs'
 import {nebulaReport} from './nebula.mjs'
 import {engineCockpits} from './engines.mjs'
 import {canSpendUnits,governorDecision,loadQuota,quotaStatus,recordCycle,recordOffHoursWake} from './quota.mjs'
@@ -229,6 +230,19 @@ async function runPulse(launchJob=true,{manual=false}={}){
   }catch(e){pulseInfo.error=e.message}
   return pulseInfo
 }
+const mindstreamIngestInfo={lastRun:null,running:false,sourcesFlowing:0,totals:null,error:null}
+async function runMindstreamIngest(){
+ if(mindstreamIngestInfo.running)return mindstreamIngestInfo
+ mindstreamIngestInfo.running=true
+ try{
+  const result=await ingestMindstream()
+  Object.assign(mindstreamIngestInfo,{lastRun:result.generatedAt,sourcesFlowing:result.sourcesFlowing,totals:result.totals,sources:result.sources,acceptance:result.acceptance,error:null})
+ }catch(error){mindstreamIngestInfo.error=error.message}finally{mindstreamIngestInfo.running=false}
+ return mindstreamIngestInfo
+}
+function currentMindstream(){
+ return mindstreamReport(state.jobs,{signalEvents:readSignalEvents('runtime/mindstream-events')})
+}
 const sweepInfo={lastRun:null,outlet:null,batch:null,error:null}
 function sweepOutlets({manual=false}={}){
   const governor=governCycle('sweep',{manual})
@@ -373,7 +387,7 @@ function enginesData(){
  }finally{db.close()}
  const m=market(),geo=desk()
  const revenue=outlets({market:m,desk:geo,jobs:state.jobs})
- return engineCockpits({outlets:revenue.outlets,pnlEntries:pnl.entries,allocationRows:allocationReport().rows,pipeline,mindstream:mindstreamReport(state.jobs),strata:strataData(),nebula:nebulaData()})
+ return engineCockpits({outlets:revenue.outlets,pnlEntries:pnl.entries,allocationRows:allocationReport().rows,pipeline,mindstream:currentMindstream(),strata:strataData(),nebula:nebulaData()})
 }
 
 async function action(path,data){
@@ -507,7 +521,8 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/allocation')return res.end(JSON.stringify(allocationReport()))
     if(req.method==='GET'&&path==='/business-review')return res.end(JSON.stringify(businessReviewReport()))
     if(req.method==='GET'&&path==='/expectancy')return res.end(JSON.stringify(expectancyReport()))
-    if(req.method==='GET'&&path==='/mindstream')return res.end(JSON.stringify(mindstreamReport(state.jobs)))
+    if(req.method==='GET'&&path==='/mindstream')return res.end(JSON.stringify(currentMindstream()))
+    if(req.method==='GET'&&path==='/mindstream-ingest')return res.end(JSON.stringify(mindstreamIngestInfo))
     if(req.method==='GET'&&path==='/nebula')return res.end(JSON.stringify(nebulaData()))
     if(req.method==='GET'&&path==='/engines')return res.end(JSON.stringify({engines:enginesData(),generatedAt:new Date().toISOString()}))
     if(req.method==='GET'&&path==='/quota')return res.end(JSON.stringify({quota:quotaSnapshot(),policy:'automatic pulse/sweep heartbeats only Mon–Fri 09:00–16:15 ET; daily unit cap with 70% alert; manual operator runs remain available within cap'}))
@@ -555,5 +570,7 @@ setInterval(writeWeeklyAllocation,6*3600e3).unref()
 setTimeout(()=>writeMonthlyBusinessReview(),35000)
 setInterval(()=>writeMonthlyBusinessReview(),6*3600e3).unref()
 setInterval(sweepOutlets,6*3600e3).unref()
+setTimeout(runMindstreamIngest,20000)
+setInterval(runMindstreamIngest,90e3).unref()
 setTimeout(offHoursWake,15000)
 setInterval(offHoursWake,3600e3).unref()

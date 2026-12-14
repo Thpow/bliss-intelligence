@@ -38,6 +38,12 @@ Then verify:
 
 Both web ports bind only to host loopback. Remote access remains a separate private-tunnel task (M4.12); do not publish these ports publicly.
 
+## Mindstream ingest
+
+The Bliss server polls Mindstream sources every 90 seconds and appends schema-validated `Signal` events to `runtime/mindstream-events/Signal.jsonl`: sas desk option signals, vault pulse-feed notes, wwv `/api/ai/market-intelligence`, Kalshi BTC/ETH/SOL 15-minute markets, and Polymarket active markets. Rows dedupe by `sourceRef`; contract-invalid rows are written to `runtime/mindstream-events/quarantine/Signal.jsonl` instead of the event log. `GET /mindstream-ingest` reports per-source rows, dedupe/quarantine counts, freshness and errors; `GET /mindstream` merges the newest Signal cards into the radial cockpit.
+
+Compose puts only `wwv-server` and `bliss-server` on the additional internal `wwv-api` network. PostgreSQL, Redis, and the mooney services remain on `runtime-internal`; no extra host port is exposed.
+
 ## Heartbeat watchdog
 
 The Slack bridge checks `runtime/loop-heartbeats.json` every 30 seconds. In the compose stack the sas `wwv-server` writes `PC3:exit-engine` and `PC3:desk_loop` heartbeats into the shared `bliss-runtime` volume. During the America/New_York market window, a missing, future-dated, or >5 minute stale heartbeat posts one Slack `PAGE` per stall; recovery rearms the alert. Off-hours stalls do not page.

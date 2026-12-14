@@ -1,0 +1,177 @@
+import {createHash} from 'node:crypto'
+import {appendFileSync,existsSync,mkdirSync,readdirSync,readFileSync,statSync} from 'node:fs'
+import {join} from 'node:path'
+import {validateContract,writeContractRecord} from './contracts/index.mjs'
+
+const hash=text=>createHash('sha256').update(String(text)).digest('hex')
+const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
+const cleanSymbol=(value,fallback='MKT')=>String(value||fallback).toUpperCase().replace(/[^A-Z0-9._-]+/g,'').slice(0,24)||fallback
+const direction=value=>['bullish','bearish','volatility','neutral'].includes(value)?value:'neutral'
+function dateIso(value,fallback){
+ const time=new Date(value||fallback)
+ return Number.isNaN(+time)?null:time.toISOString()
+}
+export function makeSignal({at,centerId='PC2',mode='paper',source,sourceRef,symbol,direction:dir='neutral',confidence=.5,thesis='',expiresAt}){
+ const eventAt=dateIso(at)
+ return {
+  schemaVersion:1,
+  id:`sig_${hash(sourceRef).slice(0,24)}`,
+  at:eventAt,
+  centerId,
+  mode,
+  source,
+  sourceRef,
+  symbol:cleanSymbol(symbol),
+  direction:direction(dir),
+  confidence:clamp(Number(confidence)||0,0,1),
+  thesis:String(thesis||'').slice(0,700),
+  ...(dateIso(expiresAt)?{expiresAt:dateIso(expiresAt)}:{})
+ }
+}
+export function readSignalEvents(dir){
+ const file=join(dir,'Signal.jsonl')
+ if(!existsSync(file))return []
+ return readFileSync(file,'utf8').split('\n').filter(Boolean).map(line=>{
+  try{return JSON.parse(line)}catch{return null}
+ }).filter(Boolean)
+}
+export function appendSignalEvents(dir,signals,{at=new Date().toISOString()}={}){
+ mkdirSync(dir,{recursive:true})
+ const file=join(dir,'Signal.jsonl')
+ const seen=new Set(readSignalEvents(dir).map(signal=>signal.sourceRef))
+ const result={rows:signals.length,added:0,deduped:0,quarantined:0,events:[]}
+ for(const signal of signals){
+  if(seen.has(signal.sourceRef)){result.deduped++;continue}
+  const validation=validateContract('Signal',signal)
+  if(!validation.valid){
+   writeContractRecord({dir,name:'Signal',payload:signal,at})
+   result.quarantined++
+   continue
+  }
+  appendFileSync(file,`${JSON.stringify(signal)}\n`)
+  seen.add(signal.sourceRef)
+  result.added++
+  result.events.push(signal)
+ }
+ return result
+}
+export function deskFileSignals(path){
+ if(!existsSync(path))return []
+ const text=readFileSync(path,'utf8')
+ const date=text.split('\n')[0].match(/\d{4}-\d\d-\d\dT[\d:.]+Z/)?.[0]
+ const section=text.split('## Option signals')[1]?.split('\n##')[0]||''
+ return section.split('\n').map(line=>line.match(/^- ([A-Z]+) (bullish|bearish) (\S+) conf=([\d.]+) score=([\d.]+) \| (.+)$/)).filter(Boolean).map(match=>{
+  const [,symbol,dir,structure,confidence,score,summary]=match
+  const at=dateIso(date,statSync(path).mtime)
+  return makeSignal({
+   at,centerId:'PC3',mode:'live',source:'sas-desk',symbol,direction:dir,confidence:+confidence,
+   sourceRef:`sas-desk:${date}:${symbol}:${structure}:${hash(summary).slice(0,12)}`,
+   thesis:`${structure}: ${summary}`,
+   expiresAt:new Date(+new Date(at)+2*3600e3)
+  })
+ })
+}
+export function pulseFeedSignals(vaultDir,{limit=25}={}){
+ if(!existsSync(vaultDir))return []
+ return readdirSync(vaultDir).filter(file=>file.endsWith('.md')).map(file=>{
+  const text=readFileSync(join(vaultDir,file),'utf8')
+  const value=key=>text.match(new RegExp(`^${key}:\\s*(.+)$`,'m'))?.[1]?.trim()
+  const discovered=text.match(/Filed by pulse\.mjs on ([^\s]+)/)?.[1]
+  const date=dateIso(discovered,value('date')||statSync(join(vaultDir,file)).mtime)
+  return {file,text,date,title:text.match(/^# (.+)$/m)?.[1]||file,source:value('source')||'pulse',url:value('url')||file,points:+value('points')||0}
+ }).filter(item=>item.date).sort((a,b)=>+new Date(b.date)-+new Date(a.date)).slice(0,limit).map(item=>makeSignal({
+  at:item.date,centerId:'PC2',mode:'paper',source:`pulse-${item.source}`,sourceRef:`pulse:${item.url}`,
+  symbol:item.source,direction:'neutral',confidence:clamp(.35+item.points/50,.35,.9),
+  thesis:item.title
+ }))
+}
+export function wwvOptionSignals(payload){
+ const generated=payload?.generatedAt||payload?.generated_at
+ return (payload?.optionSignals||payload?.option_signals||[]).map(signal=>makeSignal({
+  at:signal.generatedAt||signal.generated_at||generated,centerId:'PC3',mode:'live',source:'wwv-ai',
+  sourceRef:`wwv:option:${signal.id}:${signal.generatedAt||signal.generated_at||generated}`,
+  symbol:signal.underlying,direction:signal.direction,confidence:signal.confidence,
+  thesis:`${signal.strategy||'option'}: ${signal.thesis||''}`,
+  expiresAt:+new Date(signal.generatedAt||signal.generated_at||generated)+(Number(signal.timeframeDays||signal.timeframe_days)||1)*864e5
+ })).filter(Boolean)
+}
+function marketDirection(price){
+ if(price>=.55)return 'bullish'
+ if(price<=.45)return 'bearish'
+ return 'neutral'
+}
+export function kalshiMarketSignals(markets,{observedAt}={}){
+ return (markets||[]).map(market=>{
+  const yes=Number(market.yes_bid_dollars??market.last_price_dollars??market.yes_ask_dollars??0)
+  const version=market.updated_time||market.created_time
+  const at=observedAt||version
+  const underlying=market.ticker?.match(/^KX(BTC|ETH|SOL)/)?.[1]||market.event_ticker||market.ticker
+  return makeSignal({
+   at,centerId:'PC4',mode:'paper',source:'kalshi-market',sourceRef:`kalshi:${market.ticker}:${version}`,
+   symbol:underlying,direction:marketDirection(yes),confidence:clamp(.35+Math.abs(yes-.5),.35,.95),
+   thesis:`${market.title||market.ticker} · yes ${yes||'—'} · volume ${market.volume_fp||market.volume_24h_fp||'—'}`,
+   expiresAt:market.close_time
+  })
+ })
+}
+export function polymarketMarketSignals(markets,{observedAt}={}){
+ return (markets||[]).map(market=>{
+  let yes=Number(market.lastTradePrice)
+  try{
+   const prices=typeof market.outcomePrices==='string'?JSON.parse(market.outcomePrices):market.outcomePrices
+   if(Array.isArray(prices)&&prices.length)yes=Number(prices[0])
+  }catch{}
+  const version=market.updatedAt||market.acceptingOrdersTimestamp||market.createdAt
+  const at=observedAt||version
+  const symbol=(String(market.question||'').match(/\b[A-Z]{3,5}\b/)||['POLY'])[0]
+  return makeSignal({
+   at,centerId:'PC4',mode:'paper',source:'polymarket-market',sourceRef:`polymarket:${market.id}:${version}`,
+   symbol,direction:marketDirection(yes),confidence:clamp(.3+Math.abs(yes-.5)*.8,.3,.9),
+   thesis:`${market.question||market.slug} · yes ${Number.isFinite(yes)?yes:'—'} · liquidity ${market.liquidity||market.liquidityNum||'—'}`,
+   expiresAt:market.endDate||market.endDateIso
+  })
+ })
+}
+async function fetchJson(fetchImpl,url){
+ const response=await fetchImpl(url,{signal:AbortSignal.timeout(6000),headers:{accept:'application/json'}})
+ if(!response.ok)throw Error(`HTTP ${response.status}`)
+ return response.json()
+}
+export async function collectMindstreamSignals({
+ now=new Date(),wwvUrl,deskPath='../sas-geo-intelligence/trading-desk/intelligence/latest.md',vaultDir='vault/feed',fetchImpl=fetch,remote=true
+}={}){
+ const batches=[]
+ batches.push({name:'sas-desk',signals:deskFileSignals(deskPath),error:null})
+ batches.push({name:'pulse-feed',signals:pulseFeedSignals(vaultDir),error:null})
+ if(remote){
+  const jobs=[
+   ['wwv-ai',async()=>wwvOptionSignals(await fetchJson(fetchImpl,`${wwvUrl||process.env.WWV_API_URL||'http://127.0.0.1:8080'}/api/ai/market-intelligence`))],
+   ['kalshi-market',async()=>{
+    const groups=await Promise.all(['KXBTC15M','KXETH15M','KXSOL15M'].map(series=>fetchJson(fetchImpl,`https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=${series}&status=open&limit=3`)))
+    return kalshiMarketSignals(groups.flatMap(group=>group.markets||[]),{observedAt:now})
+   }],
+   ['polymarket-market',async()=>polymarketMarketSignals(await fetchJson(fetchImpl,'https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=8'),{observedAt:now})]
+  ]
+  const settled=await Promise.allSettled(jobs.map(([,work])=>work()))
+  jobs.forEach(([name],index)=>{
+   const item=settled[index]
+   batches.push(item.status==='fulfilled'?{name,signals:item.value,error:null}:{name,signals:[],error:item.reason?.message||String(item.reason)})
+  })
+ }
+ return batches
+}
+export async function ingestMindstream({dir='runtime/mindstream-events',now=new Date(),...options}={}){
+ const batches=await collectMindstreamSignals({now,...options})
+ const sources=[]
+ let totals={rows:0,added:0,deduped:0,quarantined:0}
+ for(const batch of batches){
+  let result={rows:batch.signals.length,added:0,deduped:0,quarantined:0,events:[]}
+  let batchError=batch.error
+  try{result=appendSignalEvents(dir,batch.signals,{at:now.toISOString()})}catch(error){batchError=batchError?`${batchError}; ${error.message}`:error.message}
+  for(const key of ['rows','added','deduped','quarantined'])totals[key]+=result[key]
+  const ages=result.events.map(signal=>+now-+new Date(signal.at)).filter(Number.isFinite)
+  sources.push({name:batch.name,...result,events:undefined,error:batchError,newestLatencyMs:ages.length?Math.min(...ages):null,flowing:result.rows>0&&!batchError})
+ }
+ const flowing=sources.filter(source=>source.flowing).length
+ return {generatedAt:now.toISOString(),dir,sources,totals,sourcesFlowing:flowing,acceptance:{atLeastFourSources:flowing>=4,latencyUnder2Min:sources.every(source=>source.newestLatencyMs===null||source.newestLatencyMs<120e3)}}
+}
