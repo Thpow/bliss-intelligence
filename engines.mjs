@@ -1,0 +1,63 @@
+const money=value=>Math.round((Number(value)||0)*100)/100
+const clamp=(value,lo=0,hi=1)=>Math.max(lo,Math.min(hi,value))
+
+const ENGINE_META={
+ PC1:{name:'Letter pipeline',engine:'Research → grading → vigil letter',outlets:['signal-brief','risk-memo'],key:'letter'},
+ PC2:{name:'Alert precision',engine:'Atlas events → analyst refresh',outlets:['atlas-api'],key:'alerts'},
+ PC3:{name:'Desk journal & risk',engine:'Theory → execution → attribution',outlets:['replay-pro'],key:'desk'},
+ PC4:{name:'Maker fills & replay',engine:'Crypto quoting → fills → replay',outlets:[],key:'maker'},
+ PC5:{name:'Kit distribution',engine:'Desk artifacts → operator adoption',outlets:['desk-kit','shuffle-calc'],key:'kits'}
+}
+
+function outletProgress(outlet){
+ const status={draft:.12,armed:.45,holdout:.68,live:1}[outlet.status]??.2
+ const delivery=clamp((outlet.deliverables||0)/Math.max(1,outlet.target||1))
+ return clamp(status*.72+delivery*.28)
+}
+
+export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipeline={},mindstream={},strata={},nebula={},now=new Date()}={}){
+ return Object.entries(ENGINE_META).map(([centerId,meta])=>{
+  const linked=outlets.filter(outlet=>meta.outlets.includes(outlet.id))
+  const allocation=allocationRows.filter(row=>row.centerId===centerId)
+  const pnl=pnlEntries.filter(entry=>String(entry.centerId).toUpperCase()===centerId)
+  const net=money(pnl.reduce((sum,entry)=>sum+Number(entry.net||0),0))
+  const cost=money(pnl.reduce((sum,entry)=>sum+Number(entry.cost||0),0))
+  const revenue=money(pnl.reduce((sum,entry)=>sum+Number(entry.revenue||0),0))
+  const outletGate=linked.length?linked.reduce((sum,outlet)=>sum+outletProgress(outlet),0)/linked.length:0
+  const share=allocation.reduce((sum,row)=>sum+Number(row.share||0),0)
+  let activity=0,metric='no runtime evidence',next='Produce the first evidence artifact.',progress=outletGate
+  if(meta.key==='letter'){
+   const graded=Number(mindstream.counts?.accepted||0)+Number(mindstream.counts?.review||0)
+   activity=clamp(graded/8)
+   metric=`${graded} graded research events`
+   next=graded?'Review the highest-scoring research for the next letter draft.':'Run a research pulse before drafting.'
+  }else if(meta.key==='alerts'){
+   const deliverables=linked.reduce((sum,outlet)=>sum+(outlet.deliverables||0),0)
+   activity=clamp(deliverables/3)
+   metric=`${deliverables} atlas deliverables`
+   next=deliverables?'Get one dated analyst refresh before renewal outreach.':'Build the first atlas evidence artifact.'
+  }else if(meta.key==='desk'){
+   const count=Number(strata.summary?.count||0)
+   const meanR=Number(strata.summary?.meanR||0)
+   activity=clamp(count/10)
+   progress=clamp(outletGate*.55+(meanR>0?.35:meanR===0?.15:0)+activity*.1)
+   metric=`${count} round trips · mean ${meanR}R`
+   next=meanR>0?'Review scale only through expectancy approval.':'Fix negative expectancy before scaling; inspect attribution splits.'
+  }else if(meta.key==='maker'){
+   const count=Number(nebula.summary?.pointCount||0)
+   const pnl=Number(nebula.summary?.realizedPnlUsd||0)
+   activity=clamp(count/40)
+   progress=clamp(activity*.55+(pnl>0?.45:0)+outletGate*.1)
+   metric=`${count} fills · realized ${money(pnl)} USD`
+   next=count?'Collect more independent 15m windows before any promotion.':'Start a paper replay to produce maker-fill evidence.'
+  }else if(meta.key==='kits'){
+   const deliverables=linked.reduce((sum,outlet)=>sum+(outlet.deliverables||0),0)
+   activity=clamp(deliverables/4)
+   metric=`${deliverables} kit/tool artifacts`
+   next=deliverables?'Validate one operator setup end-to-end.':'Package the first operator checklist artifact.'
+  }
+  progress=clamp(progress*.62+activity*.28+clamp(share*2)*.1)
+  const state=progress>=.65&&net>=0?'healthy':progress>=.35?'progressing':activity>0?'attention':'idle'
+  return {centerId,...meta,outlets:linked,allocationShare:share,net,revenue,cost,activity,progress,state,metric,next,generatedAt:now.toISOString()}
+ })
+}

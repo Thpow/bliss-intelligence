@@ -6,7 +6,7 @@ const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
 const pct=n=>(n*100).toFixed(2)+'%'
 const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
 const active=j=>['waiting','running','queued'].includes(j.status)
-let state,graph,borders,brain,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,nebulaData,selectedBrainId,workspaceChat=[],workspaceTerms=[],view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
+let state,graph,borders,brain,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,nebulaData,engineData,selectedBrainId,workspaceChat=[],workspaceTerms=[],view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
 async function api(path,data){
   const r=await fetch('/'+path,{method:data?'POST':'GET',headers:{'X-Meridian':'desk','Content-Type':'application/json'},body:JSON.stringify(data)})
   const result=await r.json()
@@ -31,6 +31,7 @@ async function load(force=true){
     if(view==='Strata')strataJournal=await api('strata')
     if(view==='Mindstream')mindstreamData=await api('mindstream')
     if(view==='Nebula')nebulaData=await api('nebula')
+    if(view==='Engines')engineData=await api('engines')
     if(view==='Pipeline')pipeline=await api('pipeline')
     if(view==='Budget')budgetGate=await api('budgets')
     if(view==='Pnl')pnlBoard=await api('pnl')
@@ -429,6 +430,12 @@ function paintSpiral(canvas){
  })
  c.fillStyle='#d8edf3';c.textAlign='center';c.fillText(`${report.days.length} daily loops`,cx,cy+4);c.textAlign='left'
 }
+function enginesView(){
+ const engines=engineData?.engines||[]
+ return `<article class="enginesview"><div class="row"><h2>Profit-center engines</h2><small>HEALTH + GATE PROGRESS IN ONE LOOK</small></div><div class="enginegrid">${engines.map(engine=>`<section class="enginecard ${engine.state}"><div class="enginehead"><div><small>${esc(engine.centerId)} / ${esc(engine.engine)}</small><h3>${esc(engine.name)}</h3></div><div class="engineorb">${esc(engine.state.toUpperCase())}</div></div>
+ <div class="enginemain"><div class="enginedial" style="--p:${Math.round(engine.progress*360)}deg"><b>${Math.round(engine.progress*100)}%</b><small>GATE</small></div><div class="enginecopy"><b>${esc(engine.metric)}</b><p>${esc(engine.next)}</p><div class="enginemoney"><span>NET <em class="${engine.net>=0?'up':'down'}">${usd(engine.net)}</em></span><span>REV ${usd(engine.revenue)}</span><span>COST ${usd(engine.cost)}</span></div></div></div>
+ <div class="enginebar"><span style="transform:scaleX(${engine.progress})"></span></div><div class="engineoutlets">${engine.outlets.map(outlet=>`<div><b>${esc(outlet.name)}</b><small>${esc(outlet.status)} · ${esc(outlet.gate)}</small></div>`).join('')||'<small>No commercial outlet attached yet.</small>'}</div></section>`).join('')}</div></article>`
+}
 
 function pipelineView(){
   const desks=Object.entries(pipeline?.desks||{})
@@ -793,11 +800,11 @@ function render(){
   const scrollMemory={}
   document.querySelectorAll('[data-preserve-scroll]').forEach(el=>scrollMemory[el.dataset.preserveScroll]=el.scrollTop)
   const focusKey=document.activeElement?.dataset?.focusKey
-  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Mindstream:'Mindstream',Nebula:'Nebula',Brain:'Living mind corpus',Workspace:'Obsidian workspace',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
+  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Mindstream:'Mindstream',Nebula:'Nebula',Engines:'Profit engines',Brain:'Living mind corpus',Workspace:'Obsidian workspace',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
   $('#stamp').textContent='MERIDIAN  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
   $('#content').innerHTML=view==='Overview'?`${flow()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
-    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Workspace'?workspaceView():view==='Mindstream'?mindstreamView():view==='Nebula'?nebulaView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
+    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Workspace'?workspaceView():view==='Mindstream'?mindstreamView():view==='Nebula'?nebulaView():view==='Engines'?enginesView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
     view==='Agents'?jobs():view==='Markets'?markets():
     notebook()
   Object.entries(scrollMemory).forEach(([key,top])=>{const el=document.querySelector(`[data-preserve-scroll="${key}"]`);if(el)el.scrollTop=top})
@@ -950,7 +957,7 @@ document.onclick=e=>{
   const b=e.target.closest('button,[data-note],[data-mk]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);return}
-  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Mindstream')mindstreamData=null;if(view==='Nebula')nebulaData=null;if(view==='Strata')strataJournal=null;if(view==='Pipeline')pipeline=null;if(view==='Budget')budgetGate=null;if(view==='Pnl')pnlBoard=null;if(view==='Approvals')approvalInbox=null;load(true);scrollTo(0,0)}
+  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Mindstream')mindstreamData=null;if(view==='Nebula')nebulaData=null;if(view==='Engines')engineData=null;if(view==='Strata')strataJournal=null;if(view==='Pipeline')pipeline=null;if(view==='Budget')budgetGate=null;if(view==='Pnl')pnlBoard=null;if(view==='Approvals')approvalInbox=null;load(true);scrollTo(0,0)}
   if(b.cite){selectedBrainId=b.cite;render();return}
   if(b.theory)openTheory(b.theory)
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))

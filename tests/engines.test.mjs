@@ -1,0 +1,22 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {engineCockpits} from '../engines.mjs'
+
+test('engine cockpits expose health and gate progress per profit center',()=>{
+ const rows=engineCockpits({
+  outlets:[{id:'signal-brief',centerId:'PC1',status:'armed',target:10,deliverables:5,gate:'3 readers'},{id:'replay-pro',centerId:'PC3',status:'holdout',target:15,deliverables:0,gate:'oos positive'}],
+  pnlEntries:[{centerId:'PC1',net:5,cost:2,revenue:7},{centerId:'PC3',net:-10,cost:12,revenue:2}],
+  allocationRows:[{centerId:'PC1',share:.2},{centerId:'PC3',share:.1}],
+  mindstream:{counts:{accepted:2,review:4}},
+  strata:{summary:{count:12,meanR:-.07}},
+  nebula:{summary:{pointCount:42,realizedPnlUsd:-3.65}}
+ })
+ assert.equal(rows.length,5)
+ const pc1=rows.find(row=>row.centerId==='PC1')
+ const pc3=rows.find(row=>row.centerId==='PC3')
+ assert.ok(pc1.progress>0&&pc1.progress<=1)
+ assert.match(pc1.metric,/6 graded research events/)
+ assert.match(pc3.next,/negative expectancy/)
+ assert.ok(['healthy','progressing','attention','idle'].includes(pc3.state))
+ assert.equal(rows.find(row=>row.centerId==='PC4').metric,'42 fills · realized -3.65 USD')
+})

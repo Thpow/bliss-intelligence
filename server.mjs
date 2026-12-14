@@ -30,6 +30,7 @@ import {businessReview,fileBusinessReview,monthTrips,reviewMonthFor} from './bus
 import {strataReport,theoryNote} from './strata.mjs'
 import {mindstreamReport} from './mindstream.mjs'
 import {nebulaReport} from './nebula.mjs'
+import {engineCockpits} from './engines.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -339,6 +340,17 @@ function nebulaData(){
   return nebulaReport({orders,cashflows})
  }finally{db.close()}
 }
+function enginesData(){
+ const db=openLedger('runtime/ledger.sqlite')
+ let pnl={entries:[]},pipeline={desks:{}}
+ try{
+  pnl=centerPnl(db)
+  pipeline=pipelineStatus({heartbeats:readHeartbeats('runtime/pipeline-heartbeats.json'),db})
+ }finally{db.close()}
+ const m=market(),geo=desk()
+ const revenue=outlets({market:m,desk:geo,jobs:state.jobs})
+ return engineCockpits({outlets:revenue.outlets,pnlEntries:pnl.entries,allocationRows:allocationReport().rows,pipeline,mindstream:mindstreamReport(state.jobs),strata:strataData(),nebula:nebulaData()})
+}
 
 async function action(path,data){
   if(path==='/run') return launch(data)
@@ -469,6 +481,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/expectancy')return res.end(JSON.stringify(expectancyReport()))
     if(req.method==='GET'&&path==='/mindstream')return res.end(JSON.stringify(mindstreamReport(state.jobs)))
     if(req.method==='GET'&&path==='/nebula')return res.end(JSON.stringify(nebulaData()))
+    if(req.method==='GET'&&path==='/engines')return res.end(JSON.stringify({engines:enginesData(),generatedAt:new Date().toISOString()}))
     if(req.method==='GET'&&path==='/strata')return res.end(JSON.stringify(strataData()))
     if(req.method==='GET'&&path==='/attribution'){
       const db=openLedger('runtime/ledger.sqlite')
