@@ -159,9 +159,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M3.5": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "ledger/attribution.mjs reconstructs closed round trips from sas order records, links terminal contracts, extracts explicit T-YYYY-NNN ids or deterministic LEGACY ids, computes initial-risk R and cent-reconciling thesis/timing/haircut/exit attribution. Frozen fixture evidence: 10 theory-attributed terminal round trips reproduce 3W/7L with net -$41.84 \u2248 -$43; complete reconstruction covers 12/12 closed positions with theory ids. /attribution exposes the runtime PC3 audit; docs/attribution-audit.md/json preserve the report. Caveat documented: historical closes are mostly unconfirmed order intents, not broker fill truth.",
+      "updated": "2026-12-14T07:51:24.205136Z"
     },
     "M3.6": {
       "status": "completed",
