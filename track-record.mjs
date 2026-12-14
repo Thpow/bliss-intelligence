@@ -1,4 +1,4 @@
-import {mkdirSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdirSync,writeFileSync} from 'node:fs'
 import {dirname} from 'node:path'
 import {openLedger} from './ledger/index.mjs'
 import {centerPnl} from './ledger/pnl.mjs'
@@ -35,6 +35,7 @@ body{margin:0;background:radial-gradient(ellipse at top,#132637,#071014 60%);col
 }
 
 export function trackRecordFromLedger(ledgerFile='runtime/ledger.sqlite',{now=new Date()}={}){
+ if(!existsSync(ledgerFile))return trackRecordData({attribution:attributeRoundTrips([]),pnl:{entries:[],totals:[]},now})
  const db=openLedger(ledgerFile)
  try{
   const rows=db.prepare("select raw_json from orders where center_id='PC3' order by placed_at").all()

@@ -270,6 +270,7 @@ function trackRecordReport(now=new Date()){
 }
 function regenerateTrackRecord(){
  try{
+  if(!existsSync('runtime/ledger.sqlite'))return {skipped:'ledger missing'}
   const result=writeTrackRecord('docs/research/track-record.html',trackRecordReport())
   console.log(`Track record regenerated: ${result.file}`)
   return result
