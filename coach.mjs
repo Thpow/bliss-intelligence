@@ -129,7 +129,9 @@ export function runCoachExperiment({attribution,datasets,corpusDir='runtime/corp
  const filteredDataset=filterDatasetForProposal(dataset,proposal)
  if(filteredDataset.length<2)return {...mined,status:'missing-setup-dataset',missingDataset:proposal.adapterId,matchedRows:filteredDataset.length}
  const adapter=factory(proposal.genomePatch)
- adapter.hypothesis=`coach proposal ${proposal.id}: ${proposal.hypothesis}; adapter hypothesis: ${adapter.hypothesis}`
+ adapter.coachProposalId=proposal.id
+ adapter.coachSetup=proposal.setup
+ adapter.hypothesis=proposal.hypothesis
  const runId=`${proposal.id}-oos`
  const edgeLab=runEdgeLab({strategies:[adapter],datasets:{[adapter.id]:filteredDataset},corpusDir,vaultDir,at:now.toISOString(),trainFraction,runId})
  return {...mined,status:'tested',proposal:{...proposal,status:'tested'},edgeLab}

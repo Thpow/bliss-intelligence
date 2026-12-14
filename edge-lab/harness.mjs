@@ -53,13 +53,17 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
    outOfSampleMetrics:{...oosMetrics,netPnl:round(oosMetrics.netPnl),expectancy:round(oosMetrics.expectancy),winRate:round(oosMetrics.winRate),maxDrawdown:round(oosMetrics.maxDrawdown),profitFactor:roundNullable(oosMetrics.profitFactor)},
    verdict:accepted?'research-accepted':'rejected'
   }
-  const shortHypothesis=result.hypothesis.replace(/\s+/g,' ').slice(0,64)
-  const body=`Edge lab verdict ${adapter.id}: OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)}, expectancy ${round(oosMetrics.expectancy)}, drawdown ${round(oosMetrics.maxDrawdown)}; window ${window.start}..${window.end}; verdict ${result.verdict}; hypothesis ${shortHypothesis}`
+  const context=[adapter.coachProposalId,adapter.coachSetup].filter(Boolean).join(' ')
+  const contextText=context?` ${context}`:''
+  const hypothesis=result.hypothesis.replace(/\s+/g,' ')
+  const body=`Edge lab verdict ${adapter.id}${contextText}: OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)}, expectancy ${round(oosMetrics.expectancy)}, drawdown ${round(oosMetrics.maxDrawdown)}; window ${window.start}..${window.end}; verdict ${result.verdict}; hypothesis ${hypothesis}`
+  const sourceRefs=[`edge-lab:${runId}`,`edge-lab-adapter:${adapter.id}`]
+  if(adapter.coachProposalId)sourceRefs.push(`coach-proposal:${adapter.coachProposalId}`)
   const entry=appendEntry(corpusDir,{
    at,
    body,
    provenance:'machine',
-   sourceRefs:[`edge-lab:${runId}`,`edge-lab-adapter:${adapter.id}`]
+   sourceRefs
   })
   newEntries.push(entry)
   rows.push({...result,entryId:entry.id})

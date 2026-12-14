@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {appendFileSync,mkdtempSync,readFileSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
-import {verifyCorpus} from '../corpus/sealed.mjs'
+import {readEntries,verifyCorpus} from '../corpus/sealed.mjs'
 import {mineSetupPatterns,proposeCoachExperiment,runCoachExperiment} from '../coach.mjs'
 
 function tempdir(){return mkdtempSync(join(tmpdir(),'coach-'))}
@@ -51,6 +51,10 @@ test('coach proposal runs through edge lab and writes a cited verdict note',()=>
   assert.match(note,new RegExp(result.proposal.id))
   assert.match(note,/OOS trades/)
   assert.match(note,/\[entry:[0-9a-f]{64}\]/)
+  const sealedBody=readEntries(join(dir,'corpus')).at(-1).body
+  assert.match(sealedBody,/SPY put spread/)
+  assert.match(sealedBody,/without hiding the observed journal loss\/behavior/)
+  assert.ok(readEntries(join(dir,'corpus')).at(-1).sourceRefs.includes(`coach-proposal:${result.proposal.id}`))
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 
