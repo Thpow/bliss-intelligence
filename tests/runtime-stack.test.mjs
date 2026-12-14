@@ -55,5 +55,6 @@ test('runtime stack does not bake secrets or live trading into images',()=>{
  assert.doesNotMatch(compose,/wwv-local-only/)
  assert.match(compose,/X-Meridian/)
  assert.match(compose,/MERIDIAN_SLACK_PROVIDER:-omni/)
+ assert.match(compose,/MERIDIAN_JOB_SECRET_ALLOWLIST: \$\{MERIDIAN_JOB_SECRET_ALLOWLIST:-\}/)
  assert.match(docs,/No live trading autonomy/)
 })
