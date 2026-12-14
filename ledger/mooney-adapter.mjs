@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {upsertAccount,upsertCashflow,upsertCenter,upsertFill,upsertOrder} from './index.mjs'
 
 const source='compositum-evolute'
-const centerId='pc4'
+const centerId='PC4'
 
 function cents(value){
  const parsed=Number(value)
@@ -63,7 +63,7 @@ function importBenchmarkCashflow(db,record,mode,sourceRef,summary){
 function importLiveFill(db,record,sourceRef,summary){
  const data=record.data||{}
  const symbol=`${data.ticker}:${data.side}`
- const order=db.prepare("SELECT id,limit_price FROM orders WHERE center_id='pc4' AND mode='live' AND symbol=? ORDER BY updated_at DESC LIMIT 1").get(symbol)
+ const order=db.prepare("SELECT id,limit_price FROM orders WHERE center_id='PC4' AND mode='live' AND symbol=? ORDER BY updated_at DESC LIMIT 1").get(symbol)
  if(!order||!(order.limit_price>0)||!(Number(data.count)>0))return
  const key={type:'live_fill',data,sourceRef}
  upsertFill(db,{
@@ -127,6 +127,6 @@ export function importMooneyLiveState(db,sqliteFile,{sourceRef=basename(sqliteFi
 }
 
 export function mooneySettlementPnlCents(db,mode){
- const rows=db.prepare("SELECT amount FROM cashflows WHERE center_id='pc4' AND mode=? AND kind='pnl'").all(mode)
+ const rows=db.prepare("SELECT amount FROM cashflows WHERE center_id='PC4' AND mode=? AND kind='pnl'").all(mode)
  return rows.reduce((sum,row)=>sum+row.amount*100,0)
 }

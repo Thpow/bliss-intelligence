@@ -5,7 +5,7 @@ const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
 const pct=n=>(n*100).toFixed(2)+'%'
 const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
 const active=j=>['waiting','running','queued'].includes(j.status)
-let state,graph,borders,brain,costs,pipeline,selectedBrainId,view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',brain:'Brain',pipeline:'Pipeline',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
+let state,graph,borders,brain,costs,pipeline,budgetGate,selectedBrainId,view=({memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',brain:'Brain',pipeline:'Pipeline',budget:'Budget',agents:'Agents',markets:'Markets'})[location.hash.slice(1)]||'Overview',timer
 async function api(path,data){
   const r=await fetch('/'+path,{method:data?'POST':'GET',headers:{'X-Meridian':'desk','Content-Type':'application/json'},body:JSON.stringify(data)})
   const result=await r.json()
@@ -28,6 +28,7 @@ async function load(force=true){
     if(view==='Brain')brain=await api('brain')
     costs=await api('costs')
     if(view==='Pipeline')pipeline=await api('pipeline')
+    if(view==='Budget')budgetGate=await api('budgets')
     const changed=!state||JSON.stringify(next)!==JSON.stringify(state)
     state=next
     const n=state.jobs.filter(active).length
@@ -234,6 +235,19 @@ function pipelineView(){
     <div class="pipechain">${Object.entries(desk.stations).map(([key,station],index)=>`<div class="pipestation ${station.state}" title="${esc(station.detail)}"><small>0${index+1} / ${esc(station.label)}</small><b>${station.state.toUpperCase()}</b><em>${esc(station.detail)}</em><span>${station.at?new Date(station.at).toLocaleTimeString():'no signal'}</span></div>`).join('<i></i>')}</div>
   </section>`).join('')}</div>
   <small>States derive only from runtime heartbeats and ledger activity; missing runtimes remain idle rather than fabricated active.</small></article>`
+}
+function budgetView(){
+  const centers=Object.entries(budgetGate?.centers||{})
+  const modeCard=(center,mode,data)=>`<section class="budgetmode"><div class="row"><h2>${esc(center)} ${esc(mode.toUpperCase())}</h2><small>${esc(data.date)} / LEDGER-MATCHED</small></div>
+   <div class="caphead"><span>USED ${usd(data.used)}</span><span>REMAINING ${usd(data.remaining)}</span><span>DAY CAP ${usd(data.cap.daily)}</span><span>TRADE CAP ${usd(data.cap.perTrade)}</span></div>
+   <div class="capline" aria-label="Daily budget usage"><span class="fill" style="transform:scaleX(${Math.min(1,data.cap.daily?data.used/data.cap.daily:0)})"></span><i style="left:100%"></i></div>
+   <div class="tradebars">${data.trades.map(trade=>`<div class="tradebar ${trade.overPerTrade||trade.wouldExceedDaily?'over':''}" title="${esc(trade.symbol)} · ${trade.status}"><small>${esc(trade.symbol)}</small><div><span class="fill" style="transform:scaleX(${Math.min(1,data.cap.perTrade?trade.cost/data.cap.perTrade:1)})"></span><i style="left:100%"></i></div><span>${usd(trade.cost)}</span></div>`).join('')||'<small>No cap-consuming ledger orders on this date.</small>'}</div>
+   <div class="budgetcards"><article><h3>Couldn't afford</h3>${data.couldntAfford.map(trade=>`<div class="line negative"><b>${esc(trade.symbol)}</b> ${usd(trade.cost)} <small>${trade.overPerTrade?'over per-trade cap':'would cross daily cap'}</small></div>`).join('')||'<small>None in the ledger.</small>'}</article>
+   <article><h3>Skipped trades <span class="tag">${data.skippedCount} / FILTER REJECTIONS ${data.filterRejectionCount}</span></h3>${data.skipped.map(trade=>`<div class="line gold"><b>${esc(trade.symbol)}</b> ${usd(trade.cost)} <small>${esc(trade.reason)}</small></div>`).join('')||'<small>No filter rejections recorded.</small>'}</article></div>
+  </section>`
+  return `<article class="stack budgetview"><div class="row"><h2>Budget gates</h2><small>PAPER/LIVE SEPARATED &middot; LEDGER-DERIVED</small></div>
+   <div class="budgetgrid">${centers.map(([center,value])=>Object.entries(value.modes).map(([mode,data])=>modeCard(center,mode,data)).join('')).join('')}</div>
+   <small>Usage sums same-day cap-consuming buy orders directly from the unified ledger; cancelled, failed and rejected rows do not consume budget. Skipped count is computed from filter-rejection orders.</small></article>`
 }
 const layers={world:true,mind:true,routes:true}
 function atlasView(){
@@ -539,11 +553,11 @@ function editNote(n){
   }
 }
 function render(){
-  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Brain:'Living mind corpus',Pipeline:'Pipeline stations',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
+  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Brain:'Living mind corpus',Pipeline:'Pipeline stations',Budget:'Budget gates',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
   $('#stamp').textContent='MERIDIAN  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
   $('#content').innerHTML=view==='Overview'?`${flow()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
-    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Pipeline'?pipelineView():view==='Outlets'?outletsView():
+    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Outlets'?outletsView():
     view==='Agents'?jobs():view==='Markets'?markets():
     notebook()
   if($('#ask'))$('#ask').onsubmit=async e=>{
@@ -661,7 +675,7 @@ document.onclick=e=>{
   const b=e.target.closest('button,[data-note],[data-mk]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);return}
-  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Pipeline')pipeline=null;load(true);scrollTo(0,0)}
+  if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());if(view==='Brain')brain=null;if(view==='Pipeline')pipeline=null;if(view==='Budget')budgetGate=null;load(true);scrollTo(0,0)}
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
   if(b.outlet){
     const o=state.revenue.outlets.find(x=>x.id===b.outlet)

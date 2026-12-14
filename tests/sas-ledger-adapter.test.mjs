@@ -37,9 +37,9 @@ test('historical sas orders import idempotently with correct statuses and modes'
  assert.equal(rows(db,'orders').length,32)
  assert.equal(rows(db,'fills').length,14)
  assert.equal(rows(db,'accounts').length,1)
- assert.equal(rows(db,'centers')[0].id,'pc3')
+ assert.equal(rows(db,'centers')[0].id,'PC3')
  for(const row of rows(db,'orders')){
-  assert.equal(row.center_id,'pc3')
+  assert.equal(row.center_id,'PC3')
   assert.equal(row.mode,'live')
   assert.equal(row.source,'sas-geo-intelligence')
   assert.equal(row.source_ref,'trading-desk/performance/orders.json')

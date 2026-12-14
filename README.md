@@ -78,6 +78,14 @@ less) are active, explicit operator/risk stops are blocked, stale heartbeats
 become blocked after five minutes, and missing runtimes remain idle. Ledger
 activity is only a fallback for listener/executor/exit-manager stations.
 
+The Budget view reads the same ledger at `/budgets` and separates paper/live
+usage per center. Defaults use the documented PC3 clamps ($200/order,
+$450/day) and conservative PC4 maker clamps; operators can override them in
+`runtime/budgets.json` (ignored by Git) without changing broker authority.
+Bars show same-day cap-consuming buy orders, cards surface orders that would
+cross the per-trade or daily cap, and skipped counts derive from rejected
+ledger orders rather than a parallel counter.
+
 ## Private access
 
 Loopback only. No app login or public endpoint. For another device with

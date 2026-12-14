@@ -199,9 +199,9 @@
       "updated": "2026-12-14T06:39:56.214295Z"
     },
     "M4.5": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "ledger/budgets.mjs derives PC3/PC4 paper/live budget usage directly from unified-ledger orders, with cap-consuming active buy orders separated by mode. /budgets and the Budget cockpit render a daily cap line, per-trade utilization bars, couldn't-afford cards for per-trade/daily-cap breaches, and skipped-trade cards whose count is computed from the same rejected/filter-rejection ledger rows. Verified against live imported sas/mooney runtime data in browser; inline cockpit styles required an explicit style-src CSP allowance.",
+      "updated": "2026-12-14T06:55:57.449923Z"
     },
     "M4.6": {
       "status": "pending",

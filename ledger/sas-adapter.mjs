@@ -54,11 +54,11 @@ export function sasOrderToLedger(order){
  return {
   account:{
    id:`sas-${order.broker||'broker'}-${account}`,
-   centerId:'pc3',mode,source,sourceRef,
+   centerId:'PC3',mode,source,sourceRef,
    broker:order.broker||'unknown',name:`${order.broker||'broker'} ${account}`
   },
   order:{
-   id:order.id,centerId:'pc3',mode,source,sourceRef,
+   id:order.id,centerId:'PC3',mode,source,sourceRef,
    accountId:`sas-${order.broker||'broker'}-${account}`,
    broker:order.broker||'unknown',symbol,
    side:leg.side==='sell'?'sell':'buy',quantity:numeric(order.quantity,0),orderType:orderType(order),
@@ -67,7 +67,7 @@ export function sasOrderToLedger(order){
    raw:order
   },
   fill:status==='filled'?{
-   id:`sas-fill-${order.id}`,centerId:'pc3',mode,source,sourceRef,
+   id:`sas-fill-${order.id}`,centerId:'PC3',mode,source,sourceRef,
    orderId:order.id,price:numeric(order.limitPrice),quantity:numeric(order.quantity,0),fee:fillFee(order),
    filledAt:order.updatedAt||order.createdAt,
    raw:{inferredFromOrderStatus:true,orderId:order.id}
@@ -75,7 +75,7 @@ export function sasOrderToLedger(order){
  }
 }
 
-export function importSasOrders(db,orders,{centerId='pc3'}={}){
+export function importSasOrders(db,orders,{centerId='PC3'}={}){
  if(!Array.isArray(orders))throw Error('orders must be an array')
  upsertCenter(db,{id:centerId,name:'PC3 — Options Desk',source,sourceRef})
  const summary={orders:0,fills:0,statuses:{},modes:{}}
@@ -126,7 +126,7 @@ function compareRows(localOrders,truthOrders){
 }
 
 export function reconcileSasStatus(db,statusPayload){
- const localOrders=db.prepare("SELECT id,status,mode FROM orders WHERE center_id='pc3' AND source=? AND source_ref=?").all(source,sourceRef)
+ const localOrders=db.prepare("SELECT id,status,mode FROM orders WHERE center_id='PC3' AND source=? AND source_ref=?").all(source,sourceRef)
  const truthOrders=statusPayload?.state?.orders||statusPayload?.orders||[]
  const truth=truthOrders
  return {

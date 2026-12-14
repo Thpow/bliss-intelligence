@@ -15,6 +15,7 @@ import {brainPayload} from './corpus/brain.mjs'
 import {openLedger} from './ledger/index.mjs'
 import {monthlyCosts} from './ledger/costs.mjs'
 import {pipelineStatus,readHeartbeats} from './pipeline/status.mjs'
+import {budgetStatus,loadBudgets} from './ledger/budgets.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -288,7 +289,7 @@ const assets={'/':['index.html','text/html'],'/app.js':['app.js','text/javascrip
   '/geo.js':['node_modules/d3-geo/dist/d3-geo.min.js','text/javascript']}
 createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
-  res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+  res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
   res.setHeader('Content-Type','application/json; charset=utf-8')
   const host=req.headers.host
   const path=req.url
@@ -317,6 +318,12 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/pipeline'){
       const db=openLedger('runtime/ledger.sqlite')
       const result=pipelineStatus({heartbeats:readHeartbeats('runtime/pipeline-heartbeats.json'),db})
+      db.close()
+      return res.end(JSON.stringify(result))
+    }
+    if(req.method==='GET'&&path==='/budgets'){
+      const db=openLedger('runtime/ledger.sqlite')
+      const result=budgetStatus(db,{budgets:loadBudgets('runtime/budgets.json')})
       db.close()
       return res.end(JSON.stringify(result))
     }
