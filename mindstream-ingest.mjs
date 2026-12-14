@@ -107,7 +107,7 @@ export function kalshiMarketSignals(markets,{observedAt}={}){
   const at=observedAt||version
   const underlying=market.ticker?.match(/^KX(BTC|ETH|SOL)/)?.[1]||market.event_ticker||market.ticker
   return makeSignal({
-   at,centerId:'PC4',mode:'paper',source:'kalshi-market',sourceRef:`kalshi:${market.ticker}:${version}`,
+   at,centerId:'PC4',mode:'paper',source:'kalshi-market',sourceRef:`kalshi:${market.ticker}:${version}:${yes.toFixed(4)}`,
    symbol:underlying,direction:marketDirection(yes),confidence:clamp(.35+Math.abs(yes-.5),.35,.95),
    thesis:`${market.title||market.ticker} · yes ${yes||'—'} · volume ${market.volume_fp||market.volume_24h_fp||'—'}`,
    expiresAt:market.close_time
