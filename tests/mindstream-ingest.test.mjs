@@ -33,6 +33,35 @@ test('signal event storage dedupes by source ref and quarantines invalid payload
  assert.equal(validateContract('Signal',valid).valid,true)
 })
 
+test('quarantined duplicates dedupe without blocking a corrected payload',t=>{
+ const dir=fixture(t)
+ const valid=makeSignal({at:'2026-12-14T12:30:00Z',source:'unit',sourceRef:'unit:repair',symbol:'SPY',direction:'bullish',confidence:.7,thesis:'fresh evidence'})
+ const invalid={...valid,confidence:2}
+ const first=appendSignalEvents(dir,[invalid])
+ assert.equal(first.quarantined,1)
+ const repeat=appendSignalEvents(dir,[invalid])
+ assert.equal(repeat.quarantined,0)
+ assert.equal(repeat.deduped,1)
+ const changedInvalid={...invalid,thesis:'changed malformed payload'}
+ const changed=appendSignalEvents(dir,[changedInvalid])
+ assert.equal(changed.quarantined,1)
+ const repaired=appendSignalEvents(dir,[valid])
+ assert.equal(repaired.added,1)
+ assert.equal(readSignalEvents(dir).length,1)
+ const quarantineLines=readFileSync(join(dir,'quarantine','Signal.jsonl'),'utf8').trim().split('\n')
+ assert.equal(quarantineLines.length,2)
+})
+
+test('pulse files fall back to valid metadata when discovered text is malformed',t=>{
+ const root=fixture(t)
+ const vault=join(root,'feed')
+ mkdirSync(vault)
+ writeFileSync(join(vault,'item.md'),'# Fallback date item\n\nsource: lobsters\nurl: https://example.test/fallback\npoints: 2\ndate: 2026-12-14T12:29:40Z\n\nFiled by pulse.mjs on not-a-date\n')
+ const signals=pulseFeedSignals(vault)
+ assert.equal(signals.length,1)
+ assert.equal(signals[0].at,'2026-12-14T12:29:40.000Z')
+})
+
 test('freshness acceptance uses newly added events rather than already deduped history',async t=>{
  const dir=fixture(t)
  const root=fixture(t)

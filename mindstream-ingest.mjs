@@ -8,8 +8,10 @@ const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
 const cleanSymbol=(value,fallback='MKT')=>String(value||fallback).toUpperCase().replace(/[^A-Z0-9._-]+/g,'').slice(0,24)||fallback
 const direction=value=>['bullish','bearish','volatility','neutral'].includes(value)?value:'neutral'
 function dateIso(value,fallback){
- const time=new Date(value||fallback)
- return Number.isNaN(+time)?null:time.toISOString()
+ const time=new Date(value)
+ if(!Number.isNaN(+time))return time.toISOString()
+ const backup=new Date(fallback)
+ return Number.isNaN(+backup)?null:backup.toISOString()
 }
 export function makeSignal({at,centerId='PC2',mode='paper',source,sourceRef,symbol,direction:dir='neutral',confidence=.5,thesis='',expiresAt}){
  const eventAt=dateIso(at)
@@ -35,16 +37,27 @@ export function readSignalEvents(dir){
   try{return JSON.parse(line)}catch{return null}
  }).filter(Boolean)
 }
+function readQuarantinedSignalHashes(dir){
+ const file=join(dir,'quarantine','Signal.jsonl')
+ if(!existsSync(file))return new Set()
+ return new Set(readFileSync(file,'utf8').split('\n').filter(Boolean).map(line=>{
+  try{return hash(JSON.stringify(JSON.parse(line).payload))}catch{return null}
+ }).filter(Boolean))
+}
 export function appendSignalEvents(dir,signals,{at=new Date().toISOString(),seen:sharedSeen}={}){
  mkdirSync(dir,{recursive:true})
  const file=join(dir,'Signal.jsonl')
  const seen=sharedSeen||new Set(readSignalEvents(dir).map(signal=>signal.sourceRef))
+ const quarantinedHashes=readQuarantinedSignalHashes(dir)
  const result={rows:signals.length,added:0,deduped:0,quarantined:0,events:[]}
  for(const signal of signals){
   if(seen.has(signal.sourceRef)){result.deduped++;continue}
   const validation=validateContract('Signal',signal)
   if(!validation.valid){
+   const payloadHash=hash(JSON.stringify(signal))
+   if(quarantinedHashes.has(payloadHash)){result.deduped++;continue}
    writeContractRecord({dir,name:'Signal',payload:signal,at})
+   quarantinedHashes.add(payloadHash)
    result.quarantined++
    continue
   }
