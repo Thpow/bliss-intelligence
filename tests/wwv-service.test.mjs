@@ -63,6 +63,11 @@ test('atlas source evidence seeds deduplicated sealed corpus entries',()=>{
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 
+test('uncorrelated entities remain honestly unmapped instead of defaulting to SPY',()=>{
+ const desk=deskFromIntelligence({generatedAt:'2026-12-14T12:00:00Z',worldEvents:[{entityId:'aircraft-1',pluginId:'earth.opensky-aircraft',label:'AAL123',latitude:40,longitude:-70,timestamp:'2026-12-14T11:59:00Z',kind:'aviation',severity:.4}],correlations:[],news:[],quotes:[],optionSignals:[],errors:[]})
+ assert.equal(desk.events[0].ticker,null)
+})
+
 test('desk conversion maps live world events quotes and signals without file assets',()=>{
  const desk=deskFromIntelligence({
   generatedAt:'2026-12-14T12:00:00Z',
