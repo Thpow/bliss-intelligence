@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {appendEntries} from '../corpus/sealed.mjs'
-import {brainPayload,brainRegion} from '../corpus/brain.mjs'
+import {brainPayload,brainRegion,brainSummary} from '../corpus/brain.mjs'
 
 test('brain payload preserves chain metadata and compact provenance',()=>{
  const dir=mkdtempSync(join(tmpdir(),'bliss-brain-'))
@@ -22,6 +22,12 @@ test('brain payload preserves chain metadata and compact provenance',()=>{
   assert.equal(payload.entries[1].prev,first.id)
   assert.ok(payload.entries[0].body.includes('Operator approval'))
   assert.ok(payload.entries[0].excerpt.length<=361)
+  const summary=brainSummary(dir)
+  assert.equal(summary.count,2)
+  assert.equal(summary.head,second.id)
+  assert.equal(summary.counts.human,1)
+  assert.equal(summary.counts.research,1)
+  assert.equal(summary.entries,undefined)
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 

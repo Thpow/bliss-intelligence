@@ -20,6 +20,17 @@ function excerpt(body,size=360){
  return compact.length>size?`${compact.slice(0,size-1)}…`:compact
 }
 
+export function brainSummary(dir){
+ const verification=verifyCorpus(dir)
+ const entries=readEntries(dir)
+ const counts={}
+ for(const entry of entries){
+  const region=brainRegion(entry)
+  counts[region]=(counts[region]||0)+1
+ }
+ return {generatedAt:new Date().toISOString(),count:entries.length,head:verification.head,counts}
+}
+
 export function brainPayload(dir){
  const verification=verifyCorpus(dir)
  const entries=readEntries(dir).map((entry,index)=>({
