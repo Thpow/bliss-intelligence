@@ -1,0 +1,21 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+
+test('canvas animation loops are keyed per canvas and cleaned up on render',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ for(const needle of ['const canvasAnimations=new Map()','scheduleCanvasFrame(canvas,paint)','cancelCanvasAnimations()','canvas.isConnected'])assert.ok(app.includes(needle),needle)
+ assert.equal(/[^A-Za-z]frame=requestAnimationFrame/.test(app),false)
+})
+
+test('ambient canvas loops stop entirely when reduced motion is preferred',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const unified=app.slice(app.indexOf('function unified(canvas)'),app.indexOf('function outletsView'))
+ assert.ok(unified.includes('const reduced=matchMedia'))
+ assert.ok(unified.includes('if(!reduced)scheduleCanvasFrame(canvas,paint)'))
+ assert.equal(unified.includes('requestAnimationFrame(paint)'),false)
+ const torus=app.slice(app.indexOf('function paintTorus(canvas)'),app.indexOf('function paintSpiral(canvas)'))
+ assert.ok(torus.includes('if(!reduced)scheduleCanvasFrame(canvas,paint)'))
+ const mindstream=app.slice(app.indexOf('function paintMindstream(canvas)'),app.indexOf('function nebulaView()'))
+ assert.ok(mindstream.includes('if(!reduced)scheduleCanvasFrame(canvas,paint)'))
+})

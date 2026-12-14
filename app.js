@@ -91,7 +91,24 @@ function jobs(){
   return `<article class="stack"><div class="row"><h2>Agent activity</h2>${view==='Overview'?'<button class="link" data-view="Agents">All runs &rarr;</button>':`<small>${list.length} runs / 3 slots</small>`}</div><div class="jobs">
     ${list.map(j=>`<button class="job" data-job="${j.id}"><b>${j.role}${j.outlet?` <span class="tag layer on">${esc(j.outlet)}</span>`:''}</b><small>${esc(j.provider==='rules'?'Rules engine':j.worker?`${j.provider} → ${j.worker}`:j.model)}</small><em>${esc(j.brief)}</em><span class="status ${j.status}">${j.status}</span><small>${time(j.created)}${j.grade?` · G${j.grade.score}`:''}</small></button>`).join('')||'<p>Launch a mission to provision your first workers.</p>'}</div></article>`
 }
-let frame, replayKey, cursor, playing=false
+let replayKey, cursor, playing=false
+const canvasAnimations=new Map()
+function scheduleCanvasFrame(canvas,paint){
+ if(canvasAnimations.has(canvas))return
+ const id=requestAnimationFrame(now=>{
+  canvasAnimations.delete(canvas)
+  if(canvas.isConnected)paint(now)
+ })
+ canvasAnimations.set(canvas,id)
+}
+function cancelCanvasFrame(canvas){
+ const id=canvasAnimations.get(canvas)
+ if(id!==undefined){cancelAnimationFrame(id);canvasAnimations.delete(canvas)}
+}
+function cancelCanvasAnimations(){
+ for(const id of canvasAnimations.values())cancelAnimationFrame(id)
+ canvasAnimations.clear()
+}
 function flow(){
   const m=state.market,key=`${m.symbol}-${m.window}-${m.updated}`
   if(key!==replayKey){cursor=m.points.length-1;playing=false;replayKey=key}
@@ -206,10 +223,10 @@ function playFlow(){
       dot(cx,cy,core+3,blue+'22');dot(cx,cy,core,green);dot(cx,cy,core-1.3,'#0a2429')
       c.textAlign='center';c.fillStyle=green;c.font='bold 14px Consolas,monospace';c.fillText(symbol,cx,cy+5)
     }
-    if(!reduced||playing)frame=requestAnimationFrame(paint)
+    if(!reduced||playing)scheduleCanvasFrame(canvas,paint)
   }
   function update(){
-    cancelAnimationFrame(frame);last=0;tick=window.performance.now();sync();paint(tick)
+    cancelCanvasFrame(canvas);last=0;tick=window.performance.now();sync();paint(tick)
   }
   $('#seek').oninput=e=>{playing=false;cursor=+e.target.value;update()}
   $('#play').onclick=()=>{playing=!playing;if(cursor===points.length-1)cursor=0;update()}
@@ -408,7 +425,7 @@ function paintMindstream(canvas){
    c.strokeStyle=color+'88';c.strokeRect(x-6,y-12,width,20)
    c.fillStyle='#eaf6f4';c.fillText(label,x,y+2)
   }
-  if(!reduced)frame=requestAnimationFrame(paint)
+  if(!reduced)scheduleCanvasFrame(canvas,paint)
  }
  paint(window.performance.now())
 }
@@ -462,7 +479,7 @@ function paintTorus(canvas){
    c.beginPath();c.arc(position.x,position.y,(1.8+Math.min(4,point.count*.22))*position.scale,0,Math.PI*2);c.fill();c.shadowBlur=0
   }
   c.fillStyle='#d8edf3';c.textAlign='center';c.fillText(`${report.points.length} hand-projected fills`,cx,22);c.textAlign='left'
-  if(!reduced)frame=requestAnimationFrame(paint)
+  if(!reduced)scheduleCanvasFrame(canvas,paint)
  }
  paint(window.performance.now())
 }
@@ -594,6 +611,7 @@ function unified(canvas){
     if(hit)mindlinks.push([r,hit])
   }
   const delta=m.points.at(-1).equity-10000
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   canvas.onpointermove=e=>{
     const near=pts.map(p=>({p,d:Math.hypot(p.p[0]-e.offsetX,p.p[1]-e.offsetY)})).sort((a,b)=>a.d-b.d)[0]
     $('#probe').textContent=near&&near.d<14?`${near.p.title} — ${near.p.city} / ${near.p.ticker} / ${near.p.source}`:`${d.events.length} located events · ${d.unmatched} unmatched headlines · ${ring.length} memory nodes`
@@ -618,7 +636,6 @@ function unified(canvas){
       }
     }
     if(layers.routes){
-      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
       pts.forEach((e,i)=>{
         const [x,y]=e.p,mx=(x+hub.x)/2,my=Math.min(y,hub.y)-Math.abs(x-hub.x)*.18-14
         c.strokeStyle=themes[e.theme]+(e.ticker===m.symbol?'7a':'30');c.lineWidth=e.ticker===m.symbol?1.2:.7
@@ -637,7 +654,7 @@ function unified(canvas){
       c.fillStyle='#8fa7ac';c.font='bold 8px Consolas,monospace';c.fillText(e.ticker,e.p[0]+5,e.p[1]+3)
       c.font='11px Consolas,monospace'
     }
-    const pulse=matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.sin(now/900)*4
+    const pulse=reduced?0:Math.sin(now/900)*4
     c.fillStyle=c.shadowColor=delta<0?'#ff607e':'#53fac0';c.shadowBlur=16
     c.beginPath();c.arc(hub.x,hub.y,17+pulse,0,Math.PI*2);c.fill();c.shadowBlur=0
     c.fillStyle='#0a2429';c.beginPath();c.arc(hub.x,hub.y,15.5+pulse,0,Math.PI*2);c.fill()
@@ -645,9 +662,9 @@ function unified(canvas){
     c.fillText(m.symbol,hub.x,hub.y+1)
     c.font='10px Consolas,monospace';c.fillText((delta<0?'':'+')+usd(delta),hub.x,hub.y+13)
     c.textAlign='left'
-    frame=requestAnimationFrame(paint)
+    if(!reduced)scheduleCanvasFrame(canvas,paint)
   }
-  frame=requestAnimationFrame(paint)
+  paint(window.performance.now())
 }
 function outletsView(){
   const r=state.revenue
@@ -994,7 +1011,7 @@ function map(canvas){
   }
 }
 function draw(){
-  cancelAnimationFrame(frame)
+  cancelCanvasAnimations()
   if($('#radar'))playFlow()
   if($('#chart'))chart($('#chart'))
   if($('#network'))map($('#network'))
