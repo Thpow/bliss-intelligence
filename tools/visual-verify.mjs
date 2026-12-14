@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import {spawn,spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
-import {closeSync,cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from 'node:fs'
+import {closeSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,symlinkSync,writeFileSync} from 'node:fs'
 import {basename,dirname,join,relative,resolve,sep} from 'node:path'
 import {tmpdir} from 'node:os'
 
@@ -34,7 +34,7 @@ function chromePath(){
 }
 
 
-function copyVerificationWorkspace(cwd,outDir){
+export function copyVerificationWorkspace(cwd,outDir){
  const sourceRoot=resolve(cwd),parent=dirname(sourceRoot),name=basename(sourceRoot)
  let workspace,sandbox=null
  try{
@@ -44,20 +44,25 @@ function copyVerificationWorkspace(cwd,outDir){
   workspace=join(sandbox,name)
  }
  const excludedOutput=resolve(cwd,outDir)
- cpSync(cwd,workspace,{recursive:true,filter:source=>{
-  const rel=relative(cwd,source)
-  if(!rel)return true
-  const root=rel.split(sep)[0]
-  if(root==='.git')return false
-  const sourcePath=resolve(source)
-  if(sourcePath===excludedOutput||sourcePath.startsWith(`${excludedOutput}${sep}`))return false
-  return true
- }})
- if(sandbox)for(const entry of readdirSync(parent,{withFileTypes:true})){
-  if(entry.name===name||!entry.isDirectory())continue
-  try{symlinkSync(join(parent,entry.name),join(sandbox,entry.name),process.platform==='win32'?'junction':'dir')}catch{}
+ try{
+  cpSync(cwd,workspace,{recursive:true,filter:source=>{
+   const rel=relative(cwd,source)
+   if(!rel)return true
+   const root=rel.split(sep)[0]
+   if(root==='.git')return false
+   const sourcePath=resolve(source)
+   if(sourcePath===excludedOutput||sourcePath.startsWith(`${excludedOutput}${sep}`))return false
+   return true
+  }})
+  if(sandbox)for(const entry of readdirSync(parent,{withFileTypes:true})){
+   if(entry.name===name||!entry.isDirectory())continue
+   try{symlinkSync(join(parent,entry.name),join(sandbox,entry.name),process.platform==='win32'?'junction':'dir')}catch{}
+  }
+  return {workspace,cleanupRoot:sandbox||workspace}
+ }catch(error){
+  rmSync(sandbox||workspace,{recursive:true,force:true})
+  throw error
  }
- return workspace
 }
 
 function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
@@ -93,7 +98,7 @@ export async function verifyVisualCockpits({port=4391,outDir='runtime/visual-ver
  const serverErr=join(outDir,'server.err.log')
  const {openSync}=await import('node:fs')
  const chrome=chromePath()
- const workspace=copyVerificationWorkspace(cwd,outDir)
+ const {workspace,cleanupRoot}=copyVerificationWorkspace(cwd,outDir)
  const outFd=openSync(serverLog,'w')
  const errFd=openSync(serverErr,'w')
  const child=spawn(process.execPath,['server.mjs'],{cwd:workspace,env:{...process.env,PORT:String(port)},stdio:['ignore',outFd,errFd],detached:false})
@@ -104,7 +109,7 @@ export async function verifyVisualCockpits({port=4391,outDir='runtime/visual-ver
   if(cleaned)return
   cleaned=true
   child.kill('SIGTERM')
-  rmSync(workspace,{recursive:true,force:true})
+  rmSync(cleanupRoot,{recursive:true,force:true})
   if(!keepProfile)rmSync(profile,{recursive:true,force:true})
  }
  const interrupt=()=>{cleanup();process.exit(130)}

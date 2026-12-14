@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
-import {visualViews} from '../tools/visual-verify.mjs'
+import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
+import {copyVerificationWorkspace,visualViews} from '../tools/visual-verify.mjs'
+import {basename,dirname,join} from 'node:path'
+import {tmpdir} from 'node:os'
 
 test('visual verification covers every routed cockpit exactly once',()=>{
  const expected=['overview','atlas','mind','mindstream','nebula','engines','brain','workspace','strata','pipeline','budget','pnl','approvals','outlets','agents','markets','memory']
@@ -20,10 +22,33 @@ test('visual verification isolates workspace state and handles CLI paths robustl
  const verifyBody=source.slice(source.indexOf('export async function verifyVisualCockpits'))
  assert.ok(verifyBody.indexOf('const chrome=chromePath()')<verifyBody.indexOf('copyVerificationWorkspace(cwd,outDir)'))
  assert.ok(source.includes('fileURLToPath(import.meta.url)===resolve(process.argv[1])'))
- assert.ok(source.includes('rmSync(workspace'))
+ assert.ok(source.includes('rmSync(cleanupRoot'))
  assert.ok(source.includes('dirname(sourceRoot)'))
  assert.ok(source.includes('bliss-visual-context-'))
  assert.ok(source.includes('symlinkSync(join(parent,entry.name),join(sandbox,entry.name)'))
  assert.ok(source.includes("process.once('SIGINT',interrupt)"))
  assert.ok(source.includes("process.removeListener('SIGINT',interrupt)"))
+})
+
+test('verification workspace fallback preserves sibling context and removes the whole sandbox',t=>{
+ const parent=mkdtempSync(join(tmpdir(),'bliss-visual-parent-'))
+ const checkout=join(parent,'checkout'),sibling=join(parent,'sas-geo-intelligence')
+ mkdirSync(checkout,{recursive:true})
+ mkdirSync(sibling,{recursive:true})
+ writeFileSync(join(checkout,'marker.txt'),'checkout')
+ writeFileSync(join(sibling,'marker.txt'),'sibling')
+ chmodSync(parent,0o555)
+ try{
+  const copied=copyVerificationWorkspace(checkout,'runtime/visual-verification')
+  const sandbox=dirname(copied.workspace)
+  assert.equal(copied.cleanupRoot,sandbox)
+  assert.equal(basename(copied.workspace),'checkout')
+  assert.ok(existsSync(join(copied.workspace,'marker.txt')))
+  assert.ok(existsSync(join(sandbox,'sas-geo-intelligence','marker.txt')))
+  rmSync(copied.cleanupRoot,{recursive:true,force:true})
+  assert.equal(existsSync(sandbox),false)
+ }finally{
+  chmodSync(parent,0o755)
+  rmSync(parent,{recursive:true,force:true})
+ }
 })
