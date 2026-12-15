@@ -30,10 +30,17 @@ function stressInput(rows,scenario){
  return stride===1?rows:rows.filter((_,index)=>index%stride===0)
 }
 
+function assertTradesHaveDecisions(adapter,metrics,audit,context){
+ if(metrics.trades>0&&audit.decisions===0)throw Error(`${adapter.id||'strategy adapter'} ${context} returned trades without causal decisions`)
+}
+
 function evaluateStress(adapter,outOfSample,scenarios=EDGE_STRESS_SCENARIOS){
  return scenarios.map(scenario=>{
-  const metrics=validateMetrics(adapter.evaluate(stressInput(outOfSample,scenario),{stress:scenario.options||{}}))
-  return {id:scenario.id,description:scenario.description,metrics:roundMetrics(metrics),ruined:metrics.netPnl<0}
+  const input=Object.freeze(stressInput(outOfSample,scenario))
+  const causalAudit=auditNoLookahead(adapter,input,{stress:scenario.options||{}})
+  const metrics=validateMetrics(adapter.evaluate(input,{stress:scenario.options||{}}))
+  assertTradesHaveDecisions(adapter,metrics,causalAudit,`stress ${scenario.id}`)
+  return {id:scenario.id,description:scenario.description,metrics:roundMetrics(metrics),ruined:metrics.netPnl<0,causalAudit}
  })
 }
 
@@ -83,7 +90,7 @@ function rowsForFingerprint(rows){
 
 function inputFingerprintFor(adapterInputs,trainFraction){
  return fingerprint({
-  harness:'edge-lab-v1',
+  harness:'edge-lab-causal-v1',
   trainFraction,
   stressScenarios:EDGE_STRESS_SCENARIOS,
   adapters:adapterInputs.map(({adapter,data})=>({
@@ -93,10 +100,86 @@ function inputFingerprintFor(adapterInputs,trainFraction){
    coachProposalId:adapter.coachProposalId||null,
    coachSetup:adapter.coachSetup||null,
    evaluate:String(adapter.evaluate),
-   incumbent:adapter.incumbent?{id:adapter.incumbent.id||null,genome:adapter.incumbent.genome||{},hypothesis:adapter.incumbent.hypothesis||null,evaluate:String(adapter.incumbent.evaluate)}:null,
+   decisions:String(adapter.decisions),
+   incumbent:adapter.incumbent?{id:adapter.incumbent.id||null,genome:adapter.incumbent.genome||{},hypothesis:adapter.incumbent.hypothesis||null,evaluate:String(adapter.incumbent.evaluate),decisions:String(adapter.incumbent.decisions)}:null,
    rows:rowsForFingerprint(data)
   }))
  })
+}
+
+function freezeDeep(value,seen=new Set()){
+ if(!value||typeof value!=='object'||seen.has(value))return value
+ seen.add(value)
+ for(const child of Object.values(value))freezeDeep(child,seen)
+ return Object.freeze(value)
+}
+
+function frozenRows(rows){
+ return freezeDeep(structuredClone(rows))
+}
+
+function mutateFutureValue(value,key){
+ if(key==='at')return value
+ if(Array.isArray(value))return value.map(item=>mutateFutureValue(item))
+ if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([childKey,child])=>[childKey,mutateFutureValue(child,childKey)]))
+ if(typeof value==='number')return Number.isFinite(value)?-(value+1.61803398875):value
+ if(typeof value==='boolean')return !value
+ if(typeof value==='string')return `${value}::future-row-mutated`
+ if(value===null)return -1.61803398875
+ return value
+}
+
+function mutateFutureRows(rows,index){
+ return rows.map((row,rowIndex)=>rowIndex<=index?row:mutateFutureValue(row))
+}
+
+function normalizeDecisionLog(adapter,rows,decisions,tradesFrom=0){
+ const label=adapter?.id||'strategy adapter'
+ if(!Array.isArray(decisions))throw Error(`${label} decisions must return an array`)
+ let prior=-1
+ return decisions.map((decision,position)=>{
+  if(!decision||typeof decision!=='object'||Array.isArray(decision))throw Error(`${label} decision ${position} must be an object`)
+  if(!Number.isInteger(decision.index)||decision.index<0||decision.index>=rows.length)throw Error(`${label} decision ${position} has an invalid row index`)
+  if(decision.index<tradesFrom)throw Error(`${label} decision ${position} is before tradesFrom`)
+  if(decision.index<prior)throw Error(`${label} decisions must be chronological`)
+  prior=decision.index
+  return decision
+ })
+}
+
+function decisionSnapshot(decisions,index){
+ return decisions.filter(decision=>decision.index<=index).map(decision=>canonical(decision))
+}
+
+function probeIndexes(decisions){
+ const indexes=[...new Set(decisions.map(decision=>decision.index))]
+ if(indexes.length<=3)return indexes
+ return [...new Set([indexes[0],indexes[Math.floor((indexes.length-1)/2)],indexes.at(-1)])]
+}
+
+export function auditNoLookahead(adapter,rows,options={}){
+ const label=adapter?.id||'strategy adapter'
+ const tradesFrom=options.tradesFrom??0
+ if(!Number.isInteger(tradesFrom)||tradesFrom<0)throw Error('tradesFrom must be a nonnegative integer row index')
+ const baseline=normalizeDecisionLog(adapter,rows,adapter.decisions(rows,options),tradesFrom)
+ const probes=probeIndexes(baseline)
+ for(const index of probes){
+  const expected=decisionSnapshot(baseline,index)
+  const probeInputs=[
+   ['truncation',freezeDeep(rows.slice(0,index+1))],
+   ['future-mutation',freezeDeep(mutateFutureRows(rows,index))]
+  ]
+  for(const [kind,probeRows] of probeInputs){
+   let probed
+   try{
+    probed=normalizeDecisionLog(adapter,probeRows,adapter.decisions(probeRows,options),tradesFrom)
+   }catch(error){
+    throw Error(`lookahead audit failed for ${label} at decision index ${index} during ${kind}: ${error.message}`)
+   }
+   if(canonical(decisionSnapshot(probed,index))!==canonical(expected))throw Error(`lookahead detected for ${label} at decision index ${index} during ${kind}`)
+  }
+ }
+ return {status:'passed',decisions:baseline.length,probes:probes.length,checks:probes.length*2}
 }
 
 function sameSourceRefs(left,right){
@@ -147,7 +230,8 @@ export function writeEdgeLabVerdictNote({file,runId,entries,inputFingerprint}){
 export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vaultDir='vault',at=new Date().toISOString(),trainFraction=.7,runId=`${at.replace(/[:.]/g,'-')}`}={}){
  if(!Array.isArray(strategies)||!strategies.length)throw Error('edge lab requires at least one strategy adapter')
  const adapterInputs=strategies.map(adapter=>{
-  if(!adapter||typeof adapter.id!=='string'||typeof adapter.evaluate!=='function')throw Error('strategy adapter requires id and evaluate(rows)')
+  if(!adapter||typeof adapter.id!=='string'||typeof adapter.evaluate!=='function'||typeof adapter.decisions!=='function')throw Error('strategy adapter requires id, evaluate(rows), and causal decisions(rows)')
+  if(adapter.incumbent&&(typeof adapter.incumbent.evaluate!=='function'||typeof adapter.incumbent.decisions!=='function'))throw Error(`incumbent for ${adapter.id} requires evaluate(rows) and causal decisions(rows)`)
   const data=datasets?.[adapter.id]
   if(!Array.isArray(data))throw Error(`missing dataset for ${adapter.id}`)
   return {adapter,data}
@@ -170,26 +254,40 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
  const pendingEntries=[]
  for(const {adapter,data} of adapterInputs){
   const split=walkForwardSplit(data,{trainFraction})
-  const trainMetrics=validateMetrics(adapter.evaluate(split.train))
-  const oosMetrics=validateMetrics(adapter.evaluate([...split.train,...split.outOfSample],{tradesFrom:split.train.length}))
-  const stressMetrics=evaluateStress(adapter,split.outOfSample)
-  const incumbentRawMetrics=adapter.incumbent?validateMetrics(adapter.incumbent.evaluate([...split.train,...split.outOfSample],{tradesFrom:split.train.length})):null
+  const trainRows=frozenRows(split.train)
+  const outOfSampleRows=frozenRows(split.outOfSample)
+  const evaluationRows=freezeDeep([...trainRows,...outOfSampleRows])
+  const trainAudit=auditNoLookahead(adapter,trainRows)
+  const outOfSampleAudit=auditNoLookahead(adapter,evaluationRows,{tradesFrom:trainRows.length})
+  const trainMetrics=validateMetrics(adapter.evaluate(trainRows))
+  assertTradesHaveDecisions(adapter,trainMetrics,trainAudit,'train evaluation')
+  const oosMetrics=validateMetrics(adapter.evaluate(evaluationRows,{tradesFrom:trainRows.length}))
+  assertTradesHaveDecisions(adapter,oosMetrics,outOfSampleAudit,'out-of-sample evaluation')
+  const stressMetrics=evaluateStress(adapter,outOfSampleRows)
+  let incumbentRawMetrics=null
+  let incumbentAudit=null
+  if(adapter.incumbent){
+   incumbentAudit=auditNoLookahead(adapter.incumbent,evaluationRows,{tradesFrom:trainRows.length})
+   incumbentRawMetrics=validateMetrics(adapter.incumbent.evaluate(evaluationRows,{tradesFrom:trainRows.length}))
+   assertTradesHaveDecisions(adapter.incumbent,incumbentRawMetrics,incumbentAudit,'incumbent evaluation')
+  }
   const incumbentMetrics=incumbentRawMetrics?roundMetrics(incumbentRawMetrics):null
   const beatsIncumbent=!incumbentRawMetrics||oosMetrics.netPnl-incumbentRawMetrics.netPnl>1e-9
-  const window=windowOf([...split.train,...split.outOfSample])
-  const trainWindow=segmentWindow(split.train)
-  const outOfSampleWindow=segmentWindow(split.outOfSample)
+  const window=windowOf(evaluationRows)
+  const trainWindow=segmentWindow(trainRows)
+  const outOfSampleWindow=segmentWindow(outOfSampleRows)
   const accepted=oosMetrics.trades>0&&oosMetrics.netPnl>0&&beatsIncumbent&&stressMetrics.every(stress=>!stress.ruined)
   const result={
    adapterId:adapter.id,
    genome:adapter.genome||{},
    hypothesis:adapter.hypothesis||`${adapter.id} has a testable positive edge`,
-   dataWindow:{...window,rows:data.length,trainRows:split.train.length,outOfSampleRows:split.outOfSample.length,train:trainWindow,outOfSample:outOfSampleWindow},
+   dataWindow:{...window,rows:data.length,trainRows:trainRows.length,outOfSampleRows:outOfSampleRows.length,train:trainWindow,outOfSample:outOfSampleWindow},
    trainMetrics:roundMetrics(trainMetrics),
    outOfSampleMetrics:roundMetrics(oosMetrics),
    stressMetrics,
    incumbentMetrics,
    beatsIncumbent,
+   causalAudit:{train:trainAudit,outOfSample:outOfSampleAudit,incumbent:incumbentAudit},
    verdict:accepted?'research-accepted':'rejected'
   }
   const context=[adapter.coachProposalId,adapter.coachSetup].filter(Boolean).join(' ')

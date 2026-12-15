@@ -4,7 +4,7 @@ import {dirname,join} from 'node:path'
 import {runEdgeLab} from './harness.mjs'
 import {defaultEdgeAdapters} from './strategies.mjs'
 
-export const EDGE_HARNESS_VERSION='stress-gates-v1'
+export const EDGE_HARNESS_VERSION='causal-audit-v1'
 
 export const EDGE_DATASET_META=[
  {id:'kalshi-maker',label:'Kalshi maker',recorderFile:'/mooney-recorder/kalshi-maker.json'},

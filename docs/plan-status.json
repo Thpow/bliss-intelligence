@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-15T16:05:11.268151Z",
+  "updated": "2026-12-15T16:07:32.324473Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -150,8 +150,8 @@
     },
     "M3.3": {
       "status": "blocked",
-      "notes": "Three adapters share the walk-forward harness and write sealed cited verdicts. Live evidence includes nonzero Kalshi replay plus truthful zero-trade options/SPY rejections, with crash-recoverable idempotent outbox semantics after PR #135. Formal acceptance remains blocked by M3.2 real positive-edge evidence and dependency-chain completion.",
-      "updated": "2026-12-15T15:11:05.143438Z"
+      "notes": "Three adapters still share one deterministic chronological harness with train/OOS windows, stress gates, idempotent outbox recovery, and living-note verdicts. The causal-audit increment now requires outcome-independent decisions(rows), probes those decisions under truncation/future mutation before any verdict append, deep-freezes adapter inputs, rejects trades without causal decisions, and reruns continuous evidence under harness causal-audit-v1. JavaScript still cannot prove arbitrary adapter internals without review/sandboxing, so this is an enforced behavioral contract rather than a hard security boundary.",
+      "updated": "2026-12-15T16:07:32.324473Z"
     },
     "M3.4": {
       "status": "blocked",
