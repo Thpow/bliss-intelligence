@@ -937,12 +937,18 @@ async function loadSources(query='',force=false){
   const active=new Set(data.activeIds||[])
   const profiles=(data.profileCounts||[]).map(item=>`${esc(item.profile)} ${Number(item.count||0)}`).join(' · ')
   atlasSourceRows=new Map((data.sources||[]).map(source=>[source.id,source]))
-  const rows=(data.sources||[]).map(source=>`<div class="line row sourceow"><div><b>${esc(source.name)}</b><br><small>${esc(source.id)} · ${esc(source.category)} · ${esc(source.format)} · ${esc(source.profile)}</small></div>${active.has(source.id)?'<span class="tag">ACTIVE</span>':`<button class="tag" data-source-inspect="${esc(source.id)}">inspect</button>`}</div>`).join('')||'<small>No indexed sources matched.</small>'
+  const rows=(data.sources||[]).map(source=>{
+   const health=source.health
+   const healthState=!active.has(source.id)?'':health?.lastError?'ERROR':health?.stale?'STALE':health?'FLOWING':'NO SIGNAL'
+   const healthDetail=health?`${healthState}${health.failureCount?` · ${health.failureCount} failures`:''}${health.lastRun?` · last ${new Date(health.lastRun).toLocaleTimeString()}`:''}`:''
+   return `<div class="line row sourceow"><div><b>${esc(source.name)}</b><br><small>${esc(source.id)} · ${esc(source.category)} · ${esc(source.format)} · ${esc(source.profile)}${healthDetail?` · ${esc(healthDetail)}`:''}</small></div>${active.has(source.id)?`<span class="tag">ACTIVE</span><span class="tag sourcehealth ${healthState.toLowerCase().replace(' ','-')}">${esc(healthState)}</span>`:`<button class="tag" data-source-inspect="${esc(source.id)}">inspect</button>`}</div>`
+  }).join('')||'<small>No indexed sources matched.</small>'
   const categories=(data.categoryCounts||[]).slice(0,12)
   const maxCategory=Math.max(1,...categories.map(row=>row.total))
   const coverage=categories.length?`<div class="sourcecoverage">${categories.map(row=>`<div class="coveragerow" title="${esc(row.category)}: ${row.active} active of ${row.total.toLocaleString()} indexed"><span>${esc(row.category)}</span><div><i style="transform:scaleX(${Math.max(.01,row.total/maxCategory)})"></i><em style="transform:scaleX(${Math.min(1,row.active/Math.max(1,row.total))})"></em></div><b>${row.active}/${row.total.toLocaleString()}</b></div>`).join('')}</div>`:''
   if(request!==atlasSourceRequest)return
-  el.innerHTML=`<small>${Number(data.totalDiscovered||0).toLocaleString()} indexed sources · ${Number(data.activeCount||0)} active · ${Number(data.totalMatches||0).toLocaleString()} matches${query?` for “${esc(query)}”`:''}<br>${profiles}</small>${coverage}`+rows
+  const healthCounts=data.healthCounts?` · health ${data.healthCounts.flowing||0} flowing/${data.healthCounts.stale||0} stale/${data.healthCounts.error||0} error/${data.healthCounts.unknown||0} unknown`:''
+  el.innerHTML=`<small>${Number(data.totalDiscovered||0).toLocaleString()} indexed sources · ${Number(data.activeCount||0)} active${healthCounts} · ${Number(data.totalMatches||0).toLocaleString()} matches${query?` for “${esc(query)}”`:''}<br>${profiles}${data.healthError?` · health unavailable: ${esc(data.healthError)}`:''}</small>${coverage}`+rows
   atlasSourceCache={query,html:el.innerHTML,at:Date.now()}
  }catch(error){
   if(request!==atlasSourceRequest)return

@@ -97,3 +97,13 @@ test('center pnl zero state appears when centers exist only as zero rows',()=>{
  assert.ok(app.includes('Ledger reactor at zero'))
  assert.ok(!app.includes('const zeroState=entries.length?'))
 })
+
+test('atlas source constellation exposes runtime ingestion health',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
+ assert.ok(app.includes('sourcehealth'))
+ assert.ok(app.includes('FLOWING'))
+ assert.ok(server.includes('fetchWwvHealth'))
+ assert.ok(server.includes('healthCounts'))
+ assert.ok(server.includes('seederHealth[source.id]'))
+})

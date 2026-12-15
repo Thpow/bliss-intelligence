@@ -4,7 +4,7 @@ import {execFile} from 'node:child_process'
 import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,readdirSync,statSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {atlas,desk,deskFromIntelligence,history,replay,symbols} from './market.mjs'
-import {fetchEntitySnapshot,fetchWwvService} from './wwv-service.mjs'
+import {fetchEntitySnapshot,fetchWwvHealth,fetchWwvService} from './wwv-service.mjs'
 import {geoEntityEvidenceBody,geoEntityRef,normalizeGeoEntity} from './geo/entity-evidence.mjs'
 import {syncAtlasSourceEvidence} from './corpus/atlas-sources.mjs'
 import {notes,saveNote,recall,search} from './memory.mjs'
@@ -85,12 +85,22 @@ persist()
 const pathFor=s=>`runtime/${s}.json`
 if(!existsSync(pathFor(state.symbol))) save(pathFor(state.symbol),await history(state.symbol))
 const market=()=>replay(read(pathFor(state.symbol)),state.window)
-let wwvDeskCache=null,wwvDeskError=null,wwvCatalogCache=null,wwvCatalogAt=0
+let wwvDeskCache=null,wwvDeskError=null,wwvCatalogCache=null,wwvCatalogAt=0,wwvHealthCache=null,wwvHealthAt=0
 async function wwvCatalog(){
  if(wwvCatalogCache&&Date.now()-wwvCatalogAt<600000)return wwvCatalogCache
  wwvCatalogCache=await fetchWwvService('/api/service/data-sources/catalog')
  wwvCatalogAt=Date.now()
  return wwvCatalogCache
+}
+async function wwvHealth(){
+ if(wwvHealthCache&&Date.now()-wwvHealthAt<30000)return wwvHealthCache
+ try{
+  wwvHealthCache=await fetchWwvHealth()
+ }catch(error){
+  wwvHealthCache={seederHealth:{},error:error.message}
+ }
+ wwvHealthAt=Date.now()
+ return wwvHealthCache
 }
 async function refreshWwvDesk(){
   if(!process.env.CROSS_SERVICE_SECRET)return
@@ -690,7 +700,7 @@ async function action(path,data){
    if(existing)return {entry:existing,ref,existing:true}
    const entry=appendEntry('runtime/corpus',{
     body:geoEntityEvidenceBody(entity),
-    provenance:'machine',
+    provenance:'mixed',
     sourceRefs:[ref,'geo-entity-evidence',`wwv-source:${entity.source}`]
    })
    return {entry,ref,existing:false}
@@ -869,7 +879,18 @@ createServer(async(req,res)=>{
       const totalMatches=sources.length
       sources=[...sources].sort((a,b)=>sourceDiscoveryRank(b,{query,activeIds:catalog.activeIds})-sourceDiscoveryRank(a,{query,activeIds:catalog.activeIds})||String(a.name||a.id).localeCompare(String(b.name||b.id)))
       sources=sources.slice(offset,offset+limit)
-      return res.end(JSON.stringify({sources,totalMatches,limit,offset,totalDiscovered:catalog.totalDiscovered||0,activeCount:catalog.activeCount||0,inactiveCount:catalog.inactiveCount||0,activeIds:catalog.activeIds||[],profileCounts:catalog.profileCounts||[],categoryCounts}))
+      const health=await wwvHealth()
+      const seederHealth=health?.seederHealth||{}
+      sources=sources.map(source=>({...source,health:seederHealth[source.id]||null}))
+      const healthCounts={flowing:0,stale:0,error:0,unknown:0}
+      for(const id of activeCatalogIds){
+       const row=seederHealth[id]
+       if(!row)healthCounts.unknown++
+       else if(row.lastError)healthCounts.error++
+       else if(row.stale)healthCounts.stale++
+       else healthCounts.flowing++
+      }
+      return res.end(JSON.stringify({sources,totalMatches,limit,offset,totalDiscovered:catalog.totalDiscovered||0,activeCount:catalog.activeCount||0,inactiveCount:catalog.inactiveCount||0,activeIds:catalog.activeIds||[],profileCounts:catalog.profileCounts||[],categoryCounts,healthCounts,healthError:health?.error||null}))
     }
     if(req.method==='GET'&&path==='/graph') return res.end(JSON.stringify({nodes,links}))
     if(req.method==='GET'&&path==='/brain')return res.end(JSON.stringify(brainPayload('runtime/corpus')))
