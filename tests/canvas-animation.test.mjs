@@ -78,6 +78,7 @@ test('mind graph drag distance and layout cache use stable origins and content v
 
 test('nebula spiral is pc4-labeled animated and inspectable',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const torus=app.slice(app.indexOf('function paintTorus(canvas)'),app.indexOf('function paintSpiral(canvas)'))
  const spiral=app.slice(app.indexOf('function paintSpiral(canvas)'),app.indexOf('function enginesView(){'))
  for(const needle of ['canvas.nebulaHits=hits','canvas.onpointermove','canvas.onclick','spiralprobe','PC4 fill'])assert.ok(spiral.includes(needle),needle)
  assert.ok(app.includes('PC4 · ONE LOOP PER DAY'))
@@ -85,6 +86,19 @@ test('nebula spiral is pc4-labeled animated and inspectable',()=>{
  assert.ok(app.includes('<button type="button" class="nebuladay" data-nebuladay'))
  assert.ok(app.includes('PC4 execution day'))
  assert.ok(spiral.includes('projectionDays=Math.max(7,report.days.length)'),'nebula spiral must retain a multi-loop scaffold even when only one execution day exists')
+ assert.ok(torus.includes('for(let ring=0;ring<24;ring++)'),'sparse torus scaffold must stay densely woven')
+ assert.ok(torus.includes('for(let band=0;band<10;band++)'),'sparse torus scaffold must include minor luminous bands')
+ assert.ok(torus.includes('const chronological=[...projected].sort((a,b)=>a.point.at-b.point.at)'),'torus trails must be chronological rather than depth-order artifacts')
+ assert.ok(torus.includes('Math.min(4.4,point.count*.3)'),'sparse torus fills must scale enough to remain visible')
+ assert.ok(torus.includes('radius*3.1'),'sparse torus fills must carry a low-alpha halo')
+ assert.ok(spiral.includes('for(let dayIndex=0;dayIndex<projectionDays;dayIndex++)for(let step=0;step<96;step++)'),'sparse spiral must draw a continuous luminous time scaffold')
+ assert.ok(spiral.includes('labelIndexes'),'spiral must curate key day labels instead of labeling every loop in a pile')
+ assert.ok(spiral.includes('dayLabels.sort((a,b)=>a.index-b.index)'),'curated spiral labels must use stable chronological ordering')
+ assert.ok(spiral.includes('Math.min(2.7,point.count*.28)'),'sparse spiral fills must scale enough to remain visible')
+ assert.ok(spiral.includes('radius*2.7'),'sparse spiral fills must carry a low-alpha halo')
+ assert.ok(spiral.includes('GHOST SCAFFOLD · NO OBSERVED FILLS'),'empty spiral must truthfully label ghost geometry as unobserved')
+ assert.ok(spiral.includes('OBSERVED LOOPS'),'spiral center must distinguish observed loops from persistent scaffold')
+ assert.equal(spiral.includes('scheduleCanvasFrame(canvas,paint)'),false,'nebula spiral motion must remain compositor-driven and reduced-motion safe')
  assert.ok(app.includes('nebulaGradient=x.createRadialGradient'),'nebula torus must use luminous depth rather than a flat black field')
  assert.ok(app.includes('staticCanvas.width=canvas.width'),'nebula canvases must cache expensive instrument scaffolding offscreen')
  assert.ok(app.includes('const dense=projected.length>500'),'nebula torus must switch dense point clouds to batched drawing')
@@ -96,6 +110,7 @@ test('nebula spiral is pc4-labeled animated and inspectable',()=>{
  const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
  assert.ok(css.includes('nebulaphase 9s steps(24)'),'nebula phase motion must use deterministic low-power steps')
  assert.ok(css.includes('nebulasweep 18s steps(30)'),'nebula scan motion must use deterministic low-power steps')
+ assert.ok(css.includes('@media(prefers-reduced-motion:reduce){.nebulaphase,.nebulasweep{animation:none}}'),'reduced motion must fully stop nebula compositor animation')
 })
 
 test('browser hash edits re-enter the matching cockpit route',()=>{

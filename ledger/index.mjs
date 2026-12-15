@@ -1,8 +1,9 @@
 import {DatabaseSync} from 'node:sqlite'
 import {dirname,join} from 'node:path'
+import {fileURLToPath} from 'node:url'
 import {mkdirSync,readdirSync,readFileSync} from 'node:fs'
 
-const migrationsDir=new URL('./migrations',import.meta.url).pathname
+const migrationsDir=fileURLToPath(new URL('./migrations',import.meta.url))
 const modes=new Set(['paper','live'])
 
 function requiredText(value,name){
