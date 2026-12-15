@@ -1,6 +1,29 @@
 const colors={research:'#62d8ff',trading:'#70eeb6',operations:'#f7ba7c',outlets:'#df8c88',human:'#bba1ff'}
 const regionOrder=['operations','research','trading','outlets','human']
 const replayStates=new Map()
+const topicColors=[
+ ['conflict',['conflict','war','geopolitical','sanction'],'#ff607e'],
+ ['aviation',['aviation','aircraft','flight','adsb','airport'],'#8fe7ff'],
+ ['energy',['energy','power','electric','caiso','oil','gas'],'#ffd166'],
+ ['maritime',['maritime','vessel','ship','tanker','port','ais'],'#bba1ff'],
+ ['weather',['weather','aurora','storm','climate','noaa'],'#8ab4ff'],
+ ['market',['market','finance','treasury','yield','stock','macro'],'#70eeb6'],
+ ['environment',['environment','natural-disaster','wildfire','earthquake','volcano','disaster'],'#ff9b62'],
+ ['infrastructure',['infrastructure','data-center','datacenter','grid','logistics'],'#f7ba7c'],
+ ['space',['space','satellite','orbital','launch'],'#d8b4fe'],
+ ['economic',['economic','macro-calendar','macro','rates','inflation'],'#70eeb6'],
+ ['military',['military','defense','missile','navy'],'#ff4d88'],
+ ['intelligence',['intelligence','news','sentiment'],'#ff8ab7']
+]
+function topicFor(entry){
+ const text=`${(entry.sourceRefs||[]).join(' ')} ${entry.body||entry.excerpt||''}`.toLowerCase()
+ for(const [topic,terms] of topicColors)if(terms.some(term=>text.includes(term)))return topic
+ return null
+}
+function neuronColor(entry){
+ const topic=topicFor(entry)
+ return topicColors.find(([key])=>key===topic)?.[2]||colors[entry.region]||'#62d8ff'
+}
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 
 export function brainView(brain){
@@ -35,12 +58,37 @@ function layout(entries,w,h){
 }
 
 function neuron(c,node,active=false,fresh=false){
- const entry=node.entry,color=colors[entry.region]||'#62d8ff'
+ const entry=node.entry,color=neuronColor(entry)
  const r=(active?4.6:fresh?3.8:2.15+noise(entry.id,6)*1.5)
- c.fillStyle=color+(active?'66':'24')
- c.beginPath();c.arc(node.x,node.y,r*3.7,0,Math.PI*2);c.fill()
- c.fillStyle=color+(active?'ff':'c9')
+ c.fillStyle=color+(active?'70':'2e')
+ c.beginPath();c.arc(node.x,node.y,r*4.2,0,Math.PI*2);c.fill()
+ c.fillStyle=color+(active?'ff':'e8')
  c.beginPath();c.arc(node.x,node.y,r,0,Math.PI*2);c.fill()
+ c.fillStyle='#ffffffd8'
+ c.beginPath();c.arc(node.x-r*.22,node.y-r*.22,Math.max(.55,r*.18),0,Math.PI*2);c.fill()
+}
+function curvedLink(c,a,b,color,alpha='30'){
+ const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dx=b.x-a.x,dy=b.y-a.y,length=Math.max(1,Math.hypot(dx,dy))
+ const bend=Math.min(30,length*.16)*(noise(a.entry.id,7)>.5?1:-1)
+ const qx=mx+(-dy/length)*bend,qy=my+(dx/length)*bend
+ c.strokeStyle=color+(alpha==='3d'?'18':'0d');c.lineWidth=2.15
+ c.beginPath();c.moveTo(a.x,a.y);c.quadraticCurveTo(qx,qy,b.x,b.y);c.stroke()
+ c.strokeStyle=color+alpha;c.lineWidth=.62
+ c.beginPath();c.moveTo(a.x,a.y);c.quadraticCurveTo(qx,qy,b.x,b.y);c.stroke()
+}
+function semanticLinks(nodes){
+ const links=[]
+ for(let i=1;i<nodes.length;i++)links.push([nodes[i-1],nodes[i],.95])
+ for(const node of nodes){
+  let best=null
+  for(const other of nodes){
+   if(other===node)continue
+   const d=Math.hypot(other.x-node.x,other.y-node.y)
+   if(d>1&&(!best||d<best.d))best={other,d}
+  }
+  if(best)links.push([node,best.other,.28])
+ }
+ return links
 }
 
 function renderScene(nodes,w,h,scale){
@@ -49,19 +97,31 @@ function renderScene(nodes,w,h,scale){
  const c=scene.getContext('2d')
  c.scale(scale,scale)
  c.clearRect(0,0,w,h)
- c.lineWidth=.7
- c.strokeStyle='#67d6ff22'
- c.beginPath()
- for(let i=1;i<nodes.length;i++){c.moveTo(nodes[i-1].x,nodes[i-1].y);c.lineTo(nodes[i].x,nodes[i].y)}
- c.stroke()
- c.strokeStyle='#e8fbff3f';c.lineWidth=2.8;c.beginPath()
+ c.lineWidth=.62
+ for(const [a,b,weight] of semanticLinks(nodes))curvedLink(c,a,b,neuronColor(a.entry),weight>.5?'3d':'1f')
+ c.lineWidth=1.05
+ c.strokeStyle='#e8fbff52';c.lineWidth=3.1;c.beginPath()
  for(let i=0;i<=80;i++){
   const p=i/80,v=p*2-1,x=w/2+Math.sin(v*Math.PI*2.25)*w*.045,y=h/2+v*h*.72
   i?c.lineTo(x,y):c.moveTo(x,y)
  }
  c.stroke()
  c.globalCompositeOperation='lighter'
- for(const node of nodes)neuron(c,node)
+ for(const node of nodes){
+  const color=neuronColor(node.entry)
+  c.strokeStyle=color+'38';c.lineWidth=.58
+  for(let branch=0;branch<5;branch++){
+   const angle=noise(node.entry.id,8+branch)*Math.PI*2+branch*1.27
+   const length=7+noise(node.entry.id,12+branch)*19
+   const ex=node.x+Math.cos(angle)*length,ey=node.y+Math.sin(angle)*length
+   const qx=node.x+Math.cos(angle+.45)*length*.58,qy=node.y+Math.sin(angle+.45)*length*.58
+   c.beginPath();c.moveTo(node.x,node.y);c.quadraticCurveTo(qx,qy,ex,ey);c.stroke()
+   const twigAngle=angle+(noise(node.entry.id,18+branch)>.5?.72:-.72)
+   const twigLength=length*(.32+noise(node.entry.id,22+branch)*.24)
+   c.beginPath();c.moveTo(ex,ey);c.lineTo(ex+Math.cos(twigAngle)*twigLength,ey+Math.sin(twigAngle)*twigLength);c.stroke()
+  }
+  neuron(c,node)
+ }
  c.globalCompositeOperation='source-over'
  return scene
 }

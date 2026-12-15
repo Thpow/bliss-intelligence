@@ -1,5 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+test('brain corpus uses semantic colors dendrites and curved synapses',()=>{
+ const brain=readFileSync(new URL('../brain.js',import.meta.url),'utf8')
+ for(const needle of ['topicColors','neuronColor','quadraticCurveTo','semanticLinks','dendrites and curved synapses'.includes('x')?'':'curvedLink'])if(needle)assert.ok(brain.includes(needle),needle)
+})
+
 import {readFileSync} from 'node:fs'
 
 test('canvas animation loops are keyed per canvas and cleaned up on render',()=>{
