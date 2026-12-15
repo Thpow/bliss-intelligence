@@ -1520,6 +1520,10 @@ document.onclick=e=>{
   if(b.theory)openTheory(b.theory)
   if(b.atlasEntity!=null)openAtlasEntity(state.desk.events[+b.atlasEntity])
   if(b.streamId)openStreamTrace(b.streamId)
+  if(b.entry){
+   const entry=(engineData?.evidence?.verdicts||[]).find(row=>row.id===b.entry)
+   if(entry)modal(`<h2>Sealed Edge Lab verdict</h2><small>${time(entry.at)} · corpus entry ${esc(entry.id)}</small><pre>${esc(entry.body)}</pre><small>${esc((entry.sourceRefs||[]).join(' · '))}</small>`)
+  }
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
   if(b.outlet){
     const o=state.revenue.outlets.find(x=>x.id===b.outlet)
