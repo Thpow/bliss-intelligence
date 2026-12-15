@@ -11,7 +11,7 @@ function fixture(t){
  return dir
 }
 function source(name,overrides={}){
- return {name,flowing:true,freshProduction:true,newestSourceAgeMs:1000,newestPipelineLatencyMs:1000,freshnessModel:'observation snapshot',freshnessWindowMs:120e3,...overrides}
+ return {name,flowing:true,freshProduction:true,newestSourceAgeMs:1000,newestPipelineLatencyMs:1000,freshnessModel:'observation snapshot',freshnessWindowMs:120e3,semanticFreshnessRequired:['sas-desk','wwv-ai'].includes(name),newestSemanticNovel:true,...overrides}
 }
 function artifact(generatedAt,sources,freshProductionSources=4,freshProductionUnder2Min=true){
  return {generatedAt,ingestPollIntervalMs:90e3,sources,acceptance:{atLeastFourSources:true,latencyUnder2Min:true,freshProductionSources,freshProductionUnder2Min,productionEvidence:{fresh:freshProductionSources,validityCarryover:4-freshProductionSources,unknown:0}}}
@@ -55,6 +55,18 @@ test('validity carryover and inconsistent fresh-production claims do not verify 
  assert.equal(gamedVerification.recomputedFreshProductionSources,3)
  assert.equal(gamedVerification.continuousGreen,false)
  assert.ok(gamedVerification.blockingChecks.includes('freshProductionCountConsistent'))
+})
+
+test('semantic carryover cannot be counted as fresh generated production',()=>{
+ const carryover=source('sas-desk',{newestSemanticNovel:false,semanticProductionState:'semantic-carryover'})
+ const verification=verifyMindstreamEvidence(artifact(now.toISOString(),[carryover,...greenSources.slice(1)],4,true),{now})
+ assert.equal(verification.recomputedFreshProductionSources,3)
+ assert.equal(verification.continuousGreen,false)
+ assert.ok(verification.blockingChecks.includes('freshProductionCountConsistent'))
+ assert.ok(!verification.blockingChecks.includes('semanticProductionDisclosed'))
+ const undisclosed=source('wwv-ai',{newestSemanticNovel:undefined})
+ const missing=verifyMindstreamEvidence(artifact(now.toISOString(),[...greenSources.slice(0,1),undisclosed,...greenSources.slice(2)]),{now})
+ assert.ok(missing.blockingChecks.includes('semanticProductionDisclosed'))
 })
 
 test('missing evidence is not green and is reported truthfully',t=>{

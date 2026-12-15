@@ -3,7 +3,7 @@ import {mkdtempSync,readFileSync,rmSync,writeFileSync,mkdirSync,existsSync} from
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import test from 'node:test'
-import {appendSignalEvents,ingestMindstream,kalshiMarketSignals,pulseFeedSignals,makeSignal,polymarketMarketSignals,readSignalEvents,readSignalFirstSeenIndex,wwvOptionSignals} from '../mindstream-ingest.mjs'
+import {appendSignalEvents,ingestMindstream,mindstreamNextAction,mindstreamProducerProfile,kalshiMarketSignals,pulseFeedSignals,makeSignal,polymarketMarketSignals,readSignalEvents,readSignalFirstSeenIndex,wwvOptionSignals} from '../mindstream-ingest.mjs'
 import {validateContract} from '../contracts/index.mjs'
 
 function fixture(t){
@@ -24,6 +24,8 @@ test('signal event storage dedupes by source ref and quarantines invalid payload
  const second=appendSignalEvents(dir,[valid])
  assert.equal(second.added,0)
  assert.equal(second.deduped,1)
+ assert.equal(first.semanticNovel,1)
+ assert.equal(second.semanticCarryover,1)
  const invalid={...valid,sourceRef:'unit:bad',confidence:2}
  const third=appendSignalEvents(dir,[invalid])
  assert.equal(third.quarantined,1)
@@ -31,6 +33,20 @@ test('signal event storage dedupes by source ref and quarantines invalid payload
  const quarantine=readFileSync(join(dir,'quarantine','Signal.jsonl'),'utf8')
  assert.match(quarantine,/unit:bad/)
  assert.equal(validateContract('Signal',valid).valid,true)
+})
+
+test('semantic validity survives out-of-order ingestion of the same exact content',t=>{
+ const dir=fixture(t)
+ const base={source:'sas-desk',symbol:'SPY',direction:'bullish',confidence:.7,thesis:'same generated evidence'}
+ const newer=makeSignal({...base,at:'2026-12-14T12:00:00Z',expiresAt:'2026-12-14T14:00:00Z',sourceRef:'sas:newer'})
+ const older=makeSignal({...base,at:'2026-12-14T10:00:00Z',expiresAt:'2026-12-14T12:00:00Z',sourceRef:'sas:older'})
+ appendSignalEvents(dir,[newer])
+ appendSignalEvents(dir,[older])
+ const reissue=makeSignal({...base,at:'2026-12-14T12:30:00Z',expiresAt:'2026-12-14T14:30:00Z',sourceRef:'sas:reissue'})
+ const result=appendSignalEvents(dir,[reissue])
+ assert.equal(result.semanticNovel,0)
+ assert.equal(result.semanticCarryover,1)
+ assert.equal(result.validSignals[0].semanticNovel,false)
 })
 
 test('quarantined duplicates dedupe without blocking a corrected payload',t=>{
@@ -107,6 +123,7 @@ test('first-seen latency survives dedupe while declared desk validity remains cu
  assert.equal(firstSas.latencyMeasurementBasis,'measured-this-cycle')
  assert.equal(firstSas.freshProduction,true)
  assert.equal(firstSas.freshProductionUnder2Min,true)
+ assert.equal(firstSas.nextAction.kind,'none')
  assert.equal(first.acceptance.latencyUnder2Min,true)
  assert.deepEqual(first.acceptance.latencyMeasurement,{measuredThisCycle:1,firstSeenCarryover:0,unknownProvenance:0})
  assert.deepEqual(first.acceptance.productionEvidence,{fresh:1,validityCarryover:0,unknown:0})
@@ -133,6 +150,8 @@ test('first-seen latency survives dedupe while declared desk validity remains cu
  assert.equal(secondSas.latencyMeasurementBasis,'first-seen-carryover')
  assert.equal(secondSas.freshProduction,false)
  assert.equal(secondSas.freshProductionUnder2Min,false)
+ assert.equal(secondSas.nextAction.kind,'restore-fresh-production')
+ assert.match(secondSas.nextAction.summary,/valid carryover older than two minutes/)
  assert.equal(second.acceptance.latencyUnder2Min,true)
  assert.deepEqual(second.acceptance.latencyMeasurement,{measuredThisCycle:0,firstSeenCarryover:1,unknownProvenance:0})
  assert.deepEqual(second.acceptance.productionEvidence,{fresh:0,validityCarryover:1,unknown:0})
@@ -158,6 +177,8 @@ test('late-ingested declared-valid input exposes pipeline latency without falsif
  assert.equal(firstSas.newestSourceAgeMs,1820000)
  assert.equal(firstSas.evidenceState,'new-evidence')
  assert.equal(firstSas.flowing,true)
+ assert.equal(firstSas.nextAction.kind,'investigate-latency-gap')
+ assert.match(firstSas.nextAction.summary,/producer timestamp|clock skew/)
  assert.equal(first.acceptance.latencyUnder2Min,false)
  const later=new Date(+now+10*60e3)
  const second=await ingestMindstream({dir,now:later,deskPath:desk,vaultDir:vault,fetchImpl,remote:false})
@@ -187,6 +208,7 @@ test('generated-event sources still use the conservative two-minute freshness wi
  assert.equal(wwv.newestSourceAgeMs,320000)
  assert.equal(wwv.evidenceState,'stale-input')
  assert.equal(wwv.flowing,false)
+ assert.equal(wwv.nextAction.kind,'restore-fresh-production')
 })
 
 test('pulse bursts larger than one page are not skipped before dedupe',t=>{
@@ -262,6 +284,8 @@ test('pre-sidecar duplicate evidence keeps pipeline latency unknown instead of f
  assert.equal(wwv.newestSinceFirstSeenMs,null)
  assert.equal(wwv.newestFirstObservedSourceAgeMs,null)
  assert.equal(wwv.latencyMeasurementBasis,'unknown-provenance')
+ assert.equal(wwv.nextAction.kind,'reobserve-provenance')
+ assert.match(wwv.nextAction.summary,/do not fabricate backfill latency/)
  assert.equal(wwv.evidenceState,'deduped-no-new-evidence')
  assert.deepEqual(result.acceptance.latencyMeasurement,{measuredThisCycle:0,firstSeenCarryover:0,unknownProvenance:1})
  assert.deepEqual(result.acceptance.productionEvidence,{fresh:1,validityCarryover:0,unknown:0})
@@ -287,6 +311,7 @@ test('all-invalid rows do not count as flowing source evidence',async t=>{
  assert.equal(wwv.flowing,false)
  assert.equal(wwv.newestLatencyMs,null)
  assert.equal(wwv.latencyMeasurementBasis,'no-valid-evidence')
+ assert.equal(wwv.nextAction.kind,'inspect-quarantine')
  assert.equal(result.totals.valid,0)
  assert.equal(result.totals.invalid,1)
  assert.equal(result.acceptance.atLeastFourSources,false)
@@ -353,6 +378,50 @@ test('four mindstream sources flow end to end with fresh latency and rerun dedup
  assert.equal(readSignalFirstSeenIndex(dir).get(storedKalshi.sourceRef).sourceAt,now.toISOString())
 })
 
+test('fresh timestamp reissue of unchanged generated intelligence cannot game fresh production',async t=>{
+ const dir=fixture(t)
+ const root=fixture(t)
+ const desk=join(root,'latest.md')
+ const vault=join(root,'feed')
+ mkdirSync(vault)
+ const writeDesk=at=>writeFileSync(desk,`${at}
+
+## Option signals
+- SPY bullish call-spread conf=0.740 score=8.2 | Continuous desk evidence
+`)
+ writeDesk('2026-12-14T12:29:50Z')
+ const fetchImpl=async()=>{throw Error('offline')}
+ await ingestMindstream({dir,now,deskPath:desk,vaultDir:vault,fetchImpl,remote:false})
+ const later=new Date(+now+60e3)
+ writeDesk(new Date(+later-2000).toISOString())
+ const result=await ingestMindstream({dir,now:later,deskPath:desk,vaultDir:vault,fetchImpl,remote:false})
+ const sas=result.sources.find(source=>source.name==='sas-desk')
+ assert.equal(sas.added,1)
+ assert.equal(sas.semanticNovel,0)
+ assert.equal(sas.semanticCarryover,1)
+ assert.equal(sas.newestSourceAgeMs,2000)
+ assert.equal(sas.newestSemanticNovel,false)
+ assert.equal(sas.semanticProductionState,'semantic-carryover')
+ assert.equal(sas.evidenceState,'new-evidence')
+ assert.equal(sas.flowing,true)
+ assert.equal(sas.freshProduction,false)
+ assert.equal(sas.freshProductionUnder2Min,false)
+ assert.equal(sas.nextAction.kind,'restore-fresh-production')
+ assert.match(sas.nextAction.summary,/exact semantic-content carryover/)
+ assert.deepEqual(result.acceptance.semanticProduction,{novel:0,carryover:1,notApplicable:0})
+ assert.equal(result.acceptance.freshProductionSources,0)
+ assert.equal(result.acceptance.freshProductionUnder2Min,false)
+ const muchLater=new Date(+now+5*3600e3)
+ writeDesk(new Date(+muchLater-2000).toISOString())
+ const expired=await ingestMindstream({dir,now:muchLater,deskPath:desk,vaultDir:vault,fetchImpl,remote:false})
+ const expiredSas=expired.sources.find(source=>source.name==='sas-desk')
+ assert.equal(expiredSas.semanticNovel,1)
+ assert.equal(expiredSas.newestSemanticNovel,true)
+ assert.equal(expiredSas.semanticProductionState,'semantic-novel')
+ assert.equal(expiredSas.freshProduction,true)
+ assert.equal(expiredSas.freshProductionUnder2Min,true)
+})
+
 test('declared-validity carryover cannot satisfy fresh-production acceptance',async t=>{
  const dir=fixture(t)
  const root=fixture(t)
@@ -362,8 +431,9 @@ test('declared-validity carryover cannot satisfy fresh-production acceptance',as
  mkdirSync(vault)
  let wwvGeneratedAt='2026-12-14T12:29:58Z'
  let wwvId='desk-live-1'
+ let wwvThesis='chip weakness'
  const fetchImpl=async url=>{
-  if(String(url).includes('market-intelligence'))return response({generatedAt:wwvGeneratedAt,optionSignals:[{id:wwvId,underlying:'QQQ',direction:'bearish',strategy:'put spread',confidence:.71,generatedAt:wwvGeneratedAt,timeframeDays:1,thesis:'chip weakness'}]})
+  if(String(url).includes('market-intelligence'))return response({generatedAt:wwvGeneratedAt,optionSignals:[{id:wwvId,underlying:'QQQ',direction:'bearish',strategy:'put spread',confidence:.71,generatedAt:wwvGeneratedAt,timeframeDays:1,thesis:wwvThesis}]})
   if(String(url).includes('KXBTC15M'))return response({markets:[{ticker:'KXBTC15M-1',title:'BTC up',yes_bid_dollars:'0.67',updated_time:'2026-12-14T12:30:00Z',close_time:'2026-12-14T12:45:00Z'}]})
   if(String(url).includes('KXETH15M')||String(url).includes('KXSOL15M'))return response({markets:[]})
   if(String(url).includes('polymarket'))return response([{id:'p1',question:'Will BTC close higher today?',outcomePrices:'["0.62","0.38"]',updatedAt:'2026-12-14T12:30:00Z'}])
@@ -376,6 +446,7 @@ test('declared-validity carryover cannot satisfy fresh-production acceptance',as
  const later=new Date(+now+5*60e3)
  wwvGeneratedAt=new Date(+later-2000).toISOString()
  wwvId='desk-live-2'
+ wwvThesis='memory shortage repricing'
  const second=await ingestMindstream({dir,now:later,deskPath:desk,vaultDir:vault,fetchImpl,wwvUrl:'http://wwv.test'})
  assert.equal(second.sourcesFlowing,4)
  assert.equal(second.acceptance.atLeastFourSources,true)
@@ -430,11 +501,49 @@ test('local source failures are isolated and missing inputs are explicit',async 
   if(String(url).includes('polymarket'))return response([])
   throw Error('unexpected '+url)
  }
- const result=await ingestMindstream({dir,now,deskPath:join(root,'missing-latest.md'),vaultDir:feedFile,fetchImpl,wwvUrl:'http://wwv.test'})
+ const result=await ingestMindstream({dir,now,deskPath:join(root,'missing-latest.md'),vaultDir:feedFile,fetchImpl,wwvUrl:'http://wwv.test',ingestPollIntervalMs:45e3,pulseIntervalMs:300e3,deskSyncLoopMinutes:2})
  assert.match(result.sources.find(source=>source.name==='sas-desk').error,/sas desk snapshot missing/)
  assert.match(result.sources.find(source=>source.name==='pulse-feed').error,/not a directory|ENOTDIR/)
+ assert.equal(result.sources.find(source=>source.name==='sas-desk').nextAction.kind,'restore-input')
+ assert.equal(result.sources.find(source=>source.name==='pulse-feed').nextAction.kind,'restore-input')
+ assert.equal(result.sources.find(source=>source.name==='sas-desk').producerCadenceMs,120e3)
+ assert.match(result.sources.find(source=>source.name==='sas-desk').nextAction.summary,/visible producer cadence is 2m/)
+ assert.equal(result.sources.find(source=>source.name==='pulse-feed').producerCadenceMs,300e3)
+ assert.match(result.sources.find(source=>source.name==='pulse-feed').nextAction.summary,/visible producer cadence is 5m/)
+ assert.equal(result.sources.find(source=>source.name==='kalshi-market').producerCadenceMs,45e3)
+ assert.match(result.sources.find(source=>source.name==='kalshi-market').producerCadenceBasis,/not an upstream publisher cadence/)
+ assert.equal(result.sources.find(source=>source.name==='wwv-ai').producerCadenceMs,null)
+ assert.match(result.sources.find(source=>source.name==='wwv-ai').producerCadenceBasis,/no cadence is fabricated/)
  assert.equal(result.sources.find(source=>source.name==='kalshi-market').rows,1)
  assert.equal(result.totals.rows,1)
+})
+
+test('producer cadence evidence distinguishes configured schedules from unknown upstream cadence',()=>{
+ const sas=mindstreamProducerProfile('sas-desk',{deskSyncLoopMinutes:2})
+ assert.equal(sas.producerCadenceMs,120e3)
+ assert.match(sas.producerOutputModel,/continuously regenerated/)
+ const unknownSas=mindstreamProducerProfile('sas-desk',{deskSyncLoopMinutes:0})
+ assert.equal(unknownSas.producerCadenceMs,null)
+ assert.match(unknownSas.producerCadenceBasis,/not visible|no cadence is fabricated/)
+ const pulse=mindstreamProducerProfile('pulse-feed',{pulseIntervalMs:300e3})
+ assert.equal(pulse.producerCadenceMs,300e3)
+ assert.match(pulse.producerOutputModel,/zero new feed items can be normal/)
+ const kalshi=mindstreamProducerProfile('kalshi-market',{ingestPollIntervalMs:45e3})
+ assert.equal(kalshi.producerCadenceMs,45e3)
+ assert.match(kalshi.producerCadenceBasis,/collection cadence, not an upstream publisher cadence/)
+ const wwv=mindstreamProducerProfile('wwv-ai')
+ assert.equal(wwv.producerCadenceMs,null)
+ assert.match(wwv.producerCadenceBasis,/no cadence is fabricated/)
+})
+
+test('next-action diagnosis is evidence-scoped rather than root-cause certainty',()=>{
+ assert.equal(mindstreamNextAction({pending:true}).kind,'await-first-ingest')
+ const remote=mindstreamNextAction({error:'HTTP 503',rows:0})
+ assert.equal(remote.kind,'inspect-source-error')
+ assert.match(remote.summary,/connectivity, credentials, and configuration/)
+ const empty=mindstreamNextAction({rows:0,error:null})
+ assert.equal(empty.kind,'check-producer-output')
+ assert.match(empty.summary,/upstream output|sparse publication/)
 })
 
 test('SAS_DESK_LATEST override is part of the runtime ingest contract',()=>{
@@ -457,10 +566,15 @@ test('server refreshes machine-readable mindstream evidence after each ingest cy
  assert.ok(source.includes('renameSync(temporary,file)'))
  assert.ok(source.includes("latencyMeasurement:'measured-this-cycle means first-seen proof was newly established in the current ingest; first-seen-carryover is stable historical proof; unknown-provenance is never fabricated'"))
  assert.ok(source.includes("productionEvidence:'fresh counts flowing evidence produced within two minutes; validityCarryover counts flowing evidence older than two minutes but still inside its explicit freshness model'"))
- assert.ok(source.includes("freshProductionAcceptance:'freshProductionUnder2Min is green only when at least four flowing sources have both production age and first-seen pipeline latency under two minutes; declared-validity carryover never substitutes for fresh production'"))
+ assert.ok(source.includes("freshProductionAcceptance:'freshProductionUnder2Min is green only when at least four flowing sources have production age and first-seen pipeline latency under two minutes; declared-validity carryover never substitutes, and sas/wwv exact semantic-content carryover reissued with a fresh timestamp never substitutes for fresh generated production'"))
+ assert.ok(source.includes("semanticProduction:'semantic fingerprints cover exact source/symbol/direction/confidence/thesis content while excluding timestamp, expiry, id and sourceRef; they prove overlapping-validity exact carryover, not semantic similarity'"))
  assert.ok(source.includes("continuousEvidence:'the artifact is rewritten every ingest poll; consumers must treat artifacts older than two poll intervals plus thirty seconds as stale rather than continuously green'"))
  assert.ok(source.includes('ingestPollIntervalMs:mindstreamIngestMs'))
  assert.ok(source.includes('mindstreamEvidenceFresh'))
  assert.ok(source.includes('2*mindstreamIngestMs+30e3'))
+ assert.ok(source.includes("nextAction:'operator diagnosis derived from evidence state; it is the next inspection/action hint, not proof of root cause'"))
+ assert.ok(source.includes('nextAction=mindstreamNextAction(source)'))
+ assert.ok(source.includes('ingestMindstream({ingestPollIntervalMs:mindstreamIngestMs,pulseIntervalMs:pulseMs})'))
+ assert.ok(source.includes("producerCadence:'producerCadenceMs is the consumer-visible configured producer or collection cadence when known; observation snapshots use Mindstream collection cadence rather than upstream publisher cadence, pulse cadence is polling rather than guaranteed publication, and unknown cadence remains null rather than fabricated'"))
  assert.ok(source.includes("latencyGap:'newestPipelineLatencyMs is production-to-first-seen; newestSinceFirstSeenMs is first-seen-to-now; newestFirstObservedSourceAgeMs is their first-observed timeline sum and can differ from current source-data age for reobserved snapshots'"))
 })

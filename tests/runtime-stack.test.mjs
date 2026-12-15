@@ -44,6 +44,8 @@ test('required runtime services have truthful healthchecks',()=>{
  assert.match(sections['desk-sync'],/desk_sync\.py/)
  assert.match(sections['desk-sync'],/DESK_SYNC_OUTPUT_ROOT: \/data/)
  assert.match(sections['desk-sync'],/sas-geo-intelligence:\/sas:ro/)
+ assert.match(sections['bliss-server'],/SAS_DESK_PRODUCER_MINUTES: \$\{DESK_SYNC_LOOP_MINUTES:-1\}/)
+ assert.match(sections['bliss-server'],/PULSE_MS: \$\{PULSE_MS:-1800000\}/)
  assert.match(sections.cloudflared,/cloudflared.*tunnel.*ready/)
  assert.match(compose,/WWV_DISABLE_AI_INTELLIGENCE: "false"/)
  assert.match(compose,/WWV_DISABLE_DESK_LOOP: "false"/)

@@ -19,7 +19,8 @@ export function verifyMindstreamEvidence(evidence,{now=new Date()}={}){
  const timestampPlausible=validTimestamp&&futureSkewMs<=30e3
  const sources=present&&Array.isArray(evidence.sources)?evidence.sources:[]
  const flowing=sources.filter(source=>source?.flowing)
- const freshProductionRows=flowing.filter(source=>source.newestSourceAgeMs!==null&&source.newestSourceAgeMs!==undefined&&source.newestSourceAgeMs<120e3&&source.newestPipelineLatencyMs!==null&&source.newestPipelineLatencyMs!==undefined&&source.newestPipelineLatencyMs<120e3)
+ const semanticFreshnessRequired=source=>['sas-desk','wwv-ai'].includes(source?.name)
+ const freshProductionRows=flowing.filter(source=>source.newestSourceAgeMs!==null&&source.newestSourceAgeMs!==undefined&&source.newestSourceAgeMs<120e3&&source.newestPipelineLatencyMs!==null&&source.newestPipelineLatencyMs!==undefined&&source.newestPipelineLatencyMs<120e3&&(!semanticFreshnessRequired(source)||source.newestSemanticNovel===true))
  const productionFreshRows=flowing.filter(source=>source.newestSourceAgeMs!==null&&source.newestSourceAgeMs!==undefined&&source.newestSourceAgeMs<120e3)
  const reportedProductionFresh=numberOrNull(evidence?.acceptance?.productionEvidence?.fresh)
  const reportedFreshProductionSources=numberOrNull(evidence?.acceptance?.freshProductionSources)
@@ -35,7 +36,8 @@ export function verifyMindstreamEvidence(evidence,{now=new Date()}={}){
   freshProductionUnder2Min:evidence?.acceptance?.freshProductionUnder2Min===true&&freshProductionSources>=4,
   freshProductionCountConsistent:reportedFreshProductionSources!==null&&reportedFreshProductionSources===freshProductionRows.length,
   productionEvidenceCountConsistent:reportedProductionFresh!==null&&reportedProductionFresh===productionFreshRows.length,
-  explicitFreshnessModels:flowing.length>0&&flowing.every(source=>source.freshnessModel&&Number.isFinite(Number(source.freshnessWindowMs)))
+  explicitFreshnessModels:flowing.length>0&&flowing.every(source=>source.freshnessModel&&Number.isFinite(Number(source.freshnessWindowMs))),
+  semanticProductionDisclosed:flowing.every(source=>!semanticFreshnessRequired(source)||typeof source.newestSemanticNovel==='boolean')
  }
  const green=booleanChecks(checks)
  return {
@@ -58,6 +60,8 @@ export function verifyMindstreamEvidence(evidence,{now=new Date()}={}){
   limitations:[
    'artifact verification proves current machine-evidence freshness and internal consistency, not production host/secrets completion',
    'observation snapshots prove fresh API observation at collection time, not an upstream publisher cadence',
+   'producer cadence evidence is a consumer-visible configured schedule or collection interval, not proof that the producer ran or that upstream content is semantically novel',
+   'semantic carryover detection is exact content equality for generated sas/wwv intelligence, not a semantic similarity judgment; observation snapshots are exempt',
    'first-seen carryover is stable historical latency proof for the newest evidence row; unknown provenance still fails latency acceptance'
   ]
  }

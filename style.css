@@ -411,6 +411,8 @@ mark{background:#ffbc6155;color:#ffe0ad;border-radius:3px;padding:0 2px;box-shad
 .ingeststatus{margin:0 14px 12px;padding:10px 12px;border:1px solid #1e4b57;border-radius:10px;background:linear-gradient(90deg,#06171dd9,#0a2029a8);box-shadow:inset 0 0 24px #0b334020}
 .ingeststatus>div:first-child{font:700 11px Consolas,monospace;color:#9df4d1;letter-spacing:.08em;text-transform:uppercase}
 .sourcepills{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 5px}
+.sourceactions{display:flex;flex-wrap:wrap;gap:5px;margin:-1px 0 6px}
+.sourceaction{border:1px solid #4c5330;border-radius:6px;padding:3px 6px;font:9px Consolas,monospace;color:#d8ca8b;background:#15160d;box-shadow:inset 0 0 8px #39341430}
 .sourcecoverage{margin:9px 0 11px;padding:8px;border:1px solid #183a45;border-radius:9px;background:#06141bd9;box-shadow:inset 0 0 20px #072d3635}
 .coveragerow{display:grid;grid-template-columns:104px 1fr 66px;align-items:center;gap:7px;margin:4px 0;font:9px Consolas,monospace;color:#91aab1}
 .coveragerow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
