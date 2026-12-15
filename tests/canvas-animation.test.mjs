@@ -135,6 +135,14 @@ test('atlas source query and rendered catalog survive live rerenders',()=>{
  for(const needle of ['atlasSourceQuery','atlasSourceCache','atlasSourceRequest','request!==atlasSourceRequest','value="${esc(atlasSourceQuery)}"','loadSources(atlasSourceQuery)','loadSources(atlasSourceQuery,true)'])assert.ok(app.includes(needle),needle)
 })
 
+test('desktop navigation exposes every cockpit instead of horizontal clipping',()=>{
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ const nav=css.match(/nav\{[^}]+\}/)?.[0]||''
+ assert.ok(nav.includes('display:grid'))
+ assert.ok(nav.includes('repeat(9,minmax(0,1fr))'))
+ assert.ok(nav.includes('overflow:visible'))
+})
+
 test('mobile navigation exposes every cockpit instead of clipping overflow',()=>{
  const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
  const mobile=css.slice(css.indexOf('@media(max-width:680px)'))
