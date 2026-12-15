@@ -184,3 +184,26 @@ test('living earth uses webgl with a cached 2d fallback instead of repainting th
  assert.ok(wrapper.includes('paintEarthGl'))
  assert.ok(wrapper.includes('paintEarth2d'))
 })
+
+
+test('operator cockpit keeps radar labels outside nodes and animates pipeline connectors safely',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ assert.ok(app.includes('shortRole'))
+ assert.ok(app.includes('orbit+18'))
+ assert.ok(app.includes('data.cap.perTrade/data.cap.daily'))
+ assert.ok(css.includes('@keyframes pipeflow'))
+ assert.ok(css.includes('@media(prefers-reduced-motion:reduce){.pipestation:not(:last-of-type):after'))
+})
+
+
+test('mindstream zero state shows configured source lanes without fabricating events',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
+ const ingest=readFileSync(new URL('../mindstream-ingest.mjs',import.meta.url),'utf8')
+ assert.ok(ingest.includes('MINDSTREAM_SOURCE_NAMES'))
+ assert.ok(server.includes('awaiting first ingest cycle'))
+ assert.ok(app.includes('AWAITING FIRST LIVE EVENT'))
+ assert.ok(app.includes('source.pending'))
+ assert.ok(app.includes('mindstreamIngestData?.sources'))
+})

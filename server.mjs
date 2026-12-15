@@ -33,7 +33,7 @@ import {allocateAgentTime,chooseOutlet,ensureWeeklyAllocationNote,readAllocatorO
 import {businessReview,fileBusinessReview,monthTrips,reviewMonthFor} from './business-review.mjs'
 import {strataReport,theoryNote} from './strata.mjs'
 import {mindstreamReport,mindstreamTrace} from './mindstream.mjs'
-import {ingestMindstream,readSignalEvents} from './mindstream-ingest.mjs'
+import {ingestMindstream,MINDSTREAM_SOURCE_NAMES,readSignalEvents} from './mindstream-ingest.mjs'
 import {appendAlertLabel,atlasAlertsReport,authorizeApiKey,authorizeOperatorToken,createRateLimiter,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,readAlertEvents} from './atlas/alerts.mjs'
 import {loadEdgeLabDatasets,runCoachExperiment} from './coach.mjs'
 import {edgeEvidenceSummary} from './edge-evidence.mjs'
@@ -335,7 +335,7 @@ async function runPulse(launchJob=true,{manual=false}={}){
   }catch(e){pulseInfo.error=e.message}
   return pulseInfo
 }
-const mindstreamIngestInfo={lastRun:null,running:false,sourcesFlowing:0,totals:null,error:null}
+const mindstreamIngestInfo={lastRun:null,running:false,sourcesFlowing:0,totals:null,error:null,sources:MINDSTREAM_SOURCE_NAMES.map(name=>({name,rows:0,flowing:false,pending:true,error:'awaiting first ingest cycle'}))}
 async function runMindstreamIngest(){
  if(mindstreamIngestInfo.running)return mindstreamIngestInfo
  mindstreamIngestInfo.running=true
