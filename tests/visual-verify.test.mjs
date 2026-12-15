@@ -28,6 +28,8 @@ test('visual verification isolates workspace state and handles CLI paths robustl
  assert.ok(source.includes('symlinkSync(join(parent,entry.name),join(sandbox,entry.name)'))
  assert.ok(source.includes("process.once('SIGINT',interrupt)"))
  assert.ok(source.includes("process.removeListener('SIGINT',interrupt)"))
+ assert.ok(source.includes('baseUrl:arg(\'url\')'))
+ assert.ok(source.includes('${baseUrl||`http://127.0.0.1:${port}`}/'))
 })
 
 test('verification workspace fallback preserves sibling context and removes the whole sandbox',t=>{
