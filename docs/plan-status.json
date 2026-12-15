@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-15T15:11:05.143438Z",
+  "updated": "2026-12-15T15:42:17.580717Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -95,8 +95,8 @@
     },
     "M2.2": {
       "status": "blocked",
-      "notes": "Compose runtime, restart policies and one-command local startup are implemented and live locally, including active PC3 heartbeats without an agent session. Runtime-lane hardening is still being rebased to cover underlying-bars and fresher service health evidence; formal acceptance remains blocked by M2.1 host/secrets because production always-on hosting is a human decision.",
-      "updated": "2026-12-15T15:11:05.143438Z"
+      "notes": "Compose runtime, restart policies and one-command local startup are implemented and live locally. PR #140 adds truthful service healthchecks plus redacted evidence: local validation showed postgres/redis/wwv/underlying-bars/recorder/paper/bliss healthy, fresh exit-engine heartbeat and fresh valid Edge exports, correctly failing only Slack because dummy tokens cannot establish Socket Mode. Formal acceptance remains blocked by M2.1 production host/secrets.",
+      "updated": "2026-12-15T15:42:17.580717Z"
     },
     "M2.3": {
       "status": "blocked",
@@ -130,8 +130,8 @@
     },
     "M2.9": {
       "status": "blocked",
-      "notes": "Mindstream ingest is live with five source lanes, schema validation, source-isolated failures, deterministic wwv fingerprinting and dedupe/quarantine accounting after PR #136. Live local evidence currently shows five rows flowing but latencyUnder2Min false because the VM sas-desk/pulse inputs are stale snapshots rather than production-fresh desk evidence; acceptance remains blocked by the runtime chain.",
-      "updated": "2026-12-15T15:11:05.143438Z"
+      "notes": "Mindstream ingest is live with five source lanes, schema validation, source-isolated failures, deterministic wwv fingerprinting and validity-aware valid/deduped/quarantined cockpit health after PRs #136/#139. Live local evidence still has latency open because sas-desk/pulse inputs are stale snapshots in the VM; first-seen latency semantics are being hardened before acceptance.",
+      "updated": "2026-12-15T15:42:17.580717Z"
     },
     "M2.10": {
       "status": "in_progress",
@@ -210,8 +210,8 @@
     },
     "M4.7": {
       "status": "blocked",
-      "notes": "Nebula uses batched dense rendering, compositor-friendly motion, reduced-motion support, and live VM probes near 58-60fps; exact mid-laptop 60fps acceptance still needs representative hardware verification and dependency-chain completion.",
-      "updated": "2026-12-15T11:15:52.954264+00:00"
+      "notes": "Nebula uses batched dense rendering, compositor-friendly motion, reduced-motion support, luminous torus/spiral scaffolding and truthful zero-fill ghost states after PR #141. Live VM visual verification passes; exact mid-laptop 60fps acceptance still needs representative hardware verification and dependency-chain completion.",
+      "updated": "2026-12-15T15:42:17.580717Z"
     },
     "M4.8": {
       "status": "completed",
@@ -220,8 +220,8 @@
     },
     "M4.9": {
       "status": "blocked",
-      "notes": "Per-engine cockpits, mission control and visual verification exist. Live post-deploy verification on 2026-12-15 passed 18/19 views; Atlas content was complete but the software-rendered VM wall-clock probe was about 6.5s versus the 5s screenshot gate, so dense-render optimization and final evidence review remain open.",
-      "updated": "2026-12-15T15:11:05.143438Z"
+      "notes": "Per-engine cockpits, mission control and visual verification exist. After the corrected per-page-load timing harness in PR #142, live post-deploy verification passed 19/19 views, including Atlas at 3.241s max page-load proof in the software-rendered VM. Formal acceptance remains blocked by dependency-chain completion and final evidence review.",
+      "updated": "2026-12-15T15:42:17.580717Z"
     },
     "M4.10": {
       "status": "completed",
