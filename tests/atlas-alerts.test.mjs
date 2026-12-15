@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,readFileSync,rmSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {appendAlertEvents,atlasAlertsReport,authorizeApiKey,createRateLimiter,deriveAtlasAlerts,deriveProductAlerts,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,authorizeOperatorToken,readAlertEvents,webhookSignature} from '../atlas/alerts.mjs'
+import {appendAlertEvents,appendAlertLabel,alertPrecision,alertType,atlasAlertsReport,authorizeApiKey,createRateLimiter,deriveAtlasAlerts,deriveProductAlerts,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,authorizeOperatorToken,readAlertEvents,webhookSignature} from '../atlas/alerts.mjs'
 
 const policy={default:'deny',sources:{'earth.hormuz-crossings':{license:'CC BY 4.0',attribution:'Fixture attribution'}}}
 const allowedEvent={entityId:'entity-1',pluginId:'earth.hormuz-crossings',label:'Hormuz crossing anomaly',latitude:26,longitude:56,timestamp:'2026-12-14T12:00:00Z',kind:'conflict',severity:.91}
@@ -88,6 +88,29 @@ test('alert append validates contracts and dedupes by sourceRef',()=>{
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 
+
+test('operator labels append safely and compute per-type precision from latest labels',t=>{
+ const dir=tmpdirPath()
+ t.after(()=>rmSync(dir,{recursive:true,force:true}))
+ const productPolicy={default:'deny',sources:{'earth.sec-current-nt10q-late-filings':{license:'SEC public filing data',attribution:'SEC attribution'}}}
+ const event={entityId:'sec-1',pluginId:'earth.sec-current-nt10q-late-filings',label:'Example NT 10-Q filing',timestamp:'2026-12-15T00:00:00Z',severity:.9,facts:{formType:'NT 10-Q',eventType:'late-filing-notification',accessionNumber:'0001'}}
+ const {alerts}=deriveProductAlerts({worldEvents:[event],generatedAt:'2026-12-15T00:05:00Z'},{policy:productPolicy})
+ appendAlertEvents(dir,alerts)
+ assert.equal(alertType(alerts[0].sourceRef),'sec-late-filing')
+ const first=appendAlertLabel(dir,{alertId:alerts[0].id,label:'false_positive',at:'2026-12-15T01:00:00Z'})
+ const second=appendAlertLabel(dir,{alertId:alerts[0].id,label:'true_positive',at:'2026-12-15T01:05:00Z'})
+ assert.notEqual(first.id,second.id)
+ const report=atlasAlertsReport(dir)
+ assert.equal(report.labelStates[alerts[0].id],'true_positive')
+ const sec=report.precision.find(row=>row.type==='sec-late-filing')
+ assert.equal(sec.truePositive,1)
+ assert.equal(sec.falsePositive,0)
+ assert.equal(sec.precision,1)
+ assert.deepEqual(alertPrecision(report.alerts,[])[0].unlabeled,1)
+ assert.throws(()=>appendAlertLabel(dir,{alertId:alerts[0].id,label:'bad'}),/label must/)
+ assert.throws(()=>appendAlertLabel(dir,{alertId:'missing',label:'unclear'}),/not found/)
+})
+
 test('atlas ingest fetches internal wwv intelligence and stores derived alerts',async()=>{
  const dir=tmpdirPath()
  try{
@@ -165,9 +188,18 @@ test('webhook failures backoff before retry and eventually succeed',async()=>{
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 
+test('atlas cockpit exposes truthful operator labeling controls',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ const docs=readFileSync(new URL('../docs/atlas-alerts.md',import.meta.url),'utf8')
+ for(const needle of ['alertConsole','atlas-alerts-cockpit','data-alert-label','OPERATOR LABELS TRAIN PRECISION','true_positive','false_positive','unclear'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['.alertconsole','.alertrow','.labelbtn.active'])assert.ok(css.includes(needle),needle)
+ assert.ok(docs.includes('must not be marked complete from implementation alone'))
+})
+
 test('server wires atlas api, operator endpoints and scheduled delivery',()=>{
  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
- for(const needle of ['/api/atlas-alerts','/atlas-alerts/publish','/atlas-alerts/deliver','runAtlasAlerts','x-atlas-operator'])assert.ok(server.includes(needle),needle)
+ for(const needle of ['/api/atlas-alerts','/atlas-alerts-cockpit','/atlas-alerts/label','/atlas-alerts/publish','/atlas-alerts/deliver','runAtlasAlerts','x-atlas-operator'])assert.ok(server.includes(needle),needle)
  assert.ok(readFileSync(new URL('../atlas/alerts.mjs',import.meta.url),'utf8').includes('ATLAS_API_KEYS'))
  const docs=readFileSync(new URL('../docs/atlas-alerts.md',import.meta.url),'utf8')
  assert.match(docs,/default-deny/)

@@ -184,6 +184,60 @@ export function deriveProductAlerts(snapshot,{policy=loadSourcePolicy(),powerSpi
  return {alerts,skipped}
 }
 
+
+export function alertType(sourceRef){
+ const ref=String(sourceRef||'')
+ for(const type of ['sec-late-filing','grid-power','macro-surprise','hormuz-transit'])if(ref.includes(`atlas:product:${type}:`))return type
+ if(ref.startsWith('wwv:correlation:'))return 'correlation'
+ if(ref.startsWith('wwv:world:'))return 'world-event'
+ return 'other'
+}
+
+export function readAlertLabels(dir){
+ const file=join(dir,'labels.jsonl')
+ if(!existsSync(file))return []
+ return readFileSync(file,'utf8').split('\n').filter(Boolean).map(line=>{
+  try{return JSON.parse(line)}catch{return null}
+ }).filter(Boolean)
+}
+
+export function latestAlertLabels(labels){
+ const latest=new Map()
+ for(const row of labels||[])if(row?.alertId)latest.set(row.alertId,row)
+ return latest
+}
+
+export function appendAlertLabel(dir,{alertId,label,operator='operator:web',at=new Date().toISOString()}={}){
+ const alert=readAlertEvents(dir).find(item=>item.id===alertId)
+ if(!alert)throw Error('atlas alert not found')
+ if(!['true_positive','false_positive','unclear'].includes(label))throw Error('label must be true_positive, false_positive or unclear')
+ mkdirSync(dir,{recursive:true})
+ const row={schemaVersion:1,id:`label_${hash(`${alertId}:${label}:${at}`).slice(0,24)}`,at,alertId,label,operator:String(operator||'operator:web').slice(0,120)}
+ appendFileSync(join(dir,'labels.jsonl'),`${JSON.stringify(row)}\n`)
+ return row
+}
+
+export function alertPrecision(alerts,labels){
+ const latest=latestAlertLabels(labels)
+ const byType={}
+ for(const alert of alerts||[]){
+  const type=alertType(alert.sourceRef)
+  if(!byType[type])byType[type]={type,alerts:0,unlabeled:0,truePositive:0,falsePositive:0,unclear:0,precision:null}
+  const bucket=byType[type]
+  bucket.alerts++
+  const label=latest.get(alert.id)?.label
+  if(label==='true_positive')bucket.truePositive++
+  else if(label==='false_positive')bucket.falsePositive++
+  else if(label==='unclear')bucket.unclear++
+  else bucket.unlabeled++
+ }
+ for(const bucket of Object.values(byType)){
+  const decided=bucket.truePositive+bucket.falsePositive
+  bucket.precision=decided?bucket.truePositive/decided:null
+ }
+ return Object.values(byType).sort((a,b)=>a.type.localeCompare(b.type))
+}
+
 export function readAlertEvents(dir){
  const file=join(dir,'Alert.jsonl')
  if(!existsSync(file))return []
@@ -345,5 +399,14 @@ export async function deliverAlertWebhooks(options={}){
 
 export function atlasAlertsReport(dir='runtime/atlas-alerts',{limit=100}={}){
  const alerts=readAlertEvents(dir).slice(-limit).reverse()
- return {generatedAt:new Date().toISOString(),alerts,count:alerts.length,severities:alerts.reduce((acc,alert)=>({...acc,[alert.severity]:(acc[alert.severity]||0)+1}),{})}
+ const labels=readAlertLabels(dir)
+ const latest=latestAlertLabels(labels)
+ return {
+  generatedAt:new Date().toISOString(),
+  alerts,
+  count:alerts.length,
+  severities:alerts.reduce((acc,alert)=>({...acc,[alert.severity]:(acc[alert.severity]||0)+1}),{}),
+  labelStates:Object.fromEntries([...latest.entries()].map(([alertId,row])=>[alertId,row.label])),
+  precision:alertPrecision(alerts,labels)
+ }
 }

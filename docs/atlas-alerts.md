@@ -47,3 +47,7 @@ Webhook configuration:
 `infra/docker-compose.yml` passes all four Atlas variables through when they are exported by the secrets manager before `infra/stack.sh`; empty values leave the output disabled or fail closed.
 
 No webhook is attempted when either value is absent. No live trading, publishing, or external autonomy is enabled by this service.
+
+## Operator labeling and precision
+
+The protected Atlas cockpit (`#atlas`, served only on loopback with the Meridian UI header) exposes the newest derived alerts with `correct`, `false`, and `unclear` labels. Labels are append-only rows in `runtime/atlas-alerts/labels.jsonl`; the newest label for an alert wins. `atlasAlertsReport` computes per-alert-type precision as `true_positive / (true_positive + false_positive)` and excludes `unclear` from the denominator. This is the measurement foundation for the M6.3 acceptance gate; the gate itself still requires two weeks of real operator labels and at least 70% precision per alert type, so it must not be marked complete from implementation alone.

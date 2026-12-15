@@ -33,7 +33,7 @@ import {businessReview,fileBusinessReview,monthTrips,reviewMonthFor} from './bus
 import {strataReport,theoryNote} from './strata.mjs'
 import {mindstreamReport,mindstreamTrace} from './mindstream.mjs'
 import {ingestMindstream,readSignalEvents} from './mindstream-ingest.mjs'
-import {atlasAlertsReport,authorizeApiKey,authorizeOperatorToken,createRateLimiter,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,readAlertEvents} from './atlas/alerts.mjs'
+import {appendAlertLabel,atlasAlertsReport,authorizeApiKey,authorizeOperatorToken,createRateLimiter,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,readAlertEvents} from './atlas/alerts.mjs'
 import {loadEdgeLabDatasets,runCoachExperiment} from './coach.mjs'
 import {nebulaReport} from './nebula.mjs'
 import {engineCockpits} from './engines.mjs'
@@ -577,6 +577,7 @@ async function action(path,data){
     return {notes:search(data.q),graph:related(data.q).graph}
   }
   if(path==='/approvals/request')return requestApproval(approvalStore,approvalCorpus,data)
+  if(path==='/atlas-alerts/label')return appendAlertLabel('runtime/atlas-alerts',{alertId:data.alertId,label:data.label,operator:data.operator||'operator:web'})
   if(path==='/atlas-alerts/publish'){
    const alert=readAlertEvents('runtime/atlas-alerts').find(item=>item.id===data.alertId)
    if(!alert)throw Error('atlas alert not found')
@@ -750,6 +751,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/mindstream-ingest')return res.end(JSON.stringify(mindstreamIngestInfo))
     if(req.method==='GET'&&path==='/coach')return res.end(JSON.stringify(coachInfo))
     if(req.method==='GET'&&path==='/atlas-alerts')return res.end(JSON.stringify({...atlasAlertsReport('runtime/atlas-alerts'),ingest:atlasAlertInfo}))
+    if(req.method==='GET'&&path==='/atlas-alerts-cockpit')return res.end(JSON.stringify({...atlasAlertsReport('runtime/atlas-alerts'),ingest:atlasAlertInfo}))
     if(req.method==='GET'&&path==='/nebula')return res.end(JSON.stringify(nebulaData()))
     if(req.method==='GET'&&path==='/engines')return res.end(JSON.stringify({engines:enginesData(),generatedAt:new Date().toISOString()}))
     if(req.method==='GET'&&path==='/quota')return res.end(JSON.stringify({quota:quotaSnapshot(),policy:'automatic pulse/sweep heartbeats only Mon–Fri 09:00–16:15 ET; daily unit cap with 70% alert; manual operator runs remain available within cap'}))

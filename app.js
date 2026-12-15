@@ -37,13 +37,14 @@ function expandGeoPayload(desk){
 const active=j=>['waiting','running','queued'].includes(j.status)
 const hashViews={memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'}
 const viewForHash=()=>hashViews[location.hash.slice(1)]||'Overview'
-let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,nebulaData,engineData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
+let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,nebulaData,engineData,atlasAlertData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
 function resetViewData(){
  if(view==='Brain')brain=null
  if(view==='Mindstream')mindstreamData=null
  if(view==='Nebula')nebulaData=null
  if(view==='Engines')engineData=null
  if(view==='Strata')strataJournal=null
+ if(view==='Atlas')atlasAlertData=null
  if(view==='Pipeline')pipeline=null
  if(view==='Budget')budgetGate=null
  if(view==='Pnl')pnlBoard=null
@@ -91,6 +92,7 @@ async function load(force=true){
     if(view==='Brain'||view==='Workspace')brain=await api('brain')
     costs=await api('costs')
     if(view==='Overview')brainInfo=await api('brain-summary')
+    if(view==='Atlas')atlasAlertData=await api('atlas-alerts-cockpit')
     if(view==='Strata')strataJournal=await api('strata')
     if(view==='Mindstream')mindstreamData=await api('mindstream')
     if(view==='Nebula')nebulaData=await api('nebula')
@@ -100,7 +102,7 @@ async function load(force=true){
     if(view==='Overview'||view==='Pnl')pnlBoard=await api('pnl')
     if(view==='Approvals')approvalInbox=await api('approvals')
     const fingerprintState=view==='Atlas'?{desk:atlasFingerprint(next.desk),notes:next.notes,market:next.market}:next
-    const fingerprint=stableJson({view,state:fingerprintState,costs:view==='Atlas'?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,nebulaData,engineData,pipeline,budgetGate,pnlBoard,approvalInbox})
+    const fingerprint=stableJson({view,state:fingerprintState,costs:view==='Atlas'?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts}:null,pipeline,budgetGate,pnlBoard,approvalInbox})
     const changed=!renderFingerprint||fingerprint!==renderFingerprint
     renderFingerprint=fingerprint
     state=next
@@ -795,6 +797,26 @@ async function loadSources(query='',force=false){
  }
 }
 const layers={world:true,mind:true,routes:true}
+function atlasAlertType(sourceRef){
+ const ref=String(sourceRef||'')
+ for(const type of ['sec-late-filing','grid-power','macro-surprise','hormuz-transit'])if(ref.includes(`atlas:product:${type}:`))return type
+ if(ref.startsWith('wwv:correlation:'))return 'correlation'
+ if(ref.startsWith('wwv:world:'))return 'world-event'
+ return 'other'
+}
+function alertConsole(){
+ const report=atlasAlertData
+ if(!report)return ''
+ const precision=(report.precision||[]).map(row=>`<small>${esc(row.type)}<b>${row.precision===null?'—':Math.round(row.precision*100)+'%'}</b><span>${row.truePositive+row.falsePositive} labeled / ${row.alerts} shown</span></small>`).join('')
+ const rows=(report.alerts||[]).slice(0,24).map(alert=>{
+  const label=report.labelStates?.[alert.id]
+  const type=atlasAlertType(alert.sourceRef)
+  const button=(value,text)=>`<button class="labelbtn ${label===value?'active':''}" data-alert-id="${esc(alert.id)}" data-alert-label="${value}">${text}</button>`
+  return `<div class="alertrow ${esc(alert.severity)}"><div><b>${esc(type)}</b><span class="tag">${esc(alert.severity)}</span><small>${time(alert.at)} · ${esc(alert.centerId)} · ${esc(alert.mode)}</small><p>${esc(alert.message)}</p></div><div class="labeltools">${button('true_positive','correct')}${button('false_positive','false')}${button('unclear','unclear')}</div></div>`
+ }).join('')
+ return `<article class="stack alertconsole"><div class="row"><h2>Atlas alert console</h2><small>${report.count||0} RECENT DERIVED ALERTS · OPERATOR LABELS TRAIN PRECISION</small></div>
+ <div class="metrics alertprecision">${precision||'<small>No alert types yet.</small>'}</div><div class="alertrows">${rows||'<small>No derived alerts yet.</small>'}</div></article>`
+}
 function atlasView(){
   const d=state.desk
   return `<article class="stack"><div class="row"><h2>Catalyst atlas</h2><div class="tools">
@@ -806,7 +828,7 @@ function atlasView(){
     ${d.entityStats?`<div class="metrics atlasmetrics"><small>Stored entities<b>${Number(d.entityStats.storedEntities||0).toLocaleString()}</b></small><small>Signed sample<b>${Number(d.entityStats.signedSampleEntities||0).toLocaleString()}</b></small><small>Rendered<b>${Number(d.events.length||0).toLocaleString()}</b></small><small>Layers<b>${Number(d.entityStats.layerCount||0).toLocaleString()}</b></small><small>Sample<b>${d.entityStats.truncated?'bounded':'complete'}</b></small></div>`:''}</article>
   <div class="grid"><article><h2>Quotes <small class="gold">${esc(d.date?.slice(0,10)||'')}</small></h2><div class="scroll">${d.quotes.map(q=>`<div class="line row">${q.ticker} <b>${q.price}</b> <small class="${q.change<0?'negative':'mint'}">${q.change>0?'+':''}${q.change}%</small></div>`).join('')||'No archived quotes.'}</div>
     <h2>Desk theories</h2><div class="scroll">${d.theories.map(t=>`<div class="line row" title="${esc(t.title)}">${t.id} <b>${esc(t.underlying||'')}</b> ${esc(t.structure||'')} <small class="${t.verdict==='APPROVED'?'mint':t.verdict==='REJECTED'?'negative':'gold'}">${t.verdict}</small></div>`).join('')||'No theories archived.'}</div></article>
-    <article><h2>Source constellation</h2><form id="sourcefilter" class="tools"><input id="sourceq" data-focus-key="sourceq" placeholder="Search 30k+ indexed world sources" value="${esc(atlasSourceQuery)}"><button>Filter</button></form><div class="scroll sourcebrowser" data-preserve-scroll="sources" id="sources"><small>Source catalog loading…</small></div><h2>Located events</h2><div class="scroll">${d.events.slice(0,200).map((e,index)=>`<button type="button" class="line atlasentity" data-atlas-entity="${index}">${e.ticker?`<b>${esc(e.ticker)}</b>`:''} ${esc(e.title)}<br><small>${esc(e.city)} &middot; ${esc(e.theme)} &middot; ${esc(e.source)} &middot; sev ${e.severity??'—'}</small></button>`).join('')||'No located events.'}${d.events.length>200?`<small>Showing first 200 of ${d.events.length}; use the map probe/click for dense entities.</small>`:''}</div></article></div>`
+    <article><h2>Source constellation</h2><form id="sourcefilter" class="tools"><input id="sourceq" data-focus-key="sourceq" placeholder="Search 30k+ indexed world sources" value="${esc(atlasSourceQuery)}"><button>Filter</button></form><div class="scroll sourcebrowser" data-preserve-scroll="sources" id="sources"><small>Source catalog loading…</small></div><h2>Located events</h2><div class="scroll">${d.events.slice(0,200).map((e,index)=>`<button type="button" class="line atlasentity" data-atlas-entity="${index}">${e.ticker?`<b>${esc(e.ticker)}</b>`:''} ${esc(e.title)}<br><small>${esc(e.city)} &middot; ${esc(e.theme)} &middot; ${esc(e.source)} &middot; sev ${e.severity??'—'}</small></button>`).join('')||'No located events.'}${d.events.length>200?`<small>Showing first 200 of ${d.events.length}; use the map probe/click for dense entities.</small>`:''}</div></article></div>${alertConsole()}`
 }
 async function openAtlasEntity(entity){
  try{
@@ -1433,6 +1455,7 @@ document.onclick=e=>{
   if(b.approve)action('approvals/decide',{id:b.approve,decision:'approved',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
   if(b.reject)action('approvals/decide',{id:b.reject,decision:'rejected',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
   if(b.sourceActivate)action('wwv-sources/activate',{id:b.sourceActivate}).then(()=>loadSources(atlasSourceQuery,true)).catch(error)
+  if(b.alertLabel)action('atlas-alerts/label',{alertId:b.alertId,label:b.alertLabel,operator:'operator:web'}).then(async()=>{atlasAlertData=await api('atlas-alerts-cockpit');render()}).catch(error)
   if(b.action)action(b.action,{}).then(render)
   if(b.note!=null){current=b.note;render();if(innerWidth<760)$('.reader').scrollIntoView()}
   if(b.mk!=null){mindhidden.has(b.mk)?mindhidden.delete(b.mk):mindhidden.add(b.mk);e.target.classList.toggle('off');mindrepaint?.();return}
