@@ -783,18 +783,40 @@ function unified(canvas){
   const delta=m.points.at(-1).equity-10000
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   canvas.repaint=()=>paint(window.performance.now())
+  const hitCell=16
+  const hitIndex=new Map()
+  pts.forEach((p,index)=>{
+    const key=`${Math.floor(p.p[0]/hitCell)}:${Math.floor(p.p[1]/hitCell)}`
+    if(!hitIndex.has(key))hitIndex.set(key,[])
+    hitIndex.get(key).push(index)
+  })
   const hitEntity=e=>{
+    const cx=Math.floor(e.offsetX/hitCell),cy=Math.floor(e.offsetY/hitCell)
     let best=null,bestDistance=Infinity
-    for(const p of pts){
-      const distance=Math.hypot(p.p[0]-e.offsetX,p.p[1]-e.offsetY)
-      if(distance<bestDistance){best=p;bestDistance=distance}
+    for(let gx=cx-1;gx<=cx+1;gx++)for(let gy=cy-1;gy<=cy+1;gy++){
+      for(const index of hitIndex.get(`${gx}:${gy}`)||[]){
+        const p=pts[index]
+        const distance=Math.hypot(p.p[0]-e.offsetX,p.p[1]-e.offsetY)
+        if(distance<bestDistance){best=p;bestDistance=distance}
+      }
     }
     return best?{p:best,d:bestDistance}:null
   }
-  canvas.onpointermove=e=>{
+  const idleProbe=`${d.events.length} located events · ${d.unmatched} unmatched headlines · ${ring.length} memory nodes${dense?' · density-optimized rendering':''}`
+  let pendingHit=null,hitFrame=0,probeText='',cursorValue=''
+  function applyHit(){
+    hitFrame=0
+    const e=pendingHit
+    if(!e)return
     const near=hitEntity(e)
-    canvas.style.cursor=near&&near.d<14?'pointer':'default'
-    $('#probe').textContent=near&&near.d<14?`${near.p.title} — ${near.p.city} / ${near.p.ticker||"unmapped"} / ${near.p.source} · click for corpus evidence`:`${d.events.length} located events · ${d.unmatched} unmatched headlines · ${ring.length} memory nodes${dense?' · density-optimized rendering':''}`
+    const nextCursor=near&&near.d<14?'pointer':'default'
+    if(nextCursor!==cursorValue){canvas.style.cursor=nextCursor;cursorValue=nextCursor}
+    const nextText=near&&near.d<14?`${near.p.title} — ${near.p.city} / ${near.p.ticker||"unmapped"} / ${near.p.source} · click for corpus evidence`:idleProbe
+    if(nextText!==probeText){$('#probe').textContent=nextText;probeText=nextText}
+  }
+  canvas.onpointermove=e=>{
+    pendingHit={offsetX:e.offsetX,offsetY:e.offsetY}
+    if(!hitFrame)hitFrame=requestAnimationFrame(applyHit)
   }
   canvas.onpointerleave=()=>{canvas.style.cursor='default'}
   canvas.onclick=e=>{
