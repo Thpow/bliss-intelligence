@@ -46,6 +46,7 @@ async function load(force=true){
     graph??=await api('graph')
     borders??=await api('atlas')
     const next=await api('state')
+    if(view==='Mind'||view==='Memory')next.notes=(await api('notes-full')).notes
     if(view==='Brain'||view==='Workspace')brain=await api('brain')
     costs=await api('costs')
     if(view==='Overview')brainInfo=await api('brain-summary')

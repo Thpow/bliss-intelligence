@@ -37,7 +37,7 @@ export function outlets({market,desk,jobs}){
       gate:'100 sessions or 5 wishlist signups before any spend',status:existsSync('../src/data.js')?'armed':'draft',note:'wolc sibling app'}
   ].map(o=>({...o,breakEven:Math.ceil(o.fixed/o.price),targetMrr:o.price*o.target,deliverables:delivered(o.id)}))
   return {
-    asOf:new Date().toISOString(),
+    asOf:new Date(Math.floor(Date.now()/60000)*60000).toISOString(),
     gate:{cap:3,active,queued,paperPnl:market.points.at(-1).equity-10000,externalSpend:0,
       policy:'Research, drafts and paper experiments only. No broker, publishing, checkout or ad spend is connected.',
       skipped:[
