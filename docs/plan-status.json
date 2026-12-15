@@ -1,317 +1,317 @@
 {
-  "version": "2.0",
-  "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-15T16:23:28.943020Z",
-  "tasks": {
-    "M0.1": {
-      "status": "completed",
-      "notes": "Private GitHub repo exists and was cloned successfully; runtime/ and secrets are absent from the tracked tree.",
-      "updated": "2026-12-14T03:34:22.310002Z"
-    },
-    "M0.2": {
-      "status": "completed",
-      "notes": "No packaging/android/release.keystore or other keystore is tracked in the Bliss repo; *.keystore is now ignored so future signing keys cannot be committed accidentally. The committed-secret scanner and CI history scan continue to pass. No existing key material was present to rotate in this repository.",
-      "updated": "2026-12-15T09:59:38.535240Z"
-    },
-    "M0.3": {
-      "status": "completed",
-      "notes": "Compositum PR #1 deletes IDE credential extraction and requires explicit MOONEY_ACP_API_KEY; full offline validation passed.",
-      "updated": "2026-12-14T05:52:35.364467Z"
-    },
-    "M0.4": {
-      "status": "completed",
-      "notes": "Compositum PR #1 makes automatic promotion fail closed unless both AUTO_PROMOTION_ENABLED=true and operator state/approve-auto-promotion exist; regression tests cover env/.env/unreadable-file cases.",
-      "updated": "2026-12-14T05:52:35.364467Z"
-    },
-    "M0.5": {
-      "status": "completed",
-      "notes": "sas PR #37 keeps Robinhood autonomy off after OAuth unless WWV_TRADING_AUTONOMY is explicitly true; regression tests pass.",
-      "updated": "2026-12-14T05:52:35.364467Z"
-    },
-    "M0.6": {
-      "status": "completed",
-      "notes": "sas PR #40 enforces one live runtime per Robinhood account with PostgreSQL advisory locks, fail-closed no-store behavior, audit events, release on disconnect, and a two-runtime PostgreSQL integration test.",
-      "updated": "2026-12-14T05:52:35.364467Z"
-    },
-    "M0.7": {
-      "status": "completed",
-      "notes": "sas PR #38 keys open-position and daily-premium counters by paper/robinhood mode, displays separated usage, and regression-tests that paper activity cannot consume live budget.",
-      "updated": "2026-12-14T05:52:35.364467Z"
-    },
-    "M0.8": {
-      "status": "human_required",
-      "notes": "Requires operator action; prepare inputs before escalation.",
-      "updated": "2026-12-14T03:34:22.310002Z"
-    },
-    "M0.9": {
-      "status": "completed",
-      "notes": "Bliss and Compositum now have committed-secret scanners, CI history scans, and pre-push hooks; Compositum implementation is in PR #2.",
-      "updated": "2026-12-14T05:52:35.364467Z"
-    },
-    "M0.10": {
-      "status": "completed",
-      "notes": "docs/plan-status.json covers all 62 task-graph entries and validates with tools/validate-plan-status.mjs; linked from vault/Mission control.md.",
-      "updated": "2026-12-14T03:35:41.161170Z"
-    },
-    "M1.1": {
-      "status": "completed",
-      "notes": "corpus/sealed.mjs implements append-only hash-chained entries with provenance, source refs and parent revisions; tests cover tamper detection and immutable edits.",
-      "updated": "2026-12-14T03:36:09.207938Z"
-    },
-    "M1.2": {
-      "status": "completed",
-      "notes": "corpus/proof.mjs exports UTC daily merkle roots and entry proofs with chain suffixes; tools/export-proof.mjs writes proofs/roots and dependency-free tools/verify-proof.mjs verifies entry hashes, chain linkage, merkle paths and expected roots/heads. Tests prove standalone verification passes and corrupted copies fail.",
-      "updated": "2026-12-14T05:07:41.976Z"
-    },
-    "M1.3": {
-      "status": "completed",
-      "notes": "corpus/living.mjs regenerates marked note sections with entry-id citations, verifies citation resolution, preserves human lines, and tools/update-living-notes.mjs scans the vault.",
-      "updated": "2026-12-14T03:39:28.585152Z"
-    },
-    "M1.4": {
-      "status": "completed",
-      "notes": "corpus/recall.mjs implements ranked budget-aware packing with dedupe, recency and diversity; docs/recall-benchmark.json logs 20 exact-answer queries at quality=1, hitRate=1, budget 24.99% of naive tokens.",
-      "updated": "2026-12-14T03:42:00.658132Z"
-    },
-    "M1.5": {
-      "status": "blocked",
-      "notes": "MCP server/tools remember/search/read/cite/list_recent are implemented and generic cross-client proof passes: one client writes a machine-provenance memory and a second read-only client finds, reads, cites and lists it with hash-chain verification. Claude Code is not installed/authenticated in the available runtime, so the final Claude-plus-generic-client acceptance proof cannot be executed yet.",
-      "updated": "2026-12-15T11:58:17.797746Z"
-    },
-    "M1.6": {
-      "status": "completed",
-      "notes": "corpus/importers.mjs plus tools/import-captures.mjs implement independent Claude/Codex, ChatGPT/Claude/Gemini web export, Obsidian scan/watch, git history, and Slack import switches; sample-corpus tests verify idempotency, original timestamps, human/machine provenance, and revision parents.",
-      "updated": "2026-12-14T04:40:05.768700Z"
-    },
-    "M1.7": {
-      "status": "completed",
-      "notes": "625/625 vault notes migrated into runtime/corpus with hash chain valid, exact bodies/wikilinks preserved, timestamps/provenance matched, and verify:migration recall 20/20 vs meridian baseline 15/20 (no regression). Evidence: docs/vault-migration.json.",
-      "updated": "2026-12-14T04:47:09.732399Z"
-    },
-    "M2.1": {
-      "status": "human_required",
-      "notes": "Requires operator action; prepare inputs before escalation.",
-      "updated": "2026-12-14T03:34:22.310002Z"
-    },
-    "M2.2": {
-      "status": "blocked",
-      "notes": "Compose implementation and health evidence are strong: one command brings the stack up, required services have restart policies/healthchecks, exit-engine heartbeat runs inside wwv-server with no agent session, and underlying-bar/recorder evidence is mounted into Bliss. The isolated restart-evidence harness now statically verifies production restart policies and proves Docker restart-on-failure with a networkless read-only Alpine canary in a separate project, including cleanup and no secret-bearing inspect output. Formal acceptance remains blocked by M2.1 production host/secrets and real Slack credential validation, not by the local compose evidence path.",
-      "updated": "2026-12-15T16:23:28.943020Z"
-    },
-    "M2.3": {
-      "status": "blocked",
-      "notes": "Heartbeat watchdog implementation is merged and tested locally; production paging acceptance is blocked by the M2.1/M2.2 host/secrets chain.",
-      "updated": "2026-12-15T08:39:06.546550Z"
-    },
-    "M2.4": {
-      "status": "completed",
-      "notes": "ledger/migrations/0001-unified-ledger.sql creates centers, accounts, orders, fills, positions and cashflows with paper/live checks, provenance columns, foreign keys and numeric constraints; node:sqlite helpers perform idempotent upserts and tests cover migration idempotency, provenance and mode isolation.",
-      "updated": "2026-12-14T05:55:55.801207Z"
-    },
-    "M2.5": {
-      "status": "completed",
-      "notes": "ledger/sas-adapter.mjs plus tools/import-sas-ledger.mjs import sas performance/orders.json read-only into PC3 with stable ids, live mode mapping and operator reconciliation reports. Real historical import ran twice idempotently: 32 orders, 14 fills, statuses 14 filled / 15 unconfirmed / 3 cancelled.",
-      "updated": "2026-12-14T06:02:09.562557Z"
-    },
-    "M2.6": {
-      "status": "completed",
-      "notes": "ledger/mooney-adapter.mjs plus tools/import-mooney-ledger.mjs import mooney journals and live.sqlite3 read-only into PC4. Paper/live rows are separate; a real 4-window offline simulation imported idempotently as 42 fill orders with benchmark realized P&L exactly -365 cents, and regression tests enforce paper/live separation plus <1 cent benchmark agreement.",
-      "updated": "2026-12-14T06:06:21.852713Z"
-    },
-    "M2.7": {
-      "status": "completed",
-      "notes": "ledger/costs.mjs plus tools/import-cost-ledger.mjs import LLM/API/hosting/data costs as idempotent negative cashflows from CSV, provider-cost JSON, or an operator-supplied provider cost endpoint using environment-held keys. Missing centers default to OPS; monthly provider/type/center groupings are exposed at /costs and visible on the Overview cost-ledger card. Verified twice-import idempotence: 2 rows then 0 new cashflows, monthly OPS/PC5 totals correct.",
-      "updated": "2026-12-14T06:33:42.827382Z"
-    },
-    "M2.8": {
-      "status": "completed",
-      "notes": "contracts/*.schema.json defines Signal, Alert, Theory, Grade, Order, Fill, JournalEntry, Deliverable, CashFlow and MemoryEntry; Ajv validators plus writeContractRecord quarantine invalid payloads before producer writes.",
-      "updated": "2026-12-14T05:52:35.364467Z"
-    },
-    "M2.9": {
-      "status": "blocked",
-      "notes": "Mindstream ingest is live with five source lanes, schema validation, source-isolated failures, deterministic wwv fingerprinting and validity-aware valid/deduped/quarantined cockpit health after PRs #136/#139. The first-seen latency increment adds an append-only sourceRef sidecar while leaving Signal events/schema unchanged, separates pipeline first-seen latency from current source-data age, labels stale/no-new evidence truthfully, and reports unknown latency for pre-sidecar rows instead of fabricating provenance. Live acceptance still needs genuinely fresh production sourceRefs and a final policy decision on how no-new-evidence affects flowing status.",
-      "updated": "2026-12-15T16:05:11.268151Z"
-    },
-    "M2.10": {
-      "status": "in_progress",
-      "notes": "Bliss PR #25 implements the enforcing governor: market-hours automatic heartbeats, hourly zero-unit off-hours wake, per-agent daily budget accounting, 70% cockpit alert, and AGENTS.md documentation. Thirty-day zero-exhaustion acceptance still requires observation.",
-      "updated": "2026-12-14T09:45:08.561092Z"
-    },
-    "M3.1": {
-      "status": "blocked",
-      "notes": "Continuous public recorder and live freshness/gap instrumentation are running; acceptance still requires the runtime chain plus 30 days of clean capture.",
-      "updated": "2026-12-15T08:39:06.546550Z"
-    },
-    "M3.2": {
-      "status": "blocked",
-      "notes": "Replay fitness now includes deterministic stress regimes, epsilon-safe incumbent comparison, finite metric validation, explicit train/OOS windows and an idempotent run manifest/outbox after PR #135. Continuous scans key dataset hashes and harness versions; full acceptance still requires trustworthy real strategy replay evidence rather than only truthful rejection evidence.",
-      "updated": "2026-12-15T15:11:05.143438Z"
-    },
-    "M3.3": {
-      "status": "blocked",
-      "notes": "Three adapters still share one deterministic chronological harness with train/OOS windows, stress gates, idempotent outbox recovery, and living-note verdicts. The causal-audit increment now requires outcome-independent decisions(rows), probes those decisions under truncation/future mutation before any verdict append, deep-freezes adapter inputs, rejects trades without causal decisions, and reruns continuous evidence under harness causal-audit-v1. JavaScript still cannot prove arbitrary adapter internals without review/sandboxing, so this is an enforced behavioral contract rather than a hard security boundary.",
-      "updated": "2026-12-15T16:07:32.324473Z"
-    },
-    "M3.4": {
-      "status": "blocked",
-      "notes": "Public underlying bars are continuously collected and exported; authenticated Robinhood chain snapshots remain unavailable, so full options time-series acceptance is blocked by credentials/runtime dependencies.",
-      "updated": "2026-12-15T08:39:06.546550Z"
-    },
-    "M3.5": {
-      "status": "completed",
-      "notes": "ledger/attribution.mjs reconstructs closed round trips from sas order records, links terminal contracts, extracts explicit T-YYYY-NNN ids or deterministic LEGACY ids, computes initial-risk R and cent-reconciling thesis/timing/haircut/exit attribution. Frozen fixture evidence: 10 theory-attributed terminal round trips reproduce 3W/7L with net -$41.84 \u2248 -$43; complete reconstruction covers 12/12 closed positions with theory ids. /attribution exposes the runtime PC3 audit; docs/attribution-audit.md/json preserve the report. Caveat documented: historical closes are mostly unconfirmed order intents, not broker fill truth.",
-      "updated": "2026-12-14T07:51:24.205136Z"
-    },
-    "M3.6": {
-      "status": "completed",
-      "notes": "grader.mjs implements a 0-10 relevance/evidence/type-fit/actionability/risk rubric for signals, theories and deliverables with an off-task detector. server.mjs stores job grades and treats off-task or <4 outputs as worker failures, causing Omni to retry down the provider chain; Agent activity/detail surfaces scores. The frozen 20-brief eval set lives in evals/grader-briefs.json. Actual eval report: rules median 10.0, ollama-local median 9.0, both 0/20 off-task (0.0%, below 5%); local Ollama executed through local-link session 7b5bb6f6-1b0. End-to-end rules mission completed with grade 8/10.",
-      "updated": "2026-12-14T07:28:03.570331Z"
-    },
-    "M3.7": {
-      "status": "blocked",
-      "notes": "Coach proposal pipeline is implemented but currently insufficient-evidence because trustworthy closed round trips and M3.3 acceptance are missing.",
-      "updated": "2026-12-15T08:39:06.546550Z"
-    },
-    "M3.8": {
-      "status": "completed",
-      "notes": "ledger/expectancy.mjs groups attribution round trips by center and strategy, computes deterministic 90% percentile-bootstrap CIs over per-trip R, and encodes the promotion rule: minimum 5 round trips plus CI entirely above zero. Negative/inconclusive CI never promotes. /expectancy exposes runtime verdicts; /expectancy/file-recommendations files eligible strategies into the sealed approval inbox as clamp-change requests with autoApply=false and idempotent actionRef dedupe. Tests prove positive CI promotions, small-sample rejection, negative CI non-promotion, corpus sealing and no auto-application.",
-      "updated": "2026-12-14T07:58:22.139668Z"
-    },
-    "M4.1": {
-      "status": "completed",
-      "notes": "Growing-brain cockpit implemented with deterministic bilateral golden-angle layout, brainstem hash-chain spine, additive glow, pan/zoom, persistent click-to-read entry inspection, live corpus polling and fresh-entry pulse. Locally verified with 626 sealed entries visibly extending in real time; synthetic 5k-node canvas benchmark rendered at 60.3 fps; zero copied assets.",
-      "updated": "2026-12-14T06:26:02.406574Z"
-    },
-    "M4.2": {
-      "status": "blocked",
-      "notes": "Living Earth consumes the Rust wwv ingest/API boundary without vendored ELv2 code and renders 10k-scale entities through WebGL with coastlines, click-to-corpus evidence, cached world geometry after PR #134, and source-to-entity catalog linkage after PR #137. The new executable probe writes runtime/m4-2-atlas-acceptance.json; live VM evidence passed with 10,000 rendered events, 27,087 stored entities, 88 layers, signed-sample evidence, exact click evidence sealed and recalled through the corpus. Formal acceptance remains blocked by dependency-chain completion, representative mid-laptop framerate measurement, and the ELv2 license decision.",
-      "updated": "2026-12-15T15:52:14.457190Z"
-    },
-    "M4.3": {
-      "status": "blocked",
-      "notes": "Mindstream implements radial live events, alert-to-grade filaments, source/grade/decision cards, curved animations, truthful configured-source zero state, desktop plus explicit 390x844 mobile visual verification, and live signal events. Formal acceptance remains dependency-blocked by M2.9 production ingestion proof.",
-      "updated": "2026-12-15T11:58:17.797746Z"
-    },
-    "M4.4": {
-      "status": "completed",
-      "notes": "pipeline/status.mjs implements PC3/PC4 listener, grader, filter, sizer, executor and exit-manager state derivation from atomic runtime heartbeats plus ledger fallback. /pipeline and the Pipeline cockpit poll every 5s; fresh runtime states render within the 10s active window as active/idle/blocked colors. Verified live heartbeats for both desks and an explicit PC3 executor human-approval block in browser; stale/missing runtimes remain truthful idle/blocked rather than fabricated active.",
-      "updated": "2026-12-14T06:39:56.214295Z"
-    },
-    "M4.5": {
-      "status": "completed",
-      "notes": "ledger/budgets.mjs derives PC3/PC4 paper/live budget usage directly from unified-ledger orders, with cap-consuming active buy orders separated by mode. /budgets and the Budget cockpit render a daily cap line, per-trade utilization bars, couldn't-afford cards for per-trade/daily-cap breaches, and skipped-trade cards whose count is computed from the same rejected/filter-rejection ledger rows. Verified against live imported sas/mooney runtime data in browser; inline cockpit styles required an explicit style-src CSP allowance.",
-      "updated": "2026-12-14T06:55:57.449923Z"
-    },
-    "M4.6": {
-      "status": "blocked",
-      "notes": "Strata visual journal and truthful open-position orbit are implemented; coach/trade-link acceptance is blocked by M3.7 proposal evidence.",
-      "updated": "2026-12-15T08:39:06.546550Z"
-    },
-    "M4.7": {
-      "status": "blocked",
-      "notes": "Nebula uses batched dense rendering, compositor-friendly motion, reduced-motion support, luminous torus/spiral scaffolding and truthful zero-fill ghost states after PR #141. Atlas dense entities now use split bloom/core backing-store caches after the m4-7 lane patch: a 10,000-entity software-rendered interaction benchmark improved warm layer-invalidated repaint cost from about 34.3ms mean to 1.17ms mean. Full visual verification remains 19/19. Exact mid-laptop 60fps acceptance still needs representative hardware verification and dependency-chain completion.",
-      "updated": "2026-12-15T15:54:16.925840Z"
-    },
-    "M4.8": {
-      "status": "completed",
-      "notes": "Workspace cockpit places the living brain, sealed-note reader and agent chat side by side. Neuron click-to-read works in the embedded brain; chat uses workspaceAnswer/packRecall over the sealed corpus under a 900-token budget, deduplicates repeated excerpts, explicitly reports no-evidence cases and cites full entry:<sha256> ids as clickable citation chips. Latest query terms are highlighted in the note. Browser-verified end-to-end: asked \u201cHow are live orders approved?\u201d, received cited corpus answers, clicked a neuron and a citation chip, and the note updated with highlighted key terms.",
-      "updated": "2026-12-14T07:35:19.803208Z"
-    },
-    "M4.9": {
-      "status": "blocked",
-      "notes": "Per-engine cockpits, mission control and visual verification exist. After the corrected per-page-load timing harness in PR #142, live post-deploy verification passed 19/19 views, including Atlas at 3.241s max page-load proof in the software-rendered VM. Formal acceptance remains blocked by dependency-chain completion and final evidence review.",
-      "updated": "2026-12-15T15:42:17.580717Z"
-    },
-    "M4.10": {
-      "status": "completed",
-      "notes": "approvals.mjs implements expiring live-order/publish/clamp-change approval requests with 30-minute TTL, duplicate actionRef reuse, fail-closed requireApproval checks and redaction of secret-looking payload fields. Web Approvals cockpit files requests and records approve/reject decisions; Slack bridge posts pending approvals into a dedicated thread and accepts operator approve/reject commands. Every request and decision is appended to the sealed corpus with the decision corpusEntryId stored on the approval. Browser-verified end-to-end: unapproved check blocked, approved check passed, web click approved a pending fixture and sealed entries verified.",
-      "updated": "2026-12-14T07:16:33.828850Z"
-    },
-    "M4.11": {
-      "status": "completed",
-      "notes": "ledger/pnl.mjs aggregates signed operating cashflows (pnl/rebate/fee) with integer-cent arithmetic into revenue, cost and net per center and global totals, with paper/live modes separated and capital flows excluded. /pnl plus the P&L cockpit render global paper/live cards and per-center mode panels; legacy lowercase center ids roll into canonical uppercase centers. Browser-verified against the imported runtime ledger (PC4 paper net -$3.65 reconciled exactly).",
-      "updated": "2026-12-14T07:05:29.172021Z"
-    },
-    "M4.12": {
-      "status": "blocked",
-      "notes": "Private remote-access implementation now exists: optional outbound-only Cloudflare Tunnel profile, cryptographic Cloudflare Access JWT verification (signature/issuer/audience/expiry), remote read-only mutation gate, operator-email approval allowance, and deployment/security documentation. Formal acceptance remains blocked by M2.2 host deployment and must be verified against the real tunnel/SSO path.",
-      "updated": "2026-12-15T11:48:42.943951Z"
-    },
-    "M5.1": {
-      "status": "completed",
-      "notes": "letter.mjs generates a weekly Vigil Letter from graded Research jobs, Signals digest bullets, theory-linked attribution and expectancy verdicts. The mandatory education/research disclaimer is a fixed final block and filing throws if absent. fileVigilLetter files an idempotent publish approval per ISO week only on Friday unless explicit internal force is used; server scheduler checks hourly. Runtime verification: /letter/preview produced week 2026-W51 with 3 graded research sources, 5 digest bullets and 10 theory rows; forced /letter/file created a sealed publish approval with autoSend=false. No newsletter/send integration exists.",
-      "updated": "2026-12-14T08:02:27.884221Z"
-    },
-    "M5.2": {
-      "status": "blocked",
-      "notes": "Bliss Kit repository exists and fresh-machine validation passed locally; formal acceptance is blocked by M1.5 cross-client proof.",
-      "updated": "2026-12-15T08:39:06.546550Z"
-    },
-    "M5.3": {
-      "status": "blocked",
-      "notes": "Strategy Lab repository exists and pip install/demo/tests passed locally; formal acceptance is blocked by M3.3 acceptance.",
-      "updated": "2026-12-15T08:39:06.546550Z"
-    },
-    "M5.4": {
-      "status": "completed",
-      "notes": "track-record.mjs builds the research-portal track record directly from the unified ledger and attribution engine. docs/research/track-record.html/.json are generated artifacts; tools/track-record.mjs regenerates them on demand and server.mjs exposes /track-record plus POST /track-record/regenerate, with a daily scheduler. Runtime regeneration produced the full ledger-derived reconstruction: 12 closed round trips, 3 wins/9 losses, net -$74.00, mean -0.07R, with the stricter 10-trip theory audit (3W/7L, -$41.84) reported separately. Paper/live scorecards are separated; PC4 paper cost -$3.65 renders with mode labels. Browser screenshot verification showed the static page.",
-      "updated": "2026-12-14T08:20:11.938608Z"
-    },
-    "M5.5": {
-      "status": "human_required",
-      "notes": "Requires operator action; prepare inputs before escalation.",
-      "updated": "2026-12-14T03:34:22.310002Z"
-    },
-    "M6.1": {
-      "status": "completed",
-      "notes": "worldwideview-rust PR #300 adds sources-license-matrix.csv plus deterministic generator/tests and a family-level hand review of the 200 highest-frequency core packages; unknowns remain non-redistributable by default.",
-      "updated": "2026-12-14T09:45:08.561092Z"
-    },
-    "M6.2": {
-      "status": "blocked",
-      "notes": "Atlas Alerts service implementation is merged with policy/rate-limit/signing tests; formal acceptance is blocked by the M6.5 license decision.",
-      "updated": "2026-12-15T08:39:06.546550Z"
-    },
-    "M6.3": {
-      "status": "blocked",
-      "notes": "Alert-product ingestion, labeling and precision cockpit are implemented with live SEC alerts and truthful append-only/latest-wins operator labels. The SEC late-filing detector now has a canonical clean-room input harness: explicit factual fields only, nested/flattened aliases, accession-aware source references, deterministic fixtures, forbidden-narrative leakage checks, and contract-validated AlertLabel rows. Acceptance requires two weeks of operator labels and >=70% precision per alert type; implementation alone is not acceptance.",
-      "updated": "2026-12-15T15:56:09.051459Z"
-    },
-    "M6.4": {
-      "status": "human_required",
-      "notes": "Requires operator action; prepare inputs before escalation.",
-      "updated": "2026-12-14T03:34:22.310002Z"
-    },
-    "M6.5": {
-      "status": "human_required",
-      "notes": "Requires operator action; prepare inputs before escalation.",
-      "updated": "2026-12-14T03:34:22.310002Z"
-    },
-    "M6.6": {
-      "status": "completed",
-      "notes": "worldwideview PR #301 adds the live /ingest-slo dashboard and /api/health/ingest-slo rollups, malformed row/payload quarantine with bounded valid JSONL diagnostics, and documents the existing per-host 429 backoff controls; local validation is passing.",
-      "updated": "2026-12-14T10:14:01.937644Z"
-    },
-    "M7.1": {
-      "status": "completed",
-      "notes": "allocation.mjs implements share proportional to (target monthly revenue \u00d7 gate progress) \u00f7 cost basis, where cost basis is outlet fixed cost plus current-month ledger cost and a $1 denominator floor. outlets.mjs now maps products to profit centers. server.mjs exposes /allocation and POST /allocation/write, writes vault/Allocation.md once per ISO week, checks every six hours, and sweepOutlets selects armed work with chooseOutlet instead of least-deliverables-first. Operator overrides are mailbox lines `allocator-override: <outlet-or-center-id> <0-10 multiplier> [reason]`; later notes win. Runtime verification for 2026-W51 produced signal-brief 28.5%, atlas-api 21.0%, risk-memo 20.9%, shuffle-calc 13.9%, replay-pro 11.4%, desk-kit 4.3%, with rationale in vault/Allocation.md.",
-      "updated": "2026-12-14T08:24:47.211855Z"
-    },
-    "M7.2": {
-      "status": "completed",
-      "notes": "First merged self-improvement cycle is complete: PR #125 improved proposal generation when the frozen eval is saturated; baseline and candidate used identical frozen inputs and eval delta passed with rules median delta 0, mean delta 0, off-task delta 0, no provider dropped, and no regression merged.",
-      "updated": "2026-12-15T11:58:17.797746Z"
-    },
-    "M7.3": {
-      "status": "completed",
-      "notes": "business-review.mjs generates vault/Business review.md for the prior calendar month with center-scoped monthly P&L, allocation gates, trading evidence, kill/scale recommendations and [entry:<sha256>] corpus citations. monthlyCenterPnl canonicalizes duplicate center ids and reconciles revenue-cost to cashflow net. server.mjs exposes /business-review and POST /business-review/file; automatic checks run every six hours but file only on UTC day 1 unless explicit force is used. Deterministic positive-expectancy scale reviews and cost-exceeds-revenue kill reviews become clamp-change approval prompts with autoApply:false, never automatic actions. Runtime verification produced the 2026-11 review with 4 corpus citations and deduped PC3/PC4 rows; unit verification created a sealed approval request and valid corpus chain.",
-      "updated": "2026-12-14T08:35:33.179277Z"
-    },
-    "M7.4": {
-      "status": "blocked",
-      "notes": "Worker isolation implementation is merged with clean workspace/scoped env/teardown tests; formal acceptance is blocked by M2.2 runtime-chain completion.",
-      "updated": "2026-12-15T08:39:06.546550Z"
-    }
+ "version": "2.0",
+ "source": "docs/master-plan.html#task-graph",
+ "updated": "2026-12-15T16:23:28.943020Z",
+ "tasks": {
+  "M0.1": {
+   "status": "completed",
+   "notes": "Private GitHub repo exists and was cloned successfully; runtime/ and secrets are absent from the tracked tree.",
+   "updated": "2026-12-14T03:34:22.310002Z"
+  },
+  "M0.2": {
+   "status": "completed",
+   "notes": "No packaging/android/release.keystore or other keystore is tracked in the Bliss repo; *.keystore is now ignored so future signing keys cannot be committed accidentally. The committed-secret scanner and CI history scan continue to pass. No existing key material was present to rotate in this repository.",
+   "updated": "2026-12-15T09:59:38.535240Z"
+  },
+  "M0.3": {
+   "status": "completed",
+   "notes": "Compositum PR #1 deletes IDE credential extraction and requires explicit MOONEY_ACP_API_KEY; full offline validation passed.",
+   "updated": "2026-12-14T05:52:35.364467Z"
+  },
+  "M0.4": {
+   "status": "completed",
+   "notes": "Compositum PR #1 makes automatic promotion fail closed unless both AUTO_PROMOTION_ENABLED=true and operator state/approve-auto-promotion exist; regression tests cover env/.env/unreadable-file cases.",
+   "updated": "2026-12-14T05:52:35.364467Z"
+  },
+  "M0.5": {
+   "status": "completed",
+   "notes": "sas PR #37 keeps Robinhood autonomy off after OAuth unless WWV_TRADING_AUTONOMY is explicitly true; regression tests pass.",
+   "updated": "2026-12-14T05:52:35.364467Z"
+  },
+  "M0.6": {
+   "status": "completed",
+   "notes": "sas PR #40 enforces one live runtime per Robinhood account with PostgreSQL advisory locks, fail-closed no-store behavior, audit events, release on disconnect, and a two-runtime PostgreSQL integration test.",
+   "updated": "2026-12-14T05:52:35.364467Z"
+  },
+  "M0.7": {
+   "status": "completed",
+   "notes": "sas PR #38 keys open-position and daily-premium counters by paper/robinhood mode, displays separated usage, and regression-tests that paper activity cannot consume live budget.",
+   "updated": "2026-12-14T05:52:35.364467Z"
+  },
+  "M0.8": {
+   "status": "human_required",
+   "notes": "Requires operator action; prepare inputs before escalation.",
+   "updated": "2026-12-14T03:34:22.310002Z"
+  },
+  "M0.9": {
+   "status": "completed",
+   "notes": "Bliss and Compositum now have committed-secret scanners, CI history scans, and pre-push hooks; Compositum implementation is in PR #2.",
+   "updated": "2026-12-14T05:52:35.364467Z"
+  },
+  "M0.10": {
+   "status": "completed",
+   "notes": "docs/plan-status.json covers all 62 task-graph entries and validates with tools/validate-plan-status.mjs; linked from vault/Mission control.md.",
+   "updated": "2026-12-14T03:35:41.161170Z"
+  },
+  "M1.1": {
+   "status": "completed",
+   "notes": "corpus/sealed.mjs implements append-only hash-chained entries with provenance, source refs and parent revisions; tests cover tamper detection and immutable edits.",
+   "updated": "2026-12-14T03:36:09.207938Z"
+  },
+  "M1.2": {
+   "status": "completed",
+   "notes": "corpus/proof.mjs exports UTC daily merkle roots and entry proofs with chain suffixes; tools/export-proof.mjs writes proofs/roots and dependency-free tools/verify-proof.mjs verifies entry hashes, chain linkage, merkle paths and expected roots/heads. Tests prove standalone verification passes and corrupted copies fail.",
+   "updated": "2026-12-14T05:07:41.976Z"
+  },
+  "M1.3": {
+   "status": "completed",
+   "notes": "corpus/living.mjs regenerates marked note sections with entry-id citations, verifies citation resolution, preserves human lines, and tools/update-living-notes.mjs scans the vault.",
+   "updated": "2026-12-14T03:39:28.585152Z"
+  },
+  "M1.4": {
+   "status": "completed",
+   "notes": "corpus/recall.mjs implements ranked budget-aware packing with dedupe, recency and diversity; docs/recall-benchmark.json logs 20 exact-answer queries at quality=1, hitRate=1, budget 24.99% of naive tokens.",
+   "updated": "2026-12-14T03:42:00.658132Z"
+  },
+  "M1.5": {
+   "status": "blocked",
+   "notes": "MCP server/tools remember/search/read/cite/list_recent are implemented and generic cross-client proof passes: one client writes a machine-provenance memory and a second read-only client finds, reads, cites and lists it with hash-chain verification. Claude Code is not installed/authenticated in the available runtime, so the final Claude-plus-generic-client acceptance proof cannot be executed yet.",
+   "updated": "2026-12-15T11:58:17.797746Z"
+  },
+  "M1.6": {
+   "status": "completed",
+   "notes": "corpus/importers.mjs plus tools/import-captures.mjs implement independent Claude/Codex, ChatGPT/Claude/Gemini web export, Obsidian scan/watch, git history, and Slack import switches; sample-corpus tests verify idempotency, original timestamps, human/machine provenance, and revision parents.",
+   "updated": "2026-12-14T04:40:05.768700Z"
+  },
+  "M1.7": {
+   "status": "completed",
+   "notes": "625/625 vault notes migrated into runtime/corpus with hash chain valid, exact bodies/wikilinks preserved, timestamps/provenance matched, and verify:migration recall 20/20 vs meridian baseline 15/20 (no regression). Evidence: docs/vault-migration.json.",
+   "updated": "2026-12-14T04:47:09.732399Z"
+  },
+  "M2.1": {
+   "status": "human_required",
+   "notes": "Requires operator action; prepare inputs before escalation.",
+   "updated": "2026-12-14T03:34:22.310002Z"
+  },
+  "M2.2": {
+   "status": "blocked",
+   "notes": "Compose implementation and health evidence are strong: one command brings the stack up, required services have restart policies/healthchecks, exit-engine heartbeat runs inside wwv-server with no agent session, and underlying-bar/recorder evidence is mounted into Bliss. The isolated restart-evidence harness now statically verifies production restart policies and proves Docker restart-on-failure with a networkless read-only Alpine canary in a separate project, including cleanup and no secret-bearing inspect output. Formal acceptance remains blocked by M2.1 production host/secrets and real Slack credential validation, not by the local compose evidence path.",
+   "updated": "2026-12-15T16:23:28.943020Z"
+  },
+  "M2.3": {
+   "status": "blocked",
+   "notes": "Heartbeat watchdog implementation is merged and tested locally; production paging acceptance is blocked by the M2.1/M2.2 host/secrets chain.",
+   "updated": "2026-12-15T08:39:06.546550Z"
+  },
+  "M2.4": {
+   "status": "completed",
+   "notes": "ledger/migrations/0001-unified-ledger.sql creates centers, accounts, orders, fills, positions and cashflows with paper/live checks, provenance columns, foreign keys and numeric constraints; node:sqlite helpers perform idempotent upserts and tests cover migration idempotency, provenance and mode isolation.",
+   "updated": "2026-12-14T05:55:55.801207Z"
+  },
+  "M2.5": {
+   "status": "completed",
+   "notes": "ledger/sas-adapter.mjs plus tools/import-sas-ledger.mjs import sas performance/orders.json read-only into PC3 with stable ids, live mode mapping and operator reconciliation reports. Real historical import ran twice idempotently: 32 orders, 14 fills, statuses 14 filled / 15 unconfirmed / 3 cancelled.",
+   "updated": "2026-12-14T06:02:09.562557Z"
+  },
+  "M2.6": {
+   "status": "completed",
+   "notes": "ledger/mooney-adapter.mjs plus tools/import-mooney-ledger.mjs import mooney journals and live.sqlite3 read-only into PC4. Paper/live rows are separate; a real 4-window offline simulation imported idempotently as 42 fill orders with benchmark realized P&L exactly -365 cents, and regression tests enforce paper/live separation plus <1 cent benchmark agreement.",
+   "updated": "2026-12-14T06:06:21.852713Z"
+  },
+  "M2.7": {
+   "status": "completed",
+   "notes": "ledger/costs.mjs plus tools/import-cost-ledger.mjs import LLM/API/hosting/data costs as idempotent negative cashflows from CSV, provider-cost JSON, or an operator-supplied provider cost endpoint using environment-held keys. Missing centers default to OPS; monthly provider/type/center groupings are exposed at /costs and visible on the Overview cost-ledger card. Verified twice-import idempotence: 2 rows then 0 new cashflows, monthly OPS/PC5 totals correct.",
+   "updated": "2026-12-14T06:33:42.827382Z"
+  },
+  "M2.8": {
+   "status": "completed",
+   "notes": "contracts/*.schema.json defines Signal, Alert, Theory, Grade, Order, Fill, JournalEntry, Deliverable, CashFlow and MemoryEntry; Ajv validators plus writeContractRecord quarantine invalid payloads before producer writes.",
+   "updated": "2026-12-14T05:52:35.364467Z"
+  },
+  "M2.9": {
+   "status": "blocked",
+   "notes": "Mindstream ingest is live with five source lanes, schema validation, source-isolated failures, deterministic wwv fingerprinting and validity-aware valid/deduped/quarantined cockpit health after PRs #136/#139. The first-seen latency increment adds an append-only sourceRef sidecar while leaving Signal events/schema unchanged, separates pipeline first-seen latency from current source-data age, labels stale/no-new evidence truthfully, and reports unknown latency for pre-sidecar rows instead of fabricating provenance. Flowing now requires schema-valid evidence whose newest source data is fresher than two minutes, so rereading stale deduped rows cannot masquerade as a live feed; live acceptance still needs genuinely fresh production evidence from at least four lanes.",
+   "updated": "2026-12-15T16:31:34.147348Z"
+  },
+  "M2.10": {
+   "status": "in_progress",
+   "notes": "Bliss PR #25 implements the enforcing governor: market-hours automatic heartbeats, hourly zero-unit off-hours wake, per-agent daily budget accounting, 70% cockpit alert, and AGENTS.md documentation. Thirty-day zero-exhaustion acceptance still requires observation.",
+   "updated": "2026-12-14T09:45:08.561092Z"
+  },
+  "M3.1": {
+   "status": "blocked",
+   "notes": "Continuous public recorder and live freshness/gap instrumentation are running; acceptance still requires the runtime chain plus 30 days of clean capture.",
+   "updated": "2026-12-15T08:39:06.546550Z"
+  },
+  "M3.2": {
+   "status": "blocked",
+   "notes": "Replay fitness now includes deterministic stress regimes, epsilon-safe incumbent comparison, finite metric validation, explicit train/OOS windows and an idempotent run manifest/outbox after PR #135. Continuous scans key dataset hashes and harness versions; full acceptance still requires trustworthy real strategy replay evidence rather than only truthful rejection evidence.",
+   "updated": "2026-12-15T15:11:05.143438Z"
+  },
+  "M3.3": {
+   "status": "blocked",
+   "notes": "Three adapters still share one deterministic chronological harness with train/OOS windows, stress gates, idempotent outbox recovery, and living-note verdicts. The causal-audit increment now requires outcome-independent decisions(rows), probes those decisions under truncation/future mutation before any verdict append, deep-freezes adapter inputs, rejects trades without causal decisions, and reruns continuous evidence under harness causal-audit-v1. JavaScript still cannot prove arbitrary adapter internals without review/sandboxing, so this is an enforced behavioral contract rather than a hard security boundary.",
+   "updated": "2026-12-15T16:07:32.324473Z"
+  },
+  "M3.4": {
+   "status": "blocked",
+   "notes": "Public underlying bars are continuously collected and exported; authenticated Robinhood chain snapshots remain unavailable, so full options time-series acceptance is blocked by credentials/runtime dependencies.",
+   "updated": "2026-12-15T08:39:06.546550Z"
+  },
+  "M3.5": {
+   "status": "completed",
+   "notes": "ledger/attribution.mjs reconstructs closed round trips from sas order records, links terminal contracts, extracts explicit T-YYYY-NNN ids or deterministic LEGACY ids, computes initial-risk R and cent-reconciling thesis/timing/haircut/exit attribution. Frozen fixture evidence: 10 theory-attributed terminal round trips reproduce 3W/7L with net -$41.84 \u2248 -$43; complete reconstruction covers 12/12 closed positions with theory ids. /attribution exposes the runtime PC3 audit; docs/attribution-audit.md/json preserve the report. Caveat documented: historical closes are mostly unconfirmed order intents, not broker fill truth.",
+   "updated": "2026-12-14T07:51:24.205136Z"
+  },
+  "M3.6": {
+   "status": "completed",
+   "notes": "grader.mjs implements a 0-10 relevance/evidence/type-fit/actionability/risk rubric for signals, theories and deliverables with an off-task detector. server.mjs stores job grades and treats off-task or <4 outputs as worker failures, causing Omni to retry down the provider chain; Agent activity/detail surfaces scores. The frozen 20-brief eval set lives in evals/grader-briefs.json. Actual eval report: rules median 10.0, ollama-local median 9.0, both 0/20 off-task (0.0%, below 5%); local Ollama executed through local-link session 7b5bb6f6-1b0. End-to-end rules mission completed with grade 8/10.",
+   "updated": "2026-12-14T07:28:03.570331Z"
+  },
+  "M3.7": {
+   "status": "blocked",
+   "notes": "Coach proposal pipeline is implemented but currently insufficient-evidence because trustworthy closed round trips and M3.3 acceptance are missing.",
+   "updated": "2026-12-15T08:39:06.546550Z"
+  },
+  "M3.8": {
+   "status": "completed",
+   "notes": "ledger/expectancy.mjs groups attribution round trips by center and strategy, computes deterministic 90% percentile-bootstrap CIs over per-trip R, and encodes the promotion rule: minimum 5 round trips plus CI entirely above zero. Negative/inconclusive CI never promotes. /expectancy exposes runtime verdicts; /expectancy/file-recommendations files eligible strategies into the sealed approval inbox as clamp-change requests with autoApply=false and idempotent actionRef dedupe. Tests prove positive CI promotions, small-sample rejection, negative CI non-promotion, corpus sealing and no auto-application.",
+   "updated": "2026-12-14T07:58:22.139668Z"
+  },
+  "M4.1": {
+   "status": "completed",
+   "notes": "Growing-brain cockpit implemented with deterministic bilateral golden-angle layout, brainstem hash-chain spine, additive glow, pan/zoom, persistent click-to-read entry inspection, live corpus polling and fresh-entry pulse. Locally verified with 626 sealed entries visibly extending in real time; synthetic 5k-node canvas benchmark rendered at 60.3 fps; zero copied assets.",
+   "updated": "2026-12-14T06:26:02.406574Z"
+  },
+  "M4.2": {
+   "status": "blocked",
+   "notes": "Living Earth consumes the Rust wwv ingest/API boundary without vendored ELv2 code and renders 10k-scale entities through WebGL with coastlines, click-to-corpus evidence, cached world geometry after PR #134, and source-to-entity catalog linkage after PR #137. The new executable probe writes runtime/m4-2-atlas-acceptance.json; live VM evidence passed with 10,000 rendered events, 27,087 stored entities, 88 layers, signed-sample evidence, exact click evidence sealed and recalled through the corpus. Formal acceptance remains blocked by dependency-chain completion, representative mid-laptop framerate measurement, and the ELv2 license decision.",
+   "updated": "2026-12-15T15:52:14.457190Z"
+  },
+  "M4.3": {
+   "status": "blocked",
+   "notes": "Mindstream implements radial live events, alert-to-grade filaments, source/grade/decision cards, curved animations, truthful configured-source zero state, desktop plus explicit 390x844 mobile visual verification, and live signal events. Formal acceptance remains dependency-blocked by M2.9 production ingestion proof.",
+   "updated": "2026-12-15T11:58:17.797746Z"
+  },
+  "M4.4": {
+   "status": "completed",
+   "notes": "pipeline/status.mjs implements PC3/PC4 listener, grader, filter, sizer, executor and exit-manager state derivation from atomic runtime heartbeats plus ledger fallback. /pipeline and the Pipeline cockpit poll every 5s; fresh runtime states render within the 10s active window as active/idle/blocked colors. Verified live heartbeats for both desks and an explicit PC3 executor human-approval block in browser; stale/missing runtimes remain truthful idle/blocked rather than fabricated active.",
+   "updated": "2026-12-14T06:39:56.214295Z"
+  },
+  "M4.5": {
+   "status": "completed",
+   "notes": "ledger/budgets.mjs derives PC3/PC4 paper/live budget usage directly from unified-ledger orders, with cap-consuming active buy orders separated by mode. /budgets and the Budget cockpit render a daily cap line, per-trade utilization bars, couldn't-afford cards for per-trade/daily-cap breaches, and skipped-trade cards whose count is computed from the same rejected/filter-rejection ledger rows. Verified against live imported sas/mooney runtime data in browser; inline cockpit styles required an explicit style-src CSP allowance.",
+   "updated": "2026-12-14T06:55:57.449923Z"
+  },
+  "M4.6": {
+   "status": "blocked",
+   "notes": "Strata visual journal and truthful open-position orbit are implemented; coach/trade-link acceptance is blocked by M3.7 proposal evidence.",
+   "updated": "2026-12-15T08:39:06.546550Z"
+  },
+  "M4.7": {
+   "status": "blocked",
+   "notes": "Nebula uses batched dense rendering, compositor-friendly motion, reduced-motion support, luminous torus/spiral scaffolding and truthful zero-fill ghost states after PR #141. Atlas dense entities now use split bloom/core backing-store caches after the m4-7 lane patch: a 10,000-entity software-rendered interaction benchmark improved warm layer-invalidated repaint cost from about 34.3ms mean to 1.17ms mean. Full visual verification remains 19/19. Exact mid-laptop 60fps acceptance still needs representative hardware verification and dependency-chain completion.",
+   "updated": "2026-12-15T15:54:16.925840Z"
+  },
+  "M4.8": {
+   "status": "completed",
+   "notes": "Workspace cockpit places the living brain, sealed-note reader and agent chat side by side. Neuron click-to-read works in the embedded brain; chat uses workspaceAnswer/packRecall over the sealed corpus under a 900-token budget, deduplicates repeated excerpts, explicitly reports no-evidence cases and cites full entry:<sha256> ids as clickable citation chips. Latest query terms are highlighted in the note. Browser-verified end-to-end: asked \u201cHow are live orders approved?\u201d, received cited corpus answers, clicked a neuron and a citation chip, and the note updated with highlighted key terms.",
+   "updated": "2026-12-14T07:35:19.803208Z"
+  },
+  "M4.9": {
+   "status": "blocked",
+   "notes": "Per-engine cockpits, mission control and visual verification exist. After the corrected per-page-load timing harness in PR #142, live post-deploy verification passed 19/19 views, including Atlas at 3.241s max page-load proof in the software-rendered VM. Formal acceptance remains blocked by dependency-chain completion and final evidence review.",
+   "updated": "2026-12-15T15:42:17.580717Z"
+  },
+  "M4.10": {
+   "status": "completed",
+   "notes": "approvals.mjs implements expiring live-order/publish/clamp-change approval requests with 30-minute TTL, duplicate actionRef reuse, fail-closed requireApproval checks and redaction of secret-looking payload fields. Web Approvals cockpit files requests and records approve/reject decisions; Slack bridge posts pending approvals into a dedicated thread and accepts operator approve/reject commands. Every request and decision is appended to the sealed corpus with the decision corpusEntryId stored on the approval. Browser-verified end-to-end: unapproved check blocked, approved check passed, web click approved a pending fixture and sealed entries verified.",
+   "updated": "2026-12-14T07:16:33.828850Z"
+  },
+  "M4.11": {
+   "status": "completed",
+   "notes": "ledger/pnl.mjs aggregates signed operating cashflows (pnl/rebate/fee) with integer-cent arithmetic into revenue, cost and net per center and global totals, with paper/live modes separated and capital flows excluded. /pnl plus the P&L cockpit render global paper/live cards and per-center mode panels; legacy lowercase center ids roll into canonical uppercase centers. Browser-verified against the imported runtime ledger (PC4 paper net -$3.65 reconciled exactly).",
+   "updated": "2026-12-14T07:05:29.172021Z"
+  },
+  "M4.12": {
+   "status": "blocked",
+   "notes": "Private remote-access implementation now exists: optional outbound-only Cloudflare Tunnel profile, cryptographic Cloudflare Access JWT verification (signature/issuer/audience/expiry), remote read-only mutation gate, operator-email approval allowance, and deployment/security documentation. Formal acceptance remains blocked by M2.2 host deployment and must be verified against the real tunnel/SSO path.",
+   "updated": "2026-12-15T11:48:42.943951Z"
+  },
+  "M5.1": {
+   "status": "completed",
+   "notes": "letter.mjs generates a weekly Vigil Letter from graded Research jobs, Signals digest bullets, theory-linked attribution and expectancy verdicts. The mandatory education/research disclaimer is a fixed final block and filing throws if absent. fileVigilLetter files an idempotent publish approval per ISO week only on Friday unless explicit internal force is used; server scheduler checks hourly. Runtime verification: /letter/preview produced week 2026-W51 with 3 graded research sources, 5 digest bullets and 10 theory rows; forced /letter/file created a sealed publish approval with autoSend=false. No newsletter/send integration exists.",
+   "updated": "2026-12-14T08:02:27.884221Z"
+  },
+  "M5.2": {
+   "status": "blocked",
+   "notes": "Bliss Kit repository exists and fresh-machine validation passed locally; formal acceptance is blocked by M1.5 cross-client proof.",
+   "updated": "2026-12-15T08:39:06.546550Z"
+  },
+  "M5.3": {
+   "status": "blocked",
+   "notes": "Strategy Lab repository exists and pip install/demo/tests passed locally; formal acceptance is blocked by M3.3 acceptance.",
+   "updated": "2026-12-15T08:39:06.546550Z"
+  },
+  "M5.4": {
+   "status": "completed",
+   "notes": "track-record.mjs builds the research-portal track record directly from the unified ledger and attribution engine. docs/research/track-record.html/.json are generated artifacts; tools/track-record.mjs regenerates them on demand and server.mjs exposes /track-record plus POST /track-record/regenerate, with a daily scheduler. Runtime regeneration produced the full ledger-derived reconstruction: 12 closed round trips, 3 wins/9 losses, net -$74.00, mean -0.07R, with the stricter 10-trip theory audit (3W/7L, -$41.84) reported separately. Paper/live scorecards are separated; PC4 paper cost -$3.65 renders with mode labels. Browser screenshot verification showed the static page.",
+   "updated": "2026-12-14T08:20:11.938608Z"
+  },
+  "M5.5": {
+   "status": "human_required",
+   "notes": "Requires operator action; prepare inputs before escalation.",
+   "updated": "2026-12-14T03:34:22.310002Z"
+  },
+  "M6.1": {
+   "status": "completed",
+   "notes": "worldwideview-rust PR #300 adds sources-license-matrix.csv plus deterministic generator/tests and a family-level hand review of the 200 highest-frequency core packages; unknowns remain non-redistributable by default.",
+   "updated": "2026-12-14T09:45:08.561092Z"
+  },
+  "M6.2": {
+   "status": "blocked",
+   "notes": "Atlas Alerts service implementation is merged with policy/rate-limit/signing tests; formal acceptance is blocked by the M6.5 license decision.",
+   "updated": "2026-12-15T08:39:06.546550Z"
+  },
+  "M6.3": {
+   "status": "blocked",
+   "notes": "Alert-product ingestion, labeling and precision cockpit are implemented with live SEC alerts and truthful append-only/latest-wins operator labels. The SEC late-filing detector now has a canonical clean-room input harness: explicit factual fields only, nested/flattened aliases, accession-aware source references, deterministic fixtures, forbidden-narrative leakage checks, and contract-validated AlertLabel rows. Acceptance requires two weeks of operator labels and >=70% precision per alert type; implementation alone is not acceptance.",
+   "updated": "2026-12-15T15:56:09.051459Z"
+  },
+  "M6.4": {
+   "status": "human_required",
+   "notes": "Requires operator action; prepare inputs before escalation.",
+   "updated": "2026-12-14T03:34:22.310002Z"
+  },
+  "M6.5": {
+   "status": "human_required",
+   "notes": "Requires operator action; prepare inputs before escalation.",
+   "updated": "2026-12-14T03:34:22.310002Z"
+  },
+  "M6.6": {
+   "status": "completed",
+   "notes": "worldwideview PR #301 adds the live /ingest-slo dashboard and /api/health/ingest-slo rollups, malformed row/payload quarantine with bounded valid JSONL diagnostics, and documents the existing per-host 429 backoff controls; local validation is passing.",
+   "updated": "2026-12-14T10:14:01.937644Z"
+  },
+  "M7.1": {
+   "status": "completed",
+   "notes": "allocation.mjs implements share proportional to (target monthly revenue \u00d7 gate progress) \u00f7 cost basis, where cost basis is outlet fixed cost plus current-month ledger cost and a $1 denominator floor. outlets.mjs now maps products to profit centers. server.mjs exposes /allocation and POST /allocation/write, writes vault/Allocation.md once per ISO week, checks every six hours, and sweepOutlets selects armed work with chooseOutlet instead of least-deliverables-first. Operator overrides are mailbox lines `allocator-override: <outlet-or-center-id> <0-10 multiplier> [reason]`; later notes win. Runtime verification for 2026-W51 produced signal-brief 28.5%, atlas-api 21.0%, risk-memo 20.9%, shuffle-calc 13.9%, replay-pro 11.4%, desk-kit 4.3%, with rationale in vault/Allocation.md.",
+   "updated": "2026-12-14T08:24:47.211855Z"
+  },
+  "M7.2": {
+   "status": "completed",
+   "notes": "First merged self-improvement cycle is complete: PR #125 improved proposal generation when the frozen eval is saturated; baseline and candidate used identical frozen inputs and eval delta passed with rules median delta 0, mean delta 0, off-task delta 0, no provider dropped, and no regression merged.",
+   "updated": "2026-12-15T11:58:17.797746Z"
+  },
+  "M7.3": {
+   "status": "completed",
+   "notes": "business-review.mjs generates vault/Business review.md for the prior calendar month with center-scoped monthly P&L, allocation gates, trading evidence, kill/scale recommendations and [entry:<sha256>] corpus citations. monthlyCenterPnl canonicalizes duplicate center ids and reconciles revenue-cost to cashflow net. server.mjs exposes /business-review and POST /business-review/file; automatic checks run every six hours but file only on UTC day 1 unless explicit force is used. Deterministic positive-expectancy scale reviews and cost-exceeds-revenue kill reviews become clamp-change approval prompts with autoApply:false, never automatic actions. Runtime verification produced the 2026-11 review with 4 corpus citations and deduped PC3/PC4 rows; unit verification created a sealed approval request and valid corpus chain.",
+   "updated": "2026-12-14T08:35:33.179277Z"
+  },
+  "M7.4": {
+   "status": "blocked",
+   "notes": "Worker isolation implementation is merged with clean workspace/scoped env/teardown tests; formal acceptance is blocked by M2.2 runtime-chain completion.",
+   "updated": "2026-12-15T08:39:06.546550Z"
   }
+ }
 }

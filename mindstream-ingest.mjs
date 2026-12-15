@@ -274,7 +274,7 @@ export async function ingestMindstream({dir='runtime/mindstream-events',now=new 
   const noNewEvidence=result.valid>0&&result.added===0
   const sourceDataStale=newestSourceAgeMs!==null&&newestSourceAgeMs>=120e3
   const evidenceState=!result.valid?'no-valid-evidence':result.added?sourceDataStale?'stale-input':'new-evidence':sourceDataStale?'stale-no-new-evidence':'deduped-no-new-evidence'
-  sources.push({name:batch.name,...result,events:undefined,validSignals:undefined,error:batchError,newestLatencyMs:newestPipelineLatencyMs,newestPipelineLatencyMs,newestSourceAgeMs,latestFirstSeenAt:firstSeenTimes.length?new Date(Math.max(...firstSeenTimes)).toISOString():null,noNewEvidence,sourceDataStale,evidenceState,flowing:result.valid>0&&!batchError})
+  sources.push({name:batch.name,...result,events:undefined,validSignals:undefined,error:batchError,newestLatencyMs:newestPipelineLatencyMs,newestPipelineLatencyMs,newestSourceAgeMs,latestFirstSeenAt:firstSeenTimes.length?new Date(Math.max(...firstSeenTimes)).toISOString():null,noNewEvidence,sourceDataStale,evidenceState,flowing:result.valid>0&&!batchError&&!sourceDataStale})
  }
  const flowingRows=sources.filter(source=>source.flowing)
  const flowing=flowingRows.length
