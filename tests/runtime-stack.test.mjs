@@ -94,6 +94,13 @@ test('atlas source catalog exposes category coverage truthfully',()=>{
  assert.ok(css.includes('.sourcecoverage'))
 })
 
+test('strata exposes open desk positions separately from closed round trips',()=>{
+ const server=readFileSync('server.mjs','utf8')
+ const app=readFileSync('app.js','utf8')
+ for(const needle of ['openPositions','report.openBook','label:match[1].trim()'])assert.ok(server.includes(needle),needle)
+ for(const needle of ['OPEN BOOK','openbookrow','OPEN ${position.pnlPct'])assert.ok(app.includes(needle),needle)
+})
+
 import {readFileSync as readServerFile} from 'node:fs'
 test('source constellation activation uses signed wwv service routes',()=>{
  const server=readServerFile('server.mjs','utf8')

@@ -358,9 +358,10 @@ function workspaceView(){
 }function strataView(){
  const report=strataJournal||{trips:[],summary:{},coach:{}}
  const cards=report.trips.map((trip,index)=>`<button class="tradecard grade${trip.grade}" data-theory="${esc(trip.theoryId)}" data-focus-key="trade-${index}-${esc(trip.theoryId)}"><span class="grade">${trip.grade}</span><b>${esc(trip.underlying)} / ${esc(trip.strategy.replaceAll('_',' '))}</b><small>${esc(trip.theoryId)} · ${esc(trip.mode)} · ${esc(trip.outcome)}</small><em>${trip.r}R · ${usd(trip.netPnlUsd)}</em><span class="tag">THEORY NOTE</span></button>`).join('')
+ const openRows=(report.openBook||[]).map(position=>`<div class="openbookrow"><b>${esc(position.label)}</b><span>${position.units} units · cost ${usd(position.cost)} · value ${usd(position.value)}</span><em class="${position.pnlPct>=0?'up':'down'}">${position.pnlPct>=0?'+':''}${Math.round(position.pnlPct*10)/10}% unrealized</em></div>`).join('')
  return `<article class="strataview"><div class="row"><h2>Strata journal</h2><small>ORBITAL TRADE MEMORY · ${report.summary.count||0} CLOSED ROUND TRIPS</small></div>
- <div class="stratagrid"><section class="orbitpanel"><canvas id="strataorbit"></canvas><div class="orbitkey"><span><i class="win"></i>WIN</span><span><i class="loss"></i>LOSS</span><span>A inner / B mid / C outer</span></div></section>
- <aside class="coachpanel" data-preserve-scroll="strata-coach"><h3>Coach panel</h3><b>${esc(report.coach.setup||'no setup')}</b><p>${esc(report.coach.proposal)}</p><small>${esc(report.coach.verdict)}</small><span class="tag">REVIEW ONLY · autoApply false</span>${report.edgeCoach?.proposal?`<h3>Edge Lab experiment</h3><b>${esc(report.edgeCoach.proposal.setup)}</b><p>${esc(report.edgeCoach.proposal.hypothesis)}</p><small>${esc(report.edgeCoach.status)} · OOS trades ${report.edgeCoach.edgeLab?.results?.[0]?.outOfSampleMetrics?.trades??'—'} · expectancy ${report.edgeCoach.edgeLab?.results?.[0]?.outOfSampleMetrics?.expectancy??'—'} · verdict ${esc(report.edgeCoach.edgeLab?.results?.[0]?.verdict||report.edgeCoach.status)}</small><span class="tag">TESTED · NEVER AUTO-APPLIED</span>`:''}<h3>Trade cards</h3><div class="tradecards">${cards||'<div class="strataempty"><b>NO CLOSED ROUND TRIPS YET</b><span>When a real position closes, its card links back to the exact theory note.</span><div><i>CAPTURE</i><i>ATTRIBUTE</i><i>COACH</i><i>REVIEW</i></div></div>'}</div></aside></div></article>`
+ <div class="stratagrid"><section class="orbitpanel"><canvas id="strataorbit"></canvas><div class="orbitkey"><span><i class="win"></i>WIN</span><span><i class="loss"></i>LOSS</span><span><i class="open"></i>OPEN BOOK</span><span>A inner / B mid / C outer</span></div></section>
+ <aside class="coachpanel" data-preserve-scroll="strata-coach"><h3>Coach panel</h3><b>${esc(report.coach.setup||'no setup')}</b><p>${esc(report.coach.proposal)}</p><small>${esc(report.coach.verdict)}</small><span class="tag">REVIEW ONLY · autoApply false</span>${report.edgeCoach?.proposal?`<h3>Edge Lab experiment</h3><b>${esc(report.edgeCoach.proposal.setup)}</b><p>${esc(report.edgeCoach.proposal.hypothesis)}</p><small>${esc(report.edgeCoach.status)} · OOS trades ${report.edgeCoach.edgeLab?.results?.[0]?.outOfSampleMetrics?.trades??'—'} · expectancy ${report.edgeCoach.edgeLab?.results?.[0]?.outOfSampleMetrics?.expectancy??'—'} · verdict ${esc(report.edgeCoach.edgeLab?.results?.[0]?.verdict||report.edgeCoach.status)}</small><span class="tag">TESTED · NEVER AUTO-APPLIED</span>`:''}<h3>Open book</h3><div class="openbook">${openRows||'<small>No open desk positions in the read-only sas snapshot.</small>'}</div><h3>Trade cards</h3><div class="tradecards">${cards||'<div class="strataempty"><b>NO CLOSED ROUND TRIPS YET</b><span>When a real position closes, its card links back to the exact theory note.</span><div><i>CAPTURE</i><i>ATTRIBUTE</i><i>COACH</i><i>REVIEW</i></div></div>'}</div></aside></div></article>`
 }
 function paintStrata(canvas){
  const report=strataJournal||{trips:[]}
@@ -370,6 +371,10 @@ function paintStrata(canvas){
   const ring={A:.34,B:.58,C:.82}[trip.grade]||.82
   const angle=index*2.399963+({A:0,B:.7,C:1.3}[trip.grade]||0)
   return {...trip,x:cx+Math.cos(angle)*maxR*ring,y:cy+Math.sin(angle)*maxR*ring,angle,ring}
+ })
+ const openPositions=(report.openBook||[]).map((position,index)=>{
+  const angle=-Math.PI/2+index*.58+.62
+  return {...position,x:cx+Math.cos(angle)*maxR*.92,y:cy+Math.sin(angle)*maxR*.92,angle}
  })
  c.fillStyle='#04090f';c.fillRect(0,0,w,h)
  for(const [label,ratio,color] of [['A',.34,'#56f4b7'],['B',.58,'#56c9ff'],['C',.82,'#ffbc61']]){
@@ -391,6 +396,13 @@ function paintStrata(canvas){
  c.fillStyle=gradient;c.beginPath();c.arc(cx,cy,48,0,Math.PI*2);c.fill()
  c.fillStyle='#071014';c.beginPath();c.arc(cx,cy,25,0,Math.PI*2);c.fill()
  c.fillStyle='#eaf6f4';c.textAlign='center';c.fillText(`${report.summary.count||0}R`,cx,cy-2);c.fillText(`${report.summary.meanR||0} mean`,cx,cy+12);c.textAlign='left'
+ for(const position of openPositions){
+  const color=position.pnlPct>=0?'#56f4b7':'#ff607e'
+  c.strokeStyle='#56c9ff30';c.lineWidth=.8;c.beginPath();c.moveTo(cx,cy);c.lineTo(position.x,position.y);c.stroke()
+  c.strokeStyle=color;c.lineWidth=1.5;c.beginPath();c.arc(position.x,position.y,7,0,Math.PI*2);c.stroke()
+  c.strokeStyle=color+'55';c.lineWidth=4;c.beginPath();c.arc(position.x,position.y,10,0,Math.PI*2);c.stroke()
+  c.fillStyle=color;c.font='8px Consolas,monospace';c.fillText(`OPEN ${position.pnlPct>=0?'+':''}${Math.round(position.pnlPct)}%`,position.x+11,position.y+3)
+ }
  for(const trip of trips){
   const color=trip.outcome==='win'?'#56f4b7':trip.outcome==='loss'?'#ff607e':'#ffbc61'
   c.strokeStyle=color+'44';c.beginPath();c.moveTo(cx,cy);c.lineTo(trip.x,trip.y);c.stroke()

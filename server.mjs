@@ -502,6 +502,7 @@ function strataData(){
   const rows=db.prepare("select raw_json from orders where center_id='PC3' order by placed_at").all().map(row=>JSON.parse(row.raw_json))
   const attribution=attributeRoundTrips(rows)
   const report=strataReport({attribution,expectancy:expectancyVerdicts(attribution.trips)})
+  report.openBook=readSasDeskSnapshot().openPositions||[]
   if(coachInfo.result?.proposal)report.edgeCoach=coachInfo.result
   return report
  }finally{db.close()}
@@ -520,10 +521,10 @@ function readSasDeskSnapshot(){
   if(!existsSync(file))return {}
   const text=readFileSync(file,'utf8')
   const section=text.split('## Open positions')[1]?.split(/\n##/)[0]||''
-  const rows=[...section.matchAll(/^- .*?units=([\d.]+) cost=\$([\d.]+) value=([\d.]+) pnl=(-?[\d.]+)%/gm)].map(match=>({units:+match[1],cost:+match[2],value:+match[3],pnlPct:+match[4]}))
+  const rows=[...section.matchAll(/^- (.*?)units=([\d.]+) cost=\$([\d.]+) value=([\d.]+) pnl=(-?[\d.]+)%/gm)].map(match=>({label:match[1].trim(),units:+match[2],cost:+match[3],value:+match[4],pnlPct:+match[5]}))
   const cost=rows.reduce((sum,row)=>sum+row.cost,0)
   const value=rows.reduce((sum,row)=>sum+row.value,0)
-  return {openCount:rows.length,openCostUsd:cost,openValueUsd:value,openPnlPct:cost?(value-cost)/cost*100:0,generatedAt:text.match(/\d{4}-\d\d-\d\dT[\d:.]+Z/)?.[0]||null}
+  return {openCount:rows.length,openCostUsd:cost,openValueUsd:value,openPnlPct:cost?(value-cost)/cost*100:0,openPositions:rows,generatedAt:text.match(/\d{4}-\d\d-\d\dT[\d:.]+Z/)?.[0]||null}
  }catch{return {}}
 }
 
