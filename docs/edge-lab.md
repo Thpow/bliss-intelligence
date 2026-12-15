@@ -9,15 +9,22 @@ A strategy adapter exposes:
 - `id`: stable adapter identifier
 - `genome`: explicit tunable parameters; no hidden proprietary defaults
 - `hypothesis`: the falsifiable edge being tested
-- `evaluate(rows, {tradesFrom})`: deterministic evaluation returning `trades`, `netPnl`, `expectancy`, `winRate`, `profitFactor`, and `maxDrawdown`. `profitFactor` is `null` when there are no losses; every other numeric metric must be finite
+- `decisions(rows, {tradesFrom})`: deterministic chronological admission decisions. Each decision carries the integer input-row `index` it was made at; rows before `tradesFrom` are warm-up only and produce no new decisions. Admission decisions are outcome-independent: a missing realized outcome may omit settlement, but must not erase or rewrite the admission decision
+- `evaluate(rows, {tradesFrom})`: deterministic evaluation of those decisions returning `trades`, `netPnl`, `expectancy`, `winRate`, `profitFactor`, and `maxDrawdown`. `profitFactor` is `null` when there are no losses; every other numeric metric must be finite
 
 Rows are chronological. Stateless adapters must ignore rows before `tradesFrom` when producing out-of-sample metrics. `tradesFrom` marks the first out-of-sample decision index when the harness passes warm-up rows followed by out-of-sample rows. An adapter may use earlier rows as warm-up state, but a decision at index `i` must use only rows `0..i`; later rows may be used only as realized outcomes when accounting for that decision. Shuffling is forbidden.
+
+The harness fail-closed audits this separation before writing a verdict. Candidate train and combined warm-up/OOS evaluations, incumbent evaluation, and every stress scenario call `decisions` under truncation and deterministic future-row-mutation probes. If decisions at or before the probed row change, are non-chronological, are emitted before `tradesFrom`, or carry invalid row indexes, the run throws and appends no verdict entries. Evaluation rows and arrays are deep-frozen clones, so adapter attempts to mutate replay input fail instead of contaminating later train/OOS, incumbent, stress, or audit evaluations. Result payloads carry `causalAudit` decision/probe counts.
+
+JavaScript cannot create a hard temporal boundary while `evaluate` receives the complete warm-up/OOS array: freezing prevents writes, not reads, and the runtime cannot prove whether an arbitrary `evaluate` internally consumes only its declared causal decisions. The enforceable contract is therefore behavioral plus structural: `decisions` must survive the probes, `evaluate` must be implemented through that same causal path, and regression tests must mutate future rows. The three default adapters follow that path; truly adversarial adapter code can still lie unless it is externally reviewed or sandboxed.
 
 ## Adapters
 
 - `kalshi-maker`: binary-contract rows with `at`, `yesPrice`/`price`, `fairProbability`/`modelProbability`, and `settledYes`/`outcome`
 - `options-spread`: rows with `at`, `expectedMovePct`, `atmIvPct`/`ivPct`, `spreadPct`, and realized `returnPct`
 - `spy-rules`: rows with `at` and `close`, evaluated with explicit momentum lookback and transaction cost
+
+For `kalshi-maker` and `options-spread`, the outcome field on the decision row is settlement evidence only. For `spy-rules`, closes through row `i` are decision inputs; row `i+1` is used only as the realized outcome for a row-`i` decision.
 
 These adapters are harness-compliant research scaffolds, not evidence of a live trading edge. Synthetic rows establish software behavior only.
 
@@ -33,7 +40,7 @@ node edge-lab/run.mjs \
 Every run:
 
 1. splits rows chronologically without overlap;
-2. evaluates train and out-of-sample segments through the same adapter interface;
+2. audits causal admission decisions, then evaluates train and out-of-sample segments through the same adapter interface;
 3. appends one sealed corpus entry per adapter;
 4. writes a generated living note in `vault/Edge lab <run>.md` with hypothesis, aggregate data window, explicit train and final-OOS-holdout windows, OOS result, and `[entry:<sha256>]` citations.
 
@@ -41,7 +48,7 @@ The harness fails closed when a dataset is missing or an adapter returns malform
 
 ## Run manifest and idempotence
 
-Each corpus directory also carries `edge-lab-manifest.json`, an operational outbox keyed by `runId + inputFingerprint`. The fingerprint covers the harness version, train fraction, stress scenarios, adapter parameters/hypotheses, adapter implementation source, incumbents, and timestamp-canonicalized input rows when timestamps are unique; it intentionally excludes the execution timestamp. Records move through `pending`, `entries-appended`, and `completed` with entry ids and the deterministic result payload.
+Each corpus directory also carries `edge-lab-manifest.json`, an operational outbox keyed by `runId + inputFingerprint`. The fingerprint covers the harness version, train fraction, stress scenarios, adapter parameters/hypotheses, adapter evaluation and decision implementation source, incumbents, and timestamp-canonicalized input rows when timestamps are unique; it intentionally excludes the execution timestamp. Records move through `pending`, `entries-appended`, and `completed` with entry ids and the deterministic result payload.
 
 An exact rerun reuses the prior sealed entries instead of appending semantic duplicates. Verdict entries carry `edge-lab-input:<sha256>` and the generated note is scoped to that fingerprint, so changing input rows or genome parameters under the same `runId` replaces the note scope rather than mixing old and new evidence. Generated rendering suppresses exact duplicate verdict lines that may already exist in the sealed corpus. If a run crashes after entries are appended but before the note is completed, rerunning the same command recovers the missing living note from the outbox, or from matching sealed entries if the crash happened before the outbox update itself, without adding new entries.
 

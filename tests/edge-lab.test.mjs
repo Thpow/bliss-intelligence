@@ -9,6 +9,35 @@ import {defaultEdgeAdapters,summarizeTrades,validateMetrics,walkForwardSplit} fr
 
 function tempdir(){return mkdtempSync(join(tmpdir(),'edge-lab-'))}
 
+function causalTestDecisions(rows,{tradesFrom=0}={}){
+ return rows.length>tradesFrom?[{index:tradesFrom,at:rows[tradesFrom]?.at,action:'test-entry'}]:[]
+}
+
+function corruptFutureRows(rows,index){
+ return rows.map((row,rowIndex)=>{
+  if(rowIndex<=index)return row
+  const corrupted={}
+  for(const [key,value] of Object.entries(row)){
+   if(key==='at')corrupted[key]=value
+   else if(typeof value==='number')corrupted[key]=-(value+17.31)
+   else if(typeof value==='boolean')corrupted[key]=!value
+   else if(typeof value==='string')corrupted[key]=`${value}::corrupted`
+   else if(value===null)corrupted[key]=-17.31
+   else corrupted[key]=value
+  }
+  return corrupted
+ })
+}
+
+function expectFutureMutationInvariant(adapter,rows,tradesFrom){
+ const baseline=adapter.decisions(rows,{tradesFrom})
+ assert.ok(baseline.length>0,`${adapter.id} fixture must produce decisions`)
+ for(const decision of baseline){
+  const mutated=adapter.decisions(corruptFutureRows(rows,decision.index),{tradesFrom})
+  assert.deepEqual(mutated.filter(item=>item.index<=decision.index),baseline.filter(item=>item.index<=decision.index),`${adapter.id} decision ${decision.index}`)
+ }
+}
+
 test('walk-forward split is chronological and non-overlapping',()=>{
  const rows=[
   {at:'2026-01-03T00:00:00Z',v:3},
@@ -76,6 +105,10 @@ test('three adapters pass the same harness and write cited living-note verdicts'
    assert.ok(row.dataWindow.start<row.dataWindow.end)
    assert.equal(row.dataWindow.train.rows+row.dataWindow.outOfSample.rows,row.dataWindow.rows)
    assert.ok(row.dataWindow.train.end<=row.dataWindow.outOfSample.start)
+   assert.equal(row.causalAudit.train.status,'passed')
+   assert.equal(row.causalAudit.outOfSample.status,'passed')
+   assert.ok(row.causalAudit.outOfSample.probes>0)
+   assert.ok(row.stressMetrics.every(stress=>stress.causalAudit.status==='passed'))
   }
   assert.equal(verifyCorpus(corpusDir).count,3)
   const note=readFileSync(join(vaultDir,'Edge lab test-run.md'),'utf8')
@@ -99,10 +132,98 @@ test('harness writes no partial verdict when a later adapter fails validation',(
  const dir=tempdir()
  try{
   const rows=[{at:'2026-01-01T00:00:00Z'},{at:'2026-01-02T00:00:00Z'}]
-  const valid={id:'valid',evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}}
-  const invalid={id:'invalid',evaluate(){return {trades:1,netPnl:Infinity,expectancy:0,winRate:0,maxDrawdown:0,profitFactor:null}}}
+  const valid={id:'valid',decisions:causalTestDecisions,evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}}
+  const invalid={id:'invalid',decisions:causalTestDecisions,evaluate(){return {trades:1,netPnl:Infinity,expectancy:0,winRate:0,maxDrawdown:0,profitFactor:null}}}
   assert.throws(()=>runEdgeLab({strategies:[valid,invalid],datasets:{valid:rows,invalid:rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault')}),/netPnl/)
   assert.equal(verifyCorpus(join(dir,'corpus')).count,0)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('harness fails closed when admission decisions use future rows',()=>{
+ const dir=tempdir()
+ try{
+  const corpusDir=join(dir,'corpus')
+  const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
+  const cheating={
+   id:'spy-rules',
+   decisions(rows,{tradesFrom=0}={}){
+    const output=[]
+    for(let index=tradesFrom;index<rows.length;index++){
+     if(rows[index+1]&&Number(rows[index+1].close)>Number(rows[index].close))output.push({index,at:rows[index].at,action:'long'})
+    }
+    return output
+   },
+   evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}
+  }
+  assert.throws(()=>runEdgeLab({strategies:[cheating],datasets:{'spy-rules':rows},corpusDir,vaultDir:join(dir,'vault'),runId:'lookahead-run',trainFraction:.5}),/lookahead/)
+  assert.equal(verifyCorpus(corpusDir).count,0)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('harness rejects decisions emitted before the tradesFrom boundary',()=>{
+ const dir=tempdir()
+ try{
+  const corpusDir=join(dir,'corpus')
+  const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
+  const adapter={
+   id:'spy-rules',
+   decisions(rows){return [{index:0,at:rows[0]?.at,action:'early'}]},
+   evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}
+  }
+  assert.throws(()=>runEdgeLab({strategies:[adapter],datasets:{'spy-rules':rows},corpusDir,vaultDir:join(dir,'vault'),runId:'boundary-run',trainFraction:.5}),/before tradesFrom/)
+  assert.equal(verifyCorpus(corpusDir).count,0)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('harness rejects positive trades when the causal decision log is empty',()=>{
+ const dir=tempdir()
+ try{
+  const corpusDir=join(dir,'corpus')
+  const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
+  const adapter={
+   id:'spy-rules',
+   decisions(){return []},
+   evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}
+  }
+  assert.throws(()=>runEdgeLab({strategies:[adapter],datasets:{'spy-rules':rows},corpusDir,vaultDir:join(dir,'vault'),runId:'empty-decisions-run',trainFraction:.5}),/without causal decisions/)
+  assert.equal(verifyCorpus(corpusDir).count,0)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('harness passes deeply frozen rows and arrays to adapters',()=>{
+ const dir=tempdir()
+ try{
+  const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index,meta:{sequence:index}}))
+  const observations=[]
+  const adapter={
+   id:'spy-rules',
+   decisions(rows,{tradesFrom=0}={}){
+    observations.push({array:Object.isFrozen(rows),row:Object.isFrozen(rows[tradesFrom]),nested:Object.isFrozen(rows[tradesFrom]?.meta)})
+    return causalTestDecisions(rows,{tradesFrom})
+   },
+   evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}
+  }
+  runEdgeLab({strategies:[adapter],datasets:{'spy-rules':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'frozen-run',trainFraction:.5})
+  assert.ok(observations.length>0)
+  assert.ok(observations.every(observation=>observation.array&&observation.row&&observation.nested))
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('harness fails closed when an adapter mutates evaluation rows',()=>{
+ const dir=tempdir()
+ try{
+  const corpusDir=join(dir,'corpus')
+  const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
+  const adapter={
+   id:'spy-rules',
+   decisions(rows,{tradesFrom=0}={}){
+    rows[tradesFrom].close=999
+    return causalTestDecisions(rows,{tradesFrom})
+   },
+   evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}
+  }
+  assert.throws(()=>runEdgeLab({strategies:[adapter],datasets:{'spy-rules':rows},corpusDir,vaultDir:join(dir,'vault'),runId:'mutation-run',trainFraction:.5}),TypeError)
+  assert.equal(verifyCorpus(corpusDir).count,0)
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 
@@ -112,7 +233,7 @@ test('same-input reruns are idempotent and recover a missing living note',()=>{
   const corpusDir=join(dir,'corpus')
   const vaultDir=join(dir,'vault')
   const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
-  const adapter={id:'spy-rules',evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}}
+  const adapter={id:'spy-rules',decisions:causalTestDecisions,evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}}
   const options={strategies:[adapter],datasets:{'spy-rules':rows},corpusDir,vaultDir,trainFraction:.5,runId:'repeat-run'}
   const first=runEdgeLab({...options,at:'2026-02-01T00:00:00.000Z'})
   assert.equal(verifyCorpus(corpusDir).count,1)
@@ -138,7 +259,7 @@ test('same run id with a changed input fingerprint refreshes its note scope',()=
   const corpusDir=join(dir,'corpus')
   const vaultDir=join(dir,'vault')
   const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
-  const adapter={id:'spy-rules',evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}}
+  const adapter={id:'spy-rules',decisions:causalTestDecisions,evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}}
   const options={strategies:[adapter],corpusDir,vaultDir,trainFraction:.5,runId:'evolving-run',at:'2026-02-01T00:00:00.000Z'}
   const first=runEdgeLab({...options,datasets:{'spy-rules':rows}})
   const changed=rows.map((row,index)=>index===4?{...row,close:150}:row)
@@ -159,7 +280,7 @@ test('entries-appended outbox recovers after an interrupted note write',()=>{
   const blockedVault=join(dir,'blocked-vault')
   writeFileSync(blockedVault,'occupied')
   const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
-  const adapter={id:'spy-rules',evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}}
+  const adapter={id:'spy-rules',decisions:causalTestDecisions,evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}}
   const options={strategies:[adapter],datasets:{'spy-rules':rows},corpusDir,trainFraction:.5,runId:'crash-run'}
   assert.throws(()=>runEdgeLab({...options,vaultDir:blockedVault,at:'2026-02-01T00:00:00.000Z'}))
   assert.equal(verifyCorpus(corpusDir).count,1)
@@ -179,7 +300,7 @@ test('exact entries are reusable when the outbox update itself was interrupted',
   const corpusDir=join(dir,'corpus')
   const vaultDir=join(dir,'vault')
   const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
-  const adapter={id:'spy-rules',evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}}
+  const adapter={id:'spy-rules',decisions:causalTestDecisions,evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}}
   const options={strategies:[adapter],datasets:{'spy-rules':rows},corpusDir,vaultDir,trainFraction:.5,runId:'interrupted-outbox',at:'2026-02-01T00:00:00.000Z'}
   const first=runEdgeLab(options)
   const file=join(corpusDir,'edge-lab-manifest.json')
@@ -200,7 +321,7 @@ test('regenerated notes suppress exact duplicate verdict lines',()=>{
   const corpusDir=join(dir,'corpus')
   const vaultDir=join(dir,'vault')
   const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
-  const adapter={id:'spy-rules',evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}}
+  const adapter={id:'spy-rules',decisions:causalTestDecisions,evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}}
   const options={strategies:[adapter],datasets:{'spy-rules':rows},corpusDir,vaultDir,trainFraction:.5,runId:'duplicate-run',at:'2026-02-01T00:00:00.000Z'}
   const first=runEdgeLab(options)
   const original=readEntries(corpusDir)[0]
@@ -235,6 +356,41 @@ test('kalshi adapter skips unsettled contracts instead of booking losses',()=>{
  assert.equal(adapter.evaluate([{...row,outcome:['yes']}]).trades,0)
 })
 
+test('default adapter admission decisions ignore future-row mutations',()=>{
+ const adapters=defaultEdgeAdapters()
+ const at=index=>`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`
+ const kalshi=Array.from({length:9},(_,index)=>({at:at(index),yesPrice:.4,fairProbability:.72,settledYes:index%2===0}))
+ const options=Array.from({length:9},(_,index)=>({at:at(index),expectedMovePct:.08,atmIvPct:.05,spreadPct:.01,returnPct:.025}))
+ const spy=Array.from({length:12},(_,index)=>({at:at(index),close:100+index*1.3}))
+ for(const [adapter,rows,tradesFrom] of [
+  [adapters.find(item=>item.id==='kalshi-maker'),kalshi,4],
+  [adapters.find(item=>item.id==='options-spread'),options,4],
+  [adapters.find(item=>item.id==='spy-rules'),spy,6]
+ ])expectFutureMutationInvariant(adapter,rows,tradesFrom)
+})
+
+test('admission decisions are separate from missing realized outcomes',()=>{
+ const adapters=defaultEdgeAdapters()
+ const kalshi=adapters.find(item=>item.id==='kalshi-maker')
+ const options=adapters.find(item=>item.id==='options-spread')
+ const kalshiRow={at:'2026-01-01T00:00:00Z',yesPrice:.4,fairProbability:.8}
+ const optionRow={at:'2026-01-01T00:00:00Z',expectedMovePct:.08,atmIvPct:.05,spreadPct:.01,returnPct:null}
+ assert.equal(kalshi.decisions([kalshiRow]).length,1)
+ assert.equal(kalshi.evaluate([kalshiRow]).trades,0)
+ assert.equal(options.decisions([optionRow]).length,1)
+ assert.equal(options.evaluate([optionRow]).trades,0)
+})
+
+test('spy future outcome omission changes settlement but not the current admission decision',()=>{
+ const adapter=defaultEdgeAdapters().find(item=>item.id==='spy-rules')
+ const rows=Array.from({length:12},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
+ const baseline=adapter.decisions(rows,{tradesFrom:6})
+ const missingOutcome=rows.map((row,index)=>index===7?{...row,close:null}:row)
+ const mutated=adapter.decisions(missingOutcome,{tradesFrom:6})
+ assert.deepEqual(mutated.filter(decision=>decision.index<=6),baseline.filter(decision=>decision.index<=6))
+ assert.ok(adapter.evaluate(rows,{tradesFrom:6}).trades>adapter.evaluate(missingOutcome,{tradesFrom:6}).trades)
+})
+
 test('invalid spy warm-up rows do not shift out-of-sample decision indexes',()=>{
  const adapter=defaultEdgeAdapters().find(item=>item.id==='spy-rules')
  const rows=Array.from({length:14},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
@@ -254,6 +410,7 @@ test('coach verdict notes preserve millisecond data windows despite long context
    id:'spy-rules',
    hypothesis:'long coach hypothesis '+'x'.repeat(180),
    coachProposalId:'proposal-'+'y'.repeat(90),
+   decisions:causalTestDecisions,
    evaluate(rows){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}
   }
   runEdgeLab({strategies:[adapter],datasets:{'spy-rules':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),at:'2026-02-01T00:00:00.000Z',runId:'full-window',trainFraction:.5})
@@ -286,7 +443,8 @@ test('incumbent comparison blocks candidates that do not improve out-of-sample r
  try{
   const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
   const evaluate=rows=>({trades:1,netPnl:2,expectancy:2,winRate:1,maxDrawdown:0,profitFactor:null})
-  const candidate={id:'spy-rules',genome:{variant:'candidate'},incumbent:{evaluate},evaluate,stressProof:true}
+  const decisions=causalTestDecisions
+  const candidate={id:'spy-rules',genome:{variant:'candidate'},incumbent:{evaluate,decisions},evaluate,decisions,stressProof:true}
   const result=runEdgeLab({strategies:[candidate],datasets:{'spy-rules':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'incumbent-run',trainFraction:.5})
   assert.equal(result.results[0].beatsIncumbent,false)
   assert.equal(result.results[0].verdict,'rejected')
