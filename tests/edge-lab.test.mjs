@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,readFileSync,rmSync} from 'node:fs'
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
-import {verifyCorpus} from '../corpus/sealed.mjs'
+import {appendEntry,readEntries,verifyCorpus} from '../corpus/sealed.mjs'
 import {runEdgeLab} from '../edge-lab/harness.mjs'
 import {defaultEdgeAdapters,summarizeTrades,validateMetrics,walkForwardSplit} from '../edge-lab/strategies.mjs'
 
@@ -103,6 +103,113 @@ test('harness writes no partial verdict when a later adapter fails validation',(
   const invalid={id:'invalid',evaluate(){return {trades:1,netPnl:Infinity,expectancy:0,winRate:0,maxDrawdown:0,profitFactor:null}}}
   assert.throws(()=>runEdgeLab({strategies:[valid,invalid],datasets:{valid:rows,invalid:rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault')}),/netPnl/)
   assert.equal(verifyCorpus(join(dir,'corpus')).count,0)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('same-input reruns are idempotent and recover a missing living note',()=>{
+ const dir=tempdir()
+ try{
+  const corpusDir=join(dir,'corpus')
+  const vaultDir=join(dir,'vault')
+  const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
+  const adapter={id:'spy-rules',evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}}
+  const options={strategies:[adapter],datasets:{'spy-rules':rows},corpusDir,vaultDir,trainFraction:.5,runId:'repeat-run'}
+  const first=runEdgeLab({...options,at:'2026-02-01T00:00:00.000Z'})
+  assert.equal(verifyCorpus(corpusDir).count,1)
+  rmSync(first.noteFile)
+  const second=runEdgeLab({...options,datasets:{'spy-rules':[...rows].reverse()},at:'2026-02-02T00:00:00.000Z'})
+  assert.deepEqual(second.entries,first.entries)
+  assert.equal(second.deduplicated,true)
+  assert.equal(second.recoveredNote,true)
+  assert.equal(verifyCorpus(corpusDir).count,1)
+  const note=readFileSync(second.noteFile,'utf8')
+  assert.equal((note.match(/^- /gm)||[]).length,1,note)
+  assert.ok(note.includes(first.entries[0]))
+  const manifest=JSON.parse(readFileSync(join(corpusDir,'edge-lab-manifest.json'),'utf8'))
+  const record=manifest.runs.find(run=>run.runId==='repeat-run')
+  assert.equal(record.status,'completed')
+  assert.equal(record.inputFingerprint.length,64)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('same run id with a changed input fingerprint refreshes its note scope',()=>{
+ const dir=tempdir()
+ try{
+  const corpusDir=join(dir,'corpus')
+  const vaultDir=join(dir,'vault')
+  const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
+  const adapter={id:'spy-rules',evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}}
+  const options={strategies:[adapter],corpusDir,vaultDir,trainFraction:.5,runId:'evolving-run',at:'2026-02-01T00:00:00.000Z'}
+  const first=runEdgeLab({...options,datasets:{'spy-rules':rows}})
+  const changed=rows.map((row,index)=>index===4?{...row,close:150}:row)
+  const second=runEdgeLab({...options,datasets:{'spy-rules':changed},at:'2026-02-02T00:00:00.000Z'})
+  assert.notEqual(second.inputFingerprint,first.inputFingerprint)
+  assert.equal(verifyCorpus(corpusDir).count,2)
+  const note=readFileSync(second.noteFile,'utf8')
+  assert.equal((note.match(/^- /gm)||[]).length,1,note)
+  assert.ok(note.includes(second.entries[0]))
+  assert.ok(!note.includes(first.entries[0]))
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('entries-appended outbox recovers after an interrupted note write',()=>{
+ const dir=tempdir()
+ try{
+  const corpusDir=join(dir,'corpus')
+  const blockedVault=join(dir,'blocked-vault')
+  writeFileSync(blockedVault,'occupied')
+  const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
+  const adapter={id:'spy-rules',evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}}
+  const options={strategies:[adapter],datasets:{'spy-rules':rows},corpusDir,trainFraction:.5,runId:'crash-run'}
+  assert.throws(()=>runEdgeLab({...options,vaultDir:blockedVault,at:'2026-02-01T00:00:00.000Z'}))
+  assert.equal(verifyCorpus(corpusDir).count,1)
+  const interrupted=JSON.parse(readFileSync(join(corpusDir,'edge-lab-manifest.json'),'utf8'))
+  assert.equal(interrupted.runs[0].status,'entries-appended')
+  const recovered=runEdgeLab({...options,vaultDir:join(dir,'vault'),at:'2026-02-02T00:00:00.000Z'})
+  assert.equal(recovered.deduplicated,true)
+  assert.equal(recovered.recoveredNote,true)
+  assert.equal(verifyCorpus(corpusDir).count,1)
+  assert.equal((readFileSync(recovered.noteFile,'utf8').match(/^- /gm)||[]).length,1)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('exact entries are reusable when the outbox update itself was interrupted',()=>{
+ const dir=tempdir()
+ try{
+  const corpusDir=join(dir,'corpus')
+  const vaultDir=join(dir,'vault')
+  const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
+  const adapter={id:'spy-rules',evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}}
+  const options={strategies:[adapter],datasets:{'spy-rules':rows},corpusDir,vaultDir,trainFraction:.5,runId:'interrupted-outbox',at:'2026-02-01T00:00:00.000Z'}
+  const first=runEdgeLab(options)
+  const file=join(corpusDir,'edge-lab-manifest.json')
+  const manifest=JSON.parse(readFileSync(file,'utf8'))
+  manifest.runs[0]={...manifest.runs[0],status:'pending',entryIds:[],results:[]}
+  writeFileSync(file,JSON.stringify(manifest,null,2)+'\n')
+  rmSync(first.noteFile)
+  const second=runEdgeLab({...options,at:'2026-02-02T00:00:00.000Z'})
+  assert.deepEqual(second.entries,first.entries)
+  assert.equal(verifyCorpus(corpusDir).count,1)
+  assert.equal((readFileSync(second.noteFile,'utf8').match(/^- /gm)||[]).length,1)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('regenerated notes suppress exact duplicate verdict lines',()=>{
+ const dir=tempdir()
+ try{
+  const corpusDir=join(dir,'corpus')
+  const vaultDir=join(dir,'vault')
+  const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
+  const adapter={id:'spy-rules',evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}}
+  const options={strategies:[adapter],datasets:{'spy-rules':rows},corpusDir,vaultDir,trainFraction:.5,runId:'duplicate-run',at:'2026-02-01T00:00:00.000Z'}
+  const first=runEdgeLab(options)
+  const original=readEntries(corpusDir)[0]
+  appendEntry(corpusDir,{at:'2026-02-03T00:00:00.000Z',body:original.body,provenance:original.provenance,sourceRefs:original.sourceRefs})
+  rmSync(first.noteFile)
+  const second=runEdgeLab({...options,at:'2026-02-02T00:00:00.000Z'})
+  assert.equal(verifyCorpus(corpusDir).count,2)
+  const note=readFileSync(second.noteFile,'utf8')
+  assert.equal((note.match(/^- /gm)||[]).length,1,note)
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 

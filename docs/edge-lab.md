@@ -39,6 +39,12 @@ Every run:
 
 The harness fails closed when a dataset is missing or an adapter returns malformed/non-finite metrics. Corpus verdict entries are appended as one batch only after every adapter evaluation passes validation, so a later bad adapter cannot leave a partial verdict. M3.3 remains dependent on the M3.2 market-data foundation before its final acceptance can be claimed.
 
+## Run manifest and idempotence
+
+Each corpus directory also carries `edge-lab-manifest.json`, an operational outbox keyed by `runId + inputFingerprint`. The fingerprint covers the harness version, train fraction, stress scenarios, adapter parameters/hypotheses, adapter implementation source, incumbents, and timestamp-canonicalized input rows when timestamps are unique; it intentionally excludes the execution timestamp. Records move through `pending`, `entries-appended`, and `completed` with entry ids and the deterministic result payload.
+
+An exact rerun reuses the prior sealed entries instead of appending semantic duplicates. Verdict entries carry `edge-lab-input:<sha256>` and the generated note is scoped to that fingerprint, so changing input rows or genome parameters under the same `runId` replaces the note scope rather than mixing old and new evidence. Generated rendering suppresses exact duplicate verdict lines that may already exist in the sealed corpus. If a run crashes after entries are appended but before the note is completed, rerunning the same command recovers the missing living note from the outbox, or from matching sealed entries if the crash happened before the outbox update itself, without adding new entries.
+
 ## Weekly coach loop
 
 `coach.mjs` implements the M3.7 first increment. It mines closed journal round trips by `underlying + strategy`, chooses the worst sufficiently evidenced negative-expectancy setup first (otherwise the strongest setup for validation), and creates a deterministic weekly `coach_<hash>` proposal. The proposal always tightens or conservatively validates entries; it is never auto-applied.

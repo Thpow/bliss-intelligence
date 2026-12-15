@@ -15,4 +15,4 @@ for(const id of ['kalshi-maker','options-spread','spy-rules']){
 const adapters=defaultEdgeAdapters().filter(adapter=>datasets[adapter.id])
 if(!adapters.length)throw Error('provide at least one dataset with --kalshi-maker, --options-spread or --spy-rules')
 const result=runEdgeLab({strategies:adapters,datasets,corpusDir:arg('corpus')||'runtime/corpus',vaultDir:arg('vault')||'vault',at:arg('at')||new Date().toISOString()})
-console.log(JSON.stringify({runId:result.runId,noteFile:result.noteFile,results:result.results},null,2))
+console.log(JSON.stringify({runId:result.runId,inputFingerprint:result.inputFingerprint,deduplicated:result.deduplicated,recoveredNote:result.recoveredNote,noteFile:result.noteFile,results:result.results},null,2))
