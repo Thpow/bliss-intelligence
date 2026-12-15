@@ -11,6 +11,7 @@ function atlasFingerprint(desk){
   return {date:desk?.date?.slice(0,10),eventCount:events.length,entityStats:desk?.entityStats,quotes:desk?.quotes,signalDetails:desk?.signalDetails,unmatched:desk?.unmatched,issues:desk?.issues}
 }
 const geoExpansionCache=new WeakMap()
+const nebulaSceneCache={torus:{key:''},spiral:{key:''}}
 function expandGeoPayload(desk){
   if(desk?.eventEncoding!=='wwv-geo-compact-v1')return desk
   if(geoExpansionCache.has(desk))return geoExpansionCache.get(desk)
@@ -95,7 +96,7 @@ async function load(force=true){
     if(view==='Atlas')atlasAlertData=await api('atlas-alerts-cockpit')
     if(view==='Strata')strataJournal=await api('strata')
     if(view==='Mindstream')mindstreamData=await api('mindstream')
-    if(view==='Nebula')nebulaData=await api('nebula')
+    if(view==='Nebula'&&!window.__nebulaBench?.active)nebulaData=await api('nebula')
     if(view==='Engines')engineData=await api('engines')
     if(view==='Pipeline')pipeline=await api('pipeline')
     if(view==='Budget')budgetGate=await api('budgets')
@@ -535,7 +536,6 @@ function nebulaView(){
 function paintTorus(canvas){
  const report=nebulaData||{points:[]}
  const {ctx:c,w,h}=surface(canvas,{maxDpr:1})
- const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const cx=w/2,cy=h/2
  const projectGrid=(phase,minor)=>{
   const R=Math.min(w,h)*.305,r=Math.min(w,h)*.128
@@ -552,11 +552,12 @@ function paintTorus(canvas){
   const x=staticContext
   x.clearRect(0,0,w,h)
   x.fillStyle='#03080d';x.fillRect(0,0,w,h)
+  const stars=new Path2D()
   for(let star=0;star<120;star++){
-   const sx=(star*73%997)/997*w,sy=(star*149%991)/991*h,twinkle=.35+.65*Math.abs(Math.sin(star*1.7))
-   x.fillStyle=`rgba(134,210,255,${.08+twinkle*.16})`
-   x.fillRect(sx,sy,star%9===0?2:1,star%9===0?2:1)
+   const sx=(star*73%997)/997*w,sy=(star*149%991)/991*h
+   stars.rect(sx,sy,star%9===0?2:1,star%9===0?2:1)
   }
+  x.fillStyle='rgba(134,210,255,.18)';x.fill(stars)
   const nebulaGradient=x.createRadialGradient(cx,cy,0,cx,cy,Math.min(w,h)*.58)
   nebulaGradient.addColorStop(0,'rgba(86,244,183,.13)');nebulaGradient.addColorStop(.42,'rgba(139,92,246,.11)');nebulaGradient.addColorStop(.76,'rgba(86,201,255,.055)');nebulaGradient.addColorStop(1,'rgba(86,201,255,0)')
   x.fillStyle=nebulaGradient;x.fillRect(0,0,w,h)
@@ -569,8 +570,8 @@ function paintTorus(canvas){
   for(let ring=0;ring<12;ring++){
    const phase=ring/12*Math.PI*2
    x.strokeStyle=ring%3===0?'rgba(86,201,255,.27)':'rgba(86,201,255,.16)';x.lineWidth=ring%3===0?1.15:.75;x.beginPath()
-   for(let step=0;step<=48;step++){
-    const [px,py]=projectGrid(phase,step/48*Math.PI*2)
+   for(let step=0;step<=32;step++){
+    const [px,py]=projectGrid(phase,step/32*Math.PI*2)
     step?x.lineTo(px,py):x.moveTo(px,py)
    }
    x.stroke()
@@ -578,8 +579,8 @@ function paintTorus(canvas){
   for(let band=0;band<6;band++){
    const minor=band/6*Math.PI*2
    x.strokeStyle='rgba(86,244,183,.19)';x.lineWidth=.8;x.beginPath()
-   for(let step=0;step<=64;step++){
-    const [px,py]=projectGrid(step/64*Math.PI*2,minor)
+   for(let step=0;step<=40;step++){
+    const [px,py]=projectGrid(step/40*Math.PI*2,minor)
     step?x.lineTo(px,py):x.moveTo(px,py)
    }
    x.stroke()
@@ -594,22 +595,42 @@ function paintTorus(canvas){
  }
  const paint=now=>{
   const key=[w,h,canvas.width,report.points.length,report.points.at(-1)?.at||0].join(':')
-  if(key!==staticKey){paintStatic();staticKey=key}
+  const cache=nebulaSceneCache.torus
+  if(cache.key!==key){
+   paintStatic()
+   const x=staticContext
+   const rotation=.13
+   const projected=report.points.map(point=>({point,position:torusPoint(point,{width:w,height:h,rotation})})).sort((a,b)=>a.position.z-b.position.z)
+   x.lineWidth=1.1
+   const dense=projected.length>500
+   if(dense){
+    const trails={yes:new Path2D(),no:new Path2D()}
+    for(let index=1;index<projected.length;index++){
+     const a=projected[index-1],b=projected[index],path=trails[a.point.side==='yes'?'yes':'no']
+     path.moveTo(a.position.x,a.position.y);path.lineTo(b.position.x,b.position.y)
+    }
+    x.strokeStyle='rgba(86,244,183,.18)';x.stroke(trails.yes)
+    x.strokeStyle='rgba(255,96,126,.18)';x.stroke(trails.no)
+    const dots={yes:new Path2D(),no:new Path2D()}
+    for(const {point,position} of projected){const radius=Math.max(1.2,(2+Math.min(4,point.count*.22))*position.scale),path=dots[point.side==='yes'?'yes':'no'];path.moveTo(position.x+radius,position.y);path.arc(position.x,position.y,radius,0,Math.PI*2)}
+    x.fillStyle='#56f4b7';x.fill(dots.yes)
+    x.fillStyle='#ff607e';x.fill(dots.no)
+   }else{
+    for(let index=1;index<projected.length;index++){
+     const a=projected[index-1],b=projected[index]
+     const trailColor=a.point.side==='yes'?'86,244,183':'255,96,126'
+     x.strokeStyle=`rgba(${trailColor},.24)`;x.beginPath();x.moveTo(a.position.x,a.position.y);x.lineTo(b.position.x,b.position.y);x.stroke()
+    }
+    for(const {point,position} of projected){
+     const color=point.side==='yes'?'#56f4b7':'#ff607e'
+     x.fillStyle=x.shadowColor=color;x.shadowBlur=14
+     x.beginPath();x.arc(position.x,position.y,(2+Math.min(4,point.count*.22))*position.scale,0,Math.PI*2);x.fill();x.shadowBlur=0
+    }
+   }
+   cache.key=key;cache.canvas=staticCanvas
+  }
   c.clearRect(0,0,w,h)
-  c.drawImage(staticCanvas,0,0,w,h)
-  const rotation=reduced?0:now/48000
-  const projected=report.points.map(point=>({point,position:torusPoint(point,{width:w,height:h,rotation})})).sort((a,b)=>a.position.z-b.position.z)
-  c.lineWidth=1.1
-  for(let index=1;index<projected.length;index++){
-   const a=projected[index-1],b=projected[index]
-   const trailColor=a.point.side==='yes'?'86,244,183':'255,96,126'
-   c.strokeStyle=`rgba(${trailColor},.24)`;c.beginPath();c.moveTo(a.position.x,a.position.y);c.lineTo(b.position.x,b.position.y);c.stroke()
-  }
-  for(const {point,position} of projected){
-   const color=point.side==='yes'?'#56f4b7':'#ff607e'
-   c.fillStyle=c.shadowColor=color;c.shadowBlur=14
-   c.beginPath();c.arc(position.x,position.y,(2+Math.min(4,point.count*.22))*position.scale,0,Math.PI*2);c.fill();c.shadowBlur=0
-  }
+  c.drawImage(cache.canvas,0,0,w,h)
  }
  paint(window.performance.now())
 }
@@ -637,10 +658,9 @@ function paintSpiral(canvas){
   const x=staticContext
   x.clearRect(0,0,w,h)
   x.fillStyle='#03080d';x.fillRect(0,0,w,h)
-  for(let star=0;star<80;star++){
-   const sx=(star*97%997)/997*w,sy=(star*131%991)/991*h
-   x.fillStyle=`rgba(134,210,255,${.05+(star%5)*.018})`;x.fillRect(sx,sy,1,1)
-  }
+  const stars=new Path2D()
+  for(let star=0;star<80;star++)stars.rect((star*97%997)/997*w,(star*131%991)/991*h,1,1)
+  x.fillStyle='rgba(134,210,255,.11)';x.fill(stars)
   const core=x.createRadialGradient(cx,cy,0,cx,cy,Math.min(w,h)*.48)
   core.addColorStop(0,'rgba(86,244,183,.11)');core.addColorStop(.56,'rgba(86,201,255,.055)');core.addColorStop(1,'rgba(86,201,255,0)')
   x.fillStyle=core;x.fillRect(0,0,w,h)
@@ -658,17 +678,24 @@ function paintSpiral(canvas){
   x.fillStyle='rgba(180,220,228,.9)';x.font='9px Consolas,monospace';x.textAlign='center'
   for(const [label,angle] of [['00Z',-Math.PI/2],['06Z',0],['12Z',Math.PI/2],['18Z',Math.PI]])x.fillText(label,cx+Math.cos(angle)*Math.min(w,h)*.47,cy+Math.sin(angle)*Math.min(w,h)*.47+3)
   x.textAlign='left'
+  const densePoints=report.points.length>500
+  const densePaths={yes:new Path2D(),no:new Path2D()}
   for(const row of dayRows){
    const color=row.day.pnlUsd>=0?'#56f4b7':'#ff607e'
    x.strokeStyle=color+'aa';x.lineWidth=1.5;x.beginPath()
    const start=spiralPoint({at:Math.floor(row.points[0]?.point.at/86400000)*86400000||Date.now()},{width:w,height:h,dayIndex:row.index,dayCount:projectionDays})
    x.arc(cx,cy,start.radius,0,Math.PI*2);x.stroke()
    for(const {point,position} of row.points){
+    if(densePoints){const path=densePaths[point.side==='yes'?'yes':'no'];path.moveTo(position.x+2.2,position.y);path.arc(position.x,position.y,2.2,0,Math.PI*2);continue}
     x.fillStyle=x.shadowColor=point.side==='yes'?'#56f4b7':'#ff607e';x.shadowBlur=10
     x.beginPath();x.arc(position.x,position.y,3,0,Math.PI*2);x.fill();x.shadowBlur=0
    }
    const noon=spiralPoint({at:(Math.floor((row.points[0]?.point.at||Date.now())/86400000)+.5)*86400000},{width:w,height:h,dayIndex:row.index,dayCount:projectionDays})
    x.fillStyle=color;x.fillText(`${row.day.day.slice(5)} ${usd(row.day.pnlUsd)}`,noon.x+7,noon.y)
+  }
+  if(densePoints){
+   x.fillStyle='#56f4b7';x.fill(densePaths.yes)
+   x.fillStyle='#ff607e';x.fill(densePaths.no)
   }
   if(!report.days.length){
    x.fillStyle='rgba(86,201,255,.92)';x.font='bold 9px Consolas,monospace';x.textAlign='center';x.fillText('AWAITING FIRST EXECUTION DAY',cx,cy+18);x.textAlign='left';x.font='11px Consolas,monospace'
@@ -677,9 +704,10 @@ function paintSpiral(canvas){
  const paint=now=>{
   if(!canvas.isConnected)return
   const key=[w,h,canvas.width,report.points.length,report.days.length,report.summary?.realizedPnlUsd||0].join(':')
-  if(key!==staticKey){paintStatic();staticKey=key}
+  const cache=nebulaSceneCache.spiral
+  if(cache.key!==key){paintStatic();cache.key=key;cache.canvas=staticCanvas}
   c.clearRect(0,0,w,h)
-  c.drawImage(staticCanvas,0,0,w,h)
+  c.drawImage(cache.canvas,0,0,w,h)
   const focus=canvas.nebulaFocus
   if(focus){
    c.strokeStyle=c.shadowColor=focus.point.side==='yes'?'#56f4b7':'#ff607e';c.shadowBlur=18;c.lineWidth=2
@@ -1422,6 +1450,7 @@ function draw(){
   }
 }
 window.onresize=draw
+if(new URLSearchParams(location.search).has('bench'))window.__nebulaBench={active:false,set(report){this.active=true;nebulaData=report;render()}}
 window.onhashchange=()=>{
  const next=viewForHash()
  if(next===view)return

@@ -82,6 +82,15 @@ test('nebula spiral is pc4-labeled animated and inspectable',()=>{
  assert.ok(spiral.includes('projectionDays=Math.max(7,report.days.length)'),'nebula spiral must retain a multi-loop scaffold even when only one execution day exists')
  assert.ok(app.includes('nebulaGradient=x.createRadialGradient'),'nebula torus must use luminous depth rather than a flat black field')
  assert.ok(app.includes('staticCanvas.width=canvas.width'),'nebula canvases must cache expensive instrument scaffolding offscreen')
+ assert.ok(app.includes('const dense=projected.length>500'),'nebula torus must switch dense point clouds to batched drawing')
+ assert.ok(app.includes('const densePoints=report.points.length>500'),'nebula spiral must switch dense point clouds to batched drawing')
+ assert.ok(app.includes('new Path2D()'),'dense nebula rendering must batch paths instead of thousands of shadowed arcs')
+ assert.ok(app.includes("has('bench'))window.__nebulaBench"),'dense benchmark hook must be explicit and query-gated')
+ assert.ok(app.includes("!window.__nebulaBench?.active"),'benchmark hook must keep polling from replacing its explicit fixture')
+ assert.ok(app.includes('nebulaSceneCache'),'nebula scene bitmaps must survive routine DOM refreshes')
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ assert.ok(css.includes('nebulaphase 9s steps(24)'),'nebula phase motion must use deterministic low-power steps')
+ assert.ok(css.includes('nebulasweep 18s steps(30)'),'nebula scan motion must use deterministic low-power steps')
 })
 
 test('browser hash edits re-enter the matching cockpit route',()=>{
