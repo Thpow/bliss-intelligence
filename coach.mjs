@@ -11,6 +11,7 @@ const adapterFactories={'kalshi-maker':kalshiMakerAdapter,'options-spread':optio
 export function mineSetupPatterns(trips,{minTrades=2}={}){
  const groups=new Map()
  for(const trip of trips||[]){
+  if(trip?.brokerVerified===false)continue
   if(!trip?.underlying||!trip?.strategy)continue
   const setup=`${trip.underlying} ${String(trip.strategy).replaceAll('_',' ')}`
   if(!groups.has(setup))groups.set(setup,[])

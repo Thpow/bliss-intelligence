@@ -29,6 +29,14 @@ test('coach mines setup patterns deterministically and proposes a conservative e
 })
 
 
+
+test('coach ignores unverified close-intent reconstructions',()=>{
+ const attribution={trips:[{...trip(1,-20,-.5),brokerVerified:false},{...trip(2,-10,-.25),brokerVerified:false}]}
+ const mined=proposeCoachExperiment(attribution,{now:new Date('2026-02-02T00:00:00Z')})
+ assert.equal(mined.status,'insufficient-evidence')
+ assert.equal(mined.proposal,null)
+})
+
 test('coach week, adapter routing, setup labels, and small R values stay precise',()=>{
  const boundaryTrips=[
   {...trip(1,-.02,-.004)},
