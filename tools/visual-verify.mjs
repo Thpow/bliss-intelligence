@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os'
 export const visualViews=[
  {id:'overview',hash:'',title:'Command desk',need:['Operating loop','END-TO-END PURPOSE','Agent activity','QUOTA']},
  {id:'atlas',hash:'atlas',title:'Catalyst atlas',need:['Catalyst atlas','Located events','Desk theories','Quotes']},
+ {id:'earth',hash:'earth',title:'Living earth',need:['Living earth','ORTHOGRAPHIC','Highest-severity entities']},
  {id:'mind',hash:'mind',title:'Mind corpus',need:['Mind corpus','Second mind','RANKED RECALL']},
  {id:'mindstream',hash:'mindstream',title:'Mindstream',need:['Mindstream','RADIAL LIVE EVENTS','IN-FLIGHT']},
  {id:'nebula',hash:'nebula',title:'Nebula',need:['Nebula execution field','PC4','torus']},

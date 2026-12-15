@@ -457,3 +457,15 @@ button.line:hover,button.line:focus-visible{color:#eaf6f4;outline:none;backgroun
 .evidenceverdict{border:1px solid #153943;background:#041017;border-radius:9px;color:#c4d9de;text-align:left;padding:8px 10px;display:grid;gap:3px;cursor:pointer}
 .evidenceverdict small{color:#68a2b2;font:8px Consolas,monospace}.evidenceverdict span{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:800px){.evidencegrid{grid-template-columns:1fr}}
+
+.earthgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+.earthpanel{border:1px solid #174454;border-radius:15px;background:radial-gradient(circle at 50% 42%,#092335,#02070d 72%);min-height:610px;position:relative;overflow:hidden;box-shadow:inset 0 0 60px #031824}
+.earthpanel canvas{width:100%;height:590px;display:block;touch-action:none}
+.earthpanel small{position:absolute;left:14px;bottom:10px;color:#8db7c2;font:10px Consolas,monospace;text-shadow:0 1px 4px #000}
+.earthside{border:1px solid #173d49;border-radius:15px;background:#050f17;padding:13px;max-height:650px;overflow:hidden;display:flex;flex-direction:column}
+.earthmetrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.earthmetrics small{border:1px solid #173a45;border-radius:9px;padding:8px;background:#071620;color:#82a5ad}.earthmetrics b{display:block;color:#eaf6f4;font-size:18px;margin-top:2px}
+.earthentity{display:block;width:100%;text-align:left;border:1px solid #143844;border-radius:9px;background:#07141c;color:#d5e7eb;padding:8px;margin:0 0 7px;cursor:pointer}
+.earthentity b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.earthentity small{color:#789ca6;font-size:9px}
+.earthlist{overflow:auto;min-height:0}
+@media(max-width:900px){.earthgrid{grid-template-columns:1fr}.earthpanel{min-height:440px}.earthpanel canvas{height:420px}}
