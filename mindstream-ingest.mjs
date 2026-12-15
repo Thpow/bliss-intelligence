@@ -165,7 +165,7 @@ async function fetchJson(fetchImpl,url){
  return response.json()
 }
 export async function collectMindstreamSignals({
- now=new Date(),wwvUrl,kalshiParents=new Map(),deskPath='../sas-geo-intelligence/trading-desk/intelligence/latest.md',vaultDir='vault/feed',fetchImpl=fetch,remote=true
+ now=new Date(),wwvUrl,kalshiParents=new Map(),deskPath=process.env.SAS_DESK_LATEST||'../sas-geo-intelligence/trading-desk/intelligence/latest.md',vaultDir='vault/feed',fetchImpl=fetch,remote=true
 }={}){
  const batches=[]
  batches.push({name:'sas-desk',signals:deskFileSignals(deskPath),error:null})

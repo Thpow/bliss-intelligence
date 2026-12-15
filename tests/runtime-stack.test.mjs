@@ -67,6 +67,9 @@ test('underlying bars pipeline feeds bliss edge lab evidence read-only',()=>{
  assert.match(compose,/underlying-bars-data:\/data/)
  assert.match(compose,/underlying-bars-data:\/edge-data:ro/)
  assert.match(compose,/mooney-recorder-data:\/mooney-recorder:ro/)
+ assert.match(compose,/sas-geo-intelligence\/trading-desk\/intelligence:\/sas-intelligence:ro/)
+ assert.match(compose,/SAS_DESK_LATEST: \/sas-intelligence\/latest\.md/)
+
 
  assert.match(compose,/underlying-bars-data:/)
  assert.match(docs,/not complete from public bars alone/)

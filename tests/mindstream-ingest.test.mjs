@@ -134,3 +134,8 @@ test('four mindstream sources flow end to end with fresh latency and rerun dedup
  assert.equal(second.totals.added,0)
  assert.equal(second.totals.deduped,second.totals.rows)
 })
+
+test('SAS_DESK_LATEST override is part of the runtime ingest contract',()=>{
+ const source=readFileSync(new URL('../mindstream-ingest.mjs',import.meta.url),'utf8')
+ assert.ok(source.includes('process.env.SAS_DESK_LATEST'))
+})
