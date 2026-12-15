@@ -1786,13 +1786,38 @@ function notebook(){
     <h3>Outgoing &middot; ${n.links.length}</h3><div class="refs grouped">${n.links.length?refsGrouped(n.links):'<p>No outgoing links</p>'}</div></aside>
   </article>`
 }
+function noteButton(n,label=n.name){
+ return `<button class="file ${n.name===current?'chosen':''}" data-note="${esc(n.name)}" title="${esc(n.name)}">${esc(label)}</button>`
+}
+function noteFamily(name){
+ const edge=name.match(/^Edge lab continuous-(kalshi-maker|options-spread|spy-rules)-(.+)$/)
+ if(edge){
+  const time=edge[2].match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2})-(\d{2})/)
+  return {id:`edge-lab-${edge[1]}`,label:`Edge Lab · ${edge[1].replaceAll('-',' ')}`,short:time?`${time[2]}-${time[3]} ${time[4]}:${time[5]}Z`:edge[2]}
+ }
+ const research=name.match(/^SPY-Research-([0-9a-f-]+)$/i)
+ if(research)return {id:'spy-research',label:'SPY research agents',short:research[1].slice(0,8)}
+ return null
+}
+function groupedNotes(items){
+ const loose=[]
+ const families=new Map()
+ for(const n of items){
+  const family=noteFamily(n.name)
+  if(!family){loose.push(n);continue}
+  if(!families.has(family.id))families.set(family.id,{...family,notes:[]})
+  families.get(family.id).notes.push(n)
+ }
+ const familyHtml=[...families.values()].map(family=>family.notes.length<3?family.notes.map(n=>noteButton(n)).join(''):`<details class="notesubgroup" ${filter?'open':''}><summary>${esc(family.label)} <small>${family.notes.length}</small></summary>${family.notes.map(n=>noteButton(n,noteFamily(n.name).short)).join('')}</details>`).join('')
+ return loose.map(n=>noteButton(n)).join('')+familyHtml
+}
 function tree(){
   filter=$('#search').value
   const matches=state.notes.filter(n=>(n.name+' '+n.text).toLowerCase().includes(filter.toLowerCase()))
   $('#notes').innerHTML=['Notebook','Agents','Corpus','Feed','Graphify'].map(kind=>{
     const group=matches.filter(n=>n.kind===kind)
     return group.length?`<details ${filter||kind==='Notebook'||noteByName(current)?.kind===kind?'open':''}><summary>${kind} <small>${group.length}</small></summary>
-      ${group.map(n=>`<button class="file ${n.name===current?'chosen':''}" data-note="${esc(n.name)}" title="${esc(n.name)}">${esc(n.name)}</button>`).join('')}</details>`:''
+      ${groupedNotes(group)}</details>`:''
   }).join('')||'<p>No matches</p>'
 }
 function editNote(n){
