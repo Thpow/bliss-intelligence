@@ -28,3 +28,9 @@ export async function fetchMarketIntelligence({baseUrl=process.env.WWV_API_URL||
  if(!response.ok)throw Error(`ww market intelligence failed ${response.status}`)
  return response.json()
 }
+
+export async function fetchWwvHealth({baseUrl=process.env.WWV_API_URL||'http://127.0.0.1:8080',fetchImpl=fetch}={}){
+ const response=await fetchImpl(`${baseUrl.replace(/\/$/,'')}/api/health`,{signal:AbortSignal.timeout(10000),headers:{accept:'application/json'}})
+ if(!response.ok)throw Error(`wwv health failed ${response.status}`)
+ return response.json()
+}

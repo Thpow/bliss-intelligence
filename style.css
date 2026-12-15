@@ -533,3 +533,5 @@ button.line:hover,button.line:focus-visible{color:#eaf6f4;outline:none;backgroun
 .refmore summary:hover{color:#eaf6f4}
 .refmore[open] summary{color:#56f4b7}
 #workspacenote{overflow-wrap:anywhere}
+
+.sourcehealth.flowing{color:#56f4b7;border-color:rgba(86,244,183,.35)}.sourcehealth.stale,.sourcehealth.no-signal{color:#ffd166;border-color:rgba(255,209,102,.35)}.sourcehealth.error{color:#ff7189;border-color:rgba(255,113,137,.4)}

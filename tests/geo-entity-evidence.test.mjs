@@ -25,3 +25,8 @@ test('client evidence mapping preserves wwv geojson coordinate order',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  assert.ok(app.includes('lat:entity.coords?.[1]??entity.lat,lon:entity.coords?.[0]??entity.lon'))
 })
+
+test('operator-triggered entity evidence is mixed provenance',()=>{
+ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
+ assert.ok(server.includes("provenance:'mixed',\n    sourceRefs:[ref,'geo-entity-evidence'"))
+})
