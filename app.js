@@ -904,7 +904,7 @@ function pnlView(){
    <div class="pnlgrid">${[...byCenter].map(([center,rows])=>`<section class="pnlcenter"><div class="row"><h2>${esc(center)}</h2><small>${esc(rows[0]?.centerName||'')}</small></div><div class="pnlmodes">${rows.map(modeCell).join('')}</div></section>`).join('')}</div>
    <small>Operating revenue/cost uses signed ledger cashflows of kind pnl, rebate and fee. Deposits, withdrawals and transfers are capital movement, not operating P&amp;L.</small></article>`
 }
-let atlasSourceQuery='',atlasSourceCache={query:null,html:'',at:0},atlasSourceRequest=0
+let atlasSourceQuery='',atlasSourceCache={query:null,html:'',at:0},atlasSourceRequest=0,atlasSourceRows=new Map()
 async function loadSources(query='',force=false){
  const el=$('#sources')
  if(!el)return
@@ -917,7 +917,8 @@ async function loadSources(query='',force=false){
   const data=await api('wwv-sources?limit=60'+(query?`&q=${encodeURIComponent(query)}`:''))
   const active=new Set(data.activeIds||[])
   const profiles=(data.profileCounts||[]).map(item=>`${esc(item.profile)} ${Number(item.count||0)}`).join(' · ')
-  const rows=(data.sources||[]).map(source=>`<div class="line row sourceow"><div><b>${esc(source.name)}</b><br><small>${esc(source.id)} · ${esc(source.category)} · ${esc(source.format)} · ${esc(source.profile)}</small></div>${active.has(source.id)?'<span class="tag">ACTIVE</span>':`<button class="tag" data-source-activate="${esc(source.id)}">activate</button>`}</div>`).join('')||'<small>No indexed sources matched.</small>'
+  atlasSourceRows=new Map((data.sources||[]).map(source=>[source.id,source]))
+  const rows=(data.sources||[]).map(source=>`<div class="line row sourceow"><div><b>${esc(source.name)}</b><br><small>${esc(source.id)} · ${esc(source.category)} · ${esc(source.format)} · ${esc(source.profile)}</small></div>${active.has(source.id)?'<span class="tag">ACTIVE</span>':`<button class="tag" data-source-inspect="${esc(source.id)}">inspect</button>`}</div>`).join('')||'<small>No indexed sources matched.</small>'
   const categories=(data.categoryCounts||[]).slice(0,12)
   const maxCategory=Math.max(1,...categories.map(row=>row.total))
   const coverage=categories.length?`<div class="sourcecoverage">${categories.map(row=>`<div class="coveragerow" title="${esc(row.category)}: ${row.active} active of ${row.total.toLocaleString()} indexed"><span>${esc(row.category)}</span><div><i style="transform:scaleX(${Math.max(.01,row.total/maxCategory)})"></i><em style="transform:scaleX(${Math.min(1,row.active/Math.max(1,row.total))})"></em></div><b>${row.active}/${row.total.toLocaleString()}</b></div>`).join('')}</div>`:''
@@ -1810,6 +1811,10 @@ document.onclick=e=>{
   }
   if(b.approve)action('approvals/decide',{id:b.approve,decision:'approved',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
   if(b.reject)action('approvals/decide',{id:b.reject,decision:'rejected',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
+  if(b.sourceInspect){
+   const source=atlasSourceRows.get(b.sourceInspect)
+   if(source)modal(`<h2>${esc(source.name)}</h2><small>${esc(source.id)} · ${esc(source.category)} · ${esc(source.format)} · ${esc(source.profile)}</small><p>Runtime activation is one-way and persistent: wwv will start polling this source and store the activation for restart. Activate only sources with plausible continuing trading or evidence value; the full catalog remains discoverable without activating tens of thousands of feeds.</p><div class="approvalmeta"><span>${(source.mcpCapabilities||[]).map(esc).join(' · ')||'no declared capabilities'}</span></div><div class="approvalactions"><button class="primary" data-source-activate="${esc(source.id)}">Activate this source</button></div>`)
+  }
   if(b.sourceActivate)action('wwv-sources/activate',{id:b.sourceActivate}).then(()=>loadSources(atlasSourceQuery,true)).catch(error)
   if(b.alertLabel)action('atlas-alerts/label',{alertId:b.alertId,label:b.alertLabel,operator:'operator:web'}).then(async()=>{atlasAlertData=await api('atlas-alerts-cockpit');render()}).catch(error)
   if(b.action)action(b.action,{}).then(render)

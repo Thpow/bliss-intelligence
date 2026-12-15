@@ -158,3 +158,17 @@ test('compose enables a curated multi-domain geo fabric without activating the w
  for(const id of ['earth.polymarket-global-recession-risk','earth.kalshi-pce-inflation-markets','earth.us-import-friction-board','earth.hackernews-cyber-threats','earth.ripe-atlas-probes','earth.guardian-world-news','earth.defenseone-security-news'])assert.ok(compose.includes(id),id)
  assert.ok(compose.includes('WWV_DATA_SOURCE_PROFILE: on-demand'))
 })
+
+
+test('source catalog uses the cached signed catalog and activation requires inspection',()=>{
+ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const route=server.slice(server.indexOf("path==='/wwv-sources'"),server.indexOf("path==='/graph'"))
+ assert.ok(route.includes('await wwvCatalog()'))
+ assert.ok(!route.includes("fetchWwvService('/api/service/data-sources/catalog')"))
+ assert.ok(app.includes('data-source-inspect'))
+ assert.ok(app.includes('Runtime activation is one-way and persistent'))
+ assert.ok(app.includes('Activate this source'))
+ assert.ok(server.includes('atlas-source-activation'))
+ assert.ok(server.includes('corpusEntryId:entry.id'))
+})

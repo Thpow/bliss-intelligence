@@ -21,7 +21,7 @@ import {budgetStatus,loadBudgets} from './ledger/budgets.mjs'
 import {centerPnl} from './ledger/pnl.mjs'
 import {decideApproval,refreshApprovals,requestApproval,requireApproval} from './approvals.mjs'
 import {gradeJobOutput} from './grader.mjs'
-import {readEntries} from './corpus/sealed.mjs'
+import {appendEntry,readEntries} from './corpus/sealed.mjs'
 import {workspaceAnswer} from './workspace.mjs'
 import {packRecall} from './corpus/recall.mjs'
 import {attributeRoundTrips} from './ledger/attribution.mjs'
@@ -705,7 +705,12 @@ async function action(path,data){
     if(typeof data.id!=='string'||!/^[A-Za-z0-9._-]{1,180}$/.test(data.id))throw Error('Invalid source id')
     const result=await fetchWwvService(`/api/service/data-sources/${encodeURIComponent(data.id)}/activate`,{method:'POST'})
     wwvCatalogAt=0
-    return result
+    const entry=appendEntry('runtime/corpus',{
+     body:`Operator activated wwv data source ${data.id}; status ${result.status||'unknown'}. Activation is persistent and starts runtime polling for evidence value.`,
+     provenance:'human',
+     sourceRefs:[`wwv-source:${data.id}`,'atlas-source-activation']
+    })
+    return {...result,corpusEntryId:entry.id}
   }
   if(path==='/corpus')return buildCorpus()
   if(path==='/steer'){
@@ -806,7 +811,7 @@ createServer(async(req,res)=>{
     }
     if(req.headers['x-meridian']!=='desk') return res.writeHead(403).end()
     if(req.method==='GET'&&path==='/wwv-sources'){
-      const catalog=await fetchWwvService('/api/service/data-sources/catalog')
+      const catalog=await wwvCatalog()
       const query=(url.searchParams.get('q')||'').trim().toLowerCase()
       const profile=(url.searchParams.get('profile')||'').trim()
       const limit=Math.min(200,Math.max(1,Number(url.searchParams.get('limit'))||40))
