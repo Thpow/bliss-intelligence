@@ -5,10 +5,18 @@ import {runEdgeLab} from './harness.mjs'
 import {defaultEdgeAdapters} from './strategies.mjs'
 
 export const EDGE_DATASET_META=[
- {id:'kalshi-maker',label:'Kalshi maker'},
+ {id:'kalshi-maker',label:'Kalshi maker',recorderFile:'/mooney-recorder/kalshi-maker.json'},
  {id:'options-spread',label:'Options spread'},
  {id:'spy-rules',label:'SPY rules'}
 ]
+
+
+export function edgeDatasetFile(meta,dataDir='/edge-data'){
+ if(meta.id==='kalshi-maker'&&process.env.KALSHI_MAKER_DATA)return process.env.KALSHI_MAKER_DATA
+ const primary=join(dataDir,`${meta.id}.json`)
+ if(existsSync(primary)||!meta.recorderFile)return primary
+ return existsSync(meta.recorderFile)?meta.recorderFile:primary
+}
 
 function hashRows(rows){
  return createHash('sha256').update(JSON.stringify(rows)).digest('hex')
@@ -34,7 +42,7 @@ export function scanEdgeEvidence({dataDir='/edge-data',corpusDir='runtime/corpus
  const at=now.toISOString()
  const result={at,ran:[],skipped:[],missing:[],errors:[]}
  for(const meta of EDGE_DATASET_META){
-  const file=join(dataDir,`${meta.id}.json`)
+  const file=edgeDatasetFile(meta,dataDir)
   let rows=[]
   try{
    if(!existsSync(file))throw Error('dataset file unavailable')
