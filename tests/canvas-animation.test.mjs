@@ -161,6 +161,7 @@ assert.ok(unified.includes('const occupied=new Set()'),'dense mode must spatiall
 test('atlas source query and rendered catalog survive live rerenders',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  for(const needle of ['atlasSourceQuery','atlasSourceCache','atlasSourceRequest','request!==atlasSourceRequest','value="${esc(atlasSourceQuery)}"','loadSources(atlasSourceQuery)','loadSources(atlasSourceQuery,true)'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['entityCount=state.desk?.entityStats?.layers?.[source.id]','entities in the bounded living-earth sample','catalog → ingest → entity substrate → sealed evidence path is active','source.active?'])assert.ok(app.includes(needle),needle)
 })
 
 test('desktop navigation exposes every cockpit instead of horizontal clipping',()=>{
