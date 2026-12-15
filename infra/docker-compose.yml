@@ -188,6 +188,8 @@ services:
       WWV_API_URL: http://wwv-server:8080
       SAS_DESK_LATEST: /sas-desk-output/intelligence/latest.md
       SAS_ORDERS: /sas-desk-output/performance/orders.json
+      SAS_DESK_PRODUCER_MINUTES: ${DESK_SYNC_LOOP_MINUTES:-1}
+      PULSE_MS: ${PULSE_MS:-1800000}
       CROSS_SERVICE_SECRET: ${CROSS_SERVICE_SECRET:?set CROSS_SERVICE_SECRET in the environment}
       ATLAS_API_KEYS: ${ATLAS_API_KEYS:-}
       ATLAS_OPERATOR_TOKEN: ${ATLAS_OPERATOR_TOKEN:-}
