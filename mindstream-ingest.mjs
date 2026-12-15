@@ -5,6 +5,12 @@ import {validateContract,writeContractRecord} from './contracts/index.mjs'
 import {fetchMarketIntelligence} from './wwv-service.mjs'
 
 const hash=text=>createHash('sha256').update(String(text)).digest('hex')
+const stable=value=>{
+ if(Array.isArray(value))return value.map(stable)
+ if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(key=>[key,stable(value[key])]))
+ return value
+}
+const stableJson=value=>JSON.stringify(stable(value))
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
 const cleanSymbol=(value,fallback='MKT')=>String(value||fallback).toUpperCase().replace(/[^A-Z0-9._-]+/g,'').slice(0,24)||fallback
 export const MINDSTREAM_SOURCE_NAMES=['sas-desk','pulse-feed','wwv-ai','kalshi-market','polymarket-market']
@@ -102,15 +108,26 @@ export function pulseFeedSignals(vaultDir,{limit}={}){
   thesis:item.title
  }))
 }
+const wwvVolatileRefKeys=new Set(['id','signalId','signal_id','generatedAt','generated_at','createdAt','created_at','updatedAt','updated_at','timestamp'])
+function wwvSourceRef(signal,generated){
+ const id=signal.id||signal.signalId||signal.signal_id
+ const at=signal.generatedAt||signal.generated_at||generated
+ if(id)return `wwv:option:${id}:${at}`
+ const fingerprint=Object.fromEntries(Object.entries(signal).filter(([key])=>!wwvVolatileRefKeys.has(key)))
+ return `wwv:option:fp-${hash(stableJson(fingerprint)).slice(0,20)}`
+}
 export function wwvOptionSignals(payload){
  const generated=payload?.generatedAt||payload?.generated_at
- return (payload?.optionSignals||payload?.option_signals||[]).map(signal=>makeSignal({
-  at:signal.generatedAt||signal.generated_at||generated,centerId:'PC3',mode:'live',source:'wwv-ai',
-  sourceRef:`wwv:option:${signal.id}:${signal.generatedAt||signal.generated_at||generated}`,
-  symbol:signal.underlying,direction:signal.direction,confidence:signal.confidence,
-  thesis:`${signal.strategy||'option'}: ${signal.thesis||''}`,
-  expiresAt:+new Date(signal.generatedAt||signal.generated_at||generated)+(Number(signal.timeframeDays||signal.timeframe_days)||1)*864e5
- })).filter(Boolean)
+ return (payload?.optionSignals||payload?.option_signals||[]).map(signal=>{
+  const at=signal.generatedAt||signal.generated_at||generated
+  return makeSignal({
+   at,centerId:'PC3',mode:'live',source:'wwv-ai',
+   sourceRef:wwvSourceRef(signal,generated),
+   symbol:signal.underlying||signal.symbol||signal.ticker,direction:signal.direction||signal.bias,confidence:signal.confidence,
+   thesis:`${signal.strategy||signal.structure||'option'}: ${signal.thesis||signal.summary||''}`,
+   expiresAt:+new Date(at)+(Number(signal.timeframeDays||signal.timeframe_days)||1)*864e5
+  })
+ }).filter(Boolean)
 }
 function marketDirection(price){
  if(price>=.55)return 'bullish'
@@ -165,12 +182,18 @@ async function fetchJson(fetchImpl,url){
  if(!response.ok)throw Error(`HTTP ${response.status}`)
  return response.json()
 }
+function localSignalBatch(name,work,missingError){
+ try{
+  const signals=work()
+  return {name,signals,error:signals.length?null:missingError()}
+ }catch(error){return {name,signals:[],error:error?.message||String(error)}}
+}
 export async function collectMindstreamSignals({
  now=new Date(),wwvUrl,kalshiParents=new Map(),deskPath=process.env.SAS_DESK_LATEST||'../sas-geo-intelligence/trading-desk/intelligence/latest.md',vaultDir='vault/feed',fetchImpl=fetch,remote=true
 }={}){
  const batches=[]
- batches.push({name:'sas-desk',signals:deskFileSignals(deskPath),error:null})
- batches.push({name:'pulse-feed',signals:pulseFeedSignals(vaultDir),error:null})
+ batches.push(localSignalBatch('sas-desk',()=>deskFileSignals(deskPath),()=>existsSync(deskPath)?null:`sas desk snapshot missing: ${deskPath}`))
+ batches.push(localSignalBatch('pulse-feed',()=>pulseFeedSignals(vaultDir),()=>existsSync(vaultDir)?null:`pulse feed directory missing: ${vaultDir}`))
  if(remote){
   const jobs=[
    ['wwv-ai',async()=>wwvOptionSignals(await fetchMarketIntelligence({baseUrl:wwvUrl||process.env.WWV_API_URL||'http://127.0.0.1:8080',fetchImpl}))],

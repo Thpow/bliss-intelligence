@@ -109,6 +109,28 @@ test('remote source normalizers emit schema-valid signal events',()=>{
  assert.notEqual(reversal[0].sourceRef,changed[0].sourceRef)
 })
 
+test('wwv signals without upstream ids use stable distinct content fingerprints',t=>{
+ const dir=fixture(t)
+ const options=[
+  {underlying:'SPY',direction:'bullish',strategy:'call spread',confidence:.7,timeframeDays:2,thesis:'fed evidence'},
+  {underlying:'QQQ',direction:'bearish',strategy:'put spread',confidence:.66,timeframeDays:1,thesis:'chip weakness'}
+ ]
+ const first=wwvOptionSignals({generatedAt:'2026-12-14T12:30:00Z',optionSignals:options})
+ assert.notEqual(first[0].sourceRef,first[1].sourceRef)
+ assert.ok(!first.some(signal=>signal.sourceRef.includes('undefined')))
+ for(const signal of first)assert.equal(validateContract('Signal',signal).valid,true,JSON.stringify(signal))
+ const later=wwvOptionSignals({generatedAt:'2026-12-14T12:31:30Z',optionSignals:options})
+ assert.deepEqual(later.map(signal=>signal.sourceRef),first.map(signal=>signal.sourceRef))
+ assert.equal(appendSignalEvents(dir,first).added,2)
+ const repeat=appendSignalEvents(dir,later)
+ assert.equal(repeat.added,0)
+ assert.equal(repeat.deduped,2)
+ const reordered=wwvOptionSignals({generatedAt:'2026-12-14T12:32:00Z',optionSignals:[{thesis:'fed evidence',timeframeDays:2,confidence:.7,strategy:'call spread',direction:'bullish',underlying:'SPY'}]})
+ assert.equal(reordered[0].sourceRef,first[0].sourceRef)
+ const changed=wwvOptionSignals({generatedAt:'2026-12-14T12:31:30Z',optionSignals:[{...options[0],confidence:.71}]})
+ assert.notEqual(changed[0].sourceRef,first[0].sourceRef)
+})
+
 test('four mindstream sources flow end to end with fresh latency and rerun dedupe',async t=>{
  const dir=fixture(t)
  const root=fixture(t)
@@ -135,6 +157,25 @@ test('four mindstream sources flow end to end with fresh latency and rerun dedup
  assert.equal(second.totals.deduped,second.totals.rows)
  assert.equal(second.acceptance.latencyUnder2Min,true)
  assert.ok(second.sources.filter(source=>source.flowing).every(source=>source.newestLatencyMs!==null))
+})
+
+test('local source failures are isolated and missing inputs are explicit',async t=>{
+ const dir=fixture(t)
+ const root=fixture(t)
+ const feedFile=join(root,'feed-file')
+ writeFileSync(feedFile,'not a directory')
+ const fetchImpl=async url=>{
+  if(String(url).includes('market-intelligence'))return response({generatedAt:'2026-12-14T12:30:00Z',optionSignals:[]})
+  if(String(url).includes('KXBTC15M'))return response({markets:[{ticker:'KXBTC15M-1',title:'BTC up',yes_bid_dollars:'0.67',updated_time:'2026-12-14T12:30:00Z',close_time:'2026-12-14T12:45:00Z'}]})
+  if(String(url).includes('KXETH15M')||String(url).includes('KXSOL15M'))return response({markets:[]})
+  if(String(url).includes('polymarket'))return response([])
+  throw Error('unexpected '+url)
+ }
+ const result=await ingestMindstream({dir,now,deskPath:join(root,'missing-latest.md'),vaultDir:feedFile,fetchImpl,wwvUrl:'http://wwv.test'})
+ assert.match(result.sources.find(source=>source.name==='sas-desk').error,/sas desk snapshot missing/)
+ assert.match(result.sources.find(source=>source.name==='pulse-feed').error,/not a directory|ENOTDIR/)
+ assert.equal(result.sources.find(source=>source.name==='kalshi-market').rows,1)
+ assert.equal(result.totals.rows,1)
 })
 
 test('SAS_DESK_LATEST override is part of the runtime ingest contract',()=>{
