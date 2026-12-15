@@ -538,6 +538,27 @@ function readJsonIfExists(file){
 function edgeEvidence(){
  return edgeEvidenceSummary({dataDir:process.env.EDGE_LAB_DATA_DIR||'/edge-data',corpusDir:'runtime/corpus'})
 }
+
+function missionStatusWithLiveEvidence(){
+ const mission=readMissionStatus()
+ const geo=wwvDeskCache?.entityStats||{}
+ const mindstream=mindstreamIngestInfo||{}
+ const evidence=edgeEvidence()
+ const alerts=atlasAlertsReport('runtime/atlas-alerts')
+ const recorderState=readJsonIfExists(process.env.MOONEY_RECORDER_STATE||'/mooney-recorder/recorder-state.json')
+ const captureAt=Number(recorderState.lastCycle?.at||0)
+ const recorderAgeSeconds=captureAt?Math.max(0,Math.round(Date.now()/1000-captureAt)):null
+ const edgeRows=(evidence.datasets||[]).reduce((sum,dataset)=>sum+(dataset.rows||0),0)
+ const labeled=(alerts.precision||[]).reduce((sum,row)=>sum+(row.truePositive||0)+(row.falsePositive||0)+(row.unclear||0),0)
+ mission.liveEvidence=[
+  {id:'geo',label:'Living earth substrate',value:`${Number(geo.storedEntities||0).toLocaleString()} stored · ${Number(geo.signedSampleEntities||0).toLocaleString()} signed · ${Number(geo.layerCount||0)} layers`,observed:Number(geo.signedSampleEntities||0)>=10000},
+  {id:'mindstream',label:'Mindstream ingest',value:`${mindstream.sourcesFlowing||0} flowing · ${mindstream.totals?.deduped||0} deduped`,observed:!!(mindstream.acceptance?.atLeastFourSources&&mindstream.acceptance?.latencyUnder2Min)},
+  {id:'recorder',label:'PC4 recorder',value:recorderAgeSeconds===null?'no capture cycle':`${recorderAgeSeconds}s since capture`,observed:recorderAgeSeconds!==null&&recorderAgeSeconds<150},
+  {id:'edge',label:'Edge evidence rows',value:`${edgeRows.toLocaleString()} rows · ${(evidence.verdicts||[]).length} verdicts`,observed:edgeRows>0&&(evidence.verdicts||[]).length>0},
+  {id:'alerts',label:'Atlas alert labels',value:`${labeled} labeled · ${alerts.count||0} alerts`,observed:labeled>=2}
+ ]
+ return mission
+}
 function enginesData(){
  const db=openLedger('runtime/ledger.sqlite')
  let pnl={entries:[]},pipeline={desks:{}}
@@ -806,7 +827,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/atlas-alerts-cockpit')return res.end(JSON.stringify({...atlasAlertsReport('runtime/atlas-alerts'),ingest:atlasAlertInfo}))
     if(req.method==='GET'&&path==='/nebula')return res.end(JSON.stringify(nebulaData()))
     if(req.method==='GET'&&path==='/engines')return res.end(JSON.stringify({engines:enginesData(),evidence:edgeEvidence(),generatedAt:new Date().toISOString()}))
-    if(req.method==='GET'&&path==='/plan-status')return res.end(JSON.stringify(readMissionStatus()))
+    if(req.method==='GET'&&path==='/plan-status')return res.end(JSON.stringify(missionStatusWithLiveEvidence()))
     if(req.method==='GET'&&path==='/quota')return res.end(JSON.stringify({quota:quotaSnapshot(),policy:'automatic pulse/sweep heartbeats only Mon–Fri 09:00–16:15 ET; daily unit cap with 70% alert; manual operator runs remain available within cap'}))
     if(req.method==='GET'&&path==='/strata')return res.end(JSON.stringify(strataData()))
     if(req.method==='GET'&&path==='/attribution'){
