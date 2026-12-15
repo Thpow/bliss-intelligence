@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-15T16:23:28.943020Z",
+  "updated": "2026-12-15T18:25:06.444999Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -140,8 +140,8 @@
     },
     "M3.1": {
       "status": "blocked",
-      "notes": "Continuous public recorder and live freshness/gap instrumentation are running; acceptance still requires the runtime chain plus 30 days of clean capture.",
-      "updated": "2026-12-15T08:39:06.546550Z"
+      "notes": "Continuous public recorder and live freshness/gap instrumentation are running. Compositum PR #16 is merged and deployed: new paper journals explicitly omit raw input observations by default because recorder archives are authoritative, while simulate/replay-output/live preserve input fidelity; the live paper journal header now carries journal_inputs=omitted-recorder-authoritative. Acceptance still requires the runtime chain plus 30 days of clean capture.",
+      "updated": "2026-12-15T18:25:06.444999Z"
     },
     "M3.2": {
       "status": "blocked",
@@ -245,13 +245,13 @@
     },
     "M5.2": {
       "status": "blocked",
-      "notes": "Bliss Kit repository exists and fresh-machine validation passed locally; formal acceptance is blocked by M1.5 cross-client proof.",
-      "updated": "2026-12-15T08:39:06.546550Z"
+      "notes": "Bliss Kit repository exists. Bliss Kit PR #4 added executable schema bliss-kit.m5-2-fresh-install/v1 evidence: clean workspace copy, npm ci --ignore-scripts, 10/10 tests, corpus verification, forbidden wwv/mindcorpus/private-vault asset scan, and secret-material scan pass in about 2 seconds, far inside the 15-minute budget. Formal acceptance still requires following the README on a separate fresh machine and remains blocked by M1.5 cross-client proof.",
+      "updated": "2026-12-15T18:25:06.444999Z"
     },
     "M5.3": {
       "status": "blocked",
-      "notes": "Strategy Lab repository exists and pip install/demo/tests passed locally; formal acceptance is blocked by M3.3 acceptance.",
-      "updated": "2026-12-15T08:39:06.546550Z"
+      "notes": "Strategy Lab repository exists. Strategy Lab PR #2 added executable schema strategy-lab.m5-3-fresh-install/v1 evidence: clean workspace copy, fresh venv, pip install, end-to-end toy evolution demo, 11/11 tests, forbidden asset scan, and secret-material scan pass in about 7 seconds. Formal acceptance still requires a separate fresh machine and remains blocked by M3.3 acceptance.",
+      "updated": "2026-12-15T18:25:06.444999Z"
     },
     "M5.4": {
       "status": "completed",
