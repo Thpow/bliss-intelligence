@@ -31,3 +31,28 @@ test('5k hand-projected points stay in animation-frame budget',()=>{
  const elapsed=(performance.now()-start)/60
  assert.ok(elapsed<8,`mean frame projection ${elapsed}ms`)
 })
+
+
+test('nebula keeps recorder research observations separate from execution fills',()=>{
+ const at='2026-12-15T10:00:00Z'
+ const report=nebulaReport({research:[{at,ticker:'KXBTC15M-TEST',symbol:'BTC',yesPrice:.4,fairProbability:.49,settledYes:true,secondsToClose:600,model:'test proxy'}]})
+ assert.equal(report.points.length,0)
+ assert.equal(report.researchPoints.length,1)
+ assert.equal(report.summary.pointCount,0)
+ assert.equal(report.summary.researchCount,1)
+ assert.equal(report.summary.positiveResearchEdgeCount,1)
+ assert.equal(report.researchPoints[0].kind,'research')
+ assert.equal(report.researchPoints[0].side,'yes')
+ assert.ok(Math.abs(report.researchPoints[0].edge-.09)<1e-9)
+})
+
+
+test('nebula deterministically downsamples research without hiding the total count',()=>{
+ const research=Array.from({length:5001},(_,index)=>({at:new Date(1800000000000+index*1000).toISOString(),ticker:`T${index}`,yesPrice:.4,fairProbability:.5}))
+ const report=nebulaReport({research})
+ assert.equal(report.summary.researchCount,5001)
+ assert.equal(report.summary.researchRenderedCount,4000)
+ assert.equal(report.researchPoints.length,4000)
+ assert.equal(report.researchPoints[0].ticker,'T0')
+ assert.equal(report.researchPoints.at(-1).ticker,'T5000')
+})
