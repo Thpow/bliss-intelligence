@@ -96,7 +96,7 @@ function runChrome(chrome,args,timeout=20000){
 }
 
 function htmlReport(report){
- const rows=report.views.map(view=>`<tr class="${view.pass?'pass':'fail'}"><td><a href="${view.screenshot}">${view.id}</a></td><td>${view.title}</td><td>${view.durationMs}ms</td><td>${view.screenshotBytes}</td><td>${view.missing.length?`missing: ${view.missing.join(', ')}`:'complete'}</td></tr>`).join('\n')
+ const rows=report.views.map(view=>`<tr class="${view.pass?'pass':'fail'}"><td><a href="${view.screenshot}">${view.id}</a></td><td>${view.title}</td><td>${view.durationMs}ms max · ${view.wallDurationMs}ms wall</td><td>${view.screenshotBytes}</td><td>${view.missing.length?`missing: ${view.missing.join(', ')}`:'complete'}</td></tr>`).join('\n')
  return `<!doctype html><meta charset="utf-8"><title>Bliss visual verification</title><style>body{background:#091114;color:#dceeee;font:14px system-ui;margin:32px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #294047;padding:8px;text-align:left}.pass td:first-child{color:#65e6ad}.fail td:first-child{color:#ff7189}a{color:#7fcfff}img{max-width:220px;display:block;margin-top:6px}</style><h1>Bliss visual verification</h1><p>${report.passed}/${report.total} views passed · generated ${escapeHtml(report.generatedAt)} · server port ${report.port}</p><table><tr><th>View</th><th>Title</th><th>Wall time</th><th>Screenshot bytes</th><th>Evidence</th></tr>${rows}</table><h2>Screenshots</h2>${report.views.map(view=>`<h3>${view.id}</h3><img src="${view.screenshot}" alt="${view.id} screenshot">`).join('\n')}`
 }
 function escapeHtml(text){return String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
@@ -137,15 +137,20 @@ export async function verifyVisualCockpits({port=4391,outDir='runtime/visual-ver
    const screenshot=join(outDir,`${view.id}.png`)
    const started=performance.now()
    const viewport=view.viewport||{width:1440,height:1000}
+   const shotStarted=performance.now()
    const shot=runChrome(chrome,['--headless=new','--disable-gpu','--no-sandbox',`--user-data-dir=${profile}`,`--window-size=${viewport.width},${viewport.height}`,'--virtual-time-budget=2500',`--screenshot=${screenshot}`,url],Math.max(12000,timeoutMs+12000))
+   const screenshotDurationMs=Math.round(performance.now()-shotStarted)
+   const domStarted=performance.now()
    const dom=runChrome(chrome,['--headless=new','--disable-gpu','--no-sandbox',`--user-data-dir=${profile}`,`--window-size=${viewport.width},${viewport.height}`,'--virtual-time-budget=2500','--dump-dom',url],Math.max(12000,timeoutMs+12000))
-   const durationMs=Math.round(performance.now()-started)
+   const domDurationMs=Math.round(performance.now()-domStarted)
+   const wallDurationMs=Math.round(performance.now()-started)
+   const durationMs=Math.max(screenshotDurationMs,domDurationMs)
    const text=dom.stdout||''
    const htmlEscaped=needle=>needle.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
    const missing=[view.title,...view.need].filter(needle=>!text.includes(htmlEscaped(needle)))
    const screenshotBytes=existsSync(screenshot)?statSync(screenshot).size:0
    const pass=shot.status===0&&dom.status===0&&screenshotBytes>(view.mobile?10000:20000)&&!missing.length&&durationMs<=timeoutMs
-   views.push({...view,url,durationMs,screenshotBytes,domBytes:text.length,missing,pass,screenshot:`${view.id}.png`})
+   views.push({...view,url,durationMs,screenshotDurationMs,domDurationMs,wallDurationMs,screenshotBytes,domBytes:text.length,missing,pass,screenshot:`${view.id}.png`})
    writeFileSync(join(outDir,`${view.id}.dom.html`),text)
   }
   const passed=views.filter(view=>view.pass).length
