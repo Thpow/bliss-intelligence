@@ -9,3 +9,14 @@ test('dense atlas uses luminous density bloom while preserving severity hierarch
  assert.ok(app.includes('e.severity>=.8?2.2:1.45'),'severe entities must retain visual hierarchy in dense mode')
  assert.ok(app.includes("x.fillStyle='#08141d'"),'land masses must be legible beneath the entity field')
 })
+
+
+test('living earth serves the WebGL renderer module',()=>{
+ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const gl=readFileSync(new URL('../globe/earthgl.js',import.meta.url),'utf8')
+ assert.ok(server.includes("'/globe/earthgl.js'"))
+ assert.ok(app.includes('paintEarthGl'))
+ assert.ok(gl.includes('gl.drawArrays(gl.POINTS'))
+ assert.ok(gl.includes('buildGlobeLineCoordinates'))
+})

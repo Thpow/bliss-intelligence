@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-15T09:59:38.535271Z",
+  "updated": "2026-12-15T10:45:57.644177Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -185,8 +185,8 @@
     },
     "M4.2": {
       "status": "blocked",
-      "notes": "Living Earth demonstrates 20k+ stored entities, 10k rendered, click-to-corpus evidence and interactive rendering; formal acceptance remains blocked by M2.1/M2.2 and the Rust/wasm architecture requirement.",
-      "updated": "2026-12-15T08:39:06.546550Z"
+      "notes": "Living Earth now consumes the Rust wwv ingest/API boundary without vendored ELv2 code and renders the globe, coastlines, graticule and 10k-scale entity field through a WebGL renderer with click-to-corpus evidence; formal acceptance remains blocked by M2.1/M2.2 and final runtime-chain validation.",
+      "updated": "2026-12-15T10:45:57.644147Z"
     },
     "M4.3": {
       "status": "pending",

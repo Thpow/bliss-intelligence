@@ -1,5 +1,6 @@
 import {brainView,paintBrain,brainDetail} from './brain.js'
 import {torusPoint,spiralPoint} from './nebula.mjs'
+import {paintEarthGl} from './globe/earthgl.js'
 const $=s=>document.querySelector(s)
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
@@ -971,10 +972,10 @@ function earthView(){
  const legend=legendSpec.filter(([,,match])=>d.events.some(match)).map(([label,color])=>`<span><i style="background:${color};box-shadow:0 0 8px ${color}"></i>${label}</span>`).join('')
  const rows=top.map((entity)=>`<button class="earthentity" data-atlas-entity="${d.events.indexOf(entity)}"><b>${esc(entity.title)}</b><small>${esc(entity.city||'unknown')} · ${esc(entity.theme||'uncategorized')} · ${esc(entity.source||'unknown')} · sev ${entity.severity??'—'}</small></button>`).join('')
  return `<article class="earthview"><div class="row"><h2>Living earth</h2><small>ORTHOGRAPHIC geo-entity substrate · drag to rotate · click a point for sealed evidence</small></div>
- <div class="earthgrid"><section class="earthpanel"><canvas id="earthglobe" aria-label="Interactive living earth entity globe"></canvas><div class="earthlegend">${legend}</div><small id="earthprobe">Drag the planet. Hover or tap a luminous entity for its evidence trail.</small></section>
+ <div class="earthgrid"><section class="earthpanel"><canvas id="earthglobe" aria-label="Interactive living earth entity globe"></canvas><div class="earthhud" id="earthhud" aria-hidden="true"></div><div class="earthlegend">${legend}</div><small id="earthprobe">Drag the planet. Hover or tap a luminous entity for its evidence trail.</small></section>
  <aside class="earthside"><div class="metrics earthmetrics"><small>Stored<b>${Number(d.entityStats?.storedEntities||0).toLocaleString()}</b></small><small>Rendered<b>${Number(d.events.length||0).toLocaleString()}</b></small><small>Layers<b>${Number(d.entityStats?.layerCount||0).toLocaleString()}</b></small><small>Sample<b>${d.entityStats?.truncated?'bounded':'complete'}</b></small></div><h3>Highest-severity entities</h3><div class="earthlist" data-preserve-scroll="earth-list">${rows||'<small>No geo entities yet.</small>'}</div></aside></div></article>`
 }
-function paintEarth(canvas){
+function paintEarth2d(canvas){
  const d=state.desk||{events:[]}
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const {ctx:c,w,h}=surface(canvas,{maxDpr:d.events.length>2000?1:Infinity})
@@ -1138,6 +1139,22 @@ function paintEarth(canvas){
  paint(window.performance.now())
  if(!reduced)setTimeout(ambientTick,420)
 }
+function paintEarth(canvas){
+ const d=state.desk||{events:[]}
+ const palette=['#87efc0','#81bdf7','#f7ba7c','#df8c88','#ece5ad','#bba1ff','#56c9ff','#ff8ab7']
+ const themes={}
+ for(const entity of d.events||[])if(!(entity.theme in themes))themes[entity.theme]=palette[Object.keys(themes).length%palette.length]
+ const entities=(d.events||[]).map((entity,index)=>{
+  const lon=Number(entity.coords?.[0])*Math.PI/180,lat=Number(entity.coords?.[1])*Math.PI/180
+  const sourceColor=entity.source==='earth.noaa-aurora-ovation'?'#bba1ff':entity.source==='earth.ourairports-airports'?'#8fe7ff':String(entity.source||'').includes('adsb')?'#70eeb6':entity.source==='earth.noaa-ndbc-buoys'?'#ffd166':entity.source==='earth.naturalearth-ports'?'#f7ba7c':entity.source==='earthquakes'?'#ff9b62':null
+  return {entity,index,lon,lat,color:sourceColor||themes[entity.theme]||'#81bdf7'}
+ }).filter(row=>Number.isFinite(row.lon)&&Number.isFinite(row.lat))
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const probe=document.createElement('canvas').getContext('webgl')
+ if(probe&&paintEarthGl(canvas,{entities,borders,reduced,onOpen:openAtlasEntity}))return
+ paintEarth2d(canvas)
+}
+
 function unified(canvas){
   const denseInput=(state.desk?.events||[]).length>40
   const {ctx:c,w,h}=surface(canvas,{maxDpr:denseInput?1:Infinity})
