@@ -86,6 +86,25 @@ function qualityDelta(current,previous){
  return delta
 }
 
+function qualityExplanation(current,previous,delta){
+ if(!current||!previous)return 'baseline integrity snapshot established'
+ if(!delta||!Object.keys(delta).length)return 'aggregate integrity facts unchanged since the previous transition'
+ const parts=[]
+ const count=(key,label)=>{if(delta[key]!==undefined)parts.push(`${label} ${delta[key]>0?'increased':'decreased'} from ${previous[key]} to ${current[key]}`)}
+ const coverage=(key,label)=>{if(delta[key]!==undefined&&Number.isFinite(previous[key])&&Number.isFinite(current[key]))parts.push(`${label} ${delta[key]>0?'rose':'fell'} from ${(previous[key]*100).toFixed(1)}% to ${(current[key]*100).toFixed(1)}%`)}
+ count('rows','row count')
+ count('invalidTimestampRows','invalid timestamp rows')
+ count('duplicateTimestampRows','duplicate timestamp rows')
+ count('outOfOrderRows','out-of-order rows')
+ count('largestGapSeconds','largest gap seconds')
+ count('decisionInputRows','decision-input rows')
+ count('realizedOutcomeRows','realized-outcome rows')
+ count('realizedOutcomeEligibleRows','realized-outcome eligible rows')
+ coverage('decisionInputCoverage','decision-input coverage')
+ coverage('realizedOutcomeCoverage','realized-outcome coverage')
+ return parts.join('; ')
+}
+
 function qualityHistoryState(prior,{at,hash,rows,dataQuality}){
  const qualityHistory=appendQualityHistory(prior?.qualityHistory,qualityHistoryEntry({at,hash,rows,dataQuality}))
  const latest=qualityHistory.at(-1)||null
@@ -99,7 +118,8 @@ function qualityHistoryState(prior,{at,hash,rows,dataQuality}){
    latestChangeAt:latest?.at||null,
    observedThroughAt:at,
    previousChangeAt:previous?.at||null,
-   deltaFromPrevious:qualityDelta(latest,previous)
+   deltaFromPrevious:qualityDelta(latest,previous),
+   explanation:qualityExplanation(latest,previous,qualityDelta(latest,previous))
   }
  }
 }
