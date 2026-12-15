@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,readFileSync,rmSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {appendAlertEvents,atlasAlertsReport,authorizeApiKey,createRateLimiter,deriveAtlasAlerts,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,authorizeOperatorToken,readAlertEvents,webhookSignature} from '../atlas/alerts.mjs'
+import {appendAlertEvents,atlasAlertsReport,authorizeApiKey,createRateLimiter,deriveAtlasAlerts,deriveProductAlerts,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,authorizeOperatorToken,readAlertEvents,webhookSignature} from '../atlas/alerts.mjs'
 
 const policy={default:'deny',sources:{'earth.hormuz-crossings':{license:'CC BY 4.0',attribution:'Fixture attribution'}}}
 const allowedEvent={entityId:'entity-1',pluginId:'earth.hormuz-crossings',label:'Hormuz crossing anomaly',latitude:26,longitude:56,timestamp:'2026-12-14T12:00:00Z',kind:'conflict',severity:.91}
@@ -43,6 +43,25 @@ test('correlations cannot borrow an allowed license or collapse cross-plugin ent
  const ambiguous=deriveAtlasAlerts({worldEvents:[{...allowedEvent,entityId:'shared'},second],correlations:[{entityId:'shared',newsId:'news-y',strength:.95}]},{policy:sharedPolicy})
  assert.equal(ambiguous.skipped.unverifiable,1)
  assert.equal(ambiguous.alerts.length,2)
+})
+
+test('product alerts derive SEC late filings and power spikes without raw payloads',()=>{
+ const productPolicy={default:'deny',sources:{'earth.sec-current-nt10k-late-filings':{license:'SEC public filing data',attribution:'SEC attribution'},'earth.ercot-real-time-power-prices':{license:'ERCOT public market data',attribution:'ERCOT attribution'},'earth.tradingview-global-economic-calendar':{license:'fixture macro license',attribution:'Macro attribution'},'earth.hormuz-transit-crossings':{license:'fixture maritime license',attribution:'Maritime attribution'}}}
+ const result=deriveProductAlerts({generatedAt:'2026-12-15T00:05:00Z',worldEvents:[
+  {entityId:'0001',pluginId:'earth.sec-current-nt10k-late-filings',label:'Example Co NT 10-K filing',timestamp:'2026-12-15T00:00:00Z',facts:{formType:'NT 10-K',eventType:'late-filing-notification',accessionNumber:'0001',summary:'RAW NARRATIVE'}},
+  {entityId:'hub-west',pluginId:'earth.ercot-real-time-power-prices',label:'ERCOT West Real-Time Power Price',timestamp:'2026-12-15T00:01:00Z',facts:{currentRealTimePrice:310.5,crossHubPriceSpread:90,priceChangePct:1.4,hubKey:'hbWest'}},
+  {entityId:'quiet',pluginId:'earth.ercot-real-time-power-prices',label:'ERCOT North',timestamp:'2026-12-15T00:01:00Z',facts:{currentRealTimePrice:30,crossHubPriceSpread:10}},
+  {entityId:'macro-1',pluginId:'earth.tradingview-global-economic-calendar',label:'US Nonfarm Payrolls',timestamp:'2026-12-15T00:02:00Z',facts:{actualValue:120,forecastValue:90,surpriseVsForecastPct:33.3,surpriseDirection:'above-forecast',importanceScore:3,country:'US'}},
+  {entityId:'crossing-1',pluginId:'earth.hormuz-transit-crossings',label:'Vessel — outbound Hormuz transit',timestamp:'2026-12-15T00:03:00Z',facts:{direction:'outbound',gapHours:14.5,deadweightTonnage:150000,shipCategory:'crude oil tanker'}}
+ ]},{policy:productPolicy})
+ assert.equal(result.alerts.length,4)
+ assert.equal(result.skipped.belowThreshold,1)
+ assert.equal(result.alerts[0].severity,'critical')
+ assert.equal(result.alerts[1].severity,'critical')
+ assert.ok(result.alerts.every(alert=>alert.message.includes('Attribution:')))
+ assert.ok(!JSON.stringify(result.alerts).includes('RAW NARRATIVE'))
+ const unsupported=deriveProductAlerts({worldEvents:[{entityId:'x',pluginId:'earth.sec-current-nt10k-late-filings',label:'x',facts:{formType:'8-K'}}]},{policy:productPolicy})
+ assert.equal(unsupported.skipped.unsupported,1)
 })
 
 test('alert append validates contracts and dedupes by sourceRef',()=>{
