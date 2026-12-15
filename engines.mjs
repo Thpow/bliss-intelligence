@@ -56,13 +56,14 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
    const books=Number(recorder.counts?.book||0)
    const errors=Number(recorder.counts?.error||0)
    const gaps=Number(recorder.gapCount||0)
-   const captureAt=Number(recorder.latestHeartbeatAt||recorder.generatedAt||0)
+   const captureAt=Number(recorder.liveCaptureAt||recorder.latestHeartbeatAt||recorder.generatedAt||0)
    const ageSeconds=captureAt?Math.max(0,(now.getTime()/1000)-captureAt):null
    const recorderFresh=ageSeconds!==null&&ageSeconds<150
+   const recorderAgeText=ageSeconds===null?'':` (${Math.round(ageSeconds)}s since last cycle)`
    activity=clamp(count/40+books/500)
    progress=clamp((count/40)*.35+(pnl>0?.25:0)+(books?0.2:0)+(recorderFresh?.15:0)+outletGate*.05)
    metric=books?`${count} fills · ${books.toLocaleString()} books · ${(Number(recorder.compressedBytes||0)/1e6).toFixed(1)} MB · ${errors} errors · ${gaps} capture gaps`:`${count} fills · realized ${money(pnl)} USD`
-   next=count?'Collect more independent 15m windows before any promotion.':books?`Recorder is ${recorderFresh?'fresh':'stale'}; keep the 30-day continuous capture soaking before replay acceptance.`:'Start the recorder/paper replay to produce maker evidence.'
+   next=count?'Collect more independent 15m windows before any promotion.':books?`Recorder is ${recorderFresh?'fresh':'stale'}${recorderAgeText}; keep the 30-day continuous capture soaking before replay acceptance.`:'Start the recorder/paper replay to produce maker evidence.'
   }else if(meta.key==='kits'){
    const deliverables=linked.reduce((sum,outlet)=>sum+(outlet.deliverables||0),0)
    activity=clamp(deliverables/4)

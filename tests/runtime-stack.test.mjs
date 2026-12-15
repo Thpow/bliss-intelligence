@@ -81,6 +81,14 @@ test('underlying bars pipeline feeds bliss edge lab evidence read-only',()=>{
  assert.match(coach,/existsSync\(external\)\?external:local/)
 })
 
+test('pc4 recorder freshness uses the live recorder state before the periodic report',()=>{
+ const server=readFileSync('server.mjs','utf8')
+ const engines=readFileSync('engines.mjs','utf8')
+ assert.match(server,/MOONEY_RECORDER_STATE/)
+ assert.match(server,/liveCaptureAt/)
+ assert.match(engines,/recorder\.liveCaptureAt\|\|recorder\.latestHeartbeatAt\|\|recorder\.generatedAt/)
+})
+
 test('pc3 cockpit receives read-only desk position context',()=>{
  const server=readFileSync('server.mjs','utf8')
  for(const needle of ['readSasDeskSnapshot','openCount','openPnlPct','deskSnapshot:readSasDeskSnapshot()'])assert.ok(server.includes(needle),needle)
