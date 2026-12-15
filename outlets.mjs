@@ -12,7 +12,7 @@ export function outlets({market,desk,jobs}){
   const queued=jobs.filter(j=>['queued','waiting'].includes(j.status)).length
   const signal=desk.signalDetails.find(s=>s.ticker===market.symbol)||desk.signalDetails[0]
   const theory=desk.theories.find(t=>t.underlying===market.symbol&&t.verdict==='APPROVED')||desk.theories.find(t=>t.underlying===market.symbol)
-  const mapped=desk.events.length
+  const mapped=desk.eventCount??desk.events.length
   const stale=!desk.date
   let shuffleItems=0
   try{shuffleItems=(readFileSync('../src/data.js','utf8').match(/item\(/g)||[]).length}catch{}
