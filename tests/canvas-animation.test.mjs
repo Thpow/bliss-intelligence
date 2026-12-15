@@ -124,6 +124,7 @@ assert.ok(app.includes('geoExpansionCache.has(desk)'),'unchanged geo etag respon
 assert.ok(app.includes("else if(view==='Atlas'&&geoUpdated)"),'atlas entity refreshes must repaint the canvas without replacing the whole cockpit')
 assert.ok(app.includes('const searchable=drawPts.map'),'memory-to-entity links must not rebuild search text for every note/entity pair')
 assert.ok(app.includes('d.geoVersion'),'dense static atlas cache must invalidate when live entity positions change')
+assert.ok(!app.includes('sample+=`${event.id}:${event.kind}`'),'entity ordering must not force full cockpit replacement on position-only geo updates')
  assert.ok(unified.includes('const occupied=new Set()'),'dense mode must spatially deduplicate saturated point clusters')
  const market=readFileSync(new URL('../market.mjs',import.meta.url),'utf8')
  assert.ok(market.includes('events:located.slice(0,10000)'))
