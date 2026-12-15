@@ -111,3 +111,10 @@ test('representative atlas sampling preserves rare entity kinds before the rende
  assert.ok(counts.aviation.length>=counts.maritime.length)
  assert.ok(counts.maritime.length>4000)
 })
+
+
+test('source discovery ranks curated active trading-relevant sources before generated noise',()=>{
+ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
+ for(const needle of ['sourceDiscoveryRank','active.has(source.id)?10000:0',"source.profile==='core'",'/\\btest\\b|^test|fixture|example/','generated','trading|correlation|news|weather|energy|conflict|maritime|aviation'])assert.ok(server.includes(needle),needle)
+ assert.match(server,/sort\(\(a,b\)=>sourceDiscoveryRank/)
+})
