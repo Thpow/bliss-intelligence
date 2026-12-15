@@ -6,10 +6,20 @@ const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
 const pct=n=>(n*100).toFixed(2)+'%'
 const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
 const stableJson=value=>JSON.stringify(value,(key,item)=>['asOf','generatedAt'].includes(key)?undefined:item)
+function atlasFingerprint(desk){
+  const events=desk?.events||[]
+  const step=Math.max(1,Math.floor(events.length/512))
+  let sample=''
+  for(let index=0;index<events.length;index+=step){
+    const event=events[index]
+    sample+=`${event.id}:${event.kind}:${Math.round((event.coords?.[0]||0)*5)}:${Math.round((event.coords?.[1]||0)*5)};`
+  }
+  return {date:desk?.date,eventCount:events.length,entityStats:desk?.entityStats,quotes:desk?.quotes,signalDetails:desk?.signalDetails,unmatched:desk?.unmatched,issues:desk?.issues,sample}
+}
 const active=j=>['waiting','running','queued'].includes(j.status)
 const hashViews={memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'}
 const viewForHash=()=>hashViews[location.hash.slice(1)]||'Overview'
-let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,nebulaData,engineData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer
+let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,nebulaData,engineData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0
 function resetViewData(){
  if(view==='Brain')brain=null
  if(view==='Mindstream')mindstreamData=null
@@ -45,7 +55,13 @@ async function load(force=true){
   try{
     graph??=await api('graph')
     borders??=await api('atlas')
-    const next=await api('state')
+    const next=await api('state-core')
+    if(view==='Atlas'){
+      if(!state?.desk?.events?.length||Date.now()-geoLoadedAt>15000){
+        next.desk=(await api('geo-state')).desk
+        geoLoadedAt=Date.now()
+      }else if(state?.desk)next.desk=state.desk
+    }
     if(view==='Mind'||view==='Memory')next.notes=(await api('notes-full')).notes
     if(view==='Brain'||view==='Workspace')brain=await api('brain')
     costs=await api('costs')
@@ -58,7 +74,7 @@ async function load(force=true){
     if(view==='Budget')budgetGate=await api('budgets')
     if(view==='Overview'||view==='Pnl')pnlBoard=await api('pnl')
     if(view==='Approvals')approvalInbox=await api('approvals')
-    const fingerprintState=view==='Atlas'?{desk:next.desk,notes:next.notes,market:next.market}:next
+    const fingerprintState=view==='Atlas'?{desk:atlasFingerprint(next.desk),notes:next.notes,market:next.market}:next
     const fingerprint=stableJson({view,state:fingerprintState,costs:view==='Atlas'?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,nebulaData,engineData,pipeline,budgetGate,pnlBoard,approvalInbox})
     const changed=!renderFingerprint||fingerprint!==renderFingerprint
     renderFingerprint=fingerprint
