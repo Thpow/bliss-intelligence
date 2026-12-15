@@ -924,11 +924,75 @@ function enginesView(){
  <div class="enginebar"><span style="transform:scaleX(${engine.progress})"></span></div><div class="engineoutlets">${engine.outlets.map(outlet=>`<div><b>${esc(outlet.name)}</b><small>${esc(outlet.status)} · ${esc(outlet.gate)}</small></div>`).join('')||'<small>No commercial outlet attached yet.</small>'}</div></section>`).join('')}</div></article>`
 }
 
+function pipelineObservatory(desks){
+ const stationKeys=desks[0]?Object.keys(desks[0][1].stations||{}):[]
+ const ledgerWitness=new Set(['listener','executor','exit-manager'])
+ const positions=stationKeys.map((key,index)=>({key,x:24+index*42.4}))
+ const rowY=[28,68]
+ const all=desks.flatMap(([,desk])=>Object.values(desk.stations||{}))
+ const activeCount=all.filter(station=>station.state==='active').length
+ const blockedCount=all.filter(station=>station.state==='blocked').length
+ const idleCount=all.length-activeCount-blockedCount
+ if(!desks.length)return `<div class="pipelineobservatory"><div class="row"><h3>Signal refinery lattice</h3><small>NO PIPELINE DESKS CONFIGURED</small></div><small>No desk topology is available; nothing is drawn as active.</small></div>`
+ const links=desks.map(([id,desk],rowIndex)=>{
+  const y=rowY[rowIndex]??(28+rowIndex*40)
+  return positions.slice(1).map((position,index)=>{
+   const previous=positions[index]
+   const a=desk.stations[previous.key],b=desk.stations[position.key]
+   const flow=a?.state==='active'&&b?.state==='active'?'active':a?.state==='blocked'||b?.state==='blocked'?'blocked':'idle'
+   const bend=index%2?4.8:-4.8
+   const mx=((previous.x+position.x)/2).toFixed(2)
+   return `<path class="pipeflowlink ${flow}" d="M${previous.x.toFixed(2)} ${y} Q${mx} ${(y+bend).toFixed(2)} ${position.x.toFixed(2)} ${y}"><title>${esc(id)} ${esc(previous.key)} → ${esc(position.key)} · adjacent state topology, not message proof</title></path>`
+  }).join('')
+ }).join('')
+ const synchrony=desks.length===2?positions.map(position=>{
+  const a=desks[0][1].stations[position.key],b=desks[1][1].stations[position.key]
+  const hot=a?.state==='active'&&b?.state==='active'
+  return `<line class="pipesynclink ${hot?'active':''}" x1="${position.x.toFixed(2)}" y1="${rowY[0]}" x2="${position.x.toFixed(2)}" y2="${rowY[1]}"><title>same station across desks · comparison axis, not a data transfer</title></line>`
+ }).join(''):''
+ const nodes=desks.map(([id,desk],rowIndex)=>{
+  const y=rowY[rowIndex]??(28+rowIndex*40)
+  return positions.map((position,index)=>{
+   const station=desk.stations[position.key]
+   if(!station)return ''
+   const state=String(station.state||'idle').replace(/[^a-z-]/g,'')
+   const ticks=Array.from({length:8},(_,tick)=>{
+    const angle=tick*Math.PI/4
+    const inner=7.4,outer=tick%2?8.7:9.8
+    return `<line class="pipestationtick" x1="${(position.x+inner*Math.cos(angle)).toFixed(2)}" y1="${(y+inner*Math.sin(angle)).toFixed(2)}" x2="${(position.x+outer*Math.cos(angle)).toFixed(2)}" y2="${(y+outer*Math.sin(angle)).toFixed(2)}"/>`
+   }).join('')
+   const at=station.at?new Date(station.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'NO SIGNAL'
+   const witness=ledgerWitness.has(position.key)?`<path class="ledgerwitness" d="M${(position.x-1.35).toFixed(2)} ${y+7.8} L${position.x.toFixed(2)} ${y+9.7} L${(position.x+1.35).toFixed(2)} ${y+7.8} L${position.x.toFixed(2)} ${y+8.35} Z"><title>listener/executor/exit-manager can use ledger activity as witness evidence</title></path>`:''
+   return `<g class="pipesvgnode ${state}" data-pipe-station="${esc(id)}:${esc(position.key)}" tabindex="0" role="button" aria-label="Inspect ${esc(id)} ${esc(station.label)} station evidence"><title>${esc(id)} ${esc(station.label)} · ${esc(station.state)} · ${esc(station.detail)}</title>${ticks}<circle class="pipehalo" cx="${position.x.toFixed(2)}" cy="${y}" r="8.4"/><circle class="pipeorbitring" cx="${position.x.toFixed(2)}" cy="${y}" r="6.7"/><circle class="pipecore" cx="${position.x.toFixed(2)}" cy="${y}" r="4.7"/><circle class="pipepip" cx="${position.x.toFixed(2)}" cy="${y}" r="1.35"/>${witness}<text class="pipenodename" x="${position.x.toFixed(2)}" y="${y-11.2}">${esc(station.label)}</text><text class="pipenodestate" x="${position.x.toFixed(2)}" y="${y+15.2}">${esc(state.toUpperCase())} · ${esc(at)}</text></g>`
+  }).join('')
+ }).join('')
+ const deskLabels=desks.map(([id,desk],rowIndex)=>{
+  const y=rowY[rowIndex]??(28+rowIndex*40)
+  return `<text class="pipedesklabel" x="4" y="${y-2}">${esc(id)}</text><text class="pipedeskcaption" x="4" y="${y+3.4}">${esc(desk.label).toUpperCase()}</text>`
+ }).join('')
+ const scanLines=[18,48,88].map(y=>`<line class="pipegridline" x1="8" y1="${y}" x2="252" y2="${y}"/>`).join('')
+ const stateSummary=activeCount?`${activeCount} ACTIVE · ${blockedCount} BLOCKED · ${idleCount} IDLE`:'0 ACTIVE · NO LIVE ACTIVE HEARTBEATS'
+ return `<div class="pipelineobservatory"><div class="row"><h3>Signal refinery lattice</h3><small>TWIN DESK TOPOLOGY · STATE EVIDENCE ONLY · ACTIVE WINDOW 10S</small></div><div class="pipelegend"><span><i class="legenddot running"></i>active heartbeat</span><span><i class="legenddot idle"></i>idle / missing evidence</span><span><i class="legenddot blocked"></i>blocked or stale</span><span><i class="ledgerkey"></i>ledger-witness eligible</span><b>${esc(stateSummary)}</b></div><div class="pipelinefieldwrap"><svg class="pipelinefield" viewBox="0 0 260 96" role="group" aria-label="Dense luminous pipeline station lattice"><defs><radialGradient id="pipeglow"><stop offset="0" stop-color="#56f4b7" stop-opacity=".34"/><stop offset=".52" stop-color="#56c9ff" stop-opacity=".11"/><stop offset="1" stop-color="#071018" stop-opacity="0"/></radialGradient></defs><rect class="pipelineaura" x="8" y="6" width="244" height="84" rx="18"/>${scanLines}${synchrony}${links}${deskLabels}${nodes}</svg></div><small>Station topology is persistent structure. Links illuminate only when both adjacent stations have fresh active evidence; select a node or card for exact derivation evidence.</small></div>`
+}
+function pipelineStationDetail(deskId,stationKey){
+ const desk=pipeline?.desks?.[deskId]
+ const station=desk?.stations?.[stationKey]
+ if(!desk||!station)return
+ const keys=Object.keys(desk.stations||{})
+ const index=keys.indexOf(stationKey)
+ const previous=keys[index-1],next=keys[index+1]
+ const snapshot=pipeline.generatedAt?new Date(pipeline.generatedAt):null
+ const ageSeconds=station.at&&snapshot?Math.round((snapshot-new Date(station.at))/1000):null
+ const ageLabel=ageSeconds===null?'unknown':ageSeconds<0?`${Math.abs(ageSeconds)}s after the snapshot clock`:`${ageSeconds}s before the pipeline snapshot`
+ const ledgerWitness=['listener','executor','exit-manager'].includes(stationKey)
+ modal(`<h2>${esc(deskId)} / ${esc(station.label)}</h2><small>${esc(desk.label)} · station ${index+1} of ${keys.length} · state evidence, not fabricated flow</small><div class="approvalmeta"><span class="status ${esc(station.state)}">${esc(station.state)}</span><span>${station.at?`signal ${new Date(station.at).toLocaleString()}`:'no signal timestamp'}</span><span>${esc(ageLabel)}</span></div><h3>EXACT DERIVATION</h3><p>${esc(station.detail)}</p><div class="tracechain"><div class="tracechainrow"><b>UPSTREAM</b><small>${previous?esc(desk.stations[previous].label):'origin / external input'}</small><em>${previous?esc(desk.stations[previous].state):'not a pipeline station'}</em></div><div class="tracechainrow"><b>DOWNSTREAM</b><small>${next?esc(desk.stations[next].label):'terminal / protected action boundary'}</small><em>${next?esc(desk.stations[next].state):'not a pipeline station'}</em></div><div class="tracechainrow exactevidence"><b>LEDGER WITNESS</b><small>${ledgerWitness?'eligible':'not ledger-witness eligible'}</small><em>${ledgerWitness?'When heartbeat evidence is missing, this station may inspect newest unified-ledger activity. Ledger activity still expires or rejects future timestamps before becoming live evidence.':'This station is derived only from runtime heartbeat evidence; ledger rows do not fabricate activity here.'}</em></div></div><p>Missing, stale, idle and future-dated evidence remain visibly inactive. Active links in the lattice require fresh active evidence on both adjacent stations and do not prove message contents.</p>`)
+}
 function pipelineView(){
   const desks=Object.entries(pipeline?.desks||{})
   return `<article class="stack pipelineview"><div class="row"><h2>Pipeline stations</h2><small>LIVE STATE &middot; POLL 5S &middot; ACTIVE WINDOW 10S</small></div>
+  ${pipelineObservatory(desks)}
   <div class="pipelines">${desks.map(([id,desk])=>`<section class="deskpipe"><div class="row"><h2>${id} <small>${esc(desk.label)}</small></h2><small>${Object.values(desk.stations).filter(s=>s.state==='active').length} ACTIVE</small></div>
-    <div class="pipechain">${Object.entries(desk.stations).map(([key,station],index)=>`<div class="pipestation ${station.state}" title="${esc(station.detail)}"><small>0${index+1} / ${esc(station.label)}</small><b>${station.state.toUpperCase()}</b><em>${esc(station.detail)}</em><span>${station.at?new Date(station.at).toLocaleTimeString():'no signal'}</span></div>`).join('<i></i>')}</div>
+    <div class="pipechain">${Object.entries(desk.stations).map(([key,station],index)=>`<button type="button" class="pipestation ${station.state}" data-pipe-station="${esc(id)}:${esc(key)}" title="${esc(station.detail)}"><small>0${index+1} / ${esc(station.label)}</small><b>${station.state.toUpperCase()}</b><em>${esc(station.detail)}</em><span>${station.at?new Date(station.at).toLocaleTimeString():'no signal'}</span></button>`).join('<i></i>')}</div>
   </section>`).join('')}</div>
   <small>States derive only from runtime heartbeats and ledger activity; missing runtimes remain idle rather than fabricated active.</small></article>`
 }
@@ -2026,9 +2090,14 @@ document.onkeydown=e=>{
   e.preventDefault()
   outletMission(e.target.dataset.outlet)
  }
+ if((e.key==='Enter'||e.key===' ')&&e.target?.classList?.contains('pipesvgnode')){
+  e.preventDefault()
+  const [desk,station]=e.target.dataset.pipeStation.split(':')
+  pipelineStationDetail(desk,station)
+ }
 }
 document.onclick=e=>{
-  const b=e.target.closest('button,[data-job],[data-outlet],[data-note],[data-mk],[data-stream-id]')?.dataset
+  const b=e.target.closest('button,[data-job],[data-outlet],[data-note],[data-mk],[data-stream-id],[data-pipe-station]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);$('#unified')?.repaint?.();return}
   if(b.newMission!=null)mission()
@@ -2052,6 +2121,7 @@ document.onclick=e=>{
   }
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
   if(b.outlet)outletMission(b.outlet)
+  if(b.pipeStation){const [desk,station]=b.pipeStation.split(':');pipelineStationDetail(desk,station);return}
   if(b.approve)action('approvals/decide',{id:b.approve,decision:'approved',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
   if(b.reject)action('approvals/decide',{id:b.reject,decision:'rejected',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
   if(b.sourceInspect){
