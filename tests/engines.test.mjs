@@ -15,6 +15,7 @@ test('engine cockpits expose health and gate progress per profit center',()=>{
   mindstream:{events:[...Array.from({length:6},(_,index)=>({role:'Research',eventId:`pulse:${index}`,decision:index<2?'accepted':'review'})),{role:'Builder',eventId:'sweep:other',decision:'accepted'}]},
   strata:{summary:{count:12,meanR:-.07}},
   nebula:{summary:{pointCount:42,realizedPnlUsd:-3.65}},
+  recorder:{generatedAt:Date.now()/1000-10,compressedBytes:2400000,counts:{book:600,error:2},gapCount:1},
   atlasAlerts:{precision:[{type:'sec-late-filing',alerts:8,truePositive:4,falsePositive:1,unclear:0,unlabeled:2,precision:.8},{type:'grid-power',alerts:4,truePositive:1,falsePositive:1,unclear:0,unlabeled:2,precision:.5}]}
  })
  assert.equal(rows.length,5)
@@ -31,5 +32,5 @@ test('engine cockpits expose health and gate progress per profit center',()=>{
  assert.match(pc2.metric,/7\/12 alerts labeled · min precision 50%/)
  assert.match(pc2.next,/weakest detector/)
  assert.ok(pc2.progress>0&&pc2.progress<1)
- assert.equal(rows.find(row=>row.centerId==='PC4').metric,'42 fills · realized -3.65 USD')
+ assert.equal(rows.find(row=>row.centerId==='PC4').metric,'42 fills · 600 books · 2.4 MB · 2 errors · 1 capture gaps')
 })

@@ -66,6 +66,8 @@ test('underlying bars pipeline feeds bliss edge lab evidence read-only',()=>{
  assert.match(compose,/underlying-bars:[\s\S]*?--edge-export[\s\S]*?\/data\/options-spread\.json/)
  assert.match(compose,/underlying-bars-data:\/data/)
  assert.match(compose,/underlying-bars-data:\/edge-data:ro/)
+ assert.match(compose,/mooney-recorder-data:\/mooney-recorder:ro/)
+
  assert.match(compose,/underlying-bars-data:/)
  assert.match(docs,/not complete from public bars alone/)
  const coach=readFileSync('coach.mjs','utf8')
