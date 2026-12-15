@@ -73,8 +73,9 @@ const section=(text,name)=>text.split('## '+name)[1]?.split('\n##')[0]||''
 const locate=line=>anchors.find(([,,,,,pattern])=>pattern.test(line))
 
 export function atlas(){
-  const path='../sas-geo-intelligence/web/borders.geojson'
-  if(!existsSync(path))return []
+  const candidates=[process.env.SAS_BORDERS,'/sas-web/borders.geojson','../sas-geo-intelligence/web/borders.geojson'].filter(Boolean)
+  const path=candidates.find(candidate=>existsSync(candidate))
+  if(!path)return []
   return JSON.parse(readFileSync(path,'utf8')).features.map(f=>({name:f.properties.admin,geometry:f.geometry}))
 }
 

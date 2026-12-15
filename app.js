@@ -911,9 +911,18 @@ async function openAtlasEntity(entity){
 function earthView(){
  const d=state.desk||{events:[],entityStats:{}}
  const top=[...d.events].sort((a,b)=>(b.severity||0)-(a.severity||0)).slice(0,18)
+ const legendSpec=[
+  ['Aurora','#bba1ff',entity=>entity.source==='earth.noaa-aurora-ovation'],
+  ['Airports','#8fe7ff',entity=>entity.source==='earth.ourairports-airports'],
+  ['Aircraft','#70eeb6',entity=>String(entity.source||'').includes('adsb')],
+  ['Buoys','#ffd166',entity=>entity.source==='earth.noaa-ndbc-buoys'],
+  ['Ports','#f7ba7c',entity=>entity.source==='earth.naturalearth-ports'],
+  ['Quakes','#ff9b62',entity=>entity.source==='earthquakes']
+ ]
+ const legend=legendSpec.filter(([,,match])=>d.events.some(match)).map(([label,color])=>`<span><i style="background:${color};box-shadow:0 0 8px ${color}"></i>${label}</span>`).join('')
  const rows=top.map((entity)=>`<button class="earthentity" data-atlas-entity="${d.events.indexOf(entity)}"><b>${esc(entity.title)}</b><small>${esc(entity.city||'unknown')} · ${esc(entity.theme||'uncategorized')} · ${esc(entity.source||'unknown')} · sev ${entity.severity??'—'}</small></button>`).join('')
  return `<article class="earthview"><div class="row"><h2>Living earth</h2><small>ORTHOGRAPHIC geo-entity substrate · drag to rotate · click a point for sealed evidence</small></div>
- <div class="earthgrid"><section class="earthpanel"><canvas id="earthglobe" aria-label="Interactive living earth entity globe"></canvas><small id="earthprobe">Drag the planet. Hover or tap a luminous entity for its evidence trail.</small></section>
+ <div class="earthgrid"><section class="earthpanel"><canvas id="earthglobe" aria-label="Interactive living earth entity globe"></canvas><div class="earthlegend">${legend}</div><small id="earthprobe">Drag the planet. Hover or tap a luminous entity for its evidence trail.</small></section>
  <aside class="earthside"><div class="metrics earthmetrics"><small>Stored<b>${Number(d.entityStats?.storedEntities||0).toLocaleString()}</b></small><small>Rendered<b>${Number(d.events.length||0).toLocaleString()}</b></small><small>Layers<b>${Number(d.entityStats?.layerCount||0).toLocaleString()}</b></small><small>Sample<b>${d.entityStats?.truncated?'bounded':'complete'}</b></small></div><h3>Highest-severity entities</h3><div class="earthlist" data-preserve-scroll="earth-list">${rows||'<small>No geo entities yet.</small>'}</div></aside></div></article>`
 }
 function paintEarth(canvas){
@@ -993,6 +1002,27 @@ function paintEarth(canvas){
   const ocean=x.createRadialGradient(cx-R*.35,cy-R*.42,R*.08,cx,cy,R)
   ocean.addColorStop(0,'#16465e');ocean.addColorStop(.48,'#071d2d');ocean.addColorStop(1,'#020911')
   x.fillStyle=ocean;x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.fill()
+  x.strokeStyle='rgba(125,205,232,.18)'
+  x.lineWidth=.55
+  x.beginPath()
+  for(const feature of borders||[]){
+   const geometry=feature.geometry||{}
+   const polygons=geometry.type==='Polygon'?[geometry.coordinates]:geometry.type==='MultiPolygon'?geometry.coordinates:[]
+   for(const polygon of polygons)for(const ring of polygon||[]){
+    let open=false,last=null
+    const stride=ring.length>900?3:ring.length>240?2:1
+    for(let index=0;index<ring.length;index+=stride){
+     const [lon,lat]=ring[index]
+     const projected=projectLatLon(lat*Math.PI/180,lon*Math.PI/180,rot,tiltAngle)
+     if(projected.z<=0){open=false;last=null;continue}
+     if(!open||!last||Math.hypot(projected.x-last.x,projected.y-last.y)>28)x.moveTo(projected.x,projected.y)
+     else x.lineTo(projected.x,projected.y)
+     open=true;last=projected
+    }
+    if(ring.length){const [lon,lat]=ring.at(-1);const projected=projectLatLon(lat*Math.PI/180,lon*Math.PI/180,rot,tiltAngle);if(projected.z>0&&last&&Math.hypot(projected.x-last.x,projected.y-last.y)<=28)x.lineTo(projected.x,projected.y)}
+   }
+  }
+  x.stroke()
   x.strokeStyle='#56c9ff30';x.lineWidth=.55
   for(let lat=-60;lat<=60;lat+=30)globeLine(x,Array.from({length:73},(_,i)=>[lat,i*5]),rot,tiltAngle)
   for(let lon=-180;lon<180;lon+=30)globeLine(x,Array.from({length:37},(_,i)=>[-90+i*5,lon]),rot,tiltAngle)

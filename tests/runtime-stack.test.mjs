@@ -130,6 +130,7 @@ test('living earth renders signed entities as an interactive evidence globe',()=
  const app=readFileSync('app.js','utf8')
  assert.match(html,/data-view="Earth"/)
  for(const needle of ['function earthView','function paintEarth','openAtlasEntity(hover.entity)','geoNaturalEarth1'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['earthlegend','Aurora','Airports','Buoys'])assert.ok(app.includes(needle),needle)
  assert.match(app,/ORTHOGRAPHIC geo-entity substrate/)
 })
 
