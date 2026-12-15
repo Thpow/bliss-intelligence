@@ -92,34 +92,39 @@ function htmlReport(report){
 }
 function escapeHtml(text){return String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
 
-export async function verifyVisualCockpits({port=4391,outDir='runtime/visual-verification',timeoutMs=5000,cwd=process.cwd(),keepProfile=false}={}){
+export async function verifyVisualCockpits({port=4391,outDir='runtime/visual-verification',timeoutMs=5000,cwd=process.cwd(),keepProfile=false,baseUrl=null}={}){
  mkdirSync(outDir,{recursive:true})
  const profile=mkdtempSync(join(tmpdir(),'bliss-visual-chrome-'))
  const serverLog=join(outDir,'server.log')
  const serverErr=join(outDir,'server.err.log')
  const {openSync}=await import('node:fs')
  const chrome=chromePath()
- const {workspace,cleanupRoot}=copyVerificationWorkspace(cwd,outDir)
- const outFd=openSync(serverLog,'w')
- const errFd=openSync(serverErr,'w')
- const child=spawn(process.execPath,['server.mjs'],{cwd:workspace,env:{...process.env,PORT:String(port)},stdio:['ignore',outFd,errFd],detached:false})
- closeSync(outFd)
- closeSync(errFd)
+ let workspace=null,cleanupRoot=null,child=null
+ if(!baseUrl){
+  const copied=copyVerificationWorkspace(cwd,outDir)
+  workspace=copied.workspace
+  cleanupRoot=copied.cleanupRoot
+  const outFd=openSync(serverLog,'w')
+  const errFd=openSync(serverErr,'w')
+  child=spawn(process.execPath,['server.mjs'],{cwd:workspace,env:{...process.env,PORT:String(port)},stdio:['ignore',outFd,errFd],detached:false})
+  closeSync(outFd)
+  closeSync(errFd)
+ }
  let cleaned=false
  const cleanup=()=>{
   if(cleaned)return
   cleaned=true
-  child.kill('SIGTERM')
-  rmSync(cleanupRoot,{recursive:true,force:true})
+  child?.kill('SIGTERM')
+  if(cleanupRoot)rmSync(cleanupRoot,{recursive:true,force:true})
   if(!keepProfile)rmSync(profile,{recursive:true,force:true})
  }
  const interrupt=()=>{cleanup();process.exit(130)}
  process.once('SIGINT',interrupt)
  try{
-  await waitForServer(port,child)
+  if(child)await waitForServer(port,child)
   const views=[]
   for(const view of visualViews){
-   const url=`http://127.0.0.1:${port}/${view.hash?`#${view.hash}`:''}`
+   const url=`${baseUrl||`http://127.0.0.1:${port}`}/${view.hash?`#${view.hash}`:''}`
    const screenshot=join(outDir,`${view.id}.png`)
    const started=performance.now()
    const shot=runChrome(chrome,['--headless=new','--disable-gpu','--no-sandbox',`--user-data-dir=${profile}`,'--window-size=1440,1000','--virtual-time-budget=2500',`--screenshot=${screenshot}`,url],Math.max(12000,timeoutMs+12000))
@@ -146,7 +151,7 @@ export async function verifyVisualCockpits({port=4391,outDir='runtime/visual-ver
 
 if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
  const arg=name=>{const prefix=`--${name}=`;const hit=process.argv.find(item=>item.startsWith(prefix));return hit?hit.slice(prefix.length):null}
- const report=await verifyVisualCockpits({port:Number(arg('port'))||4391,outDir:arg('out')||'runtime/visual-verification',timeoutMs:Number(arg('timeout-ms'))||5000})
+ const report=await verifyVisualCockpits({port:Number(arg('port'))||4391,outDir:arg('out')||'runtime/visual-verification',timeoutMs:Number(arg('timeout-ms'))||5000,baseUrl:arg('url')})
  console.log(`visual verification: ${report.passed}/${report.total} views passed; report ${arg('out')||'runtime/visual-verification'}/index.html`)
  for(const view of report.views.filter(item=>!item.pass))console.error(`${view.id}: missing=${view.missing.join('|')||'none'} bytes=${view.screenshotBytes} duration=${view.durationMs}ms`)
  process.exit(report.passed===report.total?0:1)
