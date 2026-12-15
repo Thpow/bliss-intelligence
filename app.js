@@ -8,9 +8,7 @@ const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'
 const stableJson=value=>JSON.stringify(value,(key,item)=>['asOf','generatedAt'].includes(key)?undefined:item)
 function atlasFingerprint(desk){
   const events=desk?.events||[]
-  const kindCounts={}
-  for(const event of events)kindCounts[event.kind]=(kindCounts[event.kind]||0)+1
-  return {date:desk?.date,eventCount:events.length,kindCounts,entityStats:desk?.entityStats,quotes:desk?.quotes,signalDetails:desk?.signalDetails,unmatched:desk?.unmatched,issues:desk?.issues}
+  return {date:desk?.date?.slice(0,10),eventCount:events.length,entityStats:desk?.entityStats,quotes:desk?.quotes,signalDetails:desk?.signalDetails,unmatched:desk?.unmatched,issues:desk?.issues}
 }
 const geoExpansionCache=new WeakMap()
 function expandGeoPayload(desk){
