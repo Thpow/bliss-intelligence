@@ -78,6 +78,8 @@ services:
       - /data/underlying-bars.json
       - --edge-export
       - /data/options-spread.json
+      - --spy-rules-export
+      - /data/spy-rules.json
       - --loop-minutes
       - "${UNDERLYING_BARS_LOOP_MINUTES:-15}"
     volumes:

@@ -64,6 +64,7 @@ test('runtime stack does not bake secrets or live trading into images',()=>{
 
 test('underlying bars pipeline feeds bliss edge lab evidence read-only',()=>{
  assert.match(compose,/underlying-bars:[\s\S]*?--edge-export[\s\S]*?\/data\/options-spread\.json/)
+ assert.match(compose,/underlying-bars:[\s\S]*?--spy-rules-export[\s\S]*?\/data\/spy-rules\.json/)
  assert.match(compose,/underlying-bars-data:\/data/)
  assert.match(compose,/underlying-bars-data:\/edge-data:ro/)
  assert.match(compose,/record-report-interval/)
