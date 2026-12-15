@@ -520,3 +520,13 @@ button.line:hover,button.line:focus-visible{color:#eaf6f4;outline:none;backgroun
 
 .liveevidencegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:10px}.liveevidence{padding:8px;border:1px solid rgba(255,255,255,.07);border-radius:10px;background:rgba(255,255,255,.025);position:relative;overflow:hidden}.liveevidence:before{content:'';position:absolute;inset:0 auto 0 0;width:2px;background:#ffd166}.liveevidence.observed:before{background:#56f4b7;box-shadow:0 0 12px #56f4b7}.liveevidence small,.liveevidence span{display:block;color:#7895a0;font-size:8px;text-transform:uppercase;letter-spacing:.09em}.liveevidence b{display:block;color:#e5fbff;font-size:11px;margin:3px 0}.liveevidence.observed span{color:#56f4b7}.liveevidence.waiting span{color:#ffd166}
 .missiontask:hover{border-left-color:#8fe7ff;background:rgba(20,48,61,.5)}
+
+
+.refs.grouped{display:flex;flex-direction:column;gap:10px}
+.refgroup>small{display:block;color:#56c9ff;font-size:8px;letter-spacing:1px;margin-bottom:5px}
+.refgroup>div{display:flex;flex-wrap:wrap;gap:5px}
+.refmore{display:block;width:100%;margin-top:4px}
+.refmore summary{cursor:pointer;color:#7f9da8;font-size:10px;padding:3px 0}
+.refmore summary:hover{color:#eaf6f4}
+.refmore[open] summary{color:#56f4b7}
+#workspacenote{overflow-wrap:anywhere}

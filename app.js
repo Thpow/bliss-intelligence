@@ -1534,7 +1534,7 @@ function mindgraph(canvas){
     mindsel=hover.n.name
     const n=hover.n
     $('#mindnote').innerHTML=`<div class="row"><small>${n.kind} / ${esc(n.name)}.md</small><a href="${esc(n.uri)}">Obsidian &#8599;</a></div>
-      <div class="page">${markdown(n.text)}</div><h3>Linked</h3><div class="refs">${[...n.links,...n.back].map(name=>ref(name)).join('')||'<p>None</p>'}</div>`
+      <div class="page">${markdown(n.text)}</div><h3>Linked</h3><div class="refs grouped">${[...n.links,...n.back].length?refsGrouped([...n.links,...n.back]):'<p>None</p>'}</div>`
     paint()
   }
   canvas.onpointerleave=()=>{drag=null}
@@ -1564,6 +1564,16 @@ function markdown(text){
     if(/^## /.test(line))return `<h2>${inline(line.slice(3))}</h2>`
     return `<p>${inline(line.replace(/^- /,'• '))}</p>`
   }).join('')
+}
+function refsGrouped(names,{visible=8}={}){
+ const order=['Notebook','Agents','Corpus','Feed','Graphify','Missing']
+ const groups=Map.groupBy(names,name=>noteByName(name)?.kind||'Missing')
+ return order.filter(kind=>groups.has(kind)).map(kind=>{
+  const items=groups.get(kind)
+  const shown=items.slice(0,visible).map(name=>ref(name)).join('')
+  const rest=items.length>visible?`<details class="refmore"><summary>${items.length-visible} more ${esc(kind)} links</summary>${items.slice(visible).map(name=>ref(name)).join('')}</details>`:''
+  return `<div class="refgroup"><small>${esc(kind)} · ${items.length}</small><div>${shown}${rest}</div></div>`
+ }).join('')
 }
 function localGraph(n){
   const neighbors=[...new Set([...n.links,...n.back])].filter(name=>name!==n.name&&noteByName(name)).slice(0,30)
@@ -1596,8 +1606,8 @@ function notebook(){
     <section class="reader"><div class="row"><small>${n.kind} / ${esc(n.name)}.md</small><div class="tools"><a href="${esc(n.uri)}">Obsidian &#8599;</a>${n.kind==='Notebook'?'<button id="edit">Edit</button>':''}</div></div>
     <div class="page">${/^# /m.test(n.text)?'':`<h1>${esc(n.name)}</h1>`}${markdown(n.text)}</div></section>
     <aside><small>LOCAL GRAPH &middot; 1 HOP</small>${localGraph(n)}<div class="key"><span>Notes</span><span class="mint">Agents</span><span>Code</span></div>
-    <h3>Backlinks &middot; ${n.back.length}</h3><div class="refs">${n.back.map(name=>ref(name)).join('')||'<p>No incoming links</p>'}</div>
-    <h3>Outgoing &middot; ${n.links.length}</h3><div class="refs">${n.links.map(name=>ref(name)).join('')}</div></aside>
+    <h3>Backlinks &middot; ${n.back.length}</h3><div class="refs grouped">${n.back.length?refsGrouped(n.back):'<p>No incoming links</p>'}</div>
+    <h3>Outgoing &middot; ${n.links.length}</h3><div class="refs grouped">${n.links.length?refsGrouped(n.links):'<p>No outgoing links</p>'}</div></aside>
   </article>`
 }
 function tree(){
@@ -1851,7 +1861,7 @@ document.onclick=e=>{
     if(!n)return
     mindsel=n.name
     $('#mindnote').innerHTML=`<div class="row"><small>${n.kind} / ${esc(n.name)}.md</small><a href="${esc(n.uri)}">Obsidian &#8599;</a></div>
-      <div class="page">${markdown(n.text)}</div><h3>Linked</h3><div class="refs">${[...n.links,...n.back].map(name=>ref(name)).join('')||'<p>None</p>'}</div>`
+      <div class="page">${markdown(n.text)}</div><h3>Linked</h3><div class="refs grouped">${[...n.links,...n.back].length?refsGrouped([...n.links,...n.back]):'<p>None</p>'}</div>`
     draw()
   }
 }
