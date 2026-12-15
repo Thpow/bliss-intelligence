@@ -30,3 +30,52 @@ test('edge evidence summarizes real datasets and sealed verdicts without fabrica
  assert.equal(result.verdicts.length,1)
  assert.match(result.verdicts[0].body,/adapter spy-rules/)
 })
+
+test('edge evidence exposes timestamp integrity and adapter input coverage as machine-readable data quality',()=>{
+ const root=mkdtempSync(join(tmpdir(),'edge-quality-'))
+ const dataDir=join(root,'data'),corpusDir=join(root,'corpus')
+ mkdirSync(dataDir,{recursive:true})
+ writeFileSync(join(dataDir,'spy-rules.json'),JSON.stringify([
+  {at:'2026-01-01T00:00:00Z',close:100},
+  {at:'not-a-time',close:101},
+  {at:'2026-01-01T00:00:00Z',close:102},
+  {at:'2025-12-31T23:59:00Z',close:103},
+  {at:'2026-01-01T00:10:00Z',close:null},
+  {at:'2026-01-01T00:20:00Z',close:104},
+  'bad'
+ ]))
+ writeFileSync(join(dataDir,'kalshi-maker.json'),JSON.stringify([
+  {at:'2026-01-01T00:00:00Z',yesPrice:.4,fairProbability:.8,outcome:'yes'},
+  {at:'2026-01-01T00:01:00Z',yesPrice:.4},
+  {at:'2026-01-01T00:02:00Z',yesPrice:.4,settledYes:false}
+ ]))
+ writeFileSync(join(dataDir,'options-spread.json'),JSON.stringify([
+  {at:'2026-01-01T00:00:00Z',expectedMovePct:.08,atmIvPct:.05,spreadPct:.01,returnPct:.02},
+  {at:'2026-01-01T00:01:00Z',expectedMovePct:.08,atmIvPct:.05,returnPct:.01}
+ ]))
+ const result=edgeEvidenceSummary({dataDir,corpusDir,now:new Date('2026-01-01T00:30:00Z')})
+ const spy=result.datasets.find(row=>row.id==='spy-rules')
+ assert.equal(spy.integrity.version,'edge-data-quality-v1')
+ assert.equal(spy.integrity.objectRows,6)
+ assert.equal(spy.integrity.nonObjectRows,1)
+ assert.deepEqual({
+  validRows:spy.integrity.timestamps.validRows,
+  invalidRows:spy.integrity.timestamps.invalidRows,
+  duplicateTimestamps:spy.integrity.timestamps.duplicateTimestamps,
+  duplicateTimestampRows:spy.integrity.timestamps.duplicateTimestampRows,
+  outOfOrderRows:spy.integrity.timestamps.outOfOrderRows,
+  medianGapSeconds:spy.integrity.timestamps.medianGapSeconds,
+  largestGapSeconds:spy.integrity.timestamps.largestGapSeconds
+ },{validRows:5,invalidRows:2,duplicateTimestamps:1,duplicateTimestampRows:1,outOfOrderRows:1,medianGapSeconds:600,largestGapSeconds:600})
+ assert.equal(spy.integrity.coverage.decisionInputRows,5)
+ assert.equal(spy.integrity.coverage.realizedOutcomeRows,3)
+ assert.equal(spy.integrity.coverage.realizedOutcomeEligibleRows,6)
+ const kalshi=result.datasets.find(row=>row.id==='kalshi-maker')
+ assert.equal(kalshi.integrity.coverage.decisionInputRows,1)
+ assert.equal(kalshi.integrity.coverage.realizedOutcomeRows,2)
+ assert.equal(kalshi.integrity.coverage.decisionInputCoverage,1/3)
+ const options=result.datasets.find(row=>row.id==='options-spread')
+ assert.equal(options.integrity.coverage.decisionInputRows,1)
+ assert.equal(options.integrity.coverage.realizedOutcomeRows,2)
+ assert.equal(options.integrity.coverage.realizedOutcomeCoverage,1)
+})

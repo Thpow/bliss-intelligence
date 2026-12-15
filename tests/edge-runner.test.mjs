@@ -23,11 +23,17 @@ test('continuous edge scan seals changed datasets once and skips unchanged hashe
   const second=scanEdgeEvidence({...options,now:new Date('2026-02-01T01:00:00Z')})
   assert.equal(second.ran.length,0)
   assert.equal(second.skipped[0].reason,'unchanged')
+  const skippedState=JSON.parse(readFileSync(join(dir,'runner.json'),'utf8'))
+  assert.equal(skippedState.datasets['spy-rules'].dataQualityAt,'2026-02-01T01:00:00.000Z')
+  assert.equal(skippedState.datasets['spy-rules'].dataQuality.timestamps.validRows,6)
+  assert.equal(skippedState.datasets['spy-rules'].dataQuality.coverage.decisionInputRows,6)
   writeFileSync(join(dataDir,'spy-rules.json'),JSON.stringify(rows(7)))
   const third=scanEdgeEvidence({...options,now:new Date('2026-02-01T02:00:00Z')})
   assert.equal(third.ran.length,1)
   const state=JSON.parse(readFileSync(join(dir,'runner.json'),'utf8'))
   assert.equal(state.datasets['spy-rules'].rows,7)
+  assert.equal(state.datasets['spy-rules'].dataQualityAt,'2026-02-01T02:00:00.000Z')
+  assert.equal(state.datasets['spy-rules'].dataQuality.coverage.realizedOutcomeRows,6)
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 

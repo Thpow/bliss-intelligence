@@ -28,6 +28,12 @@ For `kalshi-maker` and `options-spread`, the outcome field on the decision row i
 
 These adapters are harness-compliant research scaffolds, not evidence of a live trading edge. Synthetic rows establish software behavior only.
 
+## Evidence data integrity
+
+`GET /engines` exposes a machine-readable `integrity` object for each Edge Lab dataset, and the cockpit evidence cards render the same facts. Continuous scans also refresh `dataQuality` plus `dataQualityAt` per dataset in `runtime/edge-runner.json` even when an unchanged input hash does not need a new verdict. The integrity payload is versioned as `edge-data-quality-v1` and reports row-object counts, valid/invalid timestamps, duplicate timestamp rows, input-order reversals, observed positive interval count, and median/largest gaps in seconds. It also reports adapter-schema coverage: rows carrying the fields needed for a decision and rows carrying a realized outcome (`settledYes`/`outcome`, `returnPct`, or the next positive SPY close).
+
+These are visibility facts, not automatic capture acceptance. Expected cadence is source-specific and Kalshi rows can legitimately share timestamps across contracts, so duplicate rows and gaps are exposed for review rather than hidden behind a synthetic pass/fail badge. Low realized-outcome coverage can also be truthful while markets remain unsettled. Producer-specific export quality (for example sas chain `dataQuality` severity/flags) remains separate under dataset `quality` and is report-only evidence, not an implicit filtering policy.
+
 ## Running
 
 ```bash
