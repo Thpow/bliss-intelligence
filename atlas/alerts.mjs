@@ -89,6 +89,28 @@ export function normalizeSecLateFilingInput(event){
  return normalized
 }
 
+const hormuzTransitAliases={
+ direction:['direction','transitDirection','transit_direction'],
+ gapHours:['gapHours','gap_hours','zoneTransitionGapHours','zone_transition_gap_hours'],
+ deadweightTonnage:['deadweightTonnage','deadweight_tonnage','dwt']
+}
+function aliasedNumber(event,aliases){
+ const value=aliasedFact(event,aliases,80)
+ if(value===null)return null
+ const numericValue=Number(value)
+ return Number.isFinite(numericValue)?numericValue:null
+}
+export function normalizeHormuzTransitInput(event){
+ const normalized={}
+ const direction=aliasedFact(event,hormuzTransitAliases.direction,80)
+ const gapHours=aliasedNumber(event,hormuzTransitAliases.gapHours)
+ const deadweightTonnage=aliasedNumber(event,hormuzTransitAliases.deadweightTonnage)
+ if(direction)normalized.direction=direction
+ if(gapHours!==null)normalized.gapHours=gapHours
+ if(deadweightTonnage!==null)normalized.deadweightTonnage=deadweightTonnage
+ return normalized
+}
+
 function isCanonicalSecLateFiling(input){
  const form=String(input.formType||'').toUpperCase().replace(/\s+/g,' ').trim()
  if(['NT 10-K','NT 10-Q','NT 10-K/A','NT 10-Q/A'].includes(form))return true
@@ -119,9 +141,9 @@ export function deriveAtlasAlerts(snapshot,{policy=loadSourcePolicy(),minEventSe
   if(entityId)eventsById.set(`${pluginId||''}:${entityId}`,{...event,pluginId,entityId})
  }
  for(const event of eventsById.values()){
+  if(isProductAlertSource(event.pluginId))continue
   const policyEntry=sourcePolicyEntry(policy,event.pluginId)
   if(!policyEntry){recordSkip(skipped,'world-event','notRedistributable');continue}
-  if(isProductAlertSource(event.pluginId))continue
   const severity=clamp(number(event.severity),0,1)
   if(severity<minEventSeverity){recordSkip(skipped,'world-event','belowThreshold');continue}
   const at=iso(event.timestamp)||iso(snapshot?.generatedAt||snapshot?.generated_at)
@@ -184,9 +206,10 @@ export function deriveProductAlerts(snapshot,{policy=loadSourcePolicy(),powerSpi
   if(!policyEntry){recordSkip(skipped,detector,'notRedistributable');continue}
   const at=iso(event.timestamp)||iso(snapshot?.generatedAt||snapshot?.generated_at)
   const entityId=event.entityId||event.entity_id
+  if(!entityId){recordSkip(skipped,detector,'unsupported');continue}
   if(isSecLate){
    const input=normalizeSecLateFilingInput(event)
-   if(!entityId||!isCanonicalSecLateFiling(input)){recordSkip(skipped,detector,'unsupported');continue}
+   if(!isCanonicalSecLateFiling(input)){recordSkip(skipped,detector,'unsupported');continue}
    const form=String(input.formType||'').toUpperCase().replace(/\s+/g,' ').trim()
    const annual=form.includes('10-K')
    const accessionRef=input.accessionNumber?referencePart(input.accessionNumber):''
@@ -202,9 +225,10 @@ export function deriveProductAlerts(snapshot,{policy=loadSourcePolicy(),powerSpi
   }
   if(isMacro){
    const surprise=numeric(event,'surpriseVsForecastPct')
-   const importance=numeric(event,'importanceScore')??0
+   const importance=numeric(event,'importanceScore')
    const actual=numeric(event,'actualValue')??numeric(event,'actualRaw')
-   if(surprise===null||actual===null||Math.abs(surprise)<macroSurprisePct||importance<2){recordSkip(skipped,detector,'belowThreshold');continue}
+   if(surprise===null||actual===null||importance===null){recordSkip(skipped,detector,'unsupported');continue}
+   if(Math.abs(surprise)<macroSurprisePct||importance<2){recordSkip(skipped,detector,'belowThreshold');continue}
    const direction=String(fact(event,'surpriseDirection')||(surprise>=0?'above-forecast':'below-forecast'))
    alerts.push(makeAlert({
     at,centerId:'PC2',mode:'paper',sourceRef:`atlas:product:macro-surprise:${pluginId}:${entityId}`,
@@ -215,10 +239,12 @@ export function deriveProductAlerts(snapshot,{policy=loadSourcePolicy(),powerSpi
    continue
   }
   if(isHormuz){
-   const gap=numeric(event,'gapHours')
-   const tonnage=numeric(event,'deadweightTonnage')
-   if(gap===null||gap<hormuzGapHours){recordSkip(skipped,detector,'belowThreshold');continue}
-   const direction=String(fact(event,'direction')||'unclassified')
+   const input=normalizeHormuzTransitInput(event)
+   const gap=input.gapHours
+   const tonnage=input.deadweightTonnage
+   if(gap===undefined){recordSkip(skipped,detector,'unsupported');continue}
+   if(gap<hormuzGapHours){recordSkip(skipped,detector,'belowThreshold');continue}
+   const direction=input.direction||'unclassified'
    alerts.push(makeAlert({
     at,centerId:'PC2',mode:'paper',sourceRef:`atlas:product:hormuz-transit:${pluginId}:${entityId}`,
     severity:gap>=hormuzGapHours*2?'critical':'warning',
@@ -233,6 +259,7 @@ export function deriveProductAlerts(snapshot,{policy=loadSourcePolicy(),powerSpi
   const spiked=price!==null&&price>=powerSpikePrice
   const negative=price!==null&&price<=powerNegativePrice
   const congested=spread!==null&&spread>=powerCongestionSpread
+  if(price===null&&spread===null){recordSkip(skipped,detector,'unsupported');continue}
   if(!spiked&&!negative&&!congested){recordSkip(skipped,detector,'belowThreshold');continue}
   const driver=spiked?`real-time price $${price.toFixed(2)}/MWh`:negative?`negative real-time price $${price.toFixed(2)}/MWh`:`cross-hub congestion spread $${spread.toFixed(2)}/MWh`
   alerts.push(makeAlert({
