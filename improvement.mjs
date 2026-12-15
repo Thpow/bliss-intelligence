@@ -78,13 +78,20 @@ export function improvementProposals(report,{limit=5}={}){
  for(const row of report?.rows||[]){
   for(const reason of row.grade?.reasons||[])counts.set(reason,(counts.get(reason)||0)+1)
  }
- return [...counts.entries()]
+ const proposals=[...counts.entries()]
   .sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))
   .slice(0,limit)
   .map(([reason,count])=>{
    const guidance=reasonGuidance.find(([pattern])=>pattern.test(reason))?.[1]||'Add a focused regression fixture and adjust the smallest prompt or interface that caused this failure mode.'
    return {reason,count,proposal:guidance,autoApply:false}
   })
+ if(proposals.length)return proposals
+ const fallback=[]
+ const providers=report?.providers||[]
+ if(providers.length===1&&providers[0]?.provider==='rules')fallback.push({reason:'only the deterministic rules provider is represented',count:0,proposal:'When a local or cloud inference provider is available, run the identical frozen inputs through it and compare the eval delta before any prompt or router improvement is merged.',autoApply:false})
+ if(providers.some(provider=>provider.medianScore>=10&&provider.offTaskRate===0))fallback.push({reason:'frozen eval is saturated at perfect deterministic scores',count:0,proposal:'Add one adversarial frozen brief with ambiguous scope, missing evidence, or conflicting instructions so future regressions remain measurable instead of hiding behind a perfect baseline.',autoApply:false})
+ fallback.push({reason:'no frozen-eval failure reasons in this report',count:0,proposal:'Keep the loop honest: select the smallest operator-visible reliability or artifact-quality improvement, capture baseline and candidate eval reports, and merge only when the delta shows no regression.',autoApply:false})
+ return fallback.slice(0,limit)
 }
 
 export function evalDeltaMarkdown(comparison,proposals=[]){

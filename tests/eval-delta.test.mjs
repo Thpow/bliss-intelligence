@@ -71,3 +71,11 @@ test('improvement proposals map grader failure modes without auto-apply',()=>{
  assert.match(markdown,/Next proposals/)
  assert.match(markdown,/autoApply=false/)
 })
+
+test('perfect eval reports still produce honest non-empty improvement proposals',()=>{
+ const proposals=improvementProposals({providers:[{provider:'rules',medianScore:10,offTaskRate:0}],rows:[{grade:{reasons:[]}}]})
+ assert.ok(proposals.length>=2)
+ assert.ok(proposals.every(proposal=>proposal.autoApply===false))
+ assert.ok(proposals.some(proposal=>/adversarial frozen brief/.test(proposal.proposal)))
+ assert.ok(proposals.some(proposal=>/identical frozen inputs/.test(proposal.proposal)))
+})
