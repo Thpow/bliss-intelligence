@@ -545,7 +545,8 @@ function nebulaData(){
  try{
   const orders=db.prepare("select raw_json from orders where center_id='PC4' and mode='paper' order by placed_at").all().map(row=>JSON.parse(row.raw_json))
   const cashflows=db.prepare("select amount,kind,occurred_at,raw_json from cashflows where center_id='PC4' and mode='paper' order by occurred_at").all().map(row=>({...JSON.parse(row.raw_json),amount:row.amount,kind:row.kind,occurred_at:row.occurred_at}))
-  return nebulaReport({orders,cashflows})
+  const research=readJsonIfExists(process.env.KALSHI_MAKER_DATA||'/mooney-recorder/kalshi-maker.json')
+  return nebulaReport({orders,cashflows,research:Array.isArray(research)?research:[]})
  }finally{db.close()}
 }
 function readSasDeskSnapshot(){

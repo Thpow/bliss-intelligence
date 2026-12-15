@@ -1,4 +1,5 @@
 const DAY=86400000
+const MAX_RESEARCH_RENDER_POINTS=4000
 const money=value=>Math.round((Number(value)||0)*100)/100
 
 function timeMs(value){
@@ -6,7 +7,7 @@ function timeMs(value){
  return numeric<1e12?numeric*1000:numeric
 }
 
-export function nebulaReport({orders=[],cashflows=[],now=new Date()}={}){
+export function nebulaReport({orders=[],cashflows=[],research=[],now=new Date()}={}){
  const points=orders.map((order,index)=>{
   const at=timeMs(order.timestamp??order.createdAt??order.placedAt)
   const price=Number(order.price_cents??order.priceCents??order.price??0)/(order.price_cents!=null||order.priceCents!=null?100:1)
@@ -14,6 +15,18 @@ export function nebulaReport({orders=[],cashflows=[],now=new Date()}={}){
   const side=String(order.side||'yes').toLowerCase()
   return {id:order.trade_id||order.id||`order-${index}`,ticker:order.ticker||order.symbol||'unknown',side,at,price,count,fee:Number(order.fee_cents??0)/100,notionalUsd:money(price*count),index}
  }).filter(point=>point.at).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id))
+ const researchPoints=(research||[]).map((row,index)=>{
+  const at=Date.parse(row.at)
+  const yesPrice=Number(row.yesPrice)
+  const fair=Number(row.fairProbability)
+  if(!Number.isFinite(at)||!Number.isFinite(yesPrice)||!Number.isFinite(fair))return null
+  const edge=fair-yesPrice
+  return {id:`research-${row.ticker||'unknown'}-${row.at}`,ticker:row.ticker||'unknown',side:edge>=0?'yes':'no',at,price:yesPrice,count:1,fee:0,notionalUsd:money(yesPrice),index,kind:'research',symbol:row.symbol||'',fairProbability:fair,edge,settledYes:row.settledYes===true,secondsToClose:Number(row.secondsToClose)||null,model:row.model||''}
+ }).filter(Boolean).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id))
+ const researchTotal=researchPoints.length
+ const renderedResearch=researchTotal>MAX_RESEARCH_RENDER_POINTS
+  ?Array.from({length:MAX_RESEARCH_RENDER_POINTS},(_,index)=>researchPoints[Math.floor(index*(researchTotal-1)/(MAX_RESEARCH_RENDER_POINTS-1))])
+  :researchPoints
  const flowByDay=new Map()
  for(const flow of cashflows.filter(flow=>flow.kind==='pnl')){
   const day=new Date(flow.occurred_at||flow.occurredAt||0).toISOString().slice(0,10)
@@ -22,7 +35,7 @@ export function nebulaReport({orders=[],cashflows=[],now=new Date()}={}){
  }
  const dayNames=new Set([...points.map(point=>new Date(point.at).toISOString().slice(0,10)),...flowByDay.keys()])
  const days=[...dayNames].sort().map(day=>({day,pointCount:points.filter(point=>new Date(point.at).toISOString().slice(0,10)===day).length,pnlUsd:money(flowByDay.get(day)||0)}))
- return {generatedAt:now.toISOString(),points,days,summary:{pointCount:points.length,dayCount:days.length,grossNotionalUsd:money(points.reduce((sum,point)=>sum+point.notionalUsd,0)),realizedPnlUsd:money(cashflows.filter(flow=>flow.kind==='pnl').reduce((sum,flow)=>sum+Number(flow.amount||0),0))}}
+ return {generatedAt:now.toISOString(),points,researchPoints:renderedResearch,days,summary:{pointCount:points.length,researchCount:researchTotal,researchRenderedCount:renderedResearch.length,positiveResearchEdgeCount:researchPoints.filter(point=>point.edge>=0).length,dayCount:days.length,grossNotionalUsd:money(points.reduce((sum,point)=>sum+point.notionalUsd,0)),realizedPnlUsd:money(cashflows.filter(flow=>flow.kind==='pnl').reduce((sum,flow)=>sum+Number(flow.amount||0),0))}}
 }
 
 export function torusPoint(point,{width,height,rotation=0}={}){

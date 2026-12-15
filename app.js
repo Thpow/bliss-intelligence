@@ -562,8 +562,8 @@ function paintMindstream(canvas){
 function nebulaView(){
  const report=nebulaData||{points:[],days:[],summary:{}}
  return `<article class="nebulaview"><div class="row"><h2>Nebula execution field</h2><small>15M CRYPTO TORUS + DAILY P&amp;L SPIRAL</small></div>
- <div class="nebulasummary"><section><small>FILLS</small><b>${report.summary.pointCount||0}</b></section><section><small>DAYS</small><b>${report.summary.dayCount||0}</b></section><section><small>GROSS NOTIONAL</small><b>${usd(report.summary.grossNotionalUsd||0)}</b></section><section><small>REALIZED P&amp;L</small><b class="${(report.summary.realizedPnlUsd||0)>=0?'up':'down'}">${usd(report.summary.realizedPnlUsd||0)}</b></section></div>
- <div class="nebulagrid"><section class="nebulapanel"><div class="row"><h3>15-minute crypto torus</h3><small>PC4 · YES MINT / NO RED</small></div><div class="nebulacanvas"><canvas id="nebulatorus"></canvas><i class="nebulaphase" aria-hidden="true"></i></div></section><section class="nebulapanel"><div class="row"><h3>Daily P&amp;L spiral</h3><small>PC4 · ONE LOOP PER DAY · SCAN SWEEP ANIMATED</small></div><div class="nebulacanvas spiralscan"><canvas id="nebulaspiral"></canvas><i class="nebulasweep" aria-hidden="true"></i></div><small id="spiralprobe">Hover or tap a fill to inspect it.</small></section><aside class="nebuladays" data-preserve-scroll="nebula-days"><h3>Execution days</h3>${report.days.map(day=>`<button type="button" class="nebuladay" data-nebuladay="${esc(day.day)}"><b>${esc(day.day)}</b><span>${day.pointCount} fills</span><em class="${day.pnlUsd>=0?'up':'down'}">${usd(day.pnlUsd)}</em></button>`).join('')||'<div class="nebulaempty"><b>AWAITING FIRST FILL</b><span>Ledger-linked execution days will crystallize here.</span><div><i>DISCOVER</i><i>RECORD</i><i>REPLAY</i><i>APPROVE</i><i>EXECUTE</i></div></div>'}</aside></div></article>`
+ <div class="nebulasummary"><section><small>FILLS</small><b>${report.summary.pointCount||0}</b></section><section><small>DAYS</small><b>${report.summary.dayCount||0}</b></section><section><small>GROSS NOTIONAL</small><b>${usd(report.summary.grossNotionalUsd||0)}</b></section><section><small>REALIZED P&amp;L</small><b class="${(report.summary.realizedPnlUsd||0)>=0?'up':'down'}">${usd(report.summary.realizedPnlUsd||0)}</b></section><section><small>RESEARCH POINTS</small><b>${report.summary.researchCount||0}</b></section><section><small>MODEL EDGE+</small><b>${report.summary.positiveResearchEdgeCount||0}</b></section></div>
+ <div class="nebulagrid"><section class="nebulapanel"><div class="row"><h3>15-minute crypto torus</h3><small>PC4 · FILLS MINT/RED · RESEARCH CYAN/VIOLET</small></div><div class="nebulacanvas"><canvas id="nebulatorus"></canvas><i class="nebulaphase" aria-hidden="true"></i></div></section><section class="nebulapanel"><div class="row"><h3>Daily P&amp;L spiral</h3><small>PC4 · ONE LOOP PER DAY · SCAN SWEEP ANIMATED</small></div><div class="nebulacanvas spiralscan"><canvas id="nebulaspiral"></canvas><i class="nebulasweep" aria-hidden="true"></i></div><small id="spiralprobe">Hover or tap a fill to inspect it.</small></section><aside class="nebuladays" data-preserve-scroll="nebula-days"><h3>Execution days</h3>${report.days.map(day=>`<button type="button" class="nebuladay" data-nebuladay="${esc(day.day)}"><b>${esc(day.day)}</b><span>${day.pointCount} fills</span><em class="${day.pnlUsd>=0?'up':'down'}">${usd(day.pnlUsd)}</em></button>`).join('')||'<div class="nebulaempty"><b>AWAITING FIRST FILL</b><span>Ledger-linked execution days will crystallize here.</span><div><i>DISCOVER</i><i>RECORD</i><i>REPLAY</i><i>APPROVE</i><i>EXECUTE</i></div></div>'}</aside></div></article>`
 }
 function paintTorus(canvas){
  const report=nebulaData||{points:[]}
@@ -618,7 +618,7 @@ function paintTorus(canvas){
    x.stroke()
   }
   x.fillStyle='rgba(180,220,228,.9)';x.font='9px Consolas,monospace';x.fillText('PC4 EXECUTION MANIFOLD',cx-Math.min(w,h)*.52,cy-Math.min(w,h)*.31);x.fillText('15M PHASE',cx+Math.min(w,h)*.28,cy+Math.min(w,h)*.31)
-  x.fillStyle='#d8edf3';x.textAlign='center';x.fillText(`${report.points.length} hand-projected fills`,cx,22)
+  x.fillStyle='#d8edf3';x.textAlign='center';x.fillText(`${report.points.length} fills · ${report.researchPoints?.length||0}/${report.summary?.researchCount||0} research observations`,cx,22)
   if(!report.points.length){
    x.fillStyle='rgba(86,244,183,.92)';x.font='bold 10px Consolas,monospace';x.fillText('STANDBY · INSTRUMENT FIELD ACTIVE',cx,cy+Math.min(w,h)*.27)
    x.font='11px Consolas,monospace'
@@ -626,13 +626,24 @@ function paintTorus(canvas){
   x.textAlign='left'
  }
  const paint=now=>{
-  const key=[w,h,canvas.width,report.points.length,report.points.at(-1)?.at||0].join(':')
+  const key=[w,h,canvas.width,report.points.length,report.points.at(-1)?.at||0,report.researchPoints?.length||0,report.researchPoints?.at(-1)?.at||0].join(':')
   const cache=nebulaSceneCache.torus
   if(cache.key!==key){
    paintStatic()
    const x=staticContext
    const rotation=.13
+   const researchProjected=(report.researchPoints||[]).map(point=>({point,position:torusPoint(point,{width:w,height:h,rotation})})).sort((a,b)=>a.position.z-b.position.z)
+   if(researchProjected.length){
+    const researchDots={positive:new Path2D(),negative:new Path2D()}
+    for(const {point,position} of researchProjected){
+     const radius=Math.max(.75,1.35*position.scale),path=researchDots[point.edge>=0?'positive':'negative']
+     path.moveTo(position.x+radius,position.y);path.arc(position.x,position.y,radius,0,Math.PI*2)
+    }
+    x.fillStyle='rgba(86,201,255,.72)';x.fill(researchDots.positive)
+    x.fillStyle='rgba(187,161,255,.58)';x.fill(researchDots.negative)
+   }
    const projected=report.points.map(point=>({point,position:torusPoint(point,{width:w,height:h,rotation})})).sort((a,b)=>a.position.z-b.position.z)
+   canvas.torusHits=[...researchProjected.map(item=>({...item,kind:'research'})),...projected.map(item=>({...item,kind:'fill'}))]
    x.lineWidth=1.1
    const dense=projected.length>500
    if(dense){
@@ -663,6 +674,33 @@ function paintTorus(canvas){
   }
   c.clearRect(0,0,w,h)
   c.drawImage(cache.canvas,0,0,w,h)
+  const focus=canvas.torusFocus
+  if(focus){
+   c.strokeStyle=c.shadowColor=focus.kind==='research'?(focus.point.edge>=0?'#56c9ff':'#bba1ff'):(focus.point.side==='yes'?'#56f4b7':'#ff607e')
+   c.shadowBlur=14;c.lineWidth=1.7;c.beginPath();c.arc(focus.position.x,focus.position.y,7,0,Math.PI*2);c.stroke();c.shadowBlur=0
+  }
+ }
+ canvas.onpointermove=e=>{
+  let best=null,distance=12
+  for(const hit of canvas.torusHits||[]){
+   const d=Math.hypot(hit.position.x-e.offsetX,hit.position.y-e.offsetY)
+   if(d<distance){best=hit;distance=d}
+  }
+  canvas.torusFocus=best
+  canvas.style.cursor=best?'pointer':'default'
+  paint(window.performance.now())
+ }
+ canvas.onpointerleave=()=>{canvas.torusFocus=null;canvas.style.cursor='default';paint(window.performance.now())}
+ canvas.onclick=()=>{
+  const hit=canvas.torusFocus
+  if(!hit)return
+  if(hit.kind==='research'){
+   modal(`<h2>PC4 research observation</h2><small>${esc(hit.point.ticker)} · ${esc(hit.point.symbol)} · ${new Date(hit.point.at).toLocaleString()}</small>
+    <div class="approvalmeta"><span>yes bid ${usd(hit.point.price)}</span><span>fair ${(hit.point.fairProbability*100).toFixed(1)}%</span><span>edge ${(hit.point.edge*100).toFixed(1)}%</span><span>${hit.point.settledYes?'SETTLED YES':'SETTLED NO'}</span></div>
+    <p>${esc(hit.point.model)}. This is a recorded public observation used for walk-forward research, not a fill, order, queue position or live-trading recommendation.</p>`)
+   return
+  }
+  modal(`<h2>PC4 torus fill ${esc(hit.point.id)}</h2><small>${esc(hit.point.ticker)} · ${esc(hit.point.side).toUpperCase()}</small><div class="approvalmeta"><span>count ${esc(String(hit.point.count))}</span><span>price ${usd(hit.point.price)}</span><span>notional ${usd(hit.point.notionalUsd)}</span></div>`)
  }
  paint(window.performance.now())
 }
