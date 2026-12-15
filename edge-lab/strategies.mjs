@@ -56,7 +56,7 @@ export function summarizeTrades(trades){
 export function validateMetrics(metrics){
  const required=['trades','netPnl','expectancy','winRate','maxDrawdown']
  for(const key of required){
-  if(metrics?.[key]===undefined||metrics[key]===null||Number.isNaN(Number(metrics[key])))throw Error(`invalid metrics field ${key}`)
+  if(metrics?.[key]===undefined||metrics[key]===null||!Number.isFinite(Number(metrics[key])))throw Error(`invalid metrics field ${key}`)
  }
  if(!Number.isInteger(metrics.trades)||metrics.trades<0)throw Error('metrics trades must be a nonnegative integer')
  if(metrics.winRate<0||metrics.winRate>1)throw Error('metrics winRate must be between zero and one')

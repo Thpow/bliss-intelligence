@@ -35,9 +35,9 @@ Every run:
 1. splits rows chronologically without overlap;
 2. evaluates train and out-of-sample segments through the same adapter interface;
 3. appends one sealed corpus entry per adapter;
-4. writes a generated living note in `vault/Edge lab <run>.md` with hypothesis, data window, OOS result, and `[entry:<sha256>]` citations.
+4. writes a generated living note in `vault/Edge lab <run>.md` with hypothesis, aggregate data window, explicit train and final-OOS-holdout windows, OOS result, and `[entry:<sha256>]` citations.
 
-The harness fails closed when a dataset is missing or an adapter returns malformed/non-finite metrics. M3.3 remains dependent on the M3.2 market-data foundation before its final acceptance can be claimed.
+The harness fails closed when a dataset is missing or an adapter returns malformed/non-finite metrics. Corpus verdict entries are appended as one batch only after every adapter evaluation passes validation, so a later bad adapter cannot leave a partial verdict. M3.3 remains dependent on the M3.2 market-data foundation before its final acceptance can be claimed.
 
 ## Weekly coach loop
 
