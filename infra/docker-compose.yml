@@ -131,6 +131,7 @@ services:
       - underlying-bars-data:/edge-data:ro
       - mooney-recorder-data:/mooney-recorder:ro
       - ../../sas-geo-intelligence/trading-desk/intelligence:/sas-intelligence:ro
+      - ../../sas-geo-intelligence/web:/sas-web:ro
       - bliss-vault:/app/vault
       - bliss-mailbox:/app/mailbox
     healthcheck:
