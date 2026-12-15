@@ -947,7 +947,7 @@ function enginesView(){
   if(!trend.deltaFromPrevious)return `quality history baseline · ${trend.entries} ${noun}`
   if(!Object.keys(trend.deltaFromPrevious).length)return `quality Δ aggregate unchanged · ${trend.entries} ${noun}`
   const delta=trend.deltaFromPrevious
-  return `quality Δ rows ${signed(delta.rows)} · inv ${signed(delta.invalidTimestampRows)} · dup ${signed(delta.duplicateTimestampRows)} · order ${signed(delta.outOfOrderRows)} · decision ${pointDelta(delta.decisionInputCoverage)} · outcome ${pointDelta(delta.realizedOutcomeCoverage)} · ${trend.entries} ${noun}`
+  return `quality Δ ${trend.explanation||`rows ${signed(delta.rows)} · inv ${signed(delta.invalidTimestampRows)} · dup ${signed(delta.duplicateTimestampRows)} · order ${signed(delta.outOfOrderRows)} · decision ${pointDelta(delta.decisionInputCoverage)} · outcome ${pointDelta(delta.realizedOutcomeCoverage)}`} · ${trend.entries} ${noun}`
  }
  const datasetCards=(evidence.datasets||[]).map(dataset=>{
   const integrity=!dataset.missing&&dataset.integrity?dataset.integrity:null

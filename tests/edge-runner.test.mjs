@@ -101,6 +101,10 @@ test('quality history exposes factual regression deltas without pass-fail cadenc
   assert.equal(trend.deltaFromPrevious.invalidTimestampRows,1)
   assert.equal(trend.deltaFromPrevious.decisionInputCoverage,-0.142857)
   assert.equal(trend.deltaFromPrevious.realizedOutcomeCoverage,-0.333333)
+  assert.match(trend.explanation,/row count increased from 6 to 7/)
+  assert.match(trend.explanation,/invalid timestamp rows increased from 0 to 1/)
+  assert.match(trend.explanation,/decision-input coverage fell from 100\.0% to 85\.7%/)
+  assert.match(trend.explanation,/realized-outcome coverage fell from 100\.0% to 66\.7%/)
   assert.equal('severity' in trend,false)
   assert.equal('cadence' in trend,false)
  }finally{rmSync(dir,{recursive:true,force:true})}
