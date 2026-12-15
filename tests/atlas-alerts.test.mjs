@@ -45,6 +45,13 @@ test('correlations cannot borrow an allowed license or collapse cross-plugin ent
  assert.equal(ambiguous.alerts.length,2)
 })
 
+test('product detector sources do not duplicate as generic world alerts',()=>{
+ const secPolicy={default:'deny',sources:{'earth.sec-current-nt10q-late-filings':{license:'SEC public filing data',attribution:'SEC attribution'}}}
+ const event={entityId:'sec-1',pluginId:'earth.sec-current-nt10q-late-filings',label:'Example NT 10-Q filing',timestamp:'2026-12-15T00:00:00Z',severity:.9}
+ const result=deriveAtlasAlerts({worldEvents:[event],correlations:[]},{policy:secPolicy})
+ assert.equal(result.alerts.length,0)
+})
+
 test('product alerts derive SEC late filings and power spikes without raw payloads',()=>{
  const productPolicy={default:'deny',sources:{'earth.sec-current-nt10k-late-filings':{license:'SEC public filing data',attribution:'SEC attribution'},'earth.ercot-real-time-power-prices':{license:'ERCOT public market data',attribution:'ERCOT attribution'},'earth.tradingview-global-economic-calendar':{license:'fixture macro license',attribution:'Macro attribution'},'earth.hormuz-transit-crossings':{license:'fixture maritime license',attribution:'Maritime attribution'}}}
  const result=deriveProductAlerts({generatedAt:'2026-12-15T00:05:00Z',worldEvents:[
