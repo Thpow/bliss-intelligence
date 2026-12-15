@@ -13,6 +13,7 @@ function atlasFingerprint(desk){
 }
 const geoExpansionCache=new WeakMap()
 const atlasWorldCache={key:'',canvas:null}
+const atlasEntityCache={key:'',bloom:null,core:null}
 const nebulaSceneCache={torus:{key:''},spiral:{key:''}}
 function expandGeoPayload(desk){
   if(desk?.eventEncoding!=='wwv-geo-compact-v1')return desk
@@ -1364,6 +1365,61 @@ function unified(canvas){
     }
     return atlasWorldCache.canvas
   }
+  function paintDenseEntityCache(x,core){
+    const aurora=pts.filter(e=>e.source==='earth.noaa-aurora-ovation')
+    if(aurora.length){
+      x.save()
+      x.globalCompositeOperation='lighter'
+      x.fillStyle='#bba1ff12'
+      for(const e of aurora){
+        x.beginPath();x.arc(e.p[0],e.p[1],3.2,0,Math.PI*2);x.fill()
+      }
+      x.restore()
+    }
+    x.save()
+    x.globalCompositeOperation='lighter'
+    for(const [color,events] of byTheme){
+      x.fillStyle=color+'16'
+      x.beginPath()
+      for(const e of events){
+        if(e.source==='earth.noaa-aurora-ovation')continue
+        x.moveTo(e.p[0]+4.6,e.p[1])
+        x.arc(e.p[0],e.p[1],4.6,0,Math.PI*2)
+      }
+      x.fill()
+    }
+    x.restore()
+    for(const [color,events] of byTheme){
+      core.fillStyle=color+'b8'
+      core.beginPath()
+      for(const e of events){
+        if(e.source==='earth.noaa-aurora-ovation')continue
+        const radius=e.severity>=.8?2.2:1.45
+        core.moveTo(e.p[0]+radius,e.p[1])
+        core.arc(e.p[0],e.p[1],radius,0,Math.PI*2)
+      }
+      core.fill()
+    }
+  }
+  function entityBase(){
+    const key=[canvas.width,canvas.height,w,h,d.geoVersion||0,pts.length,drawPts.length,dense,[...byTheme.keys()].join(',')].join(':')
+    if(atlasEntityCache.key!==key||!atlasEntityCache.bloom||!atlasEntityCache.core){
+      const bloom=atlasEntityCache.bloom||document.createElement('canvas')
+      const core=atlasEntityCache.core||document.createElement('canvas')
+      bloom.width=core.width=canvas.width;bloom.height=core.height=canvas.height
+      const bloomContext=bloom.getContext('2d')
+      const coreContext=core.getContext('2d')
+      bloomContext.scale(canvas.width/w,canvas.height/h)
+      coreContext.scale(canvas.width/w,canvas.height/h)
+      bloomContext.clearRect(0,0,w,h)
+      coreContext.clearRect(0,0,w,h)
+      paintDenseEntityCache(bloomContext,coreContext)
+      atlasEntityCache.key=key
+      atlasEntityCache.bloom=bloom
+      atlasEntityCache.core=core
+    }
+    return atlasEntityCache
+  }
   let staticKey=''
   function paintStatic(){
     const x=staticContext
@@ -1389,40 +1445,12 @@ function unified(canvas){
       }
     }
     if(dense){
-      const aurora=pts.filter(e=>e.source==='earth.noaa-aurora-ovation')
-      if(aurora.length){
-        x.save()
-        x.globalCompositeOperation='lighter'
-        x.fillStyle='#bba1ff12'
-        for(const e of aurora){
-          x.beginPath();x.arc(e.p[0],e.p[1],3.2,0,Math.PI*2);x.fill()
-        }
-        x.restore()
-      }
+      const entities=entityBase()
       x.save()
       x.globalCompositeOperation='lighter'
-      for(const [color,events] of byTheme){
-        x.fillStyle=color+'16'
-        x.beginPath()
-        for(const e of events){
-          if(e.source==='earth.noaa-aurora-ovation')continue
-          x.moveTo(e.p[0]+4.6,e.p[1])
-          x.arc(e.p[0],e.p[1],4.6,0,Math.PI*2)
-        }
-        x.fill()
-      }
+      x.drawImage(entities.bloom,0,0,w,h)
       x.restore()
-      for(const [color,events] of byTheme){
-        x.fillStyle=color+'b8'
-        x.beginPath()
-        for(const e of events){
-          if(e.source==='earth.noaa-aurora-ovation')continue
-          const radius=e.severity>=.8?2.2:1.45
-          x.moveTo(e.p[0]+radius,e.p[1])
-          x.arc(e.p[0],e.p[1],radius,0,Math.PI*2)
-        }
-        x.fill()
-      }
+      x.drawImage(entities.core,0,0,w,h)
     }else{
       for(const e of pts){
         x.fillStyle=x.shadowColor=themes[e.theme]||'#81bdf7';x.shadowBlur=7
