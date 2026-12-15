@@ -36,7 +36,7 @@ function expandGeoPayload(desk){
   return expanded
 }
 const active=j=>['waiting','running','queued'].includes(j.status)
-const hashViews={memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'}
+const hashViews={memory:'Memory',atlas:'Atlas',earth:'Earth',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'}
 const viewForHash=()=>hashViews[location.hash.slice(1)]||'Overview'
 let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
 function resetViewData(){
@@ -77,7 +77,7 @@ async function load(force=true){
     borders??=await api('atlas')
     let geoUpdated=false
     const next=await api('state-core')
-    if(view==='Atlas'){
+    if(view==='Atlas'||view==='Earth'){
       if(!state?.desk?.events?.length||Date.now()-geoLoadedAt>15000){
         const expanded=expandGeoPayload((await api('geo-state')).desk)
         geoUpdated=expanded!==state?.desk
@@ -102,8 +102,8 @@ async function load(force=true){
     if(view==='Budget')budgetGate=await api('budgets')
     if(view==='Overview'||view==='Pnl')pnlBoard=await api('pnl')
     if(view==='Approvals')approvalInbox=await api('approvals')
-    const fingerprintState=view==='Atlas'?{desk:atlasFingerprint(next.desk),notes:next.notes,market:next.market}:next
-    const fingerprint=stableJson({view,state:fingerprintState,costs:view==='Atlas'?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts}:null,pipeline,budgetGate,pnlBoard,approvalInbox})
+    const fingerprintState=(view==='Atlas'||view==='Earth')?{desk:atlasFingerprint(next.desk),notes:next.notes,market:next.market}:next
+    const fingerprint=stableJson({view,state:fingerprintState,costs:(view==='Atlas'||view==='Earth')?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts}:null,pipeline,budgetGate,pnlBoard,approvalInbox})
     const changed=!renderFingerprint||fingerprint!==renderFingerprint
     renderFingerprint=fingerprint
     state=next
@@ -112,9 +112,11 @@ async function load(force=true){
     $('#health').innerHTML=[['DESK','mint'],[`JOBS ${n}`,n?'mint':'dim'],[`PULSE ${state.pulse?.lastRun?(fresh?'ON':'STALE'):'OFF'}`,state.pulse?.lastRun?(fresh?'mint':'gold'):'dim'],[`MAIL ${state.mailbox?.length||0}`,state.mailbox?.length?'gold':'dim'],[`QUOTA ${state.quota?.unitsUsed??0}/${state.quota?.dailyUnitCap??40}`,state.quota?.alert?'gold':'dim']]
       .map(([t,c])=>`<span class="led ${c}">${t}</span>`).join('')
     if(force||changed) render()
-    else if(view==='Atlas'&&geoUpdated){
+    else if((view==='Atlas'||view==='Earth')&&geoUpdated){
       const canvas=$('#unified')
       if(canvas)unified(canvas)
+      const earth=$('#earthglobe')
+      if(earth)paintEarth(earth)
     }
   }catch(e){$('#health').textContent='Disconnected';error(e)}
 }
@@ -898,6 +900,154 @@ async function openAtlasEntity(entity){
    <div class="tracechain">${excerpts||'<small>No sealed corpus entries matched this entity.</small>'}</div>`)
  }catch(err){error(err)}
 }
+
+function earthView(){
+ const d=state.desk||{events:[],entityStats:{}}
+ const top=[...d.events].sort((a,b)=>(b.severity||0)-(a.severity||0)).slice(0,18)
+ const rows=top.map((entity)=>`<button class="earthentity" data-atlas-entity="${d.events.indexOf(entity)}"><b>${esc(entity.title)}</b><small>${esc(entity.city||'unknown')} · ${esc(entity.theme||'uncategorized')} · ${esc(entity.source||'unknown')} · sev ${entity.severity??'—'}</small></button>`).join('')
+ return `<article class="earthview"><div class="row"><h2>Living earth</h2><small>ORTHOGRAPHIC geo-entity substrate · drag to rotate · click a point for sealed evidence</small></div>
+ <div class="earthgrid"><section class="earthpanel"><canvas id="earthglobe" aria-label="Interactive living earth entity globe"></canvas><small id="earthprobe">Drag the planet. Hover or tap a luminous entity for its evidence trail.</small></section>
+ <aside class="earthside"><div class="metrics earthmetrics"><small>Stored<b>${Number(d.entityStats?.storedEntities||0).toLocaleString()}</b></small><small>Rendered<b>${Number(d.events.length||0).toLocaleString()}</b></small><small>Layers<b>${Number(d.entityStats?.layerCount||0).toLocaleString()}</b></small><small>Sample<b>${d.entityStats?.truncated?'bounded':'complete'}</b></small></div><h3>Highest-severity entities</h3><div class="earthlist" data-preserve-scroll="earth-list">${rows||'<small>No geo entities yet.</small>'}</div></aside></div></article>`
+}
+function paintEarth(canvas){
+ const d=state.desk||{events:[]}
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const {ctx:c,w,h}=surface(canvas,{maxDpr:d.events.length>2000?1:Infinity})
+ const cx=w*.5,cy=h*.52,R=Math.min(w,h)*.39
+ const palette=['#87efc0','#81bdf7','#f7ba7c','#df8c88','#ece5ad','#bba1ff','#56c9ff','#ff8ab7']
+ const themes={}
+ for(const e of d.events)if(!(e.theme in themes))themes[e.theme]=palette[Object.keys(themes).length%palette.length]
+ const entities=d.events.map((entity,index)=>{
+  const lon=Number(entity.coords?.[0])*Math.PI/180,lat=Number(entity.coords?.[1])*Math.PI/180
+  return {entity,index,lon,lat,color:themes[entity.theme]||'#81bdf7'}
+ }).filter(row=>Number.isFinite(row.lon)&&Number.isFinite(row.lat))
+ let rotation=0,tilt=-.36,drag=null,moved=0,rendered=[],hover=null,dead=false,sceneKey='',paintFrame=0
+ const sceneCanvas=document.createElement('canvas')
+ sceneCanvas.width=canvas.width;sceneCanvas.height=canvas.height
+ const scene=sceneCanvas.getContext('2d')
+ scene.scale(canvas.width/w,canvas.height/h)
+ canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,rotation,tilt};moved=0;canvas.setPointerCapture?.(e.pointerId)})
+ canvas.addEventListener('pointermove',e=>{
+  if(drag){
+   const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+   moved=Math.max(moved,Math.hypot(dx,dy))
+   rotation=drag.rotation+dx*.008
+   tilt=Math.max(-1.2,Math.min(1.2,drag.tilt+dy*.006))
+   requestPaint()
+  }else{
+   const rect=canvas.getBoundingClientRect()
+   const x=(e.clientX-rect.left)*(w/rect.width),y=(e.clientY-rect.top)*(h/rect.height)
+   let best=null,bestD=15
+   for(const row of rendered){
+    const distance=Math.hypot(row.x-x,row.y-y)
+    if(distance<bestD){best=row;bestD=distance}
+   }
+   if(best!==hover){
+    hover=best
+    canvas.style.cursor=best?'pointer':'grab'
+    const probe=$('#earthprobe')
+    if(probe)probe.textContent=best?`${best.entity.title} — ${best.entity.city} / ${best.entity.source} · click for corpus evidence`:`${entities.length.toLocaleString()} signed geo entities · drag the planet`
+    requestPaint()
+   }
+  }
+ })
+ canvas.addEventListener('pointerup',()=>{drag=null;requestPaint()})
+ canvas.addEventListener('pointerleave',()=>{hover=null;canvas.style.cursor='grab';requestPaint()})
+ canvas.onclick=()=>{if(moved<=5&&hover)openAtlasEntity(hover.entity)}
+ function projectLatLon(lat,lon,rot,tiltAngle){
+  const cosLat=Math.cos(lat),sinLat=Math.sin(lat),angle=lon+rot
+  const x0=cosLat*Math.sin(angle),z0=cosLat*Math.cos(angle)
+  const y0=sinLat
+  const y=y0*Math.cos(tiltAngle)-z0*Math.sin(tiltAngle)
+  const z=y0*Math.sin(tiltAngle)+z0*Math.cos(tiltAngle)
+  return {x:cx+x0*R,y:cy-y*R,z}
+ }
+ function project(row,rot,tiltAngle){return {...projectLatLon(row.lat,row.lon,rot,tiltAngle),row}}
+ function globeLine(x,points,rot,tiltAngle){
+  x.beginPath()
+  let open=false
+  for(const [lat,lon] of points){
+   const p=projectLatLon(lat*Math.PI/180,lon*Math.PI/180,rot,tiltAngle)
+   if(p.z>0){
+    if(open)x.lineTo(p.x,p.y);else x.moveTo(p.x,p.y)
+    open=true
+   }else open=false
+  }
+  x.stroke()
+ }
+ function paintScene(rot,tiltAngle){
+  const x=scene
+  x.clearRect(0,0,w,h)
+  x.fillStyle='#02070d';x.fillRect(0,0,w,h)
+  const atmosphere=x.createRadialGradient(cx,cy,R*.75,cx,cy,R*1.18)
+  atmosphere.addColorStop(0,'#123a4d00');atmosphere.addColorStop(.68,'#2bc7ff18');atmosphere.addColorStop(1,'#2bc7ff00')
+  x.fillStyle=atmosphere;x.beginPath();x.arc(cx,cy,R*1.18,0,Math.PI*2);x.fill()
+  const ocean=x.createRadialGradient(cx-R*.35,cy-R*.42,R*.08,cx,cy,R)
+  ocean.addColorStop(0,'#16465e');ocean.addColorStop(.48,'#071d2d');ocean.addColorStop(1,'#020911')
+  x.fillStyle=ocean;x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.fill()
+  x.strokeStyle='#56c9ff30';x.lineWidth=.55
+  for(let lat=-60;lat<=60;lat+=30)globeLine(x,Array.from({length:73},(_,i)=>[lat,i*5]),rot,tiltAngle)
+  for(let lon=-180;lon<180;lon+=30)globeLine(x,Array.from({length:37},(_,i)=>[-90+i*5,lon]),rot,tiltAngle)
+  const projected=entities.map(row=>({...project(row,rot,tiltAngle),...row}))
+  const visible=[]
+  const occupied=new Set()
+  for(const row of projected.sort((a,b)=>a.z-b.z)){
+   if(row.z<=0)continue
+   const key=`${Math.floor(row.x/3)}:${Math.floor(row.y/3)}`
+   if(entities.length>1500&&occupied.has(key))continue
+   occupied.add(key)
+   visible.push(row)
+  }
+  rendered=visible
+  x.save();x.globalCompositeOperation='lighter'
+  const byColor=new Map()
+  for(const row of visible){
+   if(!byColor.has(row.color))byColor.set(row.color,[])
+   byColor.get(row.color).push(row)
+  }
+  for(const [color,rows] of byColor){
+   x.fillStyle=color+'20';x.beginPath()
+   for(const row of rows){const radius=2.6+row.z*1.7;x.moveTo(row.x+radius,row.y);x.arc(row.x,row.y,radius,0,Math.PI*2)}
+   x.fill()
+   x.fillStyle=color+'d8';x.beginPath()
+   for(const row of rows){const radius=(row.entity.severity>=.8?1.7:1.1)*(0.75+row.z*.35);x.moveTo(row.x+radius,row.y);x.arc(row.x,row.y,radius,0,Math.PI*2)}
+   x.fill()
+  }
+  x.restore()
+  x.strokeStyle='#9beeff66';x.lineWidth=1;x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.stroke()
+  x.fillStyle='#8fb9c4';x.font='9px Consolas,monospace'
+  x.fillText(`${visible.length.toLocaleString()} VISIBLE / ${entities.length.toLocaleString()} SIGNED`,14,h-14)
+ }
+ function present(){
+  c.clearRect(0,0,w,h)
+  c.drawImage(sceneCanvas,0,0,w,h)
+  if(hover){
+   c.strokeStyle=hover.color;c.lineWidth=1.5;c.beginPath();c.arc(hover.x,hover.y,8,0,Math.PI*2);c.stroke()
+  }
+ }
+ function paint(now){
+  if(dead||!canvas.isConnected){dead=true;return}
+  if(!reduced&&!drag){
+   const ambient=now/90000
+   rotation=Math.floor(ambient/.012)*.012
+  }
+  const key=[Math.round(rotation*10000),Math.round(tilt*10000),entities.length,w,h,d.geoVersion||0].join(':')
+  if(key!==sceneKey){paintScene(rotation,tilt);sceneKey=key}
+  present()
+ }
+ function requestPaint(){
+  if(paintFrame)return
+  paintFrame=requestAnimationFrame(()=>{paintFrame=0;paint(window.performance.now())})
+ }
+ function ambientTick(){
+  if(dead||!canvas.isConnected){dead=true;return}
+  paint(window.performance.now())
+  if(!reduced)setTimeout(ambientTick,420)
+ }
+ canvas.style.cursor='grab'
+ paint(window.performance.now())
+ if(!reduced)setTimeout(ambientTick,420)
+}
 function unified(canvas){
   const denseInput=(state.desk?.events||[]).length>40
   const {ctx:c,w,h}=surface(canvas,{maxDpr:denseInput?1:Infinity})
@@ -1333,11 +1483,11 @@ function render(){
   const scrollMemory={}
   document.querySelectorAll('[data-preserve-scroll]').forEach(el=>scrollMemory[el.dataset.preserveScroll]=el.scrollTop)
   const focusKey=document.activeElement?.dataset?.focusKey
-  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Mind:'Mind corpus',Mindstream:'Mindstream',Nebula:'Nebula',Engines:'Profit engines',Brain:'Living mind corpus',Workspace:'Obsidian workspace',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
+  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Earth:'Living earth',Mind:'Mind corpus',Mindstream:'Mindstream',Nebula:'Nebula',Engines:'Profit engines',Brain:'Living mind corpus',Workspace:'Obsidian workspace',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
   $('#stamp').textContent='MERIDIAN  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
   $('#content').innerHTML=view==='Overview'?`${flow()}${operatingLoop()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
-    view==='Atlas'?atlasView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Workspace'?workspaceView():view==='Mindstream'?mindstreamView():view==='Nebula'?nebulaView():view==='Engines'?enginesView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
+    view==='Atlas'?atlasView():view==='Earth'?earthView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Workspace'?workspaceView():view==='Mindstream'?mindstreamView():view==='Nebula'?nebulaView():view==='Engines'?enginesView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
     view==='Agents'?jobs():view==='Markets'?markets():
     notebook()
   Object.entries(scrollMemory).forEach(([key,top])=>{const el=document.querySelector(`[data-preserve-scroll="${key}"]`);if(el)el.scrollTop=top})
@@ -1472,6 +1622,7 @@ function draw(){
   if($('#chart'))chart($('#chart'))
   if($('#network'))map($('#network'))
   if($('#unified'))unified($('#unified'))
+  if($('#earthglobe'))paintEarth($('#earthglobe'))
   if($('#sources'))loadSources(atlasSourceQuery)
   if($('#mindgraph'))mindgraph($('#mindgraph'))
   if($('#workspacebrain')){

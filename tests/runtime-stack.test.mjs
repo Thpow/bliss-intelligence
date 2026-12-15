@@ -117,6 +117,14 @@ test('engines expose truthful edge evidence coverage',()=>{
  for(const needle of ['Evidence engine','NO FABRICATED DATA','evidenceverdict','Sealed Edge Lab verdict'])assert.ok(app.includes(needle),needle)
 })
 
+test('living earth renders signed entities as an interactive evidence globe',()=>{
+ const html=readFileSync('index.html','utf8')
+ const app=readFileSync('app.js','utf8')
+ assert.match(html,/data-view="Earth"/)
+ for(const needle of ['function earthView','function paintEarth','openAtlasEntity(hover.entity)','geoNaturalEarth1'])assert.ok(app.includes(needle),needle)
+ assert.match(app,/ORTHOGRAPHIC geo-entity substrate/)
+})
+
 import {readFileSync as readServerFile} from 'node:fs'
 test('source constellation activation uses signed wwv service routes',()=>{
  const server=readServerFile('server.mjs','utf8')
