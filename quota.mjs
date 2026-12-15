@@ -30,6 +30,13 @@ export function writeQuota(file,quota){
  return quota
 }
 
+const MAX_QUOTA_EVENTS=5000
+export function appendQuotaEvent(quota,event){
+ quota.events??=[]
+ quota.events.push(event)
+ if(quota.events.length>MAX_QUOTA_EVENTS)quota.events.splice(0,quota.events.length-MAX_QUOTA_EVENTS)
+}
+
 export function quotaStatus(quota,{now=new Date(),timeZone='America/New_York'}={}){
  const day=dayKey(now,timeZone)
  const used=Number(quota.days?.[day]?.units||0)
@@ -40,13 +47,14 @@ export function canSpendUnits(status,units){
  return Number(status.unitsUsed||0)+Math.max(0,Number(units)||0)<=Number(status.dailyUnitCap||0)
 }
 
-export function recordCycle(file,cycle,{now=new Date(),timeZone='America/New_York',units=1}={}){
+export function recordCycle(file,cycle,{now=new Date(),timeZone='America/New_York',units=1,manual=false}={}){
  const quota=loadQuota(file)
  const day=dayKey(now,timeZone)
  quota.days??={}
  quota.days[day]??={units:0,cycles:{}}
  quota.days[day].units+=units
  quota.days[day].cycles[cycle]=(quota.days[day].cycles[cycle]||0)+1
+ appendQuotaEvent(quota,{kind:'cycle',at:now.toISOString(),day,cycle,units,manual:!!manual})
  writeQuota(file,quota)
  return quotaStatus(quota,{now,timeZone})
 }
@@ -66,7 +74,7 @@ export function recordOffHoursWake(file,{now=new Date(),timeZone='America/New_Yo
  if(!offHoursWakeDue(quota,{now,timeZone}))return {recorded:false,status:quotaStatus(quota,{now,timeZone})}
  quota.lastOffHoursWake=hourKey(now,timeZone)
  writeQuota(file,quota)
- return {recorded:true,status:recordCycle(file,'offhours-wake',{now,timeZone,units:0})}
+ return {recorded:true,status:recordCycle(file,'offhours-wake',{now,timeZone,units:0,manual:false})}
 }
 
 export function governorDecision(file,cycle,{now=new Date(),timeZone='America/New_York',manual=false}={}){

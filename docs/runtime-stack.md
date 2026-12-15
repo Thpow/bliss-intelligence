@@ -39,6 +39,7 @@ Useful focused commands while debugging:
 - `docker compose --env-file infra/stack.env -f infra/docker-compose.yml logs slack-bridge` — Slack connection
 - `./infra/evidence.sh --no-up` — re-check an already running stack without rebuilding/restarting it
 - `npm run verify:restart` — isolated restart-on-failure proof in the separate `bliss-restart-evidence` compose project
+- `npm run verify:quota` — write machine-readable M2.10 quota-governor evidence to `runtime/m2-10-quota-evidence.json`; the report reconciles bounded per-cycle budget events with daily counters, flags automatic off-window work, counts cap-reached/exceeded days, and remains `insufficient-history` until thirty distinct budget days are observed
 
 The restart evidence harness statically verifies that every required production service has an accepted restart policy, then starts only `restart-canary` from `infra/docker-compose.restart-evidence.yml`. The canary is profile-scoped, uses a local cached Alpine image with `--pull never`, exits nonzero, has `network_mode: none`, is read-only, mounts no production volumes, and is stopped/removed afterward. A passing run writes `runtime/m2-2-restart-evidence.json` with `restartCount > 0`, the observed `on-failure` policy, cleanup exit codes, and no secret-bearing inspect output. This proves Docker restart-on-failure behavior without stopping or otherwise touching production containers; it is still local runtime evidence, not proof that production host secrets are configured.
 
