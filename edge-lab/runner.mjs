@@ -3,6 +3,7 @@ import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {dirname,join} from 'node:path'
 import {runEdgeLab} from './harness.mjs'
 import {defaultEdgeAdapters} from './strategies.mjs'
+import {edgeDatasetQuality} from './data-quality.mjs'
 
 export const EDGE_HARNESS_VERSION='causal-audit-v1'
 
@@ -55,8 +56,10 @@ export function scanEdgeEvidence({dataDir='/edge-data',corpusDir='runtime/corpus
    continue
   }
   const hash=hashRows(rows)
+  const dataQuality=edgeDatasetQuality(rows,{adapterId:meta.id})
   const prior=state.datasets?.[meta.id]||{}
   if(!force&&prior.hash===hash&&prior.harnessVersion===EDGE_HARNESS_VERSION){
+   state.datasets[meta.id]={...prior,...window(rows),dataQuality,dataQualityAt:at}
    result.skipped.push({id:meta.id,hash,rows:rows.length,reason:'unchanged'})
    continue
   }
@@ -65,7 +68,7 @@ export function scanEdgeEvidence({dataDir='/edge-data',corpusDir='runtime/corpus
    const runId=`continuous-${meta.id}-${at.replace(/[:.]/g,'-')}`
    const edge=runEdgeLab({strategies:[adapter],datasets:{[meta.id]:rows},corpusDir,vaultDir,at,runId,trainFraction:.7})
    const verdict=edge.results[0]
-   state.datasets[meta.id]={hash,harnessVersion:EDGE_HARNESS_VERSION,...window(rows),lastRunAt:at,runId,verdict:verdict.verdict,outOfSampleTrades:verdict.outOfSampleMetrics.trades}
+   state.datasets[meta.id]={hash,harnessVersion:EDGE_HARNESS_VERSION,...window(rows),dataQuality,dataQualityAt:at,lastRunAt:at,runId,verdict:verdict.verdict,outOfSampleTrades:verdict.outOfSampleMetrics.trades}
    result.ran.push({id:meta.id,hash,rows:rows.length,verdict:verdict.verdict,outOfSampleTrades:verdict.outOfSampleMetrics.trades,runId})
   }catch(error){
    result.errors.push({id:meta.id,error:error.message})

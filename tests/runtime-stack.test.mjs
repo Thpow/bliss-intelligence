@@ -180,7 +180,7 @@ test('engines expose truthful edge evidence coverage',()=>{
  const server=readFileSync('server.mjs','utf8')
  const app=readFileSync('app.js','utf8')
  for(const needle of ['edgeEvidenceSummary','evidence:edgeEvidence()'])assert.ok(server.includes(needle),needle)
- for(const needle of ['Evidence engine','NO FABRICATED DATA','evidenceverdict','Sealed Edge Lab verdict'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['Evidence engine','NO FABRICATED DATA','evidenceverdict','Sealed Edge Lab verdict','decision fields','realized outcomes','time invalid','duplicate rows'])assert.ok(app.includes(needle),needle)
 })
 
 test('living earth renders signed entities as an interactive evidence globe',()=>{
