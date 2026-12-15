@@ -43,6 +43,13 @@ export function makeAlert({at,centerId='PC2',mode='paper',source='atlas-alerts',
  }
 }
 
+function isProductAlertSource(pluginId){
+ return /^earth\.sec-current-nt10[kq]-late-filings$/.test(pluginId||'')
+  ||/^earth\.(ercot|caiso|nyiso|isone|miso)-real-time-power-prices$/.test(pluginId||'')
+  ||pluginId==='earth.tradingview-global-economic-calendar'
+  ||pluginId==='earth.hormuz-transit-crossings'
+}
+
 export function deriveAtlasAlerts(snapshot,{policy=loadSourcePolicy(),minEventSeverity=.7,minCorrelationStrength=.75}={}){
  const alerts=[]
  const skipped={notRedistributable:0,belowThreshold:0,unverifiable:0}
@@ -57,6 +64,7 @@ export function deriveAtlasAlerts(snapshot,{policy=loadSourcePolicy(),minEventSe
  for(const event of eventsById.values()){
   const policyEntry=sourcePolicyEntry(policy,event.pluginId)
   if(!policyEntry){skipped.notRedistributable++;continue}
+  if(isProductAlertSource(event.pluginId))continue
   const severity=clamp(number(event.severity),0,1)
   if(severity<minEventSeverity){skipped.belowThreshold++;continue}
   const at=iso(event.timestamp)||iso(snapshot?.generatedAt||snapshot?.generated_at)
@@ -109,6 +117,7 @@ export function deriveProductAlerts(snapshot,{policy=loadSourcePolicy(),powerSpi
  for(const event of worldEvents){
   const pluginId=event.pluginId||event.plugin_id
   const policyEntry=sourcePolicyEntry(policy,pluginId)
+  if(!isProductAlertSource(pluginId))continue
   const isSecLate=/^earth\.sec-current-nt10[kq]-late-filings$/.test(pluginId||'')
   const isPower=/^earth\.(ercot|caiso|nyiso|isone|miso)-real-time-power-prices$/.test(pluginId||'')
   const isMacro=pluginId==='earth.tradingview-global-economic-calendar'
