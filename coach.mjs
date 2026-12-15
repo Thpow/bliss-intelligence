@@ -117,10 +117,12 @@ export function filterDatasetForProposal(dataset,proposal){
  return (dataset||[]).filter(row=>rowMatchesSetup(row,proposal))
 }
 
-export function loadEdgeLabDatasets(dir='runtime/edge-lab'){
+export function loadEdgeLabDatasets(dir='runtime/edge-lab',{externalDir=process.env.EDGE_LAB_DATA_DIR||'/edge-data'}={}){
  const datasets={}
  for(const id of Object.keys(adapterFactories)){
-  const file=join(dir,`${id}.json`)
+  const external=join(externalDir,`${id}.json`)
+  const local=join(dir,`${id}.json`)
+  const file=existsSync(external)?external:local
   if(!existsSync(file))continue
   const parsed=JSON.parse(readFileSync(file,'utf8'))
   if(Array.isArray(parsed))datasets[id]=parsed

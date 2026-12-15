@@ -9,10 +9,10 @@ const entrypoint=readFileSync('infra/stack.sh','utf8')
 const bridge=readFileSync('slack/bridge.mjs','utf8')
 
 test('runtime stack starts every required service with restart policy',()=>{
- for(const service of ['postgres','wwv-server','mooney-paper','mooney-recorder','bliss-server','slack-bridge']){
+ for(const service of ['postgres','wwv-server','underlying-bars','mooney-paper','mooney-recorder','bliss-server','slack-bridge']){
   assert.match(compose,new RegExp(`^  ${service}:`,'m'))
  }
- assert.equal((compose.match(/restart: unless-stopped/g)||[]).length,7)
+ assert.equal((compose.match(/restart: unless-stopped/g)||[]).length,8)
  assert.match(entrypoint,/up --build -d/)
  assert.match(compose,/networks:\n  runtime-internal:\n  bliss-net:\n  wwv-api:/)
 })
@@ -60,6 +60,17 @@ test('runtime stack does not bake secrets or live trading into images',()=>{
  assert.match(compose,/MERIDIAN_SLACK_PROVIDER:-omni/)
  assert.match(compose,/MERIDIAN_JOB_SECRET_ALLOWLIST: \$\{MERIDIAN_JOB_SECRET_ALLOWLIST:-\}/)
  assert.match(docs,/No live trading autonomy/)
+})
+
+test('underlying bars pipeline feeds bliss edge lab evidence read-only',()=>{
+ assert.match(compose,/underlying-bars:[\s\S]*?--edge-export[\s\S]*?\/data\/options-spread\.json/)
+ assert.match(compose,/underlying-bars-data:\/data/)
+ assert.match(compose,/underlying-bars-data:\/edge-data:ro/)
+ assert.match(compose,/underlying-bars-data:/)
+ assert.match(docs,/not complete from public bars alone/)
+ const coach=readFileSync('coach.mjs','utf8')
+ assert.match(coach,/EDGE_LAB_DATA_DIR/)
+ assert.match(coach,/existsSync\(external\)\?external:local/)
 })
 
 import {readFileSync as readServerFile} from 'node:fs'
