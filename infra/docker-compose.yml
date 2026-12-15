@@ -63,6 +63,27 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+
+  underlying-bars:
+    networks:
+      - runtime-internal
+    build:
+      context: ../../sas-geo-intelligence
+      dockerfile: trading-desk/Dockerfile.underlying-bars
+    command:
+      - pipeline
+      - --db
+      - /data/chain-timeseries.sqlite3
+      - --output
+      - /data/underlying-bars.json
+      - --edge-export
+      - /data/options-spread.json
+      - --loop-minutes
+      - "${UNDERLYING_BARS_LOOP_MINUTES:-15}"
+    volumes:
+      - underlying-bars-data:/data
+    restart: unless-stopped
+
   mooney-recorder:
     networks:
       - runtime-internal
@@ -104,6 +125,7 @@ services:
       - "127.0.0.1:${BLISS_PORT:-4317}:4317"
     volumes:
       - bliss-runtime:/app/runtime
+      - underlying-bars-data:/edge-data:ro
       - bliss-vault:/app/vault
       - bliss-mailbox:/app/mailbox
     healthcheck:
@@ -142,6 +164,7 @@ volumes:
   postgres-data:
   redis-data:
   mooney-recorder-data:
+  underlying-bars-data:
   mooney-paper-data:
   bliss-runtime:
   bliss-vault:

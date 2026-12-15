@@ -55,3 +55,7 @@ For a non-compose sas runtime, set `WWV_LOOP_HEARTBEAT_FILE` to the same JSON fi
 Named volumes retain the sealed corpus/runtime state, vault/mailbox writes, PostgreSQL, recorder archives, and mooney paper journals. To upgrade, pull the desired revision in each sibling repository and rerun `./infra/stack.sh`; compose rebuilds changed images and restarts only affected services.
 
 The mooney services are public-data paper/recording loops only. No live trading autonomy is enabled by this stack. Slack missions default to the `omni` router: they use a local inference worker when one is installed and otherwise fall back to the deterministic rules provider, so the Linux container does not silently drop reports.
+
+## Automated Edge Lab evidence input
+
+The `underlying-bars` compose service continuously collects public fully elapsed underlying bars, stores them idempotently in `/data/chain-timeseries.sqlite3`, exports `/data/underlying-bars.json`, and refreshes `/data/options-spread.json` when chain snapshots exist. The volume is mounted read-only into `bliss-server` at `/edge-data`, and the coach loader prefers those externally refreshed adapter files over `runtime/edge-lab/*.json`. Missing chain snapshots are reported in collector output without fabricating rows; Robinhood chain evidence still requires separately configured credentials, so M3.4 is not complete from public bars alone.
