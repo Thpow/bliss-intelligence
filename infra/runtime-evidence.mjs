@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url'
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 const composeFile=path.join(root,'infra','docker-compose.yml')
 const envFile=path.join(root,'infra','stack.env')
-const required=['postgres','redis','wwv-server','underlying-bars','mooney-recorder','mooney-paper','bliss-server','slack-bridge']
+const required=['postgres','redis','wwv-server','underlying-bars','mooney-recorder','mooney-paper','desk-sync','bliss-server','slack-bridge']
 const optional=['cloudflared']
 const acceptedRestartPolicies=new Set(['unless-stopped','always','on-failure'])
 
