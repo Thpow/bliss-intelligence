@@ -12,6 +12,7 @@ function atlasFingerprint(desk){
   return {date:desk?.date?.slice(0,10),eventCount:events.length,entityStats:desk?.entityStats,quotes:desk?.quotes,signalDetails:desk?.signalDetails,unmatched:desk?.unmatched,issues:desk?.issues}
 }
 const geoExpansionCache=new WeakMap()
+const atlasWorldCache={key:'',canvas:null}
 const nebulaSceneCache={torus:{key:''},spiral:{key:''}}
 function expandGeoPayload(desk){
   if(desk?.eventEncoding!=='wwv-geo-compact-v1')return desk
@@ -1295,15 +1296,27 @@ function unified(canvas){
   staticCanvas.width=canvas.width;staticCanvas.height=canvas.height
   const staticContext=staticCanvas.getContext('2d')
   staticContext.scale(canvas.width/w,canvas.height/h)
-  const path=d3.geoPath(proj,staticContext)
+  function worldBase(){
+    const key=[canvas.width,canvas.height,w,h,borders?.length||0].join(':')
+    if(atlasWorldCache.key!==key||!atlasWorldCache.canvas){
+      const worldCanvas=atlasWorldCache.canvas||document.createElement('canvas')
+      worldCanvas.width=canvas.width;worldCanvas.height=canvas.height
+      const worldContext=worldCanvas.getContext('2d')
+      worldContext.scale(canvas.width/w,canvas.height/h)
+      worldContext.clearRect(0,0,w,h)
+      const path=d3.geoPath(proj,worldContext)
+      worldContext.strokeStyle='#2c3e46';worldContext.lineWidth=1;worldContext.beginPath();path({type:'Sphere'});worldContext.stroke()
+      for(const f of borders||[]){worldContext.beginPath();path(f.geometry);worldContext.fillStyle='#08141d';worldContext.fill();worldContext.strokeStyle='#2a4652';worldContext.lineWidth=.55;worldContext.stroke()}
+      atlasWorldCache.key=key
+      atlasWorldCache.canvas=worldCanvas
+    }
+    return atlasWorldCache.canvas
+  }
   let staticKey=''
   function paintStatic(){
     const x=staticContext
     x.clearRect(0,0,w,h)
-    if(layers.world){
-      x.strokeStyle='#2c3e46';x.lineWidth=1;x.beginPath();path({type:'Sphere'});x.stroke()
-      for(const f of borders||[]){x.beginPath();path(f.geometry);x.fillStyle='#08141d';x.fill();x.strokeStyle='#2a4652';x.lineWidth=.55;x.stroke()}
-    }
+    if(layers.world)x.drawImage(worldBase(),0,0,w,h)
     if(layers.mind){
       for(const r of ring){
         x.strokeStyle=r.color+'22';x.lineWidth=.6
