@@ -320,10 +320,22 @@ export function appendAlertLabel(dir,{alertId,label,operator='operator:web',at=n
 
 export function alertPrecision(alerts,labels){
  const latest=latestAlertLabels(labels)
+ const alertTypes=new Map((alerts||[]).map(alert=>[alert.id,alertType(alert.sourceRef)]))
+ const activity=new Map()
+ for(const row of labels||[]){
+  const type=alertTypes.get(row?.alertId)
+  const at=iso(row?.at)
+  if(!type||!at||!['true_positive','false_positive','unclear'].includes(row?.label))continue
+  if(!activity.has(type))activity.set(type,{firstLabelAt:at,lastLabelAt:at,days:new Set()})
+  const item=activity.get(type)
+  if(at<item.firstLabelAt)item.firstLabelAt=at
+  if(at>item.lastLabelAt)item.lastLabelAt=at
+  item.days.add(at.slice(0,10))
+ }
  const byType={}
  for(const alert of alerts||[]){
-  const type=alertType(alert.sourceRef)
-  if(!byType[type])byType[type]={type,alerts:0,unlabeled:0,truePositive:0,falsePositive:0,unclear:0,precision:null}
+  const type=alertTypes.get(alert.id)
+  if(!byType[type])byType[type]={type,alerts:0,labeled:0,unlabeled:0,truePositive:0,falsePositive:0,unclear:0,precision:null,coverage:null,firstLabelAt:null,lastLabelAt:null,labelSpanDays:0,distinctLabelDays:0,twoWeeksOfLabels:false,precisionAtLeast70:false,evidenceState:'insufficient-labels',acceptanceMet:false}
   const bucket=byType[type]
   bucket.alerts++
   const label=latest.get(alert.id)?.label
@@ -331,10 +343,24 @@ export function alertPrecision(alerts,labels){
   else if(label==='false_positive')bucket.falsePositive++
   else if(label==='unclear')bucket.unclear++
   else bucket.unlabeled++
+  if(['true_positive','false_positive','unclear'].includes(label))bucket.labeled++
  }
  for(const bucket of Object.values(byType)){
   const decided=bucket.truePositive+bucket.falsePositive
+  const span=activity.get(bucket.type)
+  bucket.decided=decided
   bucket.precision=decided?bucket.truePositive/decided:null
+  bucket.coverage=bucket.alerts?bucket.labeled/bucket.alerts:null
+  if(span){
+   bucket.firstLabelAt=span.firstLabelAt
+   bucket.lastLabelAt=span.lastLabelAt
+   bucket.labelSpanDays=(+new Date(span.lastLabelAt)-+new Date(span.firstLabelAt))/864e5
+   bucket.distinctLabelDays=span.days.size
+  }
+  bucket.twoWeeksOfLabels=bucket.labelSpanDays>=14
+  bucket.precisionAtLeast70=bucket.precision!==null&&bucket.precision>=.7
+  bucket.evidenceState=!bucket.labeled?'insufficient-labels':!decided?'insufficient-decided-labels':!bucket.twoWeeksOfLabels?'insufficient-history':bucket.precisionAtLeast70?'acceptance-evidence':'below-precision-target'
+  bucket.acceptanceMet=bucket.evidenceState==='acceptance-evidence'
  }
  return Object.values(byType).sort((a,b)=>a.type.localeCompare(b.type))
 }
@@ -499,15 +525,24 @@ export async function deliverAlertWebhooks(options={}){
 }
 
 export function atlasAlertsReport(dir='runtime/atlas-alerts',{limit=100}={}){
- const alerts=readAlertEvents(dir).slice(-limit).reverse()
+ const allAlerts=readAlertEvents(dir)
+ const alerts=allAlerts.slice(-limit).reverse()
  const labels=readAlertLabels(dir)
  const latest=latestAlertLabels(labels)
+ const precision=alertPrecision(allAlerts,labels)
  return {
   generatedAt:new Date().toISOString(),
   alerts,
   count:alerts.length,
+  totalAlerts:allAlerts.length,
   severities:alerts.reduce((acc,alert)=>({...acc,[alert.severity]:(acc[alert.severity]||0)+1}),{}),
   labelStates:Object.fromEntries([...latest.entries()].map(([alertId,row])=>[alertId,row.label])),
-  precision:alertPrecision(alerts,labels)
+  precision,
+  labelAcceptance:{
+   evaluatedTypes:precision.length,
+   acceptedTypes:precision.filter(row=>row.acceptanceMet).length,
+   allTypesMet:precision.length>0&&precision.every(row=>row.acceptanceMet),
+   insufficientEvidence:precision.filter(row=>!row.acceptanceMet).map(row=>({type:row.type,evidenceState:row.evidenceState,coverage:row.coverage,decided:row.decided,labelSpanDays:row.labelSpanDays,precision:row.precision}))
+  }
  }
 }

@@ -1048,7 +1048,7 @@ function alertSkipDiagnostics(report){
 function alertConsole(){
  const report=atlasAlertData
  if(!report)return ''
- const precision=(report.precision||[]).map(row=>`<small>${esc(row.type)}<b>${row.precision===null?'—':Math.round(row.precision*100)+'%'}</b><span>${row.truePositive+row.falsePositive} labeled / ${row.alerts} shown</span></small>`).join('')
+ const precision=(report.precision||[]).map(row=>`<small>${esc(row.type)}<b>${row.precision===null?'—':Math.round(row.precision*100)+'%'}</b><span>${row.labeled||0} labeled (${Math.round((row.coverage||0)*100)}%) · ${row.decided||0} decided · ${Math.min(14,Math.floor(row.labelSpanDays||0))}/14d · ${esc(String(row.evidenceState||'unknown').replaceAll('-',' '))}</span></small>`).join('')
  const skips=alertSkipDiagnostics(report)
  const rows=(report.alerts||[]).slice(0,24).map(alert=>{
   const label=report.labelStates?.[alert.id]
@@ -1056,7 +1056,7 @@ function alertConsole(){
   const button=(value,text)=>`<button class="labelbtn ${label===value?'active':''}" data-alert-id="${esc(alert.id)}" data-alert-label="${value}">${text}</button>`
   return `<div class="alertrow ${esc(alert.severity)}"><div><b>${esc(type)}</b><span class="tag">${esc(alert.severity)}</span><small>${time(alert.at)} · ${esc(alert.centerId)} · ${esc(alert.mode)}</small><p>${esc(alert.message)}</p></div><div class="labeltools">${button('true_positive','correct')}${button('false_positive','false')}${button('unclear','unclear')}</div></div>`
  }).join('')
- return `<article class="stack alertconsole"><div class="row"><h2>Atlas alert console</h2><small>${report.count||0} RECENT DERIVED ALERTS · OPERATOR LABELS TRAIN PRECISION</small></div>
+ return `<article class="stack alertconsole"><div class="row"><h2>Atlas alert console</h2><small>${report.count||0} RECENT DERIVED ALERTS · ${report.labelAcceptance?.acceptedTypes||0}/${report.labelAcceptance?.evaluatedTypes||0} TYPES AT M6.3 EVIDENCE</small></div>
  <div class="metrics alertprecision">${precision||'<small>No alert types yet.</small>'}</div>${skips}<div class="alertrows">${rows||'<small>No derived alerts yet.</small>'}</div></article>`
 }
 function atlasView(){
