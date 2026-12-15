@@ -15,7 +15,7 @@ export function outletProgress(outlet){
  return clamp(status*.72+delivery*.28)
 }
 
-export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipeline={},mindstream={},strata={},nebula={},now=new Date()}={}){
+export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipeline={},mindstream={},strata={},nebula={},atlasAlerts={},now=new Date()}={}){
  return Object.entries(ENGINE_META).map(([centerId,meta])=>{
   const linked=outlets.filter(outlet=>meta.outlets.includes(outlet.id))
   const allocation=allocationRows.filter(row=>row.centerId===centerId)
@@ -32,10 +32,15 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
    metric=`${graded} graded pulse research events`
    next=graded?'Review the highest-scoring research for the next letter draft.':'Run a research pulse before drafting.'
   }else if(meta.key==='alerts'){
-   const deliverables=linked.reduce((sum,outlet)=>sum+(outlet.deliverables||0),0)
-   activity=clamp(deliverables/3)
-   metric=`${deliverables} atlas deliverables`
-   next=deliverables?'Get one dated analyst refresh before renewal outreach.':'Build the first atlas evidence artifact.'
+   const precisionRows=atlasAlerts.precision||[]
+   const labeled=precisionRows.reduce((sum,row)=>sum+row.truePositive+row.falsePositive,0)
+   const shown=precisionRows.reduce((sum,row)=>sum+row.alerts,0)
+   const decided=precisionRows.filter(row=>row.precision!==null&&row.precision!==undefined)
+   const minPrecision=decided.length?Math.min(...decided.map(row=>row.precision)):null
+   activity=clamp(labeled/30)
+   progress=clamp(outletGate*.25+clamp(shown?labeled/shown:0)*.3+clamp((minPrecision||0)/.7)*.35+activity*.1)
+   metric=`${labeled}/${shown} alerts labeled · min precision ${minPrecision===null?'—':Math.round(minPrecision*100)+'%'}`
+   next=!labeled?'Label real derived Atlas alerts correct/false; do not judge precision from implementation alone.':minPrecision===null?'Label enough alerts to measure each product type.':minPrecision<.7?'Improve the weakest detector before outreach; approval-gated publishing remains closed.':'Continue the two-week operator-label soak before accepting M6.3.'
   }else if(meta.key==='desk'){
    const count=Number(strata.summary?.count||0)
    const meanR=Number(strata.summary?.meanR||0)
