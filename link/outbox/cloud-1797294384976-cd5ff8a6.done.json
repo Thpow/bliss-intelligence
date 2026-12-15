@@ -1,0 +1,14 @@
+{
+ "id": "cloud-1797294384976-cd5ff8a6",
+ "ok": true,
+ "result": {
+  "id": "666eb1de-6f0",
+  "status": "complete",
+  "provider": "devin",
+  "created": 1797294245882,
+  "started": 1797294245882,
+  "output": "Dense mode still paints once because `paint(...)` runs unconditionally; filtering can break via an async race where an older `loadSources` response overwrites a newer query (no query/generation guard); no mobile-grid CSS is included in this diff to validate.",
+  "error": null,
+  "finished": 1797294282334
+ }
+}
