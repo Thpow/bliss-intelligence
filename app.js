@@ -939,17 +939,18 @@ function paintEarth(canvas){
   const sourceColor=entity.source==='earth.noaa-aurora-ovation'?'#bba1ff':entity.source==='earth.ourairports-airports'?'#8fe7ff':String(entity.source||'').includes('adsb')?'#70eeb6':entity.source==='earth.noaa-ndbc-buoys'?'#ffd166':entity.source==='earth.naturalearth-ports'?'#f7ba7c':entity.source==='earthquakes'?'#ff9b62':null
   return {entity,index,lon,lat,color:sourceColor||themes[entity.theme]||'#81bdf7'}
  }).filter(row=>Number.isFinite(row.lon)&&Number.isFinite(row.lat))
- let rotation=0,tilt=-.36,drag=null,moved=0,rendered=[],hover=null,dead=false,sceneKey='',paintFrame=0
+ let rotation=0,ambientRotation=0,userRotation=0,tilt=-.36,drag=null,moved=0,rendered=[],hover=null,dead=false,sceneKey='',paintFrame=0
  const sceneCanvas=document.createElement('canvas')
  sceneCanvas.width=canvas.width;sceneCanvas.height=canvas.height
  const scene=sceneCanvas.getContext('2d')
  scene.scale(canvas.width/w,canvas.height/h)
- canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,rotation,tilt};moved=0;canvas.setPointerCapture?.(e.pointerId)})
+ canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,userRotation,tilt};moved=0;canvas.setPointerCapture?.(e.pointerId)})
  canvas.addEventListener('pointermove',e=>{
   if(drag){
    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
    moved=Math.max(moved,Math.hypot(dx,dy))
-   rotation=drag.rotation+dx*.008
+   userRotation=drag.userRotation+dx*.008
+   rotation=ambientRotation+userRotation
    tilt=Math.max(-1.2,Math.min(1.2,drag.tilt+dy*.006))
    requestPaint()
   }else{
@@ -1067,9 +1068,10 @@ function paintEarth(canvas){
  }
  function paint(now){
   if(dead||!canvas.isConnected){dead=true;return}
-  if(!reduced&&!drag){
+  if(!reduced){
    const ambient=now/90000
-   rotation=Math.floor(ambient/.012)*.012
+   ambientRotation=Math.floor(ambient/.012)*.012
+   rotation=ambientRotation+userRotation
   }
   const key=[Math.round(rotation*10000),Math.round(tilt*10000),entities.length,w,h,d.geoVersion||0].join(':')
   if(key!==sceneKey){paintScene(rotation,tilt);sceneKey=key}
@@ -1588,16 +1590,16 @@ function render(){
   }
   draw()
 }
-function surface(canvas,{maxDpr=Infinity}={}){
+function surface(canvas,{maxDpr=Infinity,willReadFrequently=false}={}){
   const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio,maxDpr)
   canvas.width=w*d;canvas.height=h*d
-  const ctx=canvas.getContext('2d')
+  const ctx=canvas.getContext('2d',{willReadFrequently})
   ctx.scale(d,d)
   ctx.font='11px Consolas, monospace'
   return {ctx,w,h}
 }
 function chart(canvas){
-  const {ctx:c,w,h}=surface(canvas)
+  const {ctx:c,w,h}=surface(canvas,{willReadFrequently:true})
   const points=state.market.points
   const all=points.flatMap(p=>[p.equity,p.benchmark]),lo=Math.min(...all),hi=Math.max(...all)
   const x=i=>i*(w-56)/(points.length-1),y=v=>h-30-(h-56)*(v-lo)/(hi-lo||1)
