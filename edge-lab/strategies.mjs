@@ -85,6 +85,7 @@ export function kalshiMakerAdapter(genome={}){
 
 export function optionSpreadAdapter(genome={}){
  const config={ivMultiple:1,maxSpreadPct:.02,...genome}
+ const annualEquityHours=252*6.5
  return {
   id:'options-spread',
   genome:config,
@@ -97,7 +98,8 @@ export function optionSpreadAdapter(genome={}){
     const spread=num(row.spreadPct)
     const realized=num(row.returnPct)
     if(expected===null||iv===null||spread===null||realized===null)continue
-    if(expected<=iv*config.ivMultiple||spread>config.maxSpreadPct)continue
+    const horizonIv=iv*Math.sqrt((num(row.horizonHours)||24)/annualEquityHours)
+    if(expected<=horizonIv*config.ivMultiple||spread>config.maxSpreadPct)continue
     trades.push({at:row.at,pnl:realized-spread})
    }
    return summarizeTrades(trades)
