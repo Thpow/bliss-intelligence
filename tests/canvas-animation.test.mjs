@@ -127,6 +127,8 @@ assert.ok(app.includes('d.geoVersion'),'dense static atlas cache must invalidate
 assert.ok(!app.includes('sample+=`${event.id}:${event.kind}`'),'entity ordering must not force full cockpit replacement on position-only geo updates')
  assert.ok(unified.includes('earth.noaa-aurora-ovation'),'dense mode must render aurora grid samples as a continuous polar glow')
 assert.ok(unified.includes("globalCompositeOperation='lighter'"),'aurora density glow must use additive compositing')
+assert.ok(unified.includes('const hitIndex=new Map()'),'atlas hover must use a spatial hit index instead of scanning every dense entity per mouse event')
+assert.ok(unified.includes('requestAnimationFrame(applyHit)'),'atlas hover updates must be coalesced to one hit test per animation frame')
 assert.ok(unified.includes('dense?mindlinks.slice(0,24):mindlinks'),'dense mode must bound memory hairlines so the earth remains readable')
 assert.ok(unified.includes('const occupied=new Set()'),'dense mode must spatially deduplicate saturated point clusters')
  const market=readFileSync(new URL('../market.mjs',import.meta.url),'utf8')
