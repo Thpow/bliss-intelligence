@@ -772,7 +772,9 @@ createServer(async(req,res)=>{
   const hostName=typeof host==='string'?host.replace(/:\d+$/,''):''
   const url=new URL(req.url,'http://localhost')
   const path=url.pathname
-  if(!['127.0.0.1','localhost'].includes(hostName)){
+  const allowedHosts=['127.0.0.1','localhost']
+  if(bindHost==='0.0.0.0')allowedHosts.push('bliss-server')
+  if(!allowedHosts.includes(hostName)){
     res.writeHead(403).end();return
   }
   if(req.method==='POST'&&path.startsWith('/secret/'))return importSecret(req,res,path.slice(8))

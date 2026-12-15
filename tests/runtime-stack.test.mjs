@@ -172,3 +172,15 @@ test('source catalog uses the cached signed catalog and activation requires insp
  assert.ok(server.includes('atlas-source-activation'))
  assert.ok(server.includes('corpusEntryId:entry.id'))
 })
+
+
+test('slack bridge uses an explicit internal runtime url rather than container namespace coupling',()=>{
+ const compose=readFileSync(new URL('../infra/docker-compose.yml',import.meta.url),'utf8')
+ const bridge=readFileSync(new URL('../slack/bridge.mjs',import.meta.url),'utf8')
+ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
+ const slack=compose.slice(compose.indexOf('slack-bridge:'),compose.indexOf('\nnetworks:'))
+ assert.ok(slack.includes('MERIDIAN_URL: http://bliss-server:4317'))
+ assert.ok(!slack.includes('network_mode: service:bliss-server'))
+ assert.ok(bridge.includes('process.env.MERIDIAN_URL'))
+ assert.ok(server.includes("allowedHosts.push('bliss-server')"))
+})
