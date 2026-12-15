@@ -28,7 +28,7 @@ export function nebulaReport({orders=[],cashflows=[],now=new Date()}={}){
 export function torusPoint(point,{width,height,rotation=0}={}){
  const phase=(((point.at%900000)/900000)+rotation)*Math.PI*2
  const minor=(point.side==='yes'?1:-1)*Math.PI/2+point.index*.173
- const cx=width/2,cy=height/2,R=Math.min(width,height)*.25,r=Math.min(width,height)*.105
+ const cx=width/2,cy=height/2,R=Math.min(width,height)*.305,r=Math.min(width,height)*.128
  const x0=(R+r*Math.cos(minor))*Math.cos(phase)
  const y0=(R+r*Math.cos(minor))*Math.sin(phase)
  const z=r*Math.sin(minor)

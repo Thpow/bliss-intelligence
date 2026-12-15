@@ -438,7 +438,7 @@ function paintMindstream(canvas){
  const colors={'in-flight':'#56c9ff',accepted:'#56f4b7',review:'#ffbc61','retry-required':'#ff607e',ungraded:'#a8b6c2','high-confidence':'#f7ba7c',observed:'#81bdf7'}
  let positioned=[],hoverId=null,pointer=null,shownHoverId=null,frozenDrift=null
  const hit=e=>positioned.map(event=>({event,distance:Math.hypot(event.x-e.offsetX,event.y-e.offsetY)})).sort((a,b)=>a.distance-b.distance)[0]
- const repaintIfStill=()=>{if(reduced)paint(window.performance.now())}
+ const repaintIfStill=()=>{paint(window.performance.now())}
  canvas.onpointermove=e=>{
   if(!pointer)frozenDrift=window.performance.now()/26000
   pointer={x:e.offsetX,y:e.offsetY}
@@ -513,96 +513,163 @@ function nebulaView(){
  const report=nebulaData||{points:[],days:[],summary:{}}
  return `<article class="nebulaview"><div class="row"><h2>Nebula execution field</h2><small>15M CRYPTO TORUS + DAILY P&amp;L SPIRAL</small></div>
  <div class="nebulasummary"><section><small>FILLS</small><b>${report.summary.pointCount||0}</b></section><section><small>DAYS</small><b>${report.summary.dayCount||0}</b></section><section><small>GROSS NOTIONAL</small><b>${usd(report.summary.grossNotionalUsd||0)}</b></section><section><small>REALIZED P&amp;L</small><b class="${(report.summary.realizedPnlUsd||0)>=0?'up':'down'}">${usd(report.summary.realizedPnlUsd||0)}</b></section></div>
- <div class="nebulagrid"><section class="nebulapanel"><div class="row"><h3>15-minute crypto torus</h3><small>PC4 · YES MINT / NO RED</small></div><canvas id="nebulatorus"></canvas></section><section class="nebulapanel"><div class="row"><h3>Daily P&amp;L spiral</h3><small>PC4 · ONE LOOP PER DAY · SCAN SWEEP ANIMATED</small></div><canvas id="nebulaspiral"></canvas><small id="spiralprobe">Hover or tap a fill to inspect it.</small></section><aside class="nebuladays" data-preserve-scroll="nebula-days"><h3>Execution days</h3>${report.days.map(day=>`<button type="button" class="nebuladay" data-nebuladay="${esc(day.day)}"><b>${esc(day.day)}</b><span>${day.pointCount} fills</span><em class="${day.pnlUsd>=0?'up':'down'}">${usd(day.pnlUsd)}</em></button>`).join('')||'<small>No PC4 fills yet.</small>'}</aside></div></article>`
+ <div class="nebulagrid"><section class="nebulapanel"><div class="row"><h3>15-minute crypto torus</h3><small>PC4 · YES MINT / NO RED</small></div><div class="nebulacanvas"><canvas id="nebulatorus"></canvas><i class="nebulaphase" aria-hidden="true"></i></div></section><section class="nebulapanel"><div class="row"><h3>Daily P&amp;L spiral</h3><small>PC4 · ONE LOOP PER DAY · SCAN SWEEP ANIMATED</small></div><div class="nebulacanvas spiralscan"><canvas id="nebulaspiral"></canvas><i class="nebulasweep" aria-hidden="true"></i></div><small id="spiralprobe">Hover or tap a fill to inspect it.</small></section><aside class="nebuladays" data-preserve-scroll="nebula-days"><h3>Execution days</h3>${report.days.map(day=>`<button type="button" class="nebuladay" data-nebuladay="${esc(day.day)}"><b>${esc(day.day)}</b><span>${day.pointCount} fills</span><em class="${day.pnlUsd>=0?'up':'down'}">${usd(day.pnlUsd)}</em></button>`).join('')||'<div class="nebulaempty"><b>AWAITING FIRST FILL</b><span>Ledger-linked execution days will crystallize here.</span><div><i>DISCOVER</i><i>RECORD</i><i>REPLAY</i><i>APPROVE</i><i>EXECUTE</i></div></div>'}</aside></div></article>`
 }
 function paintTorus(canvas){
  const report=nebulaData||{points:[]}
- const {ctx:c,w,h}=surface(canvas)
+ const {ctx:c,w,h}=surface(canvas,{maxDpr:1})
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const cx=w/2,cy=h/2
+ const projectGrid=(phase,minor)=>{
+  const R=Math.min(w,h)*.305,r=Math.min(w,h)*.128
+  const x0=(R+r*Math.cos(minor))*Math.cos(phase),y0=(R+r*Math.cos(minor))*Math.sin(phase),z=r*Math.sin(minor)
+  const scale=Math.min(w,h)*.7/(Math.min(w,h)*.7+z+R*.18)
+  return [cx+x0*scale,cy+(y0*.58+z*.72)*scale]
+ }
+ const staticCanvas=document.createElement('canvas')
+ staticCanvas.width=canvas.width;staticCanvas.height=canvas.height
+ const staticContext=staticCanvas.getContext('2d')
+ staticContext.scale(canvas.width/w,canvas.height/h)
+ let staticKey=''
+ function paintStatic(){
+  const x=staticContext
+  x.clearRect(0,0,w,h)
+  x.fillStyle='#03080d';x.fillRect(0,0,w,h)
+  for(let star=0;star<120;star++){
+   const sx=(star*73%997)/997*w,sy=(star*149%991)/991*h,twinkle=.35+.65*Math.abs(Math.sin(star*1.7))
+   x.fillStyle=`rgba(134,210,255,${.08+twinkle*.16})`
+   x.fillRect(sx,sy,star%9===0?2:1,star%9===0?2:1)
+  }
+  const nebulaGradient=x.createRadialGradient(cx,cy,0,cx,cy,Math.min(w,h)*.58)
+  nebulaGradient.addColorStop(0,'rgba(86,244,183,.13)');nebulaGradient.addColorStop(.42,'rgba(139,92,246,.11)');nebulaGradient.addColorStop(.76,'rgba(86,201,255,.055)');nebulaGradient.addColorStop(1,'rgba(86,201,255,0)')
+  x.fillStyle=nebulaGradient;x.fillRect(0,0,w,h)
+  x.strokeStyle='rgba(86,201,255,.24)';x.lineWidth=1
+  for(const scale of [.36,.48,.6]){
+   x.setLineDash(scale===.48?[]:[2,8]);x.beginPath();x.ellipse(cx,cy,Math.min(w,h)*scale,Math.min(w,h)*scale*.58,0,0,Math.PI*2);x.stroke()
+  }
+  x.setLineDash([])
+  x.strokeStyle='rgba(216,237,243,.1)';x.beginPath();x.moveTo(cx-Math.min(w,h)*.58,cy);x.lineTo(cx+Math.min(w,h)*.58,cy);x.moveTo(cx,cy-Math.min(w,h)*.34);x.lineTo(cx,cy+Math.min(w,h)*.34);x.stroke()
+  for(let ring=0;ring<12;ring++){
+   const phase=ring/12*Math.PI*2
+   x.strokeStyle=ring%3===0?'rgba(86,201,255,.27)':'rgba(86,201,255,.16)';x.lineWidth=ring%3===0?1.15:.75;x.beginPath()
+   for(let step=0;step<=48;step++){
+    const [px,py]=projectGrid(phase,step/48*Math.PI*2)
+    step?x.lineTo(px,py):x.moveTo(px,py)
+   }
+   x.stroke()
+  }
+  for(let band=0;band<6;band++){
+   const minor=band/6*Math.PI*2
+   x.strokeStyle='rgba(86,244,183,.19)';x.lineWidth=.8;x.beginPath()
+   for(let step=0;step<=64;step++){
+    const [px,py]=projectGrid(step/64*Math.PI*2,minor)
+    step?x.lineTo(px,py):x.moveTo(px,py)
+   }
+   x.stroke()
+  }
+  x.fillStyle='rgba(180,220,228,.9)';x.font='9px Consolas,monospace';x.fillText('PC4 EXECUTION MANIFOLD',cx-Math.min(w,h)*.52,cy-Math.min(w,h)*.31);x.fillText('15M PHASE',cx+Math.min(w,h)*.28,cy+Math.min(w,h)*.31)
+  x.fillStyle='#d8edf3';x.textAlign='center';x.fillText(`${report.points.length} hand-projected fills`,cx,22)
+  if(!report.points.length){
+   x.fillStyle='rgba(86,244,183,.92)';x.font='bold 10px Consolas,monospace';x.fillText('STANDBY · INSTRUMENT FIELD ACTIVE',cx,cy+Math.min(w,h)*.27)
+   x.font='11px Consolas,monospace'
+  }
+  x.textAlign='left'
+ }
  const paint=now=>{
+  const key=[w,h,canvas.width,report.points.length,report.points.at(-1)?.at||0].join(':')
+  if(key!==staticKey){paintStatic();staticKey=key}
+  c.clearRect(0,0,w,h)
+  c.drawImage(staticCanvas,0,0,w,h)
   const rotation=reduced?0:now/48000
-  c.fillStyle='#03080d';c.fillRect(0,0,w,h)
-  const cx=w/2,cy=h/2
-  const projectGrid=(phase,minor)=>{
-   const R=Math.min(w,h)*.25,r=Math.min(w,h)*.105
-   const x0=(R+r*Math.cos(minor))*Math.cos(phase),y0=(R+r*Math.cos(minor))*Math.sin(phase),z=r*Math.sin(minor)
-   const scale=Math.min(w,h)*.7/(Math.min(w,h)*.7+z+R*.18)
-   return [cx+x0*scale,cy+(y0*.58+z*.72)*scale]
-  }
-  for(let ring=0;ring<18;ring++){
-   const phase=ring/18*Math.PI*2+rotation*Math.PI*2
-   c.strokeStyle='rgba(86,201,255,.12)';c.beginPath()
-   for(let step=0;step<=72;step++){
-    const [x,y]=projectGrid(phase,step/72*Math.PI*2)
-    step?c.lineTo(x,y):c.moveTo(x,y)
-   }
-   c.stroke()
-  }
-  for(let band=0;band<8;band++){
-   const minor=band/8*Math.PI*2
-   c.strokeStyle='rgba(86,244,183,.1)';c.beginPath()
-   for(let step=0;step<=96;step++){
-    const [x,y]=projectGrid(step/96*Math.PI*2+rotation*Math.PI*2,minor)
-    step?c.lineTo(x,y):c.moveTo(x,y)
-   }
-   c.stroke()
-  }
   const projected=report.points.map(point=>({point,position:torusPoint(point,{width:w,height:h,rotation})})).sort((a,b)=>a.position.z-b.position.z)
-  c.lineWidth=1
+  c.lineWidth=1.1
   for(let index=1;index<projected.length;index++){
    const a=projected[index-1],b=projected[index]
-   c.strokeStyle='rgba(216,237,243,.1)';c.beginPath();c.moveTo(a.position.x,a.position.y);c.lineTo(b.position.x,b.position.y);c.stroke()
+   const trailColor=a.point.side==='yes'?'86,244,183':'255,96,126'
+   c.strokeStyle=`rgba(${trailColor},.24)`;c.beginPath();c.moveTo(a.position.x,a.position.y);c.lineTo(b.position.x,b.position.y);c.stroke()
   }
   for(const {point,position} of projected){
    const color=point.side==='yes'?'#56f4b7':'#ff607e'
-   c.fillStyle=c.shadowColor=color;c.shadowBlur=12
-   c.beginPath();c.arc(position.x,position.y,(1.8+Math.min(4,point.count*.22))*position.scale,0,Math.PI*2);c.fill();c.shadowBlur=0
+   c.fillStyle=c.shadowColor=color;c.shadowBlur=14
+   c.beginPath();c.arc(position.x,position.y,(2+Math.min(4,point.count*.22))*position.scale,0,Math.PI*2);c.fill();c.shadowBlur=0
   }
-  c.fillStyle='#d8edf3';c.textAlign='center';c.fillText(`${report.points.length} hand-projected fills`,cx,22);c.textAlign='left'
-  if(!reduced)scheduleCanvasFrame(canvas,paint)
  }
  paint(window.performance.now())
 }
 function paintSpiral(canvas){
  const report=nebulaData||{points:[],days:[]}
+ const {ctx:c,w,h}=surface(canvas,{maxDpr:1})
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const cx=w/2,cy=h/2
+ const projectionDays=Math.max(7,report.days.length)
+ const grouped=new Map()
+ for(const point of report.points){
+  const day=new Date(point.at).toISOString().slice(0,10)
+  if(!grouped.has(day))grouped.set(day,[])
+  grouped.get(day).push(point)
+ }
+ const dayRows=report.days.map((day,index)=>({day,index,points:(grouped.get(day.day)||[]).map(point=>({point,position:spiralPoint(point,{width:w,height:h,dayIndex:index,dayCount:projectionDays})}))}))
+ const hits=[]
+ for(const row of dayRows)for(const item of row.points)hits.push({point:item.point,day:row.day,x:item.position.x,y:item.position.y})
+ const staticCanvas=document.createElement('canvas')
+ staticCanvas.width=canvas.width;staticCanvas.height=canvas.height
+ const staticContext=staticCanvas.getContext('2d')
+ staticContext.scale(canvas.width/w,canvas.height/h)
+ let staticKey=''
+ function paintStatic(){
+  const x=staticContext
+  x.clearRect(0,0,w,h)
+  x.fillStyle='#03080d';x.fillRect(0,0,w,h)
+  for(let star=0;star<80;star++){
+   const sx=(star*97%997)/997*w,sy=(star*131%991)/991*h
+   x.fillStyle=`rgba(134,210,255,${.05+(star%5)*.018})`;x.fillRect(sx,sy,1,1)
+  }
+  const core=x.createRadialGradient(cx,cy,0,cx,cy,Math.min(w,h)*.48)
+  core.addColorStop(0,'rgba(86,244,183,.11)');core.addColorStop(.56,'rgba(86,201,255,.055)');core.addColorStop(1,'rgba(86,201,255,0)')
+  x.fillStyle=core;x.fillRect(0,0,w,h)
+  x.strokeStyle='rgba(216,237,243,.2)';x.beginPath();x.moveTo(cx,cy-Math.min(w,h)*.33);x.lineTo(cx,cy-Math.min(w,h)*.39);x.stroke()
+  x.fillStyle='#a9c7d1';x.fillText('MIDNIGHT',cx+6,cy-Math.min(w,h)*.35)
+  for(let guide=0;guide<projectionDays;guide++){
+   const radius=Math.min(w,h)*.17+guide*Math.min(Math.min(w,h)*.052,(Math.min(w,h)*.44-Math.min(w,h)*.17)/(Math.max(1,projectionDays-1)+.72))
+   x.strokeStyle=guide<report.days.length?'rgba(216,237,243,.18)':'rgba(86,201,255,.115)';x.setLineDash(guide<report.days.length?[]:[2,7]);x.beginPath();x.arc(cx,cy,radius,0,Math.PI*2);x.stroke()
+  }
+  x.setLineDash([])
+  for(let hour=0;hour<24;hour++){
+   const angle=-Math.PI/2+hour/24*Math.PI*2,inner=Math.min(w,h)*.14,outer=Math.min(w,h)*(hour%6===0?.45:.42)
+   x.strokeStyle=hour%6===0?'rgba(216,237,243,.2)':'rgba(216,237,243,.085)';x.beginPath();x.moveTo(cx+Math.cos(angle)*inner,cy+Math.sin(angle)*inner);x.lineTo(cx+Math.cos(angle)*outer,cy+Math.sin(angle)*outer);x.stroke()
+  }
+  x.fillStyle='rgba(180,220,228,.9)';x.font='9px Consolas,monospace';x.textAlign='center'
+  for(const [label,angle] of [['00Z',-Math.PI/2],['06Z',0],['12Z',Math.PI/2],['18Z',Math.PI]])x.fillText(label,cx+Math.cos(angle)*Math.min(w,h)*.47,cy+Math.sin(angle)*Math.min(w,h)*.47+3)
+  x.textAlign='left'
+  for(const row of dayRows){
+   const color=row.day.pnlUsd>=0?'#56f4b7':'#ff607e'
+   x.strokeStyle=color+'aa';x.lineWidth=1.5;x.beginPath()
+   const start=spiralPoint({at:Math.floor(row.points[0]?.point.at/86400000)*86400000||Date.now()},{width:w,height:h,dayIndex:row.index,dayCount:projectionDays})
+   x.arc(cx,cy,start.radius,0,Math.PI*2);x.stroke()
+   for(const {point,position} of row.points){
+    x.fillStyle=x.shadowColor=point.side==='yes'?'#56f4b7':'#ff607e';x.shadowBlur=10
+    x.beginPath();x.arc(position.x,position.y,3,0,Math.PI*2);x.fill();x.shadowBlur=0
+   }
+   const noon=spiralPoint({at:(Math.floor((row.points[0]?.point.at||Date.now())/86400000)+.5)*86400000},{width:w,height:h,dayIndex:row.index,dayCount:projectionDays})
+   x.fillStyle=color;x.fillText(`${row.day.day.slice(5)} ${usd(row.day.pnlUsd)}`,noon.x+7,noon.y)
+  }
+  if(!report.days.length){
+   x.fillStyle='rgba(86,201,255,.92)';x.font='bold 9px Consolas,monospace';x.textAlign='center';x.fillText('AWAITING FIRST EXECUTION DAY',cx,cy+18);x.textAlign='left';x.font='11px Consolas,monospace'
+  }
+ }
  const paint=now=>{
   if(!canvas.isConnected)return
-  const {ctx:c,w,h}=surface(canvas)
-  c.fillStyle='#03080d';c.fillRect(0,0,w,h)
-  const cx=w/2,cy=h/2
-  c.strokeStyle='rgba(216,237,243,.12)';c.beginPath();c.moveTo(cx,cy-Math.min(w,h)*.33);c.lineTo(cx,cy-Math.min(w,h)*.39);c.stroke()
-  c.fillStyle='#89aab7';c.fillText('MIDNIGHT',cx+6,cy-Math.min(w,h)*.35)
-  const dayIndex=new Map(report.days.map((day,index)=>[day.day,index]))
-  const grouped=new Map()
-  for(const point of report.points){
-   const day=new Date(point.at).toISOString().slice(0,10)
-   if(!grouped.has(day))grouped.set(day,[])
-   grouped.get(day).push(point)
+  const key=[w,h,canvas.width,report.points.length,report.days.length,report.summary?.realizedPnlUsd||0].join(':')
+  if(key!==staticKey){paintStatic();staticKey=key}
+  c.clearRect(0,0,w,h)
+  c.drawImage(staticCanvas,0,0,w,h)
+  const focus=canvas.nebulaFocus
+  if(focus){
+   c.strokeStyle=c.shadowColor=focus.point.side==='yes'?'#56f4b7':'#ff607e';c.shadowBlur=18;c.lineWidth=2
+   c.beginPath();c.arc(focus.x,focus.y,7,0,Math.PI*2);c.stroke();c.shadowBlur=0
   }
-  const hits=[]
-  report.days.forEach((day,index)=>{
-   const points=(grouped.get(day.day)||[]).map(point=>({point,position:spiralPoint(point,{width:w,height:h,dayIndex:index,dayCount:report.days.length})}))
-   const color=day.pnlUsd>=0?'#56f4b7':'#ff607e'
-   c.strokeStyle=color+'88';c.lineWidth=1.5;c.beginPath()
-   const start=spiralPoint({at:Math.floor(points[0]?.point.at/86400000)*86400000||Date.now()},{width:w,height:h,dayIndex:index,dayCount:report.days.length})
-   c.arc(cx,cy,start.radius,0,Math.PI*2);c.stroke()
-   for(const {point,position} of points){
-    hits.push({point,day,x:position.x,y:position.y})
-    const focused=canvas.nebulaFocus?.point===point
-    c.fillStyle=c.shadowColor=point.side==='yes'?'#56f4b7':'#ff607e';c.shadowBlur=focused?18:8
-    c.beginPath();c.arc(position.x,position.y,focused?5:3,0,Math.PI*2);c.fill();c.shadowBlur=0
-   }
-   const noon=spiralPoint({at:(Math.floor((points[0]?.point.at||Date.now())/86400000)+.5)*86400000},{width:w,height:h,dayIndex:index,dayCount:report.days.length})
-   c.fillStyle=color;c.fillText(`${day.day.slice(5)} ${usd(day.pnlUsd)}`,noon.x+7,noon.y)
-  })
-  const maxRadius=Math.min(w,h)*.44,sweep=-Math.PI/2+((now%18000)/18000)*Math.PI*2
-  const gradient=c.createLinearGradient(cx,cy,cx+Math.cos(sweep)*maxRadius,cy+Math.sin(sweep)*maxRadius)
-  gradient.addColorStop(0,'rgba(86,244,183,0)');gradient.addColorStop(.72,'rgba(86,244,183,.16)');gradient.addColorStop(1,'rgba(216,237,243,.55)')
-  c.strokeStyle=gradient;c.lineWidth=1.4;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(sweep)*maxRadius,cy+Math.sin(sweep)*maxRadius);c.stroke()
   c.fillStyle='#d8edf3';c.textAlign='center';c.fillText(`${report.days.length} daily loops`,cx,cy+4);c.textAlign='left'
   canvas.nebulaHits=hits
-  if(!reduced)scheduleCanvasFrame(canvas,paint)
  }
  canvas.onpointermove=e=>{
   const hits=canvas.nebulaHits||[]
@@ -615,9 +682,9 @@ function paintSpiral(canvas){
   canvas.style.cursor=best?'pointer':'default'
   const probe=$('#spiralprobe')
   if(probe)probe.textContent=best?`${best.day.day} · ${best.point.ticker} · ${best.point.side} ${best.point.count} @ ${usd(best.point.price)} · ${usd(best.point.notionalUsd)} notional`:'Hover or tap a fill to inspect it.'
-  if(reduced)paint(window.performance.now())
+  paint(window.performance.now())
  }
- canvas.onpointerleave=()=>{canvas.nebulaFocus=null;canvas.style.cursor='default';const probe=$('#spiralprobe');if(probe)probe.textContent='Hover or tap a fill to inspect it.';if(reduced)paint(window.performance.now())}
+ canvas.onpointerleave=()=>{canvas.nebulaFocus=null;canvas.style.cursor='default';const probe=$('#spiralprobe');if(probe)probe.textContent='Hover or tap a fill to inspect it.';paint(window.performance.now())}
  canvas.onclick=()=>{
   const hit=canvas.nebulaFocus
   if(!hit)return
