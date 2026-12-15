@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,readFileSync,rmSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {appendAlertEvents,appendAlertLabel,alertLabelQueue,alertPrecision,alertType,atlasAlertsReport,authorizeApiKey,createRateLimiter,deriveAtlasAlerts,deriveProductAlerts,deliverAlertWebhooks,ingestAtlasAlerts,normalizeHormuzTransitInput,normalizeSecLateFilingInput,parseApiKeys,authorizeOperatorToken,readAlertEvents,readAlertLabels,webhookSignature} from '../atlas/alerts.mjs'
+import {appendAlertEvents,appendAlertLabel,alertLabelAudit,alertLabelQueue,alertPrecision,alertType,atlasAlertsReport,authorizeApiKey,createRateLimiter,deriveAtlasAlerts,deriveProductAlerts,deliverAlertWebhooks,ingestAtlasAlerts,normalizeHormuzTransitInput,normalizeSecLateFilingInput,parseApiKeys,authorizeOperatorToken,readAlertEvents,readAlertLabels,webhookSignature} from '../atlas/alerts.mjs'
 import {validateContract} from '../contracts/index.mjs'
 
 const policy={default:'deny',sources:{'earth.hormuz-crossings':{license:'CC BY 4.0',attribution:'Fixture attribution'}}}
@@ -253,6 +253,57 @@ test('label queue prioritizes unresolved alerts with derived evidence packets',t
  assert.deepEqual(report.labelQueue.map(item=>item.alertId),queue.map(item=>item.alertId))
 })
 
+test('label audit surfaces contradictory and unclear history without changing latest labels',t=>{
+ const dir=tmpdirPath()
+ t.after(()=>rmSync(dir,{recursive:true,force:true}))
+ const row=(id,sourceRef)=>({schemaVersion:1,id,at:'2026-12-01T00:00:00Z',centerId:'PC2',mode:'paper',source:'atlas-alerts',sourceRef,severity:'warning',message:`${id} derived alert evidence`,entityRefs:[`${id}-entity`]})
+ const alerts=[
+  row('contradiction-sec','atlas:product:sec-late-filing:fixture:contradiction'),
+  row('confirmed-sec','atlas:product:sec-late-filing:fixture:confirmed'),
+  row('unclear-sec','atlas:product:sec-late-filing:fixture:unclear'),
+  row('power-current-unclear','atlas:product:grid-power:fixture:unclear')
+ ]
+ appendAlertEvents(dir,alerts)
+ appendAlertLabel(dir,{alertId:'contradiction-sec',label:'true_positive',at:'2026-12-01T01:00:00Z'})
+ appendAlertLabel(dir,{alertId:'contradiction-sec',label:'false_positive',at:'2026-12-02T01:00:00Z'})
+ appendAlertLabel(dir,{alertId:'confirmed-sec',label:'true_positive',at:'2026-12-01T02:00:00Z'})
+ appendAlertLabel(dir,{alertId:'confirmed-sec',label:'true_positive',at:'2026-12-02T02:00:00Z'})
+ appendAlertLabel(dir,{alertId:'unclear-sec',label:'unclear',at:'2026-12-01T03:00:00Z'})
+ appendAlertLabel(dir,{alertId:'unclear-sec',label:'false_positive',at:'2026-12-02T03:00:00Z'})
+ appendAlertLabel(dir,{alertId:'power-current-unclear',label:'unclear',at:'2026-12-03T03:00:00Z'})
+ const audit=alertLabelAudit(readAlertEvents(dir),readAlertLabels(dir))
+ const sec=audit.byType.find(item=>item.type==='sec-late-filing')
+ assert.deepEqual(sec,{type:'sec-late-filing',alerts:3,labeledAlerts:3,labelRows:6,multiLabelAlerts:3,contradictoryAlerts:1,everUnclearAlerts:1,latestUnclearAlerts:0})
+ const power=audit.byType.find(item=>item.type==='grid-power')
+ assert.equal(power.everUnclearAlerts,1)
+ assert.equal(power.latestUnclearAlerts,1)
+ assert.equal(power.contradictoryAlerts,0)
+ assert.equal(audit.contradictions.length,1)
+ const contradiction=audit.contradictions[0]
+ assert.equal(contradiction.alertId,'contradiction-sec')
+ assert.equal(contradiction.latestLabel,'false_positive')
+ assert.equal(contradiction.truePositive,1)
+ assert.equal(contradiction.falsePositive,1)
+ assert.equal(contradiction.unclear,0)
+ assert.equal(contradiction.lastLabelAt,'2026-12-02T01:00:00.000Z')
+ assert.equal(contradiction.transitions,1)
+ assert.deepEqual(contradiction.labelSequence,[
+  {label:'true_positive',at:'2026-12-01T01:00:00.000Z'},
+  {label:'false_positive',at:'2026-12-02T01:00:00.000Z'}
+ ])
+ assert.equal(contradiction.evidencePacket.sourceRef,'atlas:product:sec-late-filing:fixture:contradiction')
+ const longLabels=Array.from({length:8},(_,index)=>({alertId:'contradiction-sec',label:index%2?'false_positive':'true_positive',at:`2026-12-0${index+1}T01:00:00Z`}))
+ const longAudit=alertLabelAudit(readAlertEvents(dir),longLabels)
+ assert.equal(longAudit.contradictions[0].transitions,7)
+ assert.equal(longAudit.contradictions[0].labelSequence.length,6)
+ assert.deepEqual(longAudit.contradictions[0].labelSequence.map(row=>row.label),['true_positive','false_positive','true_positive','false_positive','true_positive','false_positive'])
+ const report=atlasAlertsReport(dir)
+ assert.equal(report.labelStates['contradiction-sec'],'false_positive')
+ assert.equal(report.labelAudit.contradictionCount,1)
+ assert.equal(report.labelAudit.returnedContradictions,1)
+ assert.equal(report.labelAudit.contradictions[0].alertId,'contradiction-sec')
+})
+
 test('atlas ingest fetches internal wwv intelligence and stores derived alerts',async()=>{
  const dir=tmpdirPath()
  try{
@@ -334,10 +385,11 @@ test('atlas cockpit exposes truthful operator labeling controls',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
  const docs=readFileSync(new URL('../docs/atlas-alerts.md',import.meta.url),'utf8')
- for(const needle of ['alertConsole','atlas-alerts-cockpit','data-alert-label','TYPES AT M6.3 EVIDENCE','/14d','evidenceState','coverage','decided','true_positive','false_positive','unclear','labelQueue','evidence packet','queuepriority','aria-label','unresolved shown'])assert.ok(app.includes(needle),needle)
- for(const needle of ['.alertconsole','.alertrow','.labelbtn.active','.labelbtn:focus-visible'])assert.ok(css.includes(needle),needle)
+ for(const needle of ['alertConsole','atlas-alerts-cockpit','data-alert-label','TYPES AT M6.3 EVIDENCE','/14d','evidenceState','coverage','decided','true_positive','false_positive','unclear','labelQueue','evidence packet','queuepriority','aria-label','unresolved shown','labelAudit','CONTRADICTIONS AND UNCLEAR HISTORY','MANUAL REVIEW ONLY','contradictionrow','resolve contradictory','labelSequence','labelsequence','history ','KEYS J/K MOVE','C/F/U LABEL','data-alert-row','data-focus-key="alert-label-','data-focus-key="audit-label-','nextAlert','e.repeat'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['.alertconsole','.alertrow','.labelbtn.active','.labelbtn:focus-visible','.auditrows','.contradictionrow'])assert.ok(css.includes(needle),needle)
  assert.ok(docs.includes('must not be marked complete from implementation alone'))
  assert.ok(docs.includes('without auto-labeling'))
+ assert.ok(docs.includes('contradictory alerts'))
 })
 
 test('server wires atlas api, operator endpoints and scheduled delivery',()=>{
