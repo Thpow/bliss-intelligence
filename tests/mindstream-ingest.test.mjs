@@ -68,7 +68,7 @@ test('missing expiration remains absent rather than becoming epoch',()=>{
  assert.equal(validateContract('Signal',signal).valid,true)
 })
 
-test('freshness acceptance uses newly added events rather than already deduped history',async t=>{
+test('freshness measurement survives dedupe instead of disappearing',async t=>{
  const dir=fixture(t)
  const root=fixture(t)
  const desk=join(root,'latest.md')
@@ -79,7 +79,7 @@ test('freshness acceptance uses newly added events rather than already deduped h
  const first=await ingestMindstream({dir,now,deskPath:desk,vaultDir:vault,fetchImpl,remote:false})
  assert.equal(first.sources.find(source=>source.name==='sas-desk').newestLatencyMs,1820000)
  const second=await ingestMindstream({dir,now,deskPath:desk,vaultDir:vault,fetchImpl,remote:false})
- assert.equal(second.sources.find(source=>source.name==='sas-desk').newestLatencyMs,null)
+ assert.equal(second.sources.find(source=>source.name==='sas-desk').newestLatencyMs,1820000)
 })
 
 test('pulse bursts larger than one page are not skipped before dedupe',t=>{
@@ -133,6 +133,8 @@ test('four mindstream sources flow end to end with fresh latency and rerun dedup
  const second=await ingestMindstream({dir,now,deskPath:desk,vaultDir:vault,fetchImpl,wwvUrl:'http://wwv.test'})
  assert.equal(second.totals.added,0)
  assert.equal(second.totals.deduped,second.totals.rows)
+ assert.equal(second.acceptance.latencyUnder2Min,true)
+ assert.ok(second.sources.filter(source=>source.flowing).every(source=>source.newestLatencyMs!==null))
 })
 
 test('SAS_DESK_LATEST override is part of the runtime ingest contract',()=>{
