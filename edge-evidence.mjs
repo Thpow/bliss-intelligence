@@ -1,9 +1,9 @@
 import {existsSync,readFileSync} from 'node:fs'
-import {join} from 'node:path'
 import {readEntries} from './corpus/sealed.mjs'
+import {edgeDatasetFile} from './edge-lab/runner.mjs'
 
 const DATASETS=[
- {id:'kalshi-maker',label:'Kalshi maker',center:'PC4'},
+ {id:'kalshi-maker',label:'Kalshi maker',center:'PC4',recorderFile:'/mooney-recorder/kalshi-maker.json'},
  {id:'options-spread',label:'Options spread',center:'PC3'},
  {id:'spy-rules',label:'SPY rules',center:'PC3'}
 ]
@@ -15,7 +15,7 @@ function summarizeRows(rows){
 
 export function edgeEvidenceSummary({dataDir='/edge-data',corpusDir='runtime/corpus',now=new Date()}={}){
  const datasets=DATASETS.map(meta=>{
-  const file=join(dataDir,`${meta.id}.json`)
+  const file=edgeDatasetFile(meta,dataDir)
   let rows=[],error=null
   if(existsSync(file)){
    try{rows=JSON.parse(readFileSync(file,'utf8'))}

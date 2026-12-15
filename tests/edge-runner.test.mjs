@@ -35,3 +35,11 @@ test('server schedules continuous evidence scans and exposes runner state',()=>{
  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
  for(const needle of ['scanEdgeEvidence','runEdgeEvidenceCycle','edgeRunnerState','setInterval(()=>runEdgeEvidenceCycle(),900e3)'])assert.ok(server.includes(needle),needle)
 })
+
+test('kalshi evidence falls back to the read-only recorder mount',()=>{
+ const server=readFileSync(new URL('../edge-evidence.mjs',import.meta.url),'utf8')
+ const runner=readFileSync(new URL('../edge-lab/runner.mjs',import.meta.url),'utf8')
+ assert.ok(server.includes("recorderFile:'/mooney-recorder/kalshi-maker.json'"))
+ assert.ok(runner.includes('edgeDatasetFile(meta,dataDir)'))
+ assert.ok(runner.includes('KALSHI_MAKER_DATA'))
+})
