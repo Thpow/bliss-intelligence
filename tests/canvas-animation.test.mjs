@@ -112,9 +112,9 @@ test('mind corpus uses bounded cluster layout instead of quadratic force simulat
  const paint=app.slice(app.indexOf('function paint(){'),app.indexOf('paint();mindrepaint=paint'))
  assert.ok(paint.includes('overview&&Math.max(A.deg,B.deg)<3'))
  assert.ok(paint.includes('overviewLabels.has(x)'))
- assert.ok(paint.includes('`${10/mindcam.k}px Consolas,monospace`'))
- assert.ok(paint.includes('const labelBoxes=[]'))
- assert.ok(paint.includes('structural&&!crowded'))
+ assert.ok(paint.includes("c.font='10px Consolas,monospace'"))
+ assert.ok(paint.includes('const candidates=[]'))
+ assert.ok(paint.includes('overviewLabels.has(x)&&overviewLabelKinds.has(x.n.kind)'))
 })
 
 test('atlas uses density-aware cached rendering for very large entity sets',()=>{
@@ -206,4 +206,13 @@ test('mindstream zero state shows configured source lanes without fabricating ev
  assert.ok(app.includes('AWAITING FIRST LIVE EVENT'))
  assert.ok(app.includes('source.pending'))
  assert.ok(app.includes('mindstreamIngestData?.sources'))
+})
+
+
+test('mind graph labels use collision-free screen-space layout',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ assert.ok(app.includes('const candidates=[]'))
+ assert.ok(app.includes('hit.y+11'))
+ assert.ok(app.includes('measureText(item.label)'))
+ assert.ok(!app.includes('const crowded=labelBoxes.some'))
 })
