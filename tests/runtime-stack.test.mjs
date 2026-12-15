@@ -12,7 +12,7 @@ test('runtime stack starts every required service with restart policy',()=>{
  for(const service of ['postgres','wwv-server','underlying-bars','mooney-paper','mooney-recorder','bliss-server','slack-bridge']){
   assert.match(compose,new RegExp(`^  ${service}:`,'m'))
  }
- assert.equal((compose.match(/restart: unless-stopped/g)||[]).length,8)
+ assert.equal((compose.match(/restart: unless-stopped/g)||[]).length,9)
  assert.match(entrypoint,/up --build -d/)
  assert.match(compose,/networks:\n  runtime-internal:\n  bliss-net:\n  wwv-api:/)
 })

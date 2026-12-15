@@ -129,6 +129,10 @@ services:
       ATLAS_WEBHOOK_URL: ${ATLAS_WEBHOOK_URL:-}
       ATLAS_WEBHOOK_SECRET: ${ATLAS_WEBHOOK_SECRET:-}
       MERIDIAN_JOB_SECRET_ALLOWLIST: ${MERIDIAN_JOB_SECRET_ALLOWLIST:-}
+      MERIDIAN_REMOTE_HOST: ${MERIDIAN_REMOTE_HOST:-}
+      MERIDIAN_REMOTE_OPERATOR_EMAILS: ${MERIDIAN_REMOTE_OPERATOR_EMAILS:-}
+      CLOUDFLARE_ACCESS_TEAM_DOMAIN: ${CLOUDFLARE_ACCESS_TEAM_DOMAIN:-}
+      CLOUDFLARE_ACCESS_AUDIENCE: ${CLOUDFLARE_ACCESS_AUDIENCE:-}
     ports:
       - "127.0.0.1:${BLISS_PORT:-4317}:4317"
     volumes:
@@ -145,6 +149,20 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+    restart: unless-stopped
+
+  cloudflared:
+    profiles:
+      - remote
+    image: cloudflare/cloudflared:2025.11.1
+    networks:
+      - bliss-net
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      bliss-server:
+        condition: service_healthy
     restart: unless-stopped
 
   slack-bridge:

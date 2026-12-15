@@ -43,6 +43,7 @@ import {nebulaReport} from './nebula.mjs'
 import {engineCockpits} from './engines.mjs'
 import {canSpendUnits,governorDecision,loadQuota,quotaStatus,recordCycle,recordOffHoursWake} from './quota.mjs'
 import {prepareWorkerWorkspace,scopedWorkerEnvironment,teardownWorkerWorkspace,validateScopedSecretKeys} from './worker-isolation.mjs'
+import {parseRemoteOperators,validRemoteHost,verifyCloudflareAccess} from './remote-access.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -743,6 +744,10 @@ function importSecret(req,res,nonce){
 const port=Number(process.env.PORT||4317)
 const bindHost=process.env.BIND_HOST||'127.0.0.1'
 if(!['127.0.0.1','0.0.0.0'].includes(bindHost))throw Error('Invalid bind host')
+const remoteHost=String(process.env.MERIDIAN_REMOTE_HOST||'').trim().toLowerCase()
+if(remoteHost&&!validRemoteHost(remoteHost))throw Error('Invalid MERIDIAN_REMOTE_HOST')
+if(remoteHost&&(!process.env.CLOUDFLARE_ACCESS_TEAM_DOMAIN||!process.env.CLOUDFLARE_ACCESS_AUDIENCE))throw Error('Remote access requires CLOUDFLARE_ACCESS_TEAM_DOMAIN and CLOUDFLARE_ACCESS_AUDIENCE')
+const remoteOperators=parseRemoteOperators(process.env.MERIDIAN_REMOTE_OPERATOR_EMAILS)
 const coastlines=JSON.stringify(atlas())
 const assets={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/brain.js':['brain.js','text/javascript'],'/nebula.mjs':['nebula.mjs','text/javascript'],'/globe/earthgl.js':['globe/earthgl.js','text/javascript'],'/style.css':['style.css','text/css'],'/favicon.svg':['favicon.svg','image/svg+xml'],'/favicon.ico':['favicon.svg','image/svg+xml'],
   '/globe.js':['globe.js','text/javascript'],'/array.js':['node_modules/d3-array/dist/d3-array.min.js','text/javascript'],
@@ -772,13 +777,29 @@ createServer(async(req,res)=>{
   const hostName=typeof host==='string'?host.replace(/:\d+$/,''):''
   const url=new URL(req.url,'http://localhost')
   const path=url.pathname
+  const isRemote=remoteHost&&hostName===remoteHost
+  const access=isRemote?await verifyCloudflareAccess(String(req.headers['cf-access-jwt-assertion']||''),{teamDomain:process.env.CLOUDFLARE_ACCESS_TEAM_DOMAIN,audience:process.env.CLOUDFLARE_ACCESS_AUDIENCE}):null
+  if(isRemote&&!access){
+    res.writeHead(403).end();return
+  }
   const allowedHosts=['127.0.0.1','localhost']
   if(bindHost==='0.0.0.0')allowedHosts.push('bliss-server')
+  if(remoteHost)allowedHosts.push(remoteHost)
   if(!allowedHosts.includes(hostName)){
     res.writeHead(403).end();return
   }
+  const expectedOrigins=new Set([`http://${host}`])
+  if(isRemote)expectedOrigins.add(`https://${host}`)
+  if(isRemote&&req.method!=='GET'){
+    const readOnlyPost=['/ask','/workspace-chat','/corpus-recall','/mindstream-trace','/theory-note','/approvals/check']
+    const approvalPost=['/approvals/request','/approvals/decide']
+    const allowed=readOnlyPost.includes(path)||(remoteOperators.has(access.email)&&approvalPost.includes(path))
+    if(!allowed){
+      res.writeHead(403).end(JSON.stringify({error:'remote access is read-only'}));return
+    }
+  }
   if(req.method==='POST'&&path.startsWith('/secret/'))return importSecret(req,res,path.slice(8))
-  if((req.headers.origin&&req.headers.origin!==`http://${host}`)||req.headers['sec-fetch-site']==='cross-site'){
+  if((req.headers.origin&&!expectedOrigins.has(req.headers.origin))||req.headers['sec-fetch-site']==='cross-site'){
     res.writeHead(403).end();return
   }
   try{
@@ -906,11 +927,14 @@ createServer(async(req,res)=>{
       if(req.headers['if-none-match']===etag)return res.writeHead(304,{etag}).end()
       return res.writeHead(200,{etag}).end(payload)
     }
-    if(req.method!=='POST'||req.headers.origin!==`http://${host}`) return res.writeHead(403).end()
+    if(req.method!=='POST'||!expectedOrigins.has(req.headers.origin)) return res.writeHead(403).end()
     let body=''
     req.setEncoding('utf8')
     for await(const part of req){body+=part;if(body.length>20000)throw Error('Request too large')}
-    const result=await action(path,JSON.parse(body))
+    const payload=JSON.parse(body)
+    if(isRemote&&path==='/approvals/decide')payload.operator=`remote:${access.email}`
+    if(isRemote&&path==='/approvals/request')payload.requestedBy=`remote:${access.email}`
+    const result=await action(path,payload)
     res.end(JSON.stringify(result??{}))
   }catch(e){res.writeHead(400).end(JSON.stringify({error:e.message}))}
 }).listen(port,bindHost,()=>console.log(`Meridian http://127.0.0.1:${port}`))
