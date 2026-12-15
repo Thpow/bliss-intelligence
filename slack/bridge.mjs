@@ -4,7 +4,7 @@ import {existsSync,mkdirSync,readFileSync,writeFileSync,renameSync} from 'node:f
 import path from 'node:path'
 import {setTimeout as sleep} from 'node:timers/promises'
 import {createTeam} from './team.mjs'
-import {createWatchdog} from '../pipeline/watchdog.mjs'
+import {createSlackHeartbeatWatchdog} from './watchdog-post.mjs'
 
 const url=process.env.MERIDIAN_URL||'http://127.0.0.1:4317'
 if(!/^https?:\/\/[A-Za-z0-9.-]+(?::\d+)?$/.test(url))throw Error('Invalid MERIDIAN_URL')
@@ -37,11 +37,7 @@ async function main(){
     blocks:[{type:'section',text:{type:'plain_text',text}}]
   })
   const team=createTeam({channel,user,bot:auth.user_id,desk,post,threads,save})
-  const pagePost=(thread_ts,text)=>web.chat.postMessage({
-    channel,thread_ts,text,mrkdwn:true,unfurl_links:false,unfurl_media:false,
-    blocks:[{type:'section',text:{type:'mrkdwn',text}}]
-  })
-  const watchdog=createWatchdog({file:'../runtime/loop-heartbeats.json',post:pagePost,operator:user})
+  const watchdog=createSlackHeartbeatWatchdog({web,channel,file:'../runtime/loop-heartbeats.json',operator:user})
   const heartbeatFile=process.env.SLACK_BRIDGE_HEARTBEAT_FILE||path.resolve(import.meta.dirname,'../runtime/slack-bridge-heartbeat.json')
   function writeHeartbeat(detail){
     try{

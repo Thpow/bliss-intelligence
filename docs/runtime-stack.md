@@ -65,6 +65,14 @@ The Slack bridge checks `runtime/loop-heartbeats.json` every 30 seconds. In the 
 
 For a non-compose sas runtime, set `WWV_LOOP_HEARTBEAT_FILE` to the same JSON file the Slack bridge reads. `node tools/loop-heartbeat.mjs --desk=PC3 --loop=exit-engine` can write fixture heartbeats for local verification.
 
+Focused M2.3 integration evidence is available without Slack credentials:
+
+```bash
+node tools/verify-watchdog-integration.mjs
+```
+
+The harness writes `runtime/m2-3-watchdog-evidence.json`. It uses a post-capture fake Slack Web client at the exact production `slack/watchdog-post.mjs` factory wired into `slack/bridge.mjs`, then simulates the exit-engine heartbeat timeline. It proves that a pre-stale heartbeat does not page, the first market-hours page is captured 330 seconds after the last fresh heartbeat, repeated stalled ticks do not duplicate it, recovery rearms the alert so a later stall pages again, and an off-hours stale heartbeat does not page. This is not real Slack delivery evidence: no Slack network request, real token, Socket Mode connection, or external paging path is used or claimed.
+
 ## Data and upgrades
 
 Named volumes retain the sealed corpus/runtime state, vault/mailbox writes, PostgreSQL, recorder archives, underlying-bar exports, and mooney paper journals. To upgrade, pull the desired revision in each sibling repository and rerun `./infra/stack.sh`; compose rebuilds changed images and restarts only affected services.
