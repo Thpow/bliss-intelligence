@@ -9,17 +9,43 @@ const stableJson=value=>JSON.stringify(value,(key,item)=>['asOf','generatedAt'].
 function atlasFingerprint(desk){
   const events=desk?.events||[]
   const step=Math.max(1,Math.floor(events.length/512))
+  const kindCounts={}
   let sample=''
+  for(const event of events)kindCounts[event.kind]=(kindCounts[event.kind]||0)+1
   for(let index=0;index<events.length;index+=step){
     const event=events[index]
-    sample+=`${event.id}:${event.kind}:${Math.round((event.coords?.[0]||0)*5)}:${Math.round((event.coords?.[1]||0)*5)};`
+    sample+=`${event.id}:${event.kind};`
   }
-  return {date:desk?.date,eventCount:events.length,entityStats:desk?.entityStats,quotes:desk?.quotes,signalDetails:desk?.signalDetails,unmatched:desk?.unmatched,issues:desk?.issues,sample}
+  return {date:desk?.date,eventCount:events.length,kindCounts,entityStats:desk?.entityStats,quotes:desk?.quotes,signalDetails:desk?.signalDetails,unmatched:desk?.unmatched,issues:desk?.issues,sample}
+}
+const geoExpansionCache=new WeakMap()
+function expandGeoPayload(desk){
+  if(desk?.eventEncoding!=='wwv-geo-compact-v1')return desk
+  if(geoExpansionCache.has(desk))return geoExpansionCache.get(desk)
+  const value=(field,index)=>desk.dicts[field][index]||null
+  const expanded={...desk,
+    events:(desk.events||[]).map((row,index)=>({
+      id:`geo-${index+1}`,
+      coords:[row[0],row[1]],
+      kind:value('kind',row[2]),
+      title:value('title',row[3]),
+      city:value('city',row[4])||value('title',row[3]),
+      theme:value('theme',row[5])||value('kind',row[2]),
+      source:value('source',row[6]),
+      severity:row[7],
+      ticker:value('ticker',row[8]),
+      date:value('date',row[9])
+    }))
+  }
+  delete expanded.dicts
+  delete expanded.eventEncoding
+  geoExpansionCache.set(desk,expanded)
+  return expanded
 }
 const active=j=>['waiting','running','queued'].includes(j.status)
 const hashViews={memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'}
 const viewForHash=()=>hashViews[location.hash.slice(1)]||'Overview'
-let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,nebulaData,engineData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0
+let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,nebulaData,engineData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
 function resetViewData(){
  if(view==='Brain')brain=null
  if(view==='Mindstream')mindstreamData=null
@@ -55,10 +81,17 @@ async function load(force=true){
   try{
     graph??=await api('graph')
     borders??=await api('atlas')
+    let geoUpdated=false
     const next=await api('state-core')
     if(view==='Atlas'){
       if(!state?.desk?.events?.length||Date.now()-geoLoadedAt>15000){
-        next.desk=(await api('geo-state')).desk
+        const expanded=expandGeoPayload((await api('geo-state')).desk)
+        geoUpdated=expanded!==state?.desk
+        if(geoUpdated){
+          geoVersion++
+          expanded.geoVersion=geoVersion
+        }
+        next.desk=expanded
         geoLoadedAt=Date.now()
       }else if(state?.desk)next.desk=state.desk
     }
@@ -84,6 +117,10 @@ async function load(force=true){
     $('#health').innerHTML=[['DESK','mint'],[`JOBS ${n}`,n?'mint':'dim'],[`PULSE ${state.pulse?.lastRun?(fresh?'ON':'STALE'):'OFF'}`,state.pulse?.lastRun?(fresh?'mint':'gold'):'dim'],[`MAIL ${state.mailbox?.length||0}`,state.mailbox?.length?'gold':'dim'],[`QUOTA ${state.quota?.unitsUsed??0}/${state.quota?.dailyUnitCap??40}`,state.quota?.alert?'gold':'dim']]
       .map(([t,c])=>`<span class="led ${c}">${t}</span>`).join('')
     if(force||changed) render()
+    else if(view==='Atlas'&&geoUpdated){
+      const canvas=$('#unified')
+      if(canvas)unified(canvas)
+    }
   }catch(e){$('#health').textContent='Disconnected';error(e)}
 }
 async function action(path,data){
@@ -739,11 +776,12 @@ function unified(canvas){
     const a=i*2.4,r=Math.min(w,h)*(.2+.26*Math.sqrt((i+1)/70))
     return {n,x:hub.x+r*Math.cos(a)*1.35,y:hub.y+r*Math.sin(a)*.62,color:{Corpus:'#f7ba7c',Feed:'#df8c88',Agents:'#70eeb6',Notebook:'#bba1ff'}[n.kind]||'#62d8ff'}
   })
+  const searchable=drawPts.map(e=>(e.theme+' '+e.city+' '+(e.ticker||'')+' '+e.title).toLowerCase())
   const mindlinks=[]
   for(const r of ring){
     const terms=r.n.name.toLowerCase().match(/[a-z]{4,}/g)||[]
-    const hit=pts.find(e=>terms.some(t=>(e.theme+' '+e.city+' '+(e.ticker||'')+' '+e.title).toLowerCase().includes(t)))
-    if(hit)mindlinks.push([r,hit])
+    const hitIndex=searchable.findIndex(text=>terms.some(t=>text.includes(t)))
+    if(hitIndex>=0)mindlinks.push([r,drawPts[hitIndex]])
   }
   const routes=pts.map((e,i)=>{
     const [x,y]=e.p,mx=(x+hub.x)/2,my=Math.min(y,hub.y)-Math.abs(x-hub.x)*.18-14
@@ -822,7 +860,7 @@ function unified(canvas){
     }
   }
   function paint(now){
-    const key=[w,h,d.date,pts.length,ring.length,layers.world,layers.mind,layers.routes,dense].join(':')
+    const key=[w,h,d.date,d.geoVersion,pts.length,ring.length,layers.world,layers.mind,layers.routes,dense].join(':')
     if(key!==staticKey){paintStatic();staticKey=key}
     c.clearRect(0,0,w,h)
     c.drawImage(staticCanvas,0,0)

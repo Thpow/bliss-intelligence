@@ -121,6 +121,34 @@ function deskData(){
   if(wwvDeskError)fallback.issues=[...(fallback.issues||[]),`wwv API desk unavailable: ${wwvDeskError}`]
   return fallback
 }
+
+function compactGeoEvents(events){
+  const fields=['kind','title','city','theme','source','ticker','date']
+  const dicts=Object.fromEntries(fields.map(field=>[field,[]]))
+  const ids=Object.fromEntries(fields.map(field=>[field,new Map()]))
+  const intern=(field,value)=>{
+    const text=String(value??'')
+    const dict=ids[field]
+    if(!dict.has(text)){dict.set(text,dicts[field].length);dicts[field].push(text)}
+    return dict.get(text)
+  }
+  return {
+    eventEncoding:'wwv-geo-compact-v1',
+    dicts,
+    events:(events||[]).map(event=>[
+      Math.round(Number(event.coords?.[0])*10000)/10000,
+      Math.round(Number(event.coords?.[1])*10000)/10000,
+      intern('kind',event.kind),
+      intern('title',event.title),
+      intern('city',event.city===event.title?'':event.city),
+      intern('theme',event.theme===event.kind?'':event.theme),
+      intern('source',event.source),
+      event.severity??null,
+      intern('ticker',event.ticker),
+      intern('date',String(event.date??'').replace(/^(\d{4}-\d\d-\d\dT\d\d:\d\d).*/, '$1:00Z'))
+    ])
+  }
+}
 refreshWwvDesk()
 setInterval(refreshWwvDesk,60000).unref()
 const children=new Map()
@@ -749,7 +777,7 @@ createServer(async(req,res)=>{
       const m=market(),fullGeo=deskData()
       const geo=path==='/state-core'?{...fullGeo,eventCount:(fullGeo.events||[]).length,events:[]}:fullGeo
       if(path==='/geo-state'){
-        const geoPayload=JSON.stringify({desk:geo})
+        const geoPayload=JSON.stringify({desk:{...geo,...compactGeoEvents(geo.events)}})
         const geoEtag=`"${createHash('sha256').update(geoPayload).digest('hex')}"`
         if(req.headers['if-none-match']===geoEtag)return res.writeHead(304,{etag:geoEtag}).end()
         return res.writeHead(200,{etag:geoEtag}).end(geoPayload)
