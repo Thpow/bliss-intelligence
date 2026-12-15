@@ -94,6 +94,14 @@ test('options adapter skips explicit null inputs instead of treating them as zer
  assert.equal(adapter.evaluate([row]).trades,0)
 })
 
+
+test('options adapter scales annualized iv into the measurement horizon',()=>{
+ const adapter=defaultEdgeAdapters().find(item=>item.id==='options-spread')
+ const row={at:'2026-12-14T20:01:53Z',expectedMovePct:.008,atmIvPct:.2756,spreadPct:.02,returnPct:.01,horizonHours:1}
+ assert.equal(adapter.evaluate([row]).trades,1)
+ assert.equal(adapter.evaluate([{...row,expectedMovePct:.003}]).trades,0)
+})
+
 test('kalshi adapter skips unsettled contracts instead of booking losses',()=>{
  const adapter=defaultEdgeAdapters().find(item=>item.id==='kalshi-maker')
  const row={at:'2026-01-01T00:00:00Z',yesPrice:.4,fairProbability:.8}

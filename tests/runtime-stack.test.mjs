@@ -68,6 +68,8 @@ test('underlying bars pipeline feeds bliss edge lab evidence read-only',()=>{
  assert.match(compose,/underlying-bars:[\s\S]*?--edge-export[\s\S]*?\/data\/options-spread\.json/)
  assert.match(compose,/underlying-bars:[\s\S]*?--spy-rules-export[\s\S]*?\/data\/spy-rules\.json/)
  assert.match(compose,/underlying-bars-data:\/data/)
+ assert.match(compose,/chain-timeseries\.sqlite3:\/seed\/chain-timeseries\.sqlite3:ro/)
+ assert.match(compose,/--seed-db/)
  assert.match(compose,/underlying-bars-data:\/edge-data:ro/)
  assert.match(compose,/record-report-interval/)
 

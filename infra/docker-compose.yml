@@ -80,10 +80,15 @@ services:
       - /data/options-spread.json
       - --spy-rules-export
       - /data/spy-rules.json
+      - --horizon-hours
+      - "${OPTIONS_EDGE_HORIZON_HOURS:-1}"
+      - --seed-db
+      - /seed/chain-timeseries.sqlite3
       - --loop-minutes
       - "${UNDERLYING_BARS_LOOP_MINUTES:-15}"
     volumes:
       - underlying-bars-data:/data
+      - ../../sas-geo-intelligence/trading-desk/intelligence/chain-timeseries.sqlite3:/seed/chain-timeseries.sqlite3:ro
     restart: unless-stopped
 
   mooney-recorder:
