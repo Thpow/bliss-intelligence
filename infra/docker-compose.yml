@@ -115,6 +115,7 @@ services:
       BIND_HOST: 0.0.0.0
       PORT: "4317"
       WWV_API_URL: http://wwv-server:8080
+      SAS_DESK_LATEST: /sas-intelligence/latest.md
       CROSS_SERVICE_SECRET: ${CROSS_SERVICE_SECRET:?set CROSS_SERVICE_SECRET in the environment}
       ATLAS_API_KEYS: ${ATLAS_API_KEYS:-}
       ATLAS_OPERATOR_TOKEN: ${ATLAS_OPERATOR_TOKEN:-}
@@ -127,6 +128,7 @@ services:
       - bliss-runtime:/app/runtime
       - underlying-bars-data:/edge-data:ro
       - mooney-recorder-data:/mooney-recorder:ro
+      - ../../sas-geo-intelligence/trading-desk/intelligence:/sas-intelligence:ro
       - bliss-vault:/app/vault
       - bliss-mailbox:/app/mailbox
     healthcheck:
