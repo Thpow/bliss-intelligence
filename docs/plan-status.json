@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-15T11:58:17.797746Z",
+  "updated": "2026-12-15T15:11:05.143438Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -95,8 +95,8 @@
     },
     "M2.2": {
       "status": "blocked",
-      "notes": "Compose runtime, restart policies and one-command local startup are implemented and live locally. Verified runtime evidence includes active PC3:exit-engine and PC3:desk_loop heartbeats with no agent session, slack-bridge decoupled from the bliss-server network namespace so recreations restart cleanly, and healthy bliss/postgres/redis/wwv/recorder services. Formal acceptance remains blocked until the operator completes M2.1 host/secrets.",
-      "updated": "2026-12-15T11:58:17.797746Z"
+      "notes": "Compose runtime, restart policies and one-command local startup are implemented and live locally, including active PC3 heartbeats without an agent session. Runtime-lane hardening is still being rebased to cover underlying-bars and fresher service health evidence; formal acceptance remains blocked by M2.1 host/secrets because production always-on hosting is a human decision.",
+      "updated": "2026-12-15T15:11:05.143438Z"
     },
     "M2.3": {
       "status": "blocked",
@@ -130,8 +130,8 @@
     },
     "M2.9": {
       "status": "blocked",
-      "notes": "Mindstream ingest is live in the local compose runtime with 5 flowing sources (sas-desk, pulse-feed, wwv-ai, kalshi-market, polymarket-market), dedupe/quarantine accounting, and local acceptance flags for >=4 sources and <2 minute latency true. Production acceptance remains blocked by the M2.1/M2.2 runtime chain and continuous upstream freshness proof.",
-      "updated": "2026-12-15T11:58:17.797746Z"
+      "notes": "Mindstream ingest is live with five source lanes, schema validation, source-isolated failures, deterministic wwv fingerprinting and dedupe/quarantine accounting after PR #136. Live local evidence currently shows five rows flowing but latencyUnder2Min false because the VM sas-desk/pulse inputs are stale snapshots rather than production-fresh desk evidence; acceptance remains blocked by the runtime chain.",
+      "updated": "2026-12-15T15:11:05.143438Z"
     },
     "M2.10": {
       "status": "in_progress",
@@ -145,13 +145,13 @@
     },
     "M3.2": {
       "status": "blocked",
-      "notes": "Replay fitness now includes deterministic out-of-sample double-cost, adverse-fill and sparse-liquidity stress regimes, epsilon-safe incumbent comparison, and continuous harness-version invalidation. Live 2026-12-15 scan resealed all datasets under stress-gates-v1; Kalshi has 287 nonzero OOS trades and is truthfully rejected (net -113.19, all three stress regimes ruined). Acceptance remains blocked until M3.1 accumulates sufficient real recorded books and the runtime chain is complete.",
-      "updated": "2026-12-15T11:15:52.954264+00:00"
+      "notes": "Replay fitness now includes deterministic stress regimes, epsilon-safe incumbent comparison, finite metric validation, explicit train/OOS windows and an idempotent run manifest/outbox after PR #135. Continuous scans key dataset hashes and harness versions; full acceptance still requires trustworthy real strategy replay evidence rather than only truthful rejection evidence.",
+      "updated": "2026-12-15T15:11:05.143438Z"
     },
     "M3.3": {
       "status": "blocked",
-      "notes": "Three adapters share the walk-forward harness and write sealed cited verdicts. Live evidence now includes nonzero Kalshi replay plus truthful zero-trade options/SPY rejections; formal acceptance remains blocked by M3.2 real replay evidence and dependency-chain completion.",
-      "updated": "2026-12-15T11:15:52.954264+00:00"
+      "notes": "Three adapters share the walk-forward harness and write sealed cited verdicts. Live evidence includes nonzero Kalshi replay plus truthful zero-trade options/SPY rejections, with crash-recoverable idempotent outbox semantics after PR #135. Formal acceptance remains blocked by M3.2 real positive-edge evidence and dependency-chain completion.",
+      "updated": "2026-12-15T15:11:05.143438Z"
     },
     "M3.4": {
       "status": "blocked",
@@ -185,8 +185,8 @@
     },
     "M4.2": {
       "status": "blocked",
-      "notes": "Living Earth now consumes the Rust wwv ingest/API boundary without vendored ELv2 code and renders the globe, coastlines, graticule and 10k-scale entity field through a WebGL renderer with click-to-corpus evidence; formal acceptance remains blocked by M2.1/M2.2 and final runtime-chain validation.",
-      "updated": "2026-12-15T10:45:57.644147Z"
+      "notes": "Living Earth consumes the Rust wwv ingest/API boundary without vendored ELv2 code and renders 10k-scale entities through WebGL with coastlines, click-to-corpus evidence, cached world geometry after PR #134, and source-to-entity catalog linkage after PR #137. Formal acceptance remains blocked by dependency-chain completion and representative interactive-framerate evidence.",
+      "updated": "2026-12-15T15:11:05.143438Z"
     },
     "M4.3": {
       "status": "blocked",
@@ -220,8 +220,8 @@
     },
     "M4.9": {
       "status": "blocked",
-      "notes": "Per-engine cockpits, mission control and visual verification exist; final \u22645-second screenshot acceptance is blocked by dependency-chain completion and final evidence review.",
-      "updated": "2026-12-15T08:39:06.546550Z"
+      "notes": "Per-engine cockpits, mission control and visual verification exist. Live post-deploy verification on 2026-12-15 passed 18/19 views; Atlas content was complete but the software-rendered VM wall-clock probe was about 6.5s versus the 5s screenshot gate, so dense-render optimization and final evidence review remain open.",
+      "updated": "2026-12-15T15:11:05.143438Z"
     },
     "M4.10": {
       "status": "completed",
@@ -275,8 +275,8 @@
     },
     "M6.3": {
       "status": "blocked",
-      "notes": "Alert-product ingestion, labeling and precision cockpit are implemented with live SEC alerts; acceptance requires two weeks of operator labels and \u226570% precision.",
-      "updated": "2026-12-15T08:39:06.546550Z"
+      "notes": "Alert-product ingestion, labeling and precision cockpit are implemented with live SEC alerts and truthful append-only/latest-wins operator labels. Acceptance requires two weeks of operator labels and >=70% precision; implementation alone is not acceptance.",
+      "updated": "2026-12-15T15:11:05.143438Z"
     },
     "M6.4": {
       "status": "human_required",
