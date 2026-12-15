@@ -21,7 +21,8 @@
     "eval:grader:all": "node tools/grader-eval.mjs --provider=all --report=runtime/grader-eval.json",
     "eval:delta": "node tools/eval-delta.mjs",
     "visual:verify": "node tools/visual-verify.mjs",
-    "verify:atlas": "node tools/atlas-acceptance.mjs"
+    "verify:atlas": "node tools/atlas-acceptance.mjs",
+    "verify:restart": "node infra/restart-evidence.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
