@@ -365,6 +365,46 @@ export function alertPrecision(alerts,labels){
  return Object.values(byType).sort((a,b)=>a.type.localeCompare(b.type))
 }
 
+export function alertLabelQueue(alerts,labels,{limit=null}={}){
+ const latest=latestAlertLabels(labels)
+ const severityOrder={critical:0,warning:1,info:2}
+ const typeOrder=type=>['sec-late-filing','grid-power','macro-surprise','hormuz-transit'].includes(type)?0:type==='correlation'?1:type==='world-event'?2:3
+ const rows=[]
+ for(const alert of alerts||[]){
+  const latestLabel=latest.get(alert.id)?.label
+  if(latestLabel==='true_positive'||latestLabel==='false_positive')continue
+  const type=alertType(alert.sourceRef)
+  const state=latestLabel==='unclear'?'unclear':'unlabeled'
+  rows.push({
+   sort:{
+    state:state==='unlabeled'?0:1,
+    severity:severityOrder[alert.severity]??3,
+    type:typeOrder(type),
+    at:+new Date(alert.at)||0,
+    sourceRef:String(alert.sourceRef||'')
+   },
+   alertId:alert.id,
+   type,
+   label:state,
+   priorityReason:state==='unclear'?'unclear label needs resolution; higher severity and older evidence first':'unlabeled alert; higher severity and older evidence first',
+   evidencePacket:{
+    type,
+    sourceRef:alert.sourceRef,
+    at:alert.at,
+    severity:alert.severity,
+    centerId:alert.centerId,
+    mode:alert.mode,
+    source:alert.source,
+    entityRefs:[...(alert.entityRefs||[])],
+    message:alert.message
+   }
+  })
+ }
+ rows.sort((a,b)=>a.sort.state-b.sort.state||a.sort.severity-b.sort.severity||a.sort.type-b.sort.type||a.sort.at-b.sort.at||a.sort.sourceRef.localeCompare(b.sort.sourceRef))
+ const limited=Number.isFinite(limit)?rows.slice(0,Math.max(0,limit)):rows
+ return limited.map(({sort,...row},index)=>({...row,queueRank:index+1}))
+}
+
 export function readAlertEvents(dir){
  const file=join(dir,'Alert.jsonl')
  if(!existsSync(file))return []
@@ -530,6 +570,7 @@ export function atlasAlertsReport(dir='runtime/atlas-alerts',{limit=100}={}){
  const labels=readAlertLabels(dir)
  const latest=latestAlertLabels(labels)
  const precision=alertPrecision(allAlerts,labels)
+ const labelQueue=alertLabelQueue(allAlerts,labels)
  return {
   generatedAt:new Date().toISOString(),
   alerts,
@@ -538,6 +579,13 @@ export function atlasAlertsReport(dir='runtime/atlas-alerts',{limit=100}={}){
   severities:alerts.reduce((acc,alert)=>({...acc,[alert.severity]:(acc[alert.severity]||0)+1}),{}),
   labelStates:Object.fromEntries([...latest.entries()].map(([alertId,row])=>[alertId,row.label])),
   precision,
+  labelQueue:labelQueue.slice(0,24),
+  labelQueueSummary:{
+   unresolved:labelQueue.length,
+   unlabeled:labelQueue.filter(row=>row.label==='unlabeled').length,
+   unclear:labelQueue.filter(row=>row.label==='unclear').length,
+   returned:Math.min(24,labelQueue.length)
+  },
   labelAcceptance:{
    evaluatedTypes:precision.length,
    acceptedTypes:precision.filter(row=>row.acceptanceMet).length,

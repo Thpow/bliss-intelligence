@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,readFileSync,rmSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {appendAlertEvents,appendAlertLabel,alertPrecision,alertType,atlasAlertsReport,authorizeApiKey,createRateLimiter,deriveAtlasAlerts,deriveProductAlerts,deliverAlertWebhooks,ingestAtlasAlerts,normalizeHormuzTransitInput,normalizeSecLateFilingInput,parseApiKeys,authorizeOperatorToken,readAlertEvents,readAlertLabels,webhookSignature} from '../atlas/alerts.mjs'
+import {appendAlertEvents,appendAlertLabel,alertLabelQueue,alertPrecision,alertType,atlasAlertsReport,authorizeApiKey,createRateLimiter,deriveAtlasAlerts,deriveProductAlerts,deliverAlertWebhooks,ingestAtlasAlerts,normalizeHormuzTransitInput,normalizeSecLateFilingInput,parseApiKeys,authorizeOperatorToken,readAlertEvents,readAlertLabels,webhookSignature} from '../atlas/alerts.mjs'
 import {validateContract} from '../contracts/index.mjs'
 
 const policy={default:'deny',sources:{'earth.hormuz-crossings':{license:'CC BY 4.0',attribution:'Fixture attribution'}}}
@@ -224,6 +224,35 @@ test('label evidence requires a fourteen-day span and reports precision acceptan
  assert.equal(weakenedReport.labelAcceptance.insufficientEvidence[0].evidenceState,'below-precision-target')
 })
 
+test('label queue prioritizes unresolved alerts with derived evidence packets',t=>{
+ const dir=tmpdirPath()
+ t.after(()=>rmSync(dir,{recursive:true,force:true}))
+ const row=(id,sourceRef,severity,at)=>({schemaVersion:1,id,at,centerId:'PC2',mode:'paper',source:'atlas-alerts',sourceRef,severity,message:`${id} derived alert evidence`,entityRefs:[`${id}-entity`]})
+ const alerts=[
+  row('sec-critical-old','atlas:product:sec-late-filing:fixture:a','critical','2026-12-01T00:00:00Z'),
+  row('world-critical-new','wwv:world:fixture:b','critical','2026-12-02T00:00:00Z'),
+  row('sec-warning-older','atlas:product:sec-late-filing:fixture:c','warning','2026-11-30T00:00:00Z'),
+  row('macro-critical-unclear','atlas:product:macro-surprise:fixture:d','critical','2026-11-29T00:00:00Z'),
+  row('sec-decided','atlas:product:sec-late-filing:fixture:e','critical','2026-11-28T00:00:00Z')
+ ]
+ appendAlertEvents(dir,alerts)
+ appendAlertLabel(dir,{alertId:'macro-critical-unclear',label:'unclear',at:'2026-12-15T01:00:00Z'})
+ appendAlertLabel(dir,{alertId:'sec-decided',label:'false_positive',at:'2026-12-15T01:01:00Z'})
+ const queue=alertLabelQueue(readAlertEvents(dir),readAlertLabels(dir))
+ assert.deepEqual(queue.map(item=>item.alertId),['sec-critical-old','world-critical-new','sec-warning-older','macro-critical-unclear'])
+ assert.deepEqual(queue.map(item=>item.label),['unlabeled','unlabeled','unlabeled','unclear'])
+ assert.equal(queue[0].queueRank,1)
+ assert.equal(queue[0].priorityReason,'unlabeled alert; higher severity and older evidence first')
+ assert.equal(queue[3].priorityReason,'unclear label needs resolution; higher severity and older evidence first')
+ assert.deepEqual(Object.keys(queue[0].evidencePacket).sort(),['at','centerId','entityRefs','message','mode','severity','source','sourceRef','type'].sort())
+ assert.equal(queue[0].evidencePacket.sourceRef,'atlas:product:sec-late-filing:fixture:a')
+ assert.equal(queue[0].evidencePacket.message,'sec-critical-old derived alert evidence')
+ assert.deepEqual(alertLabelQueue(readAlertEvents(dir),readAlertLabels(dir),{limit:2}).map(item=>item.alertId),['sec-critical-old','world-critical-new'])
+ const report=atlasAlertsReport(dir)
+ assert.deepEqual(report.labelQueueSummary,{unresolved:4,unlabeled:3,unclear:1,returned:4})
+ assert.deepEqual(report.labelQueue.map(item=>item.alertId),queue.map(item=>item.alertId))
+})
+
 test('atlas ingest fetches internal wwv intelligence and stores derived alerts',async()=>{
  const dir=tmpdirPath()
  try{
@@ -305,9 +334,10 @@ test('atlas cockpit exposes truthful operator labeling controls',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
  const docs=readFileSync(new URL('../docs/atlas-alerts.md',import.meta.url),'utf8')
- for(const needle of ['alertConsole','atlas-alerts-cockpit','data-alert-label','TYPES AT M6.3 EVIDENCE','/14d','evidenceState','coverage','decided','true_positive','false_positive','unclear'])assert.ok(app.includes(needle),needle)
- for(const needle of ['.alertconsole','.alertrow','.labelbtn.active'])assert.ok(css.includes(needle),needle)
+ for(const needle of ['alertConsole','atlas-alerts-cockpit','data-alert-label','TYPES AT M6.3 EVIDENCE','/14d','evidenceState','coverage','decided','true_positive','false_positive','unclear','labelQueue','evidence packet','queuepriority','aria-label','unresolved shown'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['.alertconsole','.alertrow','.labelbtn.active','.labelbtn:focus-visible'])assert.ok(css.includes(needle),needle)
  assert.ok(docs.includes('must not be marked complete from implementation alone'))
+ assert.ok(docs.includes('without auto-labeling'))
 })
 
 test('server wires atlas api, operator endpoints and scheduled delivery',()=>{
