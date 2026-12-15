@@ -107,6 +107,7 @@ test('atlas uses density-aware cached rendering for very large entity sets',()=>
  assert.ok(unified.includes('if(layers.routes&&!dense&&!reduced)'),'dense mode must skip animated route pulses')
  assert.ok(unified.includes('if(!reduced&&!dense)scheduleCanvasFrame(canvas,paint)'),'dense mode must not run a constant ambient repaint loop')
  assert.ok(unified.includes('const occupied=new Set()'),'dense mode must spatially deduplicate saturated point clusters')
+assert.ok(unified.includes('denseContext.putImageData(image,0,0)'),'dense mode must batch rasterize point clouds')
  const market=readFileSync(new URL('../market.mjs',import.meta.url),'utf8')
  assert.ok(market.includes('events:located.slice(0,10000)'))
 })

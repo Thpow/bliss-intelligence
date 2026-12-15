@@ -750,6 +750,17 @@ function unified(canvas){
   const staticCanvas=document.createElement('canvas')
   staticCanvas.width=w;staticCanvas.height=h
   const staticContext=staticCanvas.getContext('2d')
+  const denseCanvas=document.createElement('canvas')
+  denseCanvas.width=w;denseCanvas.height=h
+  const denseContext=denseCanvas.getContext('2d')
+  const rgbCache=new Map()
+  const rgb=color=>{
+   if(!rgbCache.has(color)){
+    const value=parseInt(color.slice(1),16)
+    rgbCache.set(color,[(value>>16)&255,(value>>8)&255,value&255])
+   }
+   return rgbCache.get(color)
+  }
   const path=d3.geoPath(proj,staticContext)
   let staticKey=''
   function paintStatic(){
@@ -779,15 +790,26 @@ function unified(canvas){
       }
     }
     if(dense){
+      const image=denseContext.createImageData(w,h)
+      const pixels=image.data
       for(const [color,events] of byTheme){
-        x.fillStyle=color+'a8'
-        x.beginPath()
+        const [red,green,blue]=rgb(color)
         for(const e of events){
-          x.moveTo(e.p[0]+1.6,e.p[1])
-          x.arc(e.p[0],e.p[1],1.6,0,Math.PI*2)
+          const cx=Math.round(e.p[0]),cy=Math.round(e.p[1])
+          for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
+           const px=cx+ox,py=cy+oy
+           if(px<0||px>=w||py<0||py>=h)continue
+           const corner=ox!==0&&oy!==0
+           const alpha=ox===0&&oy===0?210:corner?72:132
+           const offset=(py*w+px)*4
+           if(pixels[offset+3]<alpha){
+            pixels[offset]=red;pixels[offset+1]=green;pixels[offset+2]=blue;pixels[offset+3]=alpha
+           }
+          }
         }
-        x.fill()
       }
+      denseContext.putImageData(image,0,0)
+      x.drawImage(denseCanvas,0,0)
     }else{
       for(const e of pts){
         x.fillStyle=x.shadowColor=themes[e.theme]||'#81bdf7';x.shadowBlur=7
