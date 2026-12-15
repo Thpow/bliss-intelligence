@@ -41,3 +41,28 @@ test('contract keys are stable across open and close legs',()=>{
  const close=orders.find(order=>order.id.startsWith('6b0eea1b'))
  assert.equal(contractKey(open),contractKey(close))
 })
+
+test('exact broker reconciliation snapshots make a round trip broker verified and replace order intent',()=>{
+ const entry=JSON.parse(JSON.stringify(orders.find(order=>order.id.startsWith('6b0db023'))))
+ const exit=JSON.parse(JSON.stringify(orders.find(order=>order.id.startsWith('6b0eea1b'))))
+ entry.response.reconciliation={state:'filled',processedQuantity:1,processedPremium:100,processedPremiumPerUnit:100,updatedAt:'2026-12-01T15:00:00Z'}
+ exit.response.reconciliation={state:'filled',processedQuantity:1,processedPremium:120,processedPremiumPerUnit:120,updatedAt:'2026-12-02T15:00:00Z'}
+ exit.status='filled'
+ const result=attributeRoundTrips([entry,exit])
+ assert.equal(result.summary.count,1)
+ assert.equal(result.summary.brokerVerifiedCount,1)
+ assert.equal(result.trips[0].entryDebitUsd,100)
+ assert.equal(result.trips[0].exitProceedsUsd,120)
+ assert.equal(result.trips[0].netPnlUsd,19.88)
+ assert.equal(result.trips[0].evidence,'broker-verified-round-trip')
+})
+
+test('filled status without matching broker reconciliation remains unverified',()=>{
+ const entry=JSON.parse(JSON.stringify(orders.find(order=>order.id.startsWith('6b0db023'))))
+ const exit=JSON.parse(JSON.stringify(orders.find(order=>order.id.startsWith('6b0eea1b'))))
+ exit.status='filled'
+ const result=attributeRoundTrips([entry,exit])
+ assert.equal(result.summary.count,1)
+ assert.equal(result.summary.brokerVerifiedCount,0)
+ assert.ok(result.trips[0].evidence.includes('close-intent'))
+})

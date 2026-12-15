@@ -41,6 +41,22 @@ export function theoryIdFor(entry,exit){
  return explicitTheoryId(entry.thesis)||explicitTheoryId(exit?.request?.exit?.reason)||`LEGACY-${String(entry.signalId||entry.id).slice(0,12).toUpperCase()}`
 }
 
+export function brokerFillEvidence(order){
+ const reconciliation=order.response?.reconciliation||{}
+ const state=String(reconciliation.state||'')
+ const processedQuantity=Number(reconciliation.processedQuantity)
+ const processedPremium=Number(reconciliation.processedPremium)
+ const quantity=Number(order.quantity||0)
+ if(state!=='filled'||!Number.isFinite(processedQuantity)||!Number.isFinite(processedPremium)||Math.abs(processedQuantity-quantity)>1e-6||Math.abs(processedPremium)<=0)return null
+ return {
+  quantity:processedQuantity,
+  premiumUsd:Math.abs(processedPremium),
+  premiumPerUnitUsd:Math.abs(Number(reconciliation.processedPremiumPerUnit)||0),
+  updatedAt:reconciliation.updatedAt||null,
+  lastTransactionAt:reconciliation.lastTransactionAt||null
+ }
+}
+
 function exitMark(exit){
  const data=exit.request?.exit||{}
  if(Number.isFinite(Number(data.mark)))return Number(data.mark)*100*Number(exit.quantity||1)
@@ -96,12 +112,14 @@ export function attributeRoundTrips(orders,{through=null,theoryAudit=false,cente
   const rollMigration=/roll_into/i.test(exitReason)
   if(theoryAudit&&(!theoryDriven||rollMigration))continue
   const quantity=Number(entry.quantity||1)
-  const entryDebitUsd=(Number(entry.estimatedPremiumUsd)||Number(entry.limitPrice)*100*quantity)
-  const exitProceedsUsd=Number(exit.request?.exit?.estimatedProceedsUsd)||Number(exit.limitPrice)*100*quantity
+  const entryEvidence=brokerFillEvidence(entry)
+  const exitEvidence=brokerFillEvidence(exit)
+  const entryDebitUsd=entryEvidence?entryEvidence.premiumUsd:(Number(entry.estimatedPremiumUsd)||Number(entry.limitPrice)*100*quantity)
+  const exitProceedsUsd=exitEvidence?exitEvidence.premiumUsd:(Number(exit.request?.exit?.estimatedProceedsUsd)||Number(exit.limitPrice)*100*quantity)
   const feesUsd=fee(entry)+fee(exit)
   const markValueUsd=exitMark(exit)
   const grossEdgeUsd=money(markValueUsd-entryDebitUsd)
-  const executionCostUsd=money(Math.max(0,markValueUsd-exitProceedsUsd)+feesUsd)
+  const executionCostUsd=money(markValueUsd-exitProceedsUsd+feesUsd)
   const netPnlUsd=money(exitProceedsUsd-entryDebitUsd-feesUsd)
   const riskUsd=money(entryDebitUsd+fee(entry))
   const r=riskUsd?money(netPnlUsd/riskUsd):0
@@ -125,8 +143,9 @@ export function attributeRoundTrips(orders,{through=null,theoryAudit=false,cente
    r,
    outcome:netPnlUsd>0?'win':netPnlUsd<0?'loss':'flat',
    exitReason:exit.request?.exit?.reason||'close',
-   evidence:exit.status==='filled'?'broker-filled-close':`${exit.status}-close-intent reconstructed for audit`,
-   brokerVerified:exit.status==='filled',
+   evidence:entryEvidence&&exitEvidence?'broker-verified-round-trip':exitEvidence?'broker-verified-close; entry fill evidence missing':`${exit.status}-close-intent reconstructed for audit`,
+   brokerVerified:Boolean(entryEvidence&&exitEvidence),
+   brokerEvidence:{entry:entryEvidence,exit:exitEvidence},
    attribution:attributionSplit({entry,exit,grossEdgeUsd,executionCostUsd}),
    thesis:entry.thesis||''
   })
@@ -136,6 +155,6 @@ export function attributeRoundTrips(orders,{through=null,theoryAudit=false,cente
   trips,
   summary:summarizeTrips(trips),
   theoryAudit,
-  methodology:'Historical exits are reconstructed from the latest close order per contract. Most sas close records are unconfirmed, so values are conservative order-intent audits, not broker fill truth. Gross edge is mark value minus entry debit; haircut is execution shortfall plus recorded review fees; thesis/timing/exit split the gross edge with transparent deterministic weights and reconcile exactly to net P&L.'
+  methodology:'Historical exits are reconstructed from the latest close order per contract. Most sas close records are unconfirmed, so values are conservative order-intent audits unless both orders carry exact broker reconciliation snapshots with matching filled quantity and nonzero processed premium. Gross edge is mark value minus entry debit; haircut is execution shortfall plus recorded review fees; thesis/timing/exit split the gross edge with transparent deterministic weights and reconcile exactly to net P&L.'
  }
 }
