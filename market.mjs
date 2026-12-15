@@ -91,6 +91,28 @@ function theories(){
 }
 
 
+export function representativeEvents(events,limit=10000){
+ if(events.length<=limit)return events
+ const groups=new Map()
+ for(const event of events){
+  const kind=event.kind||'event'
+  if(!groups.has(kind))groups.set(kind,[])
+  groups.get(kind).push(event)
+ }
+ const selected=[]
+ while(selected.length<limit){
+  let advanced=false
+  for(const group of groups.values()){
+   if(!group.length)continue
+   selected.push(group.shift())
+   advanced=true
+   if(selected.length>=limit)break
+  }
+  if(!advanced)break
+ }
+ return selected
+}
+
 export function deskFromIntelligence(snapshot,{source='wwv:market-intelligence'}={}){
   const news=Array.isArray(snapshot?.news)?snapshot.news:[]
   const correlations=Array.isArray(snapshot?.correlations)?snapshot.correlations:[]
@@ -103,7 +125,7 @@ export function deskFromIntelligence(snapshot,{source='wwv:market-intelligence'}
     if(entity&&ticker&&!tickerByEntity.has(entity))tickerByEntity.set(entity,ticker)
   }
   const worldEvents=Array.isArray(snapshot?.worldEvents)?snapshot.worldEvents:Array.isArray(snapshot?.world_events)?snapshot.world_events:[]
-  const events=worldEvents.slice(0,10000).map((event,index)=>{
+  const events=representativeEvents(worldEvents).map((event,index)=>{
     const entity=event.entityId||event.entity_id||`entity-${index+1}`
     return {
       id:`wwv-${entity}`,
