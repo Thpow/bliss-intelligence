@@ -1024,6 +1024,66 @@ function pipelineView(){
   </section>`).join('')}</div>
   <small>States derive only from runtime heartbeats and ledger activity; missing runtimes remain idle rather than fabricated active.</small></article>`
 }
+function budgetCellId(center,mode){
+ return [center,mode].map(encodeURIComponent).join(':')
+}
+function budgetObservatory(centers){
+ const rows=centers||[]
+ const cells=rows.flatMap(([center,value],centerIndex)=>Object.entries(value.modes||{}).map(([mode,data])=>({center,label:value.label||center,mode,data,centerIndex})))
+ if(!cells.length)return `<section class="budgetobservatory"><div class="row"><h3>Capacitor gate constellation</h3><small>NO BUDGET CENTERS CONFIGURED</small></div><div class="budgetobszero"><b>NO CAP GATES</b><p>No budget center/mode caps are configured, so no consumption orbit is drawn. This empty scaffold does not imply hidden spending.</p></div></section>`
+ const count=rows.length
+ const xFor=index=>count===1?206:54+index*(152/(count-1))
+ const modeY={paper:29,live:89}
+ const positioned=cells.map(cell=>{
+  const cx=xFor(cell.centerIndex),cy=modeY[cell.mode]??58
+  const daily=Number(cell.data.cap?.daily||0),perTrade=Number(cell.data.cap?.perTrade||0),used=Number(cell.data.used||0)
+  const usage=daily?used/daily:0
+  const breach=used>daily||(cell.data.trades||[]).some(trade=>trade.overPerTrade||trade.wouldExceedDaily)
+  const tone=breach?'breach':(cell.data.trades||[]).length?'consuming':'dormant'
+  return {...cell,cx,cy,daily,perTrade,used,usage,breach,tone,id:budgetCellId(cell.center,cell.mode)}
+ })
+ const links=rows.map(([center],centerIndex)=>{
+  const x=xFor(centerIndex)
+  return `<line class="budgetmodelink" x1="${x.toFixed(2)}" y1="${modeY.paper}" x2="${x.toFixed(2)}" y2="${modeY.live}"><title>${esc(center)} paper/live comparison axis · modes remain separate; no transfer is implied</title></line>`
+ }).join('')
+ const scan=[20,59,104].map(y=>`<line class="budgetscan" x1="10" y1="${y}" x2="250" y2="${y}"/>`).join('')
+ const provenance=positioned.map(cell=>{
+  const bend=cell.cy<59?-8:8
+  return `<path class="budgetprovenance ${cell.tone}" d="M130 58 Q${((130+cell.cx)/2).toFixed(2)} ${((58+cell.cy)/2+bend).toFixed(2)} ${cell.cx.toFixed(2)} ${cell.cy.toFixed(2)}"><title>ledger derivation provenance for ${esc(cell.center)} ${esc(cell.mode)} · accounting evidence axis, not cash movement</title></path>`
+ }).join('')
+ const ledgerHub=`<g class="budgetledgerhub"><circle class="hubhalo" cx="130" cy="58" r="15"/><circle class="huborbit" cx="130" cy="58" r="11"/><circle class="hubcore" cx="130" cy="58" r="7"/><text x="130" y="56.5">LEDGER</text><text class="hubsub" x="130" y="61.5">SAME-DAY</text></g>`
+ const rowLabels=[['PAPER',modeY.paper],['LIVE',modeY.live]].map(([label,y])=>`<text class="budgetrowlabel" x="6" y="${y+1}">${label}</text>`).join('')
+ const nodeHtml=positioned.map(cell=>{
+  const ticks=Array.from({length:12},(_,tick)=>{
+   const angle=tick*Math.PI/6
+   const inner=14.5,outer=tick%3?16.1:17.2
+   return `<line class="budgetcaptick" x1="${(cell.cx+inner*Math.cos(angle)).toFixed(2)}" y1="${(cell.cy+inner*Math.sin(angle)).toFixed(2)}" x2="${(cell.cx+outer*Math.cos(angle)).toFixed(2)}" y2="${(cell.cy+outer*Math.sin(angle)).toFixed(2)}"/>`
+  }).join('')
+  const capAngle=-Math.PI/2+(cell.daily?Math.min(1,cell.perTrade/cell.daily):0)*Math.PI*2
+  const beadCount=Math.min(16,(cell.data.trades||[]).length)
+  const beads=(cell.data.trades||[]).slice(0,16).map((trade,index)=>{
+   const angle=-Math.PI/2+index*(Math.PI*2/Math.max(3,beadCount))
+   const x=cell.cx+21.5*Math.cos(angle),y=cell.cy+21.5*Math.sin(angle)
+   return `<circle class="budgettradebead ${trade.overPerTrade||trade.wouldExceedDaily?'over':''}" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="1.25"><title>${esc(trade.symbol)} · ${esc(trade.status)} · cost ${esc(usd(trade.cost))} · cumulative ${esc(usd(trade.before))} → ${esc(usd(trade.after))}</title></circle>`
+  }).join('')
+  const usagePct=Math.min(100,cell.usage*100).toFixed(2)
+  const usageLabel=cell.daily?`${Math.round(cell.usage*100)}%`:'NO CAP'
+  return `<g class="budgetnode ${cell.tone}" data-budget-cell="${esc(cell.id)}" tabindex="0" role="button" aria-label="Inspect ${esc(cell.center)} ${esc(cell.mode)} budget gate evidence"><title>${esc(cell.center)} ${esc(cell.mode.toUpperCase())} · used ${esc(usd(cell.used))} of ${esc(usd(cell.daily))} · ${Number(cell.data.trades?.length||0)} cap-consuming orders</title>${ticks}<circle class="budgetnodehalo" cx="${cell.cx}" cy="${cell.cy}" r="18.8"/><circle class="budgetcapbase" cx="${cell.cx}" cy="${cell.cy}" r="14.7"/><circle class="budgetusagearc" cx="${cell.cx}" cy="${cell.cy}" r="14.7" pathLength="100" stroke-dasharray="${usagePct} 100" transform="rotate(-90 ${cell.cx} ${cell.cy})"/><line class="budgetpertradetick" x1="${(cell.cx+11.8*Math.cos(capAngle)).toFixed(2)}" y1="${(cell.cy+11.8*Math.sin(capAngle)).toFixed(2)}" x2="${(cell.cx+18.4*Math.cos(capAngle)).toFixed(2)}" y2="${(cell.cy+18.4*Math.sin(capAngle)).toFixed(2)}"><title>per-trade cap threshold ${esc(usd(cell.perTrade))} inside daily cap ${esc(usd(cell.daily))}</title></line>${beads}<circle class="budgetcore" cx="${cell.cx}" cy="${cell.cy}" r="8.2"/><text class="budgetusagevalue" x="${cell.cx}" y="${cell.cy-1}">${esc(usageLabel)}</text><text class="budgetcoresub" x="${cell.cx}" y="${cell.cy+3.7}">USED</text><text class="budgetnodelabel" x="${cell.cx}" y="${cell.cy-23}">${esc(cell.center)} · ${esc(cell.mode.toUpperCase())}</text><text class="budgetnodevalue" x="${cell.cx}" y="${cell.cy+27.2}">${esc(usd(cell.used))} / ${esc(usd(cell.daily))} · ${Number(cell.data.skippedCount||0)} SKIP</text></g>`
+ }).join('')
+ const consuming=positioned.reduce((sum,cell)=>sum+Number(cell.data.trades?.length||0),0)
+ const skipped=positioned.reduce((sum,cell)=>sum+Number(cell.data.skippedCount||0),0)
+ const breaches=positioned.filter(cell=>cell.breach).length
+ const summary=consuming?`${consuming} CAP-CONSUMING ORDERS · ${skipped} FILTER REJECTIONS`:`0 CAP-CONSUMING ORDERS · ${skipped} FILTER REJECTIONS · STRUCTURE ONLY`
+ return `<section class="budgetobservatory"><div class="row"><h3>Capacitor gate constellation</h3><small>LEDGER-MATCHED ORBITS · PAPER/LIVE SEPARATED</small></div><div class="budgetlegend"><span><i class="consumekey"></i>consuming within caps</span><span><i class="breachkey"></i>cap breach evidence</span><span><i class="dormantkey"></i>dormant / no orders</span><span><i class="beadkey"></i>ledger order bead</span><b>${esc(summary)}${breaches?` · ${breaches} BREACH`:''}</b></div><div class="budgetfieldwrap"><svg class="budgetfield" viewBox="0 0 260 126" role="group" aria-label="Dense luminous budget capacitor constellation"><rect class="budgetaura" x="8" y="6" width="244" height="114" rx="20"/>${scan}${provenance}${links}${ledgerHub}${rowLabels}${nodeHtml}</svg></div><small>Ring fill is exact same-day cap-consuming buy-order usage. The radial tick marks each mode's per-trade cap threshold; beads are actual ledger orders in chronological orbit positions. Filter rejections are counted as skips but never consume budget. Provenance lines are derivation axes, not cash movement. Select a capacitor for exact derivation evidence.</small></section>`
+}
+function budgetModeDetail(encoded){
+ const [center,mode]=String(encoded).split(':').map(decodeURIComponent)
+ const cell=budgetGate?.centers?.[center]?.modes?.[mode]
+ if(!cell)return
+ const trades=(cell.trades||[]).slice(0,8).map((trade,index)=>`<div class="tracechainrow"><b>${String(index+1).padStart(2,'0')} · ${esc(trade.symbol)}</b><small>${esc(trade.status)} · ${trade.placedAt?esc(new Date(trade.placedAt).toLocaleString()):'no placed timestamp'}</small><em>cost ${esc(usd(trade.cost))} · cumulative ${esc(usd(trade.before))} → ${esc(usd(trade.after))}${trade.overPerTrade?' · OVER PER-TRADE CAP':''}${trade.wouldExceedDaily?' · WOULD CROSS DAILY CAP':''}</em></div>`).join('')
+ const skipped=(cell.skipped||[]).slice(0,5).map(trade=>`<div class="tracechainrow exactevidence"><b>SKIP · ${esc(trade.symbol)}</b><small>${esc(trade.reason)} · ${trade.placedAt?esc(new Date(trade.placedAt).toLocaleString()):'no placed timestamp'}</small><em>rejected filters never consume budget · reference cost ${esc(usd(trade.cost))}</em></div>`).join('')
+ modal(`<h2>${esc(center)} / ${esc(mode.toUpperCase())} budget gate</h2><small>${esc(cell.date)} · ledger-matched derivation · usage same-day · no action authority</small><div class="approvalmeta"><span class="status ${cell.used>cell.cap.daily?'blocked':'active'}">USED ${esc(usd(cell.used))}</span><span>remaining ${esc(usd(cell.remaining))}</span><span>daily cap ${esc(usd(cell.cap.daily))}</span><span>per-trade cap ${esc(usd(cell.cap.perTrade))}</span></div><h3>EXACT DERIVATION</h3><p>Usage sums same-day cap-consuming buy orders directly from unified-ledger rows. Only active statuses consume: staged · queued · unconfirmed · confirmed · partially filled · filled. Cancelled, failed and rejected rows do not consume budget.</p><div class="tracechain">${trades||'<div class="tracechainrow"><b>NO CAP-CONSUMING ORDERS</b><small>zero is truthful ledger state</small><em>the dormant orbit is structural, not missing telemetry</em></div>'}${skipped||'<div class="tracechainrow exactevidence"><b>NO FILTER REJECTIONS</b><small>skipped count zero</small><em>no rejected order evidence is hidden inside usage</em></div>'}</div><p>${cell.skippedCount||0} skipped / filter-rejection rows are evidence only and are excluded from usage. The per-trade tick marks ${esc(usd(cell.cap.perTrade))} inside the ${esc(usd(cell.cap.daily))} daily orbit.</p>`)
+}
 function budgetView(){
   const centers=Object.entries(budgetGate?.centers||{})
   const modeCard=(center,mode,data)=>`<section class="budgetmode"><div class="row"><h2>${esc(center)} ${esc(mode.toUpperCase())}</h2><small>${esc(data.date)} / LEDGER-MATCHED</small></div>
@@ -1034,6 +1094,7 @@ function budgetView(){
    <article><h3>Skipped trades <span class="tag">${data.skippedCount} / FILTER REJECTIONS ${data.filterRejectionCount}</span></h3>${data.skipped.map(trade=>`<div class="line gold"><b>${esc(trade.symbol)}</b> ${usd(trade.cost)} <small>${esc(trade.reason)}</small></div>`).join('')||'<small>No filter rejections recorded.</small>'}</article></div>
   </section>`
   return `<article class="stack budgetview"><div class="row"><h2>Budget gates</h2><small>PAPER/LIVE SEPARATED &middot; LEDGER-DERIVED</small></div>
+   ${budgetObservatory(centers)}
    <div class="budgetgrid">${centers.map(([center,value])=>Object.entries(value.modes).map(([mode,data])=>modeCard(center,mode,data)).join('')).join('')}</div>
    <small>Usage sums same-day cap-consuming buy orders directly from the unified ledger; cancelled, failed and rejected rows do not consume budget. Skipped count is computed from filter-rejection orders.</small></article>`
 }
@@ -2223,9 +2284,13 @@ document.onkeydown=e=>{
   e.preventDefault()
   pnlReactorDetail(e.target.dataset.pnlCell)
  }
+ if((e.key==='Enter'||e.key===' ')&&e.target?.classList?.contains('budgetnode')){
+  e.preventDefault()
+  budgetModeDetail(e.target.dataset.budgetCell)
+ }
 }
 document.onclick=e=>{
-  const b=e.target.closest('button,[data-job],[data-outlet],[data-note],[data-mk],[data-stream-id],[data-pipe-station],[data-pnl-cell]')?.dataset
+  const b=e.target.closest('button,[data-job],[data-outlet],[data-note],[data-mk],[data-stream-id],[data-pipe-station],[data-pnl-cell],[data-budget-cell]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);$('#unified')?.repaint?.();return}
   if(b.newMission!=null)mission()
@@ -2251,6 +2316,7 @@ document.onclick=e=>{
   if(b.outlet)outletMission(b.outlet)
   if(b.pipeStation){const [desk,station]=b.pipeStation.split(':');pipelineStationDetail(desk,station);return}
   if(b.pnlCell){pnlReactorDetail(b.pnlCell);return}
+  if(b.budgetCell){budgetModeDetail(b.budgetCell);return}
   if(b.approve)action('approvals/decide',{id:b.approve,decision:'approved',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
   if(b.reject)action('approvals/decide',{id:b.reject,decision:'rejected',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
   if(b.sourceInspect){

@@ -286,3 +286,24 @@ test('pnl reactor motion is bounded compositor decoration and reduced-motion saf
  assert.match(css,/\.pnlreactornode\.operating \.pnlnodehalo\{animation:pnlnodepulse/,'only buckets with operating ledger rows may pulse')
  assert.match(css,/\.pnlreactorsvg\{[^}]*min-width:470px/,'dense mobile reactor must scroll instead of collapsing')
 })
+
+test('budget capacitor constellation is dense truthful interactive and free of animation loops',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const observatory=app.slice(app.indexOf('function budgetObservatory(centers){'),app.indexOf('function budgetModeDetail(encoded){'))
+ const detail=app.slice(app.indexOf('function budgetModeDetail(encoded){'),app.indexOf('function budgetView(){'))
+ const view=app.slice(app.indexOf('function budgetView(){'),app.indexOf('function approvalView(){'))
+ for(const needle of ['Capacitor gate constellation','LEDGER-MATCHED ORBITS','Array.from({length:12}','budgetusagearc','budgettradebead','budgetprovenance','budgetledgerhub','data-budget-cell','tabindex="0" role="button"','0 CAP-CONSUMING ORDERS · ${skipped} FILTER REJECTIONS · STRUCTURE ONLY','NO CAP GATES','Filter rejections are counted as skips but never consume budget','not cash movement'])assert.ok(observatory.includes(needle),needle)
+ for(const needle of ['EXACT DERIVATION','NO CAP-CONSUMING ORDERS','NO FILTER REJECTIONS','Cancelled, failed and rejected rows do not consume budget','zero is truthful ledger state','no action authority'])assert.ok(detail.includes(needle),needle)
+ assert.ok(view.includes('budgetObservatory(centers)'),'observatory must render inside the budget cockpit')
+ assert.ok(app.includes('[data-budget-cell]'),'click delegation must include budget capacitors')
+ assert.ok(app.includes("e.target?.classList?.contains('budgetnode')"),'budget capacitors must be keyboard operable')
+ assert.equal(observatory.includes('requestAnimationFrame'),false,'budget observatory must not start an animation loop')
+ assert.equal(view.includes('requestAnimationFrame'),false,'budget view must not start an animation loop')
+})
+
+test('budget capacitor motion is compositor-only bounded and reduced-motion safe',()=>{
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ for(const needle of ['.budgetobservatory','.budgetfield','.budgetusagearc','.budgettradebead','.budgetprovenance','.budgetledgerhub','.budgetnode.dormant','.budgetobszero','@media(prefers-reduced-motion:reduce){.budgetnode.consuming .budgetnodehalo,.budgetnode.breach .budgetnodehalo{animation:none}}'])assert.ok(css.includes(needle),needle)
+ assert.match(css,/\.budgetnode\.consuming \.budgetnodehalo,\.budgetnode\.breach \.budgetnodehalo\{animation:budgetgatepulse/,'only nodes with consumption or breach evidence may pulse')
+ assert.match(css,/\.budgetfield\{[^}]*min-width:680px/,'dense mobile capacitor field must scroll instead of collapsing')
+})
