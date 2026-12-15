@@ -73,3 +73,13 @@ test('quota evidence flags automatic off-window cycles without hiding them',()=>
  assert.equal(evidence.automaticMarketHoursViolations[0].kind,'automatic-cycle-outside-market-hours')
  assert.equal(evidence.budgetFileUpdatedEveryCycle,true)
 })
+
+
+test('server refreshes machine-readable quota evidence after every recorded cycle',()=>{
+ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
+ assert.ok(server.includes("import {writeQuotaEvidence} from './tools/quota-evidence.mjs'"))
+ assert.ok(server.includes('function recordServerCycle'))
+ assert.ok(server.includes('refreshQuotaEvidence()'))
+ assert.ok(server.includes("recordServerCycle('agent-job'"))
+ assert.ok(server.includes('if(result.recorded)refreshQuotaEvidence()'))
+})
