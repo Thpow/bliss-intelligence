@@ -30,6 +30,8 @@ The SEC late-filing detector is the first canonical product-input harness. `norm
 
 SEC EDGAR late-filing sources are allowlisted as public filing data. Power-market sources remain governed by the same default-deny source policy: a detector can exist for a market, but no public alert is emitted until that source has a verified redistribution policy entry. Product alerts are evidence and still require publish approval before signed webhook delivery.
 
+Every ingestion keeps backward-compatible aggregate skip counters and now also groups those counters by detector and reason (`world-event`, `correlation`, `sec-late-filing`, `grid-power`, `macro-surprise`, or `hormuz-transit`; `notRedistributable`, `belowThreshold`, `unverifiable`, or `unsupported`). The Atlas console renders the aggregate diagnostics so operators can distinguish license denials from weak signals and malformed detector inputs while labeling precision; the counters are diagnostics only and do not weaken the default-deny policy.
+
 ## API
 
 `GET /api/atlas-alerts` requires `X-Atlas-Key`. Configure keys with the comma-separated `ATLAS_API_KEYS` environment variable; only SHA-256 digests are compared in memory. Each key is limited to 60 requests per minute and receives `X-RateLimit-*` response headers.

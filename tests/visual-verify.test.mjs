@@ -135,3 +135,13 @@ test('atlas source constellation exposes runtime ingestion health',()=>{
  assert.ok(server.includes('healthCounts'))
  assert.ok(server.includes('seederHealth[source.id]'))
 })
+
+
+test('atlas alert console aggregates skip diagnostics by detector and reason',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ assert.ok(app.includes('function alertSkipDiagnostics'))
+ assert.ok(app.includes('byDetector'))
+ assert.ok(app.includes('alertskips'))
+ assert.ok(app.includes('${skips}<div class="alertrows">'))
+ assert.ok(app.includes('skipDiagnostics:atlasAlertData.ingest?.ingest?.skipped'))
+})
