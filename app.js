@@ -503,9 +503,17 @@ function paintMindstream(canvas){
   c.fillStyle='#061014';c.beginPath();c.arc(cx,cy,34,0,Math.PI*2);c.fill()
   c.strokeStyle='#56f4b788';c.stroke()
   c.fillStyle='#eaf6f4';c.textAlign='center';c.fillText('AI HUB',cx,cy-2);c.fillText(`${report.events.length} EVENTS`,cx,cy+13);c.textAlign='left'
-  for(const event of events){
+  for(const [index,event] of events.entries()){
    const color=colors[event.decision]||'#a8b6c2'
-   c.strokeStyle=color+'55';c.lineWidth=event.grade?.score>=7?1.7:.9;c.beginPath();c.moveTo(cx,cy);c.lineTo(event.x,event.y);c.stroke()
+   const mx=(cx+event.x)/2,my=(cy+event.y)/2,dx=event.x-cx,dy=event.y-cy,length=Math.max(1,Math.hypot(dx,dy))
+   const bend=(index%2?1:-1)*Math.min(34,length*.14)
+   const qx=mx+(-dy/length)*bend,qy=my+(dx/length)*bend
+   c.strokeStyle=color+'55';c.lineWidth=event.grade?.score>=7?1.7:.9;c.beginPath();c.moveTo(cx,cy);c.quadraticCurveTo(qx,qy,event.x,event.y);c.stroke()
+   if(!reduced){
+    const u=(now/2200+index*.173)%1,v=1-u
+    const px=v*v*cx+2*u*v*qx+u*u*event.x,py=v*v*cy+2*u*v*qy+u*u*event.y
+    c.fillStyle=c.shadowColor=color;c.shadowBlur=10;c.beginPath();c.arc(px,py,1.6,0,Math.PI*2);c.fill();c.shadowBlur=0
+   }
    c.fillStyle=c.shadowColor=color;c.shadowBlur=14
    c.beginPath();c.arc(event.x,event.y,event.decision==='in-flight'?6:4.5,0,Math.PI*2);c.fill();c.shadowBlur=0
    c.fillStyle='#d8edf3';c.fillText(event.grade?`G${event.grade.score}`:'G—',event.x+8,event.y+3)
