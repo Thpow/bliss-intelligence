@@ -52,6 +52,22 @@ test('quarantined duplicates dedupe without blocking a corrected payload',t=>{
  assert.equal(quarantineLines.length,2)
 })
 
+test('signal storage counts schema validity separately from duplicate disposition',t=>{
+ const dir=fixture(t)
+ const firstValid=makeSignal({at:'2026-12-14T12:30:00Z',source:'unit',sourceRef:'unit:valid-1',symbol:'SPY',confidence:.7})
+ const secondValid=makeSignal({at:'2026-12-14T12:30:01Z',source:'unit',sourceRef:'unit:valid-2',symbol:'QQQ',confidence:.6})
+ const invalid={...firstValid,sourceRef:'unit:invalid',confidence:2}
+ const first=appendSignalEvents(dir,[firstValid,secondValid,invalid])
+ assert.deepEqual({rows:first.rows,valid:first.valid,invalid:first.invalid,added:first.added,deduped:first.deduped,quarantined:first.quarantined},{rows:3,valid:2,invalid:1,added:2,deduped:0,quarantined:1})
+ const repeat=appendSignalEvents(dir,[firstValid,secondValid,invalid])
+ assert.deepEqual({rows:repeat.rows,valid:repeat.valid,invalid:repeat.invalid,added:repeat.added,deduped:repeat.deduped,quarantined:repeat.quarantined},{rows:3,valid:2,invalid:1,added:0,deduped:3,quarantined:0})
+ const conflictingMalformedVersion=appendSignalEvents(dir,[{...firstValid,confidence:2}])
+ assert.deepEqual({rows:conflictingMalformedVersion.rows,valid:conflictingMalformedVersion.valid,invalid:conflictingMalformedVersion.invalid,added:conflictingMalformedVersion.added,deduped:conflictingMalformedVersion.deduped,quarantined:conflictingMalformedVersion.quarantined},{rows:1,valid:0,invalid:1,added:0,deduped:0,quarantined:1})
+ const sameInvalid={...invalid,sourceRef:'unit:invalid-twice'}
+ const sameInvalidTwice=appendSignalEvents(dir,[sameInvalid,sameInvalid])
+ assert.deepEqual({rows:sameInvalidTwice.rows,valid:sameInvalidTwice.valid,invalid:sameInvalidTwice.invalid,added:sameInvalidTwice.added,deduped:sameInvalidTwice.deduped,quarantined:sameInvalidTwice.quarantined},{rows:2,valid:0,invalid:2,added:0,deduped:1,quarantined:1})
+})
+
 test('pulse files fall back to valid metadata when discovered text is malformed',t=>{
  const root=fixture(t)
  const vault=join(root,'feed')
@@ -131,6 +147,29 @@ test('wwv signals without upstream ids use stable distinct content fingerprints'
  assert.notEqual(changed[0].sourceRef,first[0].sourceRef)
 })
 
+test('all-invalid rows do not count as flowing source evidence',async t=>{
+ const dir=fixture(t)
+ const root=fixture(t)
+ mkdirSync(join(root,'feed'))
+ const fetchImpl=async url=>{
+  if(String(url).includes('market-intelligence'))return response({optionSignals:[{underlying:'SPY',direction:'bullish',strategy:'call spread',confidence:.7,timeframeDays:1,thesis:'missing event time'}]})
+  if(String(url).includes('KXBTC15M')||String(url).includes('KXETH15M')||String(url).includes('KXSOL15M'))return response({markets:[]})
+  if(String(url).includes('polymarket'))return response([])
+  throw Error('unexpected '+url)
+ }
+ const result=await ingestMindstream({dir,now,deskPath:join(root,'missing-latest.md'),vaultDir:join(root,'feed'),fetchImpl,wwvUrl:'http://wwv.test'})
+ const wwv=result.sources.find(source=>source.name==='wwv-ai')
+ assert.equal(wwv.rows,1)
+ assert.equal(wwv.valid,0)
+ assert.equal(wwv.invalid,1)
+ assert.equal(wwv.quarantined,1)
+ assert.equal(wwv.flowing,false)
+ assert.equal(wwv.newestLatencyMs,null)
+ assert.equal(result.totals.valid,0)
+ assert.equal(result.totals.invalid,1)
+ assert.equal(result.acceptance.atLeastFourSources,false)
+})
+
 test('four mindstream sources flow end to end with fresh latency and rerun dedupe',async t=>{
  const dir=fixture(t)
  const root=fixture(t)
@@ -157,6 +196,10 @@ test('four mindstream sources flow end to end with fresh latency and rerun dedup
  assert.equal(second.totals.deduped,second.totals.rows)
  assert.equal(second.acceptance.latencyUnder2Min,true)
  assert.ok(second.sources.filter(source=>source.flowing).every(source=>source.newestLatencyMs!==null))
+ const duplicateWwv=second.sources.find(source=>source.name==='wwv-ai')
+ assert.equal(duplicateWwv.valid,duplicateWwv.rows)
+ assert.equal(duplicateWwv.deduped,duplicateWwv.rows)
+ assert.equal(duplicateWwv.flowing,true)
 })
 
 test('local source failures are isolated and missing inputs are explicit',async t=>{
