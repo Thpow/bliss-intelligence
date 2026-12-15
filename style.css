@@ -329,6 +329,10 @@ mark{background:#ffbc6155;color:#ffe0ad;border-radius:3px;padding:0 2px;box-shad
 .tradecard.gradeB{border-color:#2a5f79}.tradecard.gradeB .grade{background:#102d3e;color:#56c9ff}
 .tradecard.gradeC{border-color:#725233}.tradecard.gradeC .grade{background:#332211;color:#ffbc61}
 .tradecard small,.tradecard em{grid-column:2/4;color:#89aab7;font-size:10px}.tradecard .tag{grid-column:3;justify-self:end}
+.openbook{display:grid;gap:7px;margin-bottom:12px}
+.openbookrow{border:1px solid #1b4651;border-radius:10px;padding:9px 10px;background:linear-gradient(90deg,#07161e,#0a2029);display:grid;gap:3px}
+.openbookrow b{color:#eaf6f4;font-size:12px}.openbookrow span{color:#8fa7ac;font-size:10px}.openbookrow em{font-style:normal;font-size:10px}.openbookrow em.up{color:#56f4b7}.openbookrow em.down{color:#ff607e}
+.orbitkey .open{border:1px solid #56f4b7;background:transparent}
 .strataempty{border:1px dashed #31566a;border-radius:11px;padding:14px;background:linear-gradient(135deg,#0a1822,#071119);text-align:center}
 .strataempty b{display:block;color:#8fdcff;font:11px var(--mono);letter-spacing:.08em}
 .strataempty span{display:block;color:#89aab7;font-size:11px;margin:7px 0 10px;line-height:1.45}
