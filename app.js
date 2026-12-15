@@ -1,6 +1,7 @@
 import {brainView,paintBrain,brainDetail} from './brain.js'
 import {torusPoint,spiralPoint} from './nebula.mjs'
 import {paintEarthGl} from './globe/earthgl.js'
+import {mindlinkHits} from './atlas-mindlinks.mjs'
 const $=s=>document.querySelector(s)
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
@@ -1390,13 +1391,14 @@ function unified(canvas){
   })
   const searchable=[]
   const searchableAt=index=>searchable[index]??=(drawPts[index].theme+' '+drawPts[index].city+' '+(drawPts[index].ticker||'')+' '+drawPts[index].title).toLowerCase()
+  const ringTerms=ring.map(r=>r.n.name.toLowerCase().match(/[a-z]{4,}/g)||[])
+  const hits=mindlinkHits((function*(){for(let index=0;index<drawPts.length;index++)yield searchableAt(index)})(),ringTerms)
   const mindlinks=[]
   const mindlinkLimit=dense?24:Infinity
-  for(const r of ring){
+  for(const [index,hitIndex] of hits.entries()){
+    if(hitIndex<0)continue
     if(mindlinks.length>=mindlinkLimit)break
-    const terms=r.n.name.toLowerCase().match(/[a-z]{4,}/g)||[]
-    const hitIndex=drawPts.findIndex((_,index)=>terms.some(t=>searchableAt(index).includes(t)))
-    if(hitIndex>=0)mindlinks.push([r,drawPts[hitIndex]])
+    mindlinks.push([ring[index],drawPts[hitIndex]])
   }
   const visibleMindlinks=mindlinks
   const routes=dense?[]:pts.map((e,i)=>{
