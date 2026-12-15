@@ -33,7 +33,8 @@ test('visual verification isolates workspace state and handles CLI paths robustl
  assert.ok(source.includes('screenshotDurationMs'))
  assert.ok(source.includes('domDurationMs'))
  assert.ok(source.includes('wallDurationMs'))
- assert.ok(source.includes('Math.max(screenshotDurationMs,domDurationMs)'),'the <=5s cockpit gate must measure one page load, not two independent proof captures added together')
+ assert.ok(source.includes('const durationMs=captureDurationMs'),'the <=5s cockpit gate must measure one page load, not two independent proof captures added together')
+ assert.ok(!source.includes('Math.max(screenshotDurationMs,domDurationMs)'),'the <=5s cockpit gate must not sum or dual-load screenshot and DOM evidence')
 })
 
 test('verification workspace fallback preserves sibling context and removes the whole sandbox',t=>{
@@ -144,4 +145,13 @@ test('atlas alert console aggregates skip diagnostics by detector and reason',()
  assert.ok(app.includes('alertskips'))
  assert.ok(app.includes('${skips}<div class="alertrows">'))
  assert.ok(app.includes('skipDiagnostics:atlasAlertData.ingest?.ingest?.skipped'))
+})
+
+
+test('visual verification captures screenshot and DOM in one browser page load',()=>{
+ const source=readFileSync(new URL('../tools/visual-verify.mjs',import.meta.url),'utf8')
+ assert.ok(source.includes("`--screenshot=${screenshot}`,'--dump-dom',url"))
+ assert.ok(source.includes('captureMode'))
+ assert.ok(source.includes('browserInvocations:1'))
+ assert.ok(!source.includes("const dom=runChrome"))
 })

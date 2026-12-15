@@ -210,8 +210,8 @@
     },
     "M4.7": {
       "status": "blocked",
-      "notes": "Nebula uses batched dense rendering, compositor-friendly motion, reduced-motion support, luminous torus/spiral scaffolding and truthful zero-fill ghost states after PR #141. Atlas dense entities now use split bloom/core backing-store caches after the m4-7 lane patch: a 10,000-entity software-rendered interaction benchmark improved warm layer-invalidated repaint cost from about 34.3ms mean to 1.17ms mean. Full visual verification remains 19/19. Exact mid-laptop 60fps acceptance still needs representative hardware verification and dependency-chain completion.",
-      "updated": "2026-12-15T15:54:16.925840Z"
+      "notes": "Nebula uses batched dense rendering, compositor-friendly motion, reduced-motion support, luminous torus/spiral scaffolding and truthful zero-fill ghost states after PR #141. Atlas dense entities now use split bloom/core backing-store caches after the m4-7 lane patch: a 10,000-entity software-rendered interaction benchmark improved warm layer-invalidated repaint cost from about 34.3ms mean to 1.17ms mean. Full visual verification remains 19/19; the harness now captures screenshot and DOM evidence in one browser page load rather than dual-loading each view, following the cold-cost measurement that browser startup was structural overhead. Exact mid-laptop 60fps acceptance still needs representative hardware verification and dependency-chain completion.",
+      "updated": "2026-12-15T17:18:20.220651Z"
     },
     "M4.8": {
       "status": "completed",
@@ -220,8 +220,8 @@
     },
     "M4.9": {
       "status": "blocked",
-      "notes": "Per-engine cockpits, mission control and visual verification exist. After the corrected per-page-load timing harness in PR #142, live post-deploy verification passed 19/19 views, including Atlas at 3.241s max page-load proof in the software-rendered VM. Formal acceptance remains blocked by dependency-chain completion and final evidence review.",
-      "updated": "2026-12-15T15:42:17.580717Z"
+      "notes": "Per-engine cockpits, mission control and visual verification exist. After the corrected per-page-load timing harness in PR #142 and the single-page-load screenshot+DOM capture harness, live verification passed 19/19 views, including Atlas at 3.806s max page-load proof in the software-rendered VM. Formal acceptance remains blocked by dependency-chain completion and final evidence review.",
+      "updated": "2026-12-15T17:18:20.220651Z"
     },
     "M4.10": {
       "status": "completed",
