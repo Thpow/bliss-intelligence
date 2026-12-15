@@ -63,3 +63,11 @@ test('visual verifier includes a mobile mindstream viewport proof',()=>{
  assert.ok(tool.includes('width:390,height:844'))
  assert.ok(tool.includes('view.mobile?10000:20000'))
 })
+
+test('memory reference lists are grouped and collapsible instead of dense unbounded walls',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ assert.ok(app.includes('function refsGrouped'))
+ assert.ok(app.includes('refmore'))
+ assert.ok(app.includes('refsGrouped(n.back)'))
+ assert.ok(app.includes('refsGrouped(n.links)'))
+})
