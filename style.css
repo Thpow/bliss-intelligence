@@ -414,7 +414,7 @@ mark{background:#ffbc6155;color:#ffe0ad;border-radius:3px;padding:0 2px;box-shad
 .sourcepill{border:1px solid #29434c;border-radius:999px;padding:3px 7px;font:9px Consolas,monospace;color:#8fa7ac;background:#071218}
 .sourcepill.flowing{border-color:#1f745e;color:#8df2ca;box-shadow:0 0 8px #20ffc030}
 .sourcepill.pending{border-color:#315a70;color:#85d4f5;box-shadow:0 0 8px #56c9ff22}.sourcepill.blocked{border-color:#5c3a40;color:#e19aa5}
-.sourcepill b{color:#fff;margin-left:4px}.sourcepill em{color:#ffbc61;font-style:normal}
+.sourcepill b{color:#fff;margin-left:4px}.sourcepill u{color:#6fc9dc;text-decoration:none;margin-left:4px}.sourcepill em{color:#ffbc61;font-style:normal}
 .ingeststatus small{color:#7ea0aa}
 
 

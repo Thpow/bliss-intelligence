@@ -201,9 +201,13 @@ export async function ingestMindstream({dir='runtime/mindstream-events',now=new 
   let batchError=batch.error
   try{result=appendSignalEvents(dir,batch.signals,{at:now.toISOString(),seen})}catch(error){batchError=batchError?`${batchError}; ${error.message}`:error.message}
   for(const key of ['rows','added','deduped','quarantined'])totals[key]+=result[key]
-  const ages=result.events.map(signal=>+now-+new Date(signal.at)).filter(Number.isFinite)
+  const ages=batch.signals.map(signal=>{
+   const age=+now-+new Date(signal.at)
+   return Number.isFinite(age)?Math.max(0,age):null
+  }).filter(age=>age!==null)
   sources.push({name:batch.name,...result,events:undefined,error:batchError,newestLatencyMs:ages.length?Math.min(...ages):null,flowing:result.rows>0&&!batchError})
  }
- const flowing=sources.filter(source=>source.flowing).length
- return {generatedAt:now.toISOString(),dir,sources,totals,sourcesFlowing:flowing,acceptance:{atLeastFourSources:flowing>=4,latencyUnder2Min:sources.every(source=>source.newestLatencyMs===null||source.newestLatencyMs<120e3)}}
+ const flowingRows=sources.filter(source=>source.flowing)
+ const flowing=flowingRows.length
+ return {generatedAt:now.toISOString(),dir,sources,totals,sourcesFlowing:flowing,acceptance:{atLeastFourSources:flowing>=4,latencyUnder2Min:flowingRows.length>0&&flowingRows.every(source=>source.newestLatencyMs!==null&&source.newestLatencyMs<120e3)}}
 }
