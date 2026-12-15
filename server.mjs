@@ -792,7 +792,7 @@ if(remoteHost&&!validRemoteHost(remoteHost))throw Error('Invalid MERIDIAN_REMOTE
 if(remoteHost&&(!process.env.CLOUDFLARE_ACCESS_TEAM_DOMAIN||!process.env.CLOUDFLARE_ACCESS_AUDIENCE))throw Error('Remote access requires CLOUDFLARE_ACCESS_TEAM_DOMAIN and CLOUDFLARE_ACCESS_AUDIENCE')
 const remoteOperators=parseRemoteOperators(process.env.MERIDIAN_REMOTE_OPERATOR_EMAILS)
 const coastlines=JSON.stringify(atlas())
-const assets={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/brain.js':['brain.js','text/javascript'],'/nebula.mjs':['nebula.mjs','text/javascript'],'/globe/earthgl.js':['globe/earthgl.js','text/javascript'],'/style.css':['style.css','text/css'],'/favicon.svg':['favicon.svg','image/svg+xml'],'/favicon.ico':['favicon.svg','image/svg+xml'],
+const assets={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/atlas-mindlinks.mjs':['atlas-mindlinks.mjs','text/javascript'],'/brain.js':['brain.js','text/javascript'],'/nebula.mjs':['nebula.mjs','text/javascript'],'/globe/earthgl.js':['globe/earthgl.js','text/javascript'],'/style.css':['style.css','text/css'],'/favicon.svg':['favicon.svg','image/svg+xml'],'/favicon.ico':['favicon.svg','image/svg+xml'],
   '/globe.js':['globe.js','text/javascript'],'/array.js':['node_modules/d3-array/dist/d3-array.min.js','text/javascript'],
   '/geo.js':['node_modules/d3-geo/dist/d3-geo.min.js','text/javascript']}
 function sourceDiscoveryRank(source,{query='',activeIds=[]}={}){
