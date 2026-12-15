@@ -10,10 +10,10 @@ const entrypoint=read('infra/stack.sh')
 const bridge=read('slack/bridge.mjs')
 
 test('runtime stack starts every required service with restart policy',()=>{
- for(const service of ['postgres','wwv-server','underlying-bars','mooney-paper','mooney-recorder','bliss-server','slack-bridge']){
+ for(const service of ['postgres','wwv-server','underlying-bars','mooney-paper','mooney-recorder','desk-sync','bliss-server','slack-bridge']){
   assert.match(compose,new RegExp(`^  ${service}:`,'m'))
  }
- assert.equal((compose.match(/restart: unless-stopped/g)||[]).length,9)
+ assert.equal((compose.match(/restart: unless-stopped/g)||[]).length,10)
  assert.match(entrypoint,/up --build -d/)
  assert.match(compose,/networks:\n  runtime-internal:\n  bliss-net:\n  wwv-api:/)
 })
@@ -25,7 +25,8 @@ test('required runtime services have truthful healthchecks',()=>{
   'wwv-server':compose.slice(compose.indexOf('  wwv-server:'),compose.indexOf('  underlying-bars:')),
   'underlying-bars':compose.slice(compose.indexOf('  underlying-bars:'),compose.indexOf('  mooney-recorder:')),
   'mooney-recorder':compose.slice(compose.indexOf('  mooney-recorder:'),compose.indexOf('  mooney-paper:')),
-  'mooney-paper':compose.slice(compose.indexOf('  mooney-paper:'),compose.indexOf('  bliss-server:')),
+  'mooney-paper':compose.slice(compose.indexOf('  mooney-paper:'),compose.indexOf('  desk-sync:')),
+  'desk-sync':compose.slice(compose.indexOf('  desk-sync:'),compose.indexOf('  bliss-server:')),
   'bliss-server':compose.slice(compose.indexOf('  bliss-server:'),compose.indexOf('  cloudflared:')),
   'cloudflared':compose.slice(compose.indexOf('  cloudflared:'),compose.indexOf('  slack-bridge:')),
   'slack-bridge':compose.slice(compose.indexOf('  slack-bridge:'),compose.indexOf('\nnetworks:')),
@@ -38,6 +39,10 @@ test('required runtime services have truthful healthchecks',()=>{
  assert.match(sections['mooney-paper'],/\/healthcheck-mooney\.py/)
  assert.match(sections['slack-bridge'],/slack-bridge-heartbeat\.json/)
  assert.match(sections['slack-bridge'],/start_period: 60s/)
+ assert.match(sections['desk-sync'],/healthcheck-desk-sync\.py/)
+ assert.match(sections['desk-sync'],/desk_sync\.py/)
+ assert.match(sections['desk-sync'],/DESK_SYNC_OUTPUT_ROOT: \/data/)
+ assert.match(sections['desk-sync'],/sas-geo-intelligence:\/sas:ro/)
  assert.match(sections.cloudflared,/cloudflared.*tunnel.*ready/)
  assert.match(compose,/WWV_DISABLE_AI_INTELLIGENCE: "false"/)
  assert.match(compose,/WWV_DISABLE_DESK_LOOP: "false"/)
@@ -120,8 +125,9 @@ test('underlying bars pipeline feeds bliss edge lab evidence read-only',()=>{
  assert.match(compose,/record-report-interval/)
 
  assert.match(compose,/mooney-recorder-data:\/mooney-recorder:ro/)
- assert.match(compose,/sas-geo-intelligence\/trading-desk\/intelligence:\/sas-intelligence:ro/)
- assert.match(compose,/SAS_DESK_LATEST: \/sas-intelligence\/latest\.md/)
+ assert.match(compose,/desk-sync-data:\/sas-desk-output:ro/)
+ assert.match(compose,/SAS_DESK_LATEST: \/sas-desk-output\/intelligence\/latest\.md/)
+ assert.match(compose,/SAS_ORDERS: \/sas-desk-output\/performance\/orders\.json/)
 
 
  assert.match(compose,/underlying-bars-data:/)
@@ -164,8 +170,8 @@ test('strata exposes open desk positions separately from closed round trips',()=
 test('strata ledger sync imports mounted sas order truth continuously',()=>{
  const server=readFileSync('server.mjs','utf8')
  const compose=readFileSync('infra/docker-compose.yml','utf8')
- for(const needle of ['syncSasLedger','importSasOrders','SAS_ORDERS','/sas-performance/orders.json','setInterval(()=>syncSasLedger(),60e3)'])assert.ok(server.includes(needle),needle)
- assert.match(compose,/trading-desk\/performance:\/sas-performance:ro/)
+ for(const needle of ['syncSasLedger','importSasOrders','SAS_ORDERS','/sas-desk-output/performance/orders.json','setInterval(()=>syncSasLedger(),60e3)'])assert.ok(server.includes(needle),needle)
+ assert.match(compose,/desk-sync-data:\/sas-desk-output:ro/)
 })
 
 test('engines expose master-plan mission control status',()=>{

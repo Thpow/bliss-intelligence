@@ -10,7 +10,7 @@ const evidenceComposeFile=path.join(root,'infra','docker-compose.restart-evidenc
 const project='bliss-restart-evidence'
 const canaryService='restart-canary'
 const expectedCanaryImage='alpine:latest'
-export const requiredRuntimeServices=['postgres','redis','wwv-server','underlying-bars','mooney-recorder','mooney-paper','bliss-server','slack-bridge']
+export const requiredRuntimeServices=['postgres','redis','wwv-server','underlying-bars','mooney-recorder','mooney-paper','desk-sync','bliss-server','slack-bridge']
 export const optionalRuntimeServices=['cloudflared']
 export const acceptedRestartPolicies=new Set(['unless-stopped','always','on-failure'])
 

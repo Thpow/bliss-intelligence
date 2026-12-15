@@ -65,7 +65,7 @@ test('restart evidence harness waits for restartCount and always removes only th
   assert.ok(removeIndex>stopIndex)
   const up=calls[upIndex]
   for(const flag of ['--no-build','--no-deps','--pull','never','-d'])assert.ok(up.includes(flag),flag)
-  for(const production of ['postgres','redis','wwv-server','underlying-bars','mooney-recorder','mooney-paper','bliss-server','slack-bridge','cloudflared'])assert.equal(calls.some(args=>args.includes(production)),false,production)
+  for(const production of ['postgres','redis','wwv-server','underlying-bars','mooney-recorder','mooney-paper','desk-sync','bliss-server','slack-bridge','cloudflared'])assert.equal(calls.some(args=>args.includes(production)),false,production)
   const saved=JSON.parse(readFileSync(out,'utf8'))
   assert.equal(saved.pass,true)
   assert.equal(saved.isolation.evidenceProject,'bliss-restart-evidence')

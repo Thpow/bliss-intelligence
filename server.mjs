@@ -534,7 +534,7 @@ function runCoachCycle({force=false}={}){
 }
 const sasLedgerSync={lastRun:null,running:false,result:null,error:null,path:null}
 function sasOrdersFile(){
- const candidates=[process.env.SAS_ORDERS,'/sas-performance/orders.json','../sas-geo-intelligence/trading-desk/performance/orders.json'].filter(Boolean)
+ const candidates=[process.env.SAS_ORDERS,'/sas-desk-output/performance/orders.json','/sas-performance/orders.json','../sas-geo-intelligence/trading-desk/performance/orders.json'].filter(Boolean)
  return candidates.find(candidate=>existsSync(candidate))||null
 }
 function syncSasLedger({force=false}={}){
@@ -583,7 +583,7 @@ function nebulaData(){
 }
 function readSasDeskSnapshot(){
  try{
-  const file=process.env.SAS_DESK_LATEST||'/sas-intelligence/latest.md'
+  const file=process.env.SAS_DESK_LATEST||['/sas-desk-output/intelligence/latest.md','/sas-intelligence/latest.md','../sas-geo-intelligence/trading-desk/intelligence/latest.md'].find(candidate=>existsSync(candidate))
   if(!existsSync(file))return {}
   const text=readFileSync(file,'utf8')
   const section=text.split('## Open positions')[1]?.split(/\n##/)[0]||''
