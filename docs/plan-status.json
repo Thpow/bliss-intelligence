@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-15T08:39:06.546550Z",
+  "updated": "2026-12-15T09:59:38.535271Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -9,9 +9,9 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M0.2": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "completed",
+      "notes": "No packaging/android/release.keystore or other keystore is tracked in the Bliss repo; *.keystore is now ignored so future signing keys cannot be committed accidentally. The committed-secret scanner and CI history scan continue to pass. No existing key material was present to rotate in this repository.",
+      "updated": "2026-12-15T09:59:38.535240Z"
     },
     "M0.3": {
       "status": "completed",
