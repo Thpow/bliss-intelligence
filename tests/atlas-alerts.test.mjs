@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,readFileSync,rmSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {appendAlertEvents,appendAlertLabel,alertPrecision,alertType,atlasAlertsReport,authorizeApiKey,createRateLimiter,deriveAtlasAlerts,deriveProductAlerts,deliverAlertWebhooks,ingestAtlasAlerts,normalizeSecLateFilingInput,parseApiKeys,authorizeOperatorToken,readAlertEvents,readAlertLabels,webhookSignature} from '../atlas/alerts.mjs'
+import {appendAlertEvents,appendAlertLabel,alertPrecision,alertType,atlasAlertsReport,authorizeApiKey,createRateLimiter,deriveAtlasAlerts,deriveProductAlerts,deliverAlertWebhooks,ingestAtlasAlerts,normalizeHormuzTransitInput,normalizeSecLateFilingInput,parseApiKeys,authorizeOperatorToken,readAlertEvents,readAlertLabels,webhookSignature} from '../atlas/alerts.mjs'
 import {validateContract} from '../contracts/index.mjs'
 
 const policy={default:'deny',sources:{'earth.hormuz-crossings':{license:'CC BY 4.0',attribution:'Fixture attribution'}}}
@@ -74,6 +74,38 @@ test('product alerts derive SEC late filings and power spikes without raw payloa
  assert.ok(!JSON.stringify(result.alerts).includes('RAW NARRATIVE'))
  const unsupported=deriveProductAlerts({worldEvents:[{entityId:'x',pluginId:'earth.sec-current-nt10k-late-filings',label:'x',facts:{formType:'8-K'}}]},{policy:productPolicy})
  assert.equal(unsupported.skipped.unsupported,1)
+})
+
+
+test('product candidates are diagnosed once and malformed facts are unsupported',()=>{
+ const productPolicy={default:'deny',sources:{'earth.ercot-real-time-power-prices':{license:'fixture market license',attribution:'Power attribution'},'earth.tradingview-global-economic-calendar':{license:'fixture macro license',attribution:'Macro attribution'}}}
+ const worldEvents=[
+  {entityId:'power-quiet',pluginId:'earth.ercot-real-time-power-prices',timestamp:'2026-12-15T00:01:00Z',facts:{currentRealTimePrice:25,crossHubPriceSpread:5}},
+  {entityId:'power-malformed',pluginId:'earth.ercot-real-time-power-prices',timestamp:'2026-12-15T00:02:00Z',facts:{}},
+  {entityId:'macro-malformed',pluginId:'earth.tradingview-global-economic-calendar',timestamp:'2026-12-15T00:03:00Z',facts:{actualValue:120,surpriseVsForecastPct:40}}
+ ]
+ const product=deriveProductAlerts({worldEvents},{policy:productPolicy})
+ assert.deepEqual(product.skipped.byDetector,{
+  'grid-power':{belowThreshold:1,unsupported:1},
+  'macro-surprise':{unsupported:1}
+ })
+ const generic=deriveAtlasAlerts({worldEvents,correlations:[]},{policy:productPolicy})
+ assert.deepEqual(generic.skipped,{notRedistributable:0,belowThreshold:0,unverifiable:0,byDetector:{}})
+})
+
+test('Hormuz transit detector uses explicit canonical facts without raw vessel identifiers',()=>{
+ const nested=normalizeHormuzTransitInput({label:'RAW vessel identity',facts:{direction:'outbound',gapHours:'14.5',deadweightTonnage:'150000',mmsi:'123456789'}})
+ assert.deepEqual(nested,{direction:'outbound',gapHours:14.5,deadweightTonnage:150000})
+ const flattened=normalizeHormuzTransitInput({direction:'inbound',zone_transition_gap_hours:13.25,dwt:42000,vesselName:'RAW vessel name'})
+ assert.deepEqual(flattened,{direction:'inbound',gapHours:13.25,deadweightTonnage:42000})
+ const hormuzPolicy={default:'deny',sources:{'earth.hormuz-transit-crossings':{license:'fixture maritime license',attribution:'Maritime attribution'}}}
+ const result=deriveProductAlerts({generatedAt:'2026-12-15T00:05:00Z',worldEvents:[{entityId:'crossing-flattened',pluginId:'earth.hormuz-transit-crossings',label:'RAW vessel MMSI 123456789',timestamp:'2026-12-15T00:03:00Z',direction:'inbound',zone_transition_gap_hours:13.25,dwt:42000,mmsi:'123456789',vesselName:'RAW vessel name'}]},{policy:hormuzPolicy})
+ assert.equal(result.alerts.length,1)
+ assert.ok(result.alerts[0].message.includes('inbound crossing shows a 13.3h zone-transition gap'))
+ const serialized=JSON.stringify(result.alerts)
+ for(const forbidden of ['RAW vessel','123456789','mmsi','vesselName'])assert.ok(!serialized.includes(forbidden),forbidden)
+ const malformed=deriveProductAlerts({worldEvents:[{entityId:'crossing-malformed',pluginId:'earth.hormuz-transit-crossings',timestamp:'2026-12-15T00:03:00Z',facts:{direction:'inbound'}}]},{policy:hormuzPolicy})
+ assert.deepEqual(malformed.skipped.byDetector,{'hormuz-transit':{unsupported:1}})
 })
 
 test('SEC late-filing detector uses canonical clean-room inputs and deterministic references',()=>{
