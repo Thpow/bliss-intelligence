@@ -1317,15 +1317,18 @@ function unified(canvas){
     const a=i*2.4,r=Math.min(w,h)*(.2+.26*Math.sqrt((i+1)/70))
     return {n,x:hub.x+r*Math.cos(a)*1.35,y:hub.y+r*Math.sin(a)*.62,color:{Corpus:'#f7ba7c',Feed:'#df8c88',Agents:'#70eeb6',Notebook:'#bba1ff'}[n.kind]||'#62d8ff'}
   })
-  const searchable=drawPts.map(e=>(e.theme+' '+e.city+' '+(e.ticker||'')+' '+e.title).toLowerCase())
+  const searchable=[]
+  const searchableAt=index=>searchable[index]??=(drawPts[index].theme+' '+drawPts[index].city+' '+(drawPts[index].ticker||'')+' '+drawPts[index].title).toLowerCase()
   const mindlinks=[]
+  const mindlinkLimit=dense?24:Infinity
   for(const r of ring){
+    if(mindlinks.length>=mindlinkLimit)break
     const terms=r.n.name.toLowerCase().match(/[a-z]{4,}/g)||[]
-    const hitIndex=searchable.findIndex(text=>terms.some(t=>text.includes(t)))
+    const hitIndex=drawPts.findIndex((_,index)=>terms.some(t=>searchableAt(index).includes(t)))
     if(hitIndex>=0)mindlinks.push([r,drawPts[hitIndex]])
   }
-  const visibleMindlinks=dense?mindlinks.slice(0,24):mindlinks
-  const routes=pts.map((e,i)=>{
+  const visibleMindlinks=mindlinks
+  const routes=dense?[]:pts.map((e,i)=>{
     const [x,y]=e.p,mx=(x+hub.x)/2,my=Math.min(y,hub.y)-Math.abs(x-hub.x)*.18-14
     return {e,i,x,y,mx,my}
   })
