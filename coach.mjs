@@ -142,6 +142,7 @@ export function runCoachExperiment({attribution,datasets,corpusDir='runtime/corp
  const filteredDataset=filterDatasetForProposal(dataset,proposal)
  if(filteredDataset.length<2)return {...mined,status:'missing-setup-dataset',missingDataset:proposal.adapterId,matchedRows:filteredDataset.length}
  const adapter=factory(proposal.genomePatch)
+ adapter.incumbent=factory()
  adapter.coachProposalId=proposal.id
  adapter.coachSetup=proposal.setup
  adapter.hypothesis=proposal.hypothesis

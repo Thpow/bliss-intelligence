@@ -1,3 +1,10 @@
+
+export const EDGE_STRESS_SCENARIOS=[
+ {id:'double-cost',description:'transaction costs double',options:{costMultiplier:2}},
+ {id:'adverse-fill',description:'asset-specific adverse fills: 2 probability points Kalshi, 20bp spread cost options, 5bp SPY',options:{kalshiAdverseMove:.02,spreadAdverseMove:.002,priceAdverseMove:.0005}},
+ {id:'sparse-liquidity',description:'only every second observation is available',rowStride:2,options:{}}
+]
+
 function num(value){
  if(value===null||value===undefined||value==='')return null
  const n=Number(value)
@@ -64,7 +71,7 @@ export function kalshiMakerAdapter(genome={}){
   id:'kalshi-maker',
   genome:config,
   hypothesis:'positive model-versus-market probability edge exceeds maker fees',
-  evaluate(rows,{tradesFrom=0}={}){
+  evaluate(rows,{tradesFrom=0,stress={}}={}){
    const trades=[]
    for(const row of (rows||[]).slice(tradesFrom)){
     const price=price01(row.yesPrice??row.price)
@@ -74,9 +81,11 @@ export function kalshiMakerAdapter(genome={}){
     const outcomeKnown=typeof row.settledYes==='boolean'||['yes','no'].includes(outcomeText)
     if(!outcomeKnown)continue
     const outcome=row.settledYes===true||outcomeText==='yes'
-    const cost=price*config.contracts
+    const fillPrice=Math.min(.99,price+(Number(stress.kalshiAdverseMove??stress.adversePriceMove)||0))
+    const cost=fillPrice*config.contracts
     const payout=outcome?config.contracts:0
-    trades.push({at:row.at,pnl:payout-cost-config.feePerContract*config.contracts})
+    const fee=config.feePerContract*(Number(stress.costMultiplier)||1)*config.contracts
+    trades.push({at:row.at,pnl:payout-cost-fee})
    }
    return summarizeTrades(trades)
   }
@@ -90,7 +99,7 @@ export function optionSpreadAdapter(genome={}){
   id:'options-spread',
   genome:config,
   hypothesis:'realized spread cost is small enough for expected-move edge to survive',
-  evaluate(rows,{tradesFrom=0}={}){
+  evaluate(rows,{tradesFrom=0,stress={}}={}){
    const trades=[]
    for(const row of (rows||[]).slice(tradesFrom)){
     const expected=num(row.expectedMovePct)
@@ -100,7 +109,8 @@ export function optionSpreadAdapter(genome={}){
     if(expected===null||iv===null||spread===null||realized===null)continue
     const horizonIv=iv*Math.sqrt((num(row.horizonHours)||24)/annualEquityHours)
     if(expected<=horizonIv*config.ivMultiple||spread>config.maxSpreadPct)continue
-    trades.push({at:row.at,pnl:realized-spread})
+    const stressedSpread=spread*(Number(stress.costMultiplier)||1)+(Number(stress.spreadAdverseMove??stress.adversePriceMove)||0)
+    trades.push({at:row.at,pnl:realized-stressedSpread})
    }
    return summarizeTrades(trades)
   }
@@ -113,7 +123,7 @@ export function spyMomentumAdapter(genome={}){
   id:'spy-rules',
   genome:config,
   hypothesis:'short-horizon SPY momentum persists after explicit transaction cost',
-  evaluate(rows,{tradesFrom=0}={}){
+  evaluate(rows,{tradesFrom=0,stress={}}={}){
    const closes=(rows||[]).map(row=>({at:row.at,close:num(row.close)}))
    const valid=value=>value!==null&&value>0
    const trades=[]
@@ -125,7 +135,8 @@ export function spyMomentumAdapter(genome={}){
     const momentum=current/basis-1
     if(momentum<=config.threshold)continue
     const forward=next/current-1
-    trades.push({at:closes[index].at,pnl:forward-config.costBps/10000})
+    const cost=(config.costBps*(Number(stress.costMultiplier)||1))/10000+(Number(stress.priceAdverseMove??stress.adversePriceMove)||0)
+    trades.push({at:closes[index].at,pnl:forward-cost})
    }
    return summarizeTrades(trades)
   }

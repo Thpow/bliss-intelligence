@@ -137,3 +137,34 @@ test('coach verdict notes preserve millisecond data windows despite long context
   assert.ok(note.includes(adapter.hypothesis))
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
+
+
+test('stress gates reject a positive backtest that adverse fills ruin',()=>{
+ const dir=tempdir()
+ try{
+  const rows=Array.from({length:100},(_,index)=>({
+   at:new Date(Date.UTC(2026,0,1+index)).toISOString(),
+   yesPrice:.95,
+   fairProbability:.98,
+   settledYes:index<60||index%10!==9
+  }))
+  const adapter=defaultEdgeAdapters().find(item=>item.id==='kalshi-maker')
+  const result=runEdgeLab({strategies:[adapter],datasets:{'kalshi-maker':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'stress-run',trainFraction:.6})
+  assert.equal(result.results[0].stressMetrics.length,3)
+  assert.equal(result.results[0].verdict,'rejected')
+  assert.ok(result.results[0].stressMetrics.some(stress=>stress.ruined))
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('incumbent comparison blocks candidates that do not improve out-of-sample replay',()=>{
+ const dir=tempdir()
+ try{
+  const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
+  const evaluate=rows=>({trades:1,netPnl:2,expectancy:2,winRate:1,maxDrawdown:0,profitFactor:null})
+  const candidate={id:'spy-rules',genome:{variant:'candidate'},incumbent:{evaluate},evaluate,stressProof:true}
+  const result=runEdgeLab({strategies:[candidate],datasets:{'spy-rules':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'incumbent-run',trainFraction:.5})
+  assert.equal(result.results[0].beatsIncumbent,false)
+  assert.equal(result.results[0].verdict,'rejected')
+  assert.equal(result.results[0].incumbentMetrics.netPnl,2)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
