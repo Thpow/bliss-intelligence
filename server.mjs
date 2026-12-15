@@ -363,7 +363,7 @@ function writeMindstreamEvidence(result){
  const file=process.env.MINDSTREAM_EVIDENCE_FILE||'runtime/m2-9-mindstream-evidence.json'
  mkdirSync(dirname(file),{recursive:true})
  const temporary=`${file}.tmp`
- writeFileSync(temporary,JSON.stringify({...result,semantics:{flowing:'schema-valid evidence inside the explicit source freshness window',latencyAcceptance:'every flowing source has first-seen pipeline latency under two minutes',freshness:'source age, pipeline latency, dedupe state, model and window are reported separately'}},null,2))
+ writeFileSync(temporary,JSON.stringify({...result,semantics:{flowing:'schema-valid evidence inside the explicit source freshness window',latencyAcceptance:'every flowing source has first-seen pipeline latency under two minutes',freshness:'source age, pipeline latency, dedupe state, model and window are reported separately',latencyMeasurement:'measured-this-cycle means first-seen proof was newly established in the current ingest; first-seen-carryover is stable historical proof; unknown-provenance is never fabricated',latencyGap:'newestPipelineLatencyMs is production-to-first-seen; newestSinceFirstSeenMs is first-seen-to-now; newestFirstObservedSourceAgeMs is their first-observed timeline sum and can differ from current source-data age for reobserved snapshots',productionEvidence:'fresh counts flowing evidence produced within two minutes; validityCarryover counts flowing evidence older than two minutes but still inside its explicit freshness model'}},null,2))
  renameSync(temporary,file)
 }
 async function runMindstreamIngest(){

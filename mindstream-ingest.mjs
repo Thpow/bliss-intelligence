@@ -267,10 +267,14 @@ export async function ingestMindstream({dir='runtime/mindstream-events',now=new 
    const eventMs=+new Date(signal.at)
    const expiryMs=+new Date(signal.expiresAt)
    const firstSourceMs=+new Date(firstSourceAt||signal.at)
+   const firstObservedSourceMs=firstSourceAt?+new Date(firstSourceAt):null
    const firstSeenMs=firstSeenAt?+new Date(firstSeenAt):null
    return {
     firstSeenAt,
     firstSeenMs:Number.isFinite(firstSeenMs)?firstSeenMs:null,
+    measuredThisCycle:Number.isFinite(firstSeenMs)&&firstSeenMs===+now,
+    firstSeenToNowMs:Number.isFinite(firstSeenMs)?Math.max(0,+now-firstSeenMs):null,
+    firstObservedSourceAgeMs:Number.isFinite(firstObservedSourceMs)?Math.max(0,+now-firstObservedSourceMs):null,
     sourceAgeMs:Number.isFinite(eventMs)?Math.max(0,+now-eventMs):null,
     pipelineLatencyMs:Number.isFinite(firstSourceMs)&&Number.isFinite(firstSeenMs)?Math.max(0,firstSeenMs-firstSourceMs):null,
     declaredValidityMs:Number.isFinite(eventMs)&&Number.isFinite(expiryMs)?Math.max(0,expiryMs-eventMs):null
@@ -280,14 +284,27 @@ export async function ingestMindstream({dir='runtime/mindstream-events',now=new 
   const firstSeenTimes=observations.map(({firstSeenMs})=>firstSeenMs).filter(time=>Number.isFinite(time))
   const newestSourceAgeMs=newest?newest.sourceAgeMs:null
   const newestPipelineLatencyMs=newest?newest.pipelineLatencyMs:null
+  const newestSinceFirstSeenMs=newest?newest.firstSeenToNowMs:null
+  const newestFirstObservedSourceAgeMs=newest?newest.firstObservedSourceAgeMs:null
+  const latencyMeasurementBasis=!result.valid||!newest?'no-valid-evidence':newestPipelineLatencyMs===null?'unknown-provenance':newest.measuredThisCycle?'measured-this-cycle':'first-seen-carryover'
   const freshnessPolicy=MINDSTREAM_SOURCE_FRESHNESS[batch.name]||{model:'event age',windowMs:120e3,basis:'default two-minute evidence freshness window'}
   const freshnessWindowMs=freshnessPolicy.model==='declared signal validity'?Math.min(freshnessPolicy.maxWindowMs,newest?.declaredValidityMs??freshnessPolicy.maxWindowMs):freshnessPolicy.windowMs
   const noNewEvidence=result.valid>0&&result.added===0
   const sourceDataStale=newestSourceAgeMs!==null&&newestSourceAgeMs>=freshnessWindowMs
   const evidenceState=!result.valid?'no-valid-evidence':result.added?sourceDataStale?'stale-input':'new-evidence':sourceDataStale?'stale-no-new-evidence':'deduped-no-new-evidence'
-  sources.push({name:batch.name,...result,events:undefined,validSignals:undefined,error:batchError,newestLatencyMs:newestPipelineLatencyMs,newestPipelineLatencyMs,newestSourceAgeMs,latestFirstSeenAt:firstSeenTimes.length?new Date(Math.max(...firstSeenTimes)).toISOString():null,noNewEvidence,sourceDataStale,evidenceState,freshnessModel:freshnessPolicy.model,freshnessWindowMs,freshnessBasis:freshnessPolicy.basis,flowing:result.valid>0&&!batchError&&!sourceDataStale})
+  sources.push({name:batch.name,...result,events:undefined,validSignals:undefined,error:batchError,newestLatencyMs:newestPipelineLatencyMs,newestPipelineLatencyMs,newestSourceAgeMs,newestSinceFirstSeenMs,newestFirstObservedSourceAgeMs,latencyMeasurementBasis,latestFirstSeenAt:firstSeenTimes.length?new Date(Math.max(...firstSeenTimes)).toISOString():null,noNewEvidence,sourceDataStale,evidenceState,freshnessModel:freshnessPolicy.model,freshnessWindowMs,freshnessBasis:freshnessPolicy.basis,flowing:result.valid>0&&!batchError&&!sourceDataStale})
  }
  const flowingRows=sources.filter(source=>source.flowing)
  const flowing=flowingRows.length
- return {generatedAt:now.toISOString(),dir,sources,totals,sourcesFlowing:flowing,acceptance:{atLeastFourSources:flowing>=4,latencyUnder2Min:flowingRows.length>0&&flowingRows.every(source=>source.newestPipelineLatencyMs!==null&&source.newestPipelineLatencyMs<120e3)}}
+ const latencyMeasurement={measuredThisCycle:0,firstSeenCarryover:0,unknownProvenance:0}
+ const productionEvidence={fresh:0,validityCarryover:0,unknown:0}
+ for(const source of flowingRows){
+  if(source.latencyMeasurementBasis==='measured-this-cycle')latencyMeasurement.measuredThisCycle++
+  else if(source.latencyMeasurementBasis==='first-seen-carryover')latencyMeasurement.firstSeenCarryover++
+  else if(source.latencyMeasurementBasis==='unknown-provenance')latencyMeasurement.unknownProvenance++
+  if(source.newestSourceAgeMs===null)productionEvidence.unknown++
+  else if(source.newestSourceAgeMs<120e3)productionEvidence.fresh++
+  else productionEvidence.validityCarryover++
+ }
+ return {generatedAt:now.toISOString(),dir,sources,totals,sourcesFlowing:flowing,acceptance:{atLeastFourSources:flowing>=4,latencyUnder2Min:flowingRows.length>0&&flowingRows.every(source=>source.newestPipelineLatencyMs!==null&&source.newestPipelineLatencyMs<120e3),latencyMeasurement,productionEvidence}}
 }
