@@ -47,6 +47,19 @@ test('mindlink automaton matches randomized brute-force cases',()=>{
  }
 })
 
+test('mindlink token cache preserves substring and short-term semantics',()=>{
+ const repeated='benchmark dense entity repeat benchmark dense entity repeat'
+ const searchable=['bc',repeated,'xxabcxy abc',repeated]
+ const ringTerms=[['bc'],['peat'],['abcxy'],['xy'],['missing']]
+ assert.deepEqual(mindlinkHits(searchable,ringTerms),reference(searchable,ringTerms))
+})
+
+test('mindlink falls back to full-text semantics for non-ascii-token patterns',()=>{
+ const searchable=['xxabc123zz','upper ABC xy','multi abc-def']
+ const ringTerms=[['abc123'],['ABC'],['abc-def']]
+ assert.deepEqual(mindlinkHits(searchable,ringTerms),reference(searchable,ringTerms))
+})
+
 test('atlas integration uses the exact shared matcher and serves the browser module',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
