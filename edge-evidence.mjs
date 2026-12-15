@@ -13,6 +13,23 @@ function summarizeRows(rows){
  return {rows:rows.length,start:rows[0]?.at||null,end:rows.at(-1)?.at||null}
 }
 
+function summarizeQuality(rows){
+ if(!Array.isArray(rows)||!rows.length)return null
+ const qualityRows=rows.filter(row=>row?.dataQuality&&typeof row.dataQuality==='object')
+ if(!qualityRows.length)return null
+ const severities={}
+ const flags={}
+ let reportOnlyRows=0
+ for(const row of qualityRows){
+  const quality=row.dataQuality
+  const severity=['pass','warning','high','critical'].includes(quality.severity)?quality.severity:'unknown'
+  severities[severity]=(severities[severity]||0)+1
+  for(const flag of quality.flags||[])flags[flag]=(flags[flag]||0)+1
+  if(row.qualityPolicy==='report-only-not-filtered')reportOnlyRows++
+ }
+ return {rowsWithQuality:qualityRows.length,rowsWithoutQuality:rows.length-qualityRows.length,severities,flags,reportOnlyRows}
+}
+
 export function edgeEvidenceSummary({dataDir='/edge-data',corpusDir='runtime/corpus',now=new Date()}={}){
  const datasets=DATASETS.map(meta=>{
   const file=edgeDatasetFile(meta,dataDir)
@@ -23,7 +40,7 @@ export function edgeEvidenceSummary({dataDir='/edge-data',corpusDir='runtime/cor
   }
   const summary=summarizeRows(rows)
   const endSeconds=summary.end?(now.getTime()-Date.parse(summary.end))/1000:null
-  return {...meta,file:existsSync(file)?file:null,error,...summary,ageSeconds:Number.isFinite(endSeconds)?Math.max(0,Math.round(endSeconds)):null,missing:!existsSync(file)||error!==null||!rows.length}
+  return {...meta,file:existsSync(file)?file:null,error,...summary,quality:summarizeQuality(rows),ageSeconds:Number.isFinite(endSeconds)?Math.max(0,Math.round(endSeconds)):null,missing:!existsSync(file)||error!==null||!rows.length}
  })
  const entries=readEntries(corpusDir)
  const verdicts=entries.filter(entry=>(entry.sourceRefs||[]).some(ref=>String(ref).startsWith('edge-lab:'))).slice(-6).reverse().map(entry=>({
