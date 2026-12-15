@@ -25,6 +25,7 @@ import {readEntries} from './corpus/sealed.mjs'
 import {workspaceAnswer} from './workspace.mjs'
 import {packRecall} from './corpus/recall.mjs'
 import {attributeRoundTrips} from './ledger/attribution.mjs'
+import {importSasOrders} from './ledger/sas-adapter.mjs'
 import {expectancyVerdicts,fileExpectancyRecommendations} from './ledger/expectancy.mjs'
 import {fileVigilLetter,vigilLetter} from './letter.mjs'
 import {trackRecordFromLedger,writeTrackRecord} from './track-record.mjs'
@@ -498,6 +499,34 @@ function runCoachCycle({force=false}={}){
  finally{coachInfo.running=false}
  return coachInfo
 }
+const sasLedgerSync={lastRun:null,running:false,result:null,error:null,path:null}
+function sasOrdersFile(){
+ const candidates=[process.env.SAS_ORDERS,'/sas-performance/orders.json','../sas-geo-intelligence/trading-desk/performance/orders.json'].filter(Boolean)
+ return candidates.find(candidate=>existsSync(candidate))||null
+}
+function syncSasLedger({force=false}={}){
+ if(sasLedgerSync.running)return sasLedgerSync
+ const file=sasOrdersFile()
+ sasLedgerSync.path=file
+ if(!file){
+  sasLedgerSync.error='sas orders file unavailable'
+  return sasLedgerSync
+ }
+ try{
+  const stat=statSync(file)
+  if(!force&&sasLedgerSync.result?.mtimeMs===stat.mtimeMs)return sasLedgerSync
+  sasLedgerSync.running=true
+  const orders=JSON.parse(readFileSync(file,'utf8'))
+  const db=openLedger('runtime/ledger.sqlite')
+  try{
+   sasLedgerSync.result={...importSasOrders(db,orders),mtimeMs:stat.mtimeMs,orderRows:orders.length}
+   sasLedgerSync.error=null
+   sasLedgerSync.lastRun=new Date().toISOString()
+  }finally{db.close()}
+ }catch(error){sasLedgerSync.error=error.message}
+ finally{sasLedgerSync.running=false}
+ return sasLedgerSync
+}
 function strataData(){
  const db=openLedger('runtime/ledger.sqlite')
  try{
@@ -505,6 +534,7 @@ function strataData(){
   const attribution=attributeRoundTrips(rows)
   const report=strataReport({attribution,expectancy:expectancyVerdicts(attribution.trips)})
   report.openBook=readSasDeskSnapshot().openPositions||[]
+  report.ledgerSync={lastRun:sasLedgerSync.lastRun,error:sasLedgerSync.error,path:sasLedgerSync.path,result:sasLedgerSync.result?{orderRows:sasLedgerSync.result.orderRows,orders:sasLedgerSync.result.orders,fills:sasLedgerSync.result.fills}:null}
   if(coachInfo.result?.proposal)report.edgeCoach=coachInfo.result
   return report
  }finally{db.close()}
@@ -889,6 +919,8 @@ setTimeout(runMindstreamIngest,20000)
 setInterval(runMindstreamIngest,90e3).unref()
 setTimeout(runAtlasAlerts,25000)
 setInterval(runAtlasAlerts,120e3).unref()
+syncSasLedger({force:true})
+setInterval(()=>syncSasLedger(),60e3).unref()
 setTimeout(()=>runCoachCycle(),45000)
 setInterval(()=>runCoachCycle(),3600e3).unref()
 setTimeout(offHoursWake,15000)
