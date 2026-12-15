@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-15T15:54:16.925840Z",
+  "updated": "2026-12-15T15:56:09.051459Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -275,8 +275,8 @@
     },
     "M6.3": {
       "status": "blocked",
-      "notes": "Alert-product ingestion, labeling and precision cockpit are implemented with live SEC alerts and truthful append-only/latest-wins operator labels. Acceptance requires two weeks of operator labels and >=70% precision; implementation alone is not acceptance.",
-      "updated": "2026-12-15T15:11:05.143438Z"
+      "notes": "Alert-product ingestion, labeling and precision cockpit are implemented with live SEC alerts and truthful append-only/latest-wins operator labels. The SEC late-filing detector now has a canonical clean-room input harness: explicit factual fields only, nested/flattened aliases, accession-aware source references, deterministic fixtures, forbidden-narrative leakage checks, and contract-validated AlertLabel rows. Acceptance requires two weeks of operator labels and >=70% precision per alert type; implementation alone is not acceptance.",
+      "updated": "2026-12-15T15:56:09.051459Z"
     },
     "M6.4": {
       "status": "human_required",

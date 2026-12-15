@@ -18,6 +18,7 @@ const base={
 const valid={
  Signal:{...base,symbol:'SPY',direction:'bullish',confidence:0.75},
  Alert:{...base,severity:'warning',message:'heartbeat stale'},
+ AlertLabel:{...base,alertId:'alert-1',label:'true_positive',operator:'operator:test'},
  Theory:{...base,title:'Volatility expansion',hypothesis:'SPY volatility rises after compression',invalidation:'No expansion after five sessions'},
  Grade:{...base,subjectRef:'theory-1',score:82,rubric:'evidence'},
  Order:{...base,broker:'paper',symbol:'SPY',side:'buy',quantity:1,orderType:'limit',limitPrice:1.25,status:'staged'},
@@ -33,7 +34,7 @@ const valid={
 }
 
 test('contract registry contains every event contract',()=>{
- assert.deepEqual(contractNames(),['Alert','CashFlow','Deliverable','Fill','Grade','JournalEntry','MemoryEntry','Order','Signal','Theory'])
+ assert.deepEqual(contractNames(),['Alert','AlertLabel','CashFlow','Deliverable','Fill','Grade','JournalEntry','MemoryEntry','Order','Signal','Theory'])
 })
 
 test('valid examples pass every schema',()=>{
