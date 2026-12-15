@@ -744,9 +744,11 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/approvals')return res.end(JSON.stringify({approvals:refreshApprovals(approvalStore),ttlMinutes:30}))
     if(req.method==='GET'&&path==='/atlas')return res.end(coastlines)
     if(req.method==='GET'&&path==='/jobs') return res.end(JSON.stringify({jobs:state.jobs.filter(j=>j.eventId),symbol:state.symbol}))
+    if(req.method==='GET'&&path==='/notes-full')return res.end(JSON.stringify({notes:notes()}))
     if(req.method==='GET'&&path==='/state'){
       const m=market(),geo=deskData()
-      const payload=JSON.stringify({jobs:state.jobs,market:m,desk:geo,revenue:outlets({market:m,desk:geo,jobs:state.jobs}),symbols,roles,providers,notes:notes(),mailbox:mailbox(),pulse:pulseInfo,quota:quotaSnapshot(),sweep:{...sweepInfo,lastRun:sweepInfo.lastRun||state.jobs.filter(j=>j.eventId?.startsWith('sweep:')).map(j=>j.created).sort().pop()||null}})
+      const noteSummaries=notes().map(({text,...note})=>note)
+      const payload=JSON.stringify({jobs:state.jobs,market:m,desk:geo,revenue:outlets({market:m,desk:geo,jobs:state.jobs}),symbols,roles,providers,notes:noteSummaries,mailbox:mailbox(),pulse:pulseInfo,quota:quotaSnapshot(),sweep:{...sweepInfo,lastRun:sweepInfo.lastRun||state.jobs.filter(j=>j.eventId?.startsWith('sweep:')).map(j=>j.created).sort().pop()||null}})
       const etag=`"${createHash('sha256').update(payload).digest('hex')}"`
       if(req.headers['if-none-match']===etag)return res.writeHead(304,{etag}).end()
       return res.writeHead(200,{etag}).end(payload)

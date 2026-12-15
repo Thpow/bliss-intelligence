@@ -110,6 +110,8 @@ test('atlas uses density-aware cached rendering for very large entity sets',()=>
 assert.ok(app.includes("view==='Atlas'?{desk:next.desk,notes:next.notes,market:next.market}:next"),'atlas render fingerprint ignores unrelated job and cost churn')
 assert.ok(app.includes("headers['If-None-Match']=cached.etag"),'client must reuse unchanged live state snapshots')
 assert.ok(server.includes("req.headers['if-none-match']===etag"),'server must return 304 for unchanged live state snapshots')
+assert.ok(server.includes("const noteSummaries=notes().map(({text,...note})=>note)"),'state polling must omit bulky note bodies')
+assert.ok(server.includes("path==='/notes-full'"),'memory views must have a full-note endpoint')
  assert.ok(unified.includes('const occupied=new Set()'),'dense mode must spatially deduplicate saturated point clusters')
  const market=readFileSync(new URL('../market.mjs',import.meta.url),'utf8')
  assert.ok(market.includes('events:located.slice(0,10000)'))
