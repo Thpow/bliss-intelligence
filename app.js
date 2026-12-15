@@ -21,10 +21,16 @@ function resetViewData(){
  if(view==='Pnl')pnlBoard=null
  if(view==='Approvals')approvalInbox=null
 }
+const responseCache=new Map()
 async function api(path,data){
-  const r=await fetch('/'+path,{method:data?'POST':'GET',headers:{'X-Meridian':'desk','Content-Type':'application/json'},body:JSON.stringify(data)})
+  const cached=!data?responseCache.get(path):null
+  const headers={'X-Meridian':'desk','Content-Type':'application/json'}
+  if(cached?.etag)headers['If-None-Match']=cached.etag
+  const r=await fetch('/'+path,{method:data?'POST':'GET',headers,body:JSON.stringify(data)})
+  if(r.status===304&&cached)return cached.data
   const result=await r.json()
   if(!r.ok)throw Error(result.error)
+  if(!data&&r.headers.get('etag'))responseCache.set(path,{etag:r.headers.get('etag'),data:result})
   return result
 }
 function error(e){
@@ -51,7 +57,8 @@ async function load(force=true){
     if(view==='Budget')budgetGate=await api('budgets')
     if(view==='Overview'||view==='Pnl')pnlBoard=await api('pnl')
     if(view==='Approvals')approvalInbox=await api('approvals')
-    const fingerprint=stableJson({view,state:next,costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,nebulaData,engineData,pipeline,budgetGate,pnlBoard,approvalInbox})
+    const fingerprintState=view==='Atlas'?{desk:next.desk,notes:next.notes,market:next.market}:next
+    const fingerprint=stableJson({view,state:fingerprintState,costs:view==='Atlas'?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,nebulaData,engineData,pipeline,budgetGate,pnlBoard,approvalInbox})
     const changed=!renderFingerprint||fingerprint!==renderFingerprint
     renderFingerprint=fingerprint
     state=next
