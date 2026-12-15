@@ -580,6 +580,7 @@ function paintMindstream(canvas){
     c.fillStyle='#7f9da8';c.font='8px Consolas,monospace';c.textAlign='center';c.fillText(source.name.toUpperCase(),x,y+15);c.textAlign='left';c.font='11px Consolas,monospace'
    })
   }
+  const labelBoxes=[]
   for(const [index,event] of events.entries()){
    const color=colors[event.decision]||'#a8b6c2'
    const mx=(cx+event.x)/2,my=(cy+event.y)/2,dx=event.x-cx,dy=event.y-cy,length=Math.max(1,Math.hypot(dx,dy))
@@ -593,7 +594,13 @@ function paintMindstream(canvas){
    }
    c.fillStyle=c.shadowColor=color;c.shadowBlur=14
    c.beginPath();c.arc(event.x,event.y,event.decision==='in-flight'?6:4.5,0,Math.PI*2);c.fill();c.shadowBlur=0
-   c.fillStyle='#d8edf3';c.fillText(event.grade?`G${event.grade.score}`:'G—',event.x+8,event.y+3)
+   const labelSide=Math.cos(event.angle)<0?-1:1
+   const labelX=event.x+labelSide*8,labelWidth=28,left=labelSide<0?labelX-labelWidth:labelX
+   const labelBox={left,right:left+labelWidth,top:event.y-8,bottom:event.y+5}
+   if(!labelBoxes.some(box=>labelBox.left<box.right&&labelBox.right>box.left&&labelBox.top<box.bottom&&labelBox.bottom>box.top)){
+    labelBoxes.push(labelBox)
+    c.fillStyle='#d8edf3';c.textAlign=labelSide<0?'right':'left';c.fillText(event.grade?`G${event.grade.score}`:'G—',labelX,event.y+3);c.textAlign='left'
+   }
   }
   const hover=positioned.find(event=>event.id===hoverId)
   if(shownHoverId!==hoverId){
@@ -1241,9 +1248,30 @@ async function openAtlasEntity(entity){
  }catch(err){error(err)}
 }
 
+function diverseTopEntities(events,limit=18){
+ const sorted=[...events].sort((a,b)=>(b.severity||0)-(a.severity||0))
+ const picked=[],titles=new Set(),sources=new Set()
+ const titleKey=entity=>String(entity.title||'untitled').toLowerCase().replace(/\W+/g,' ').trim().slice(0,96)
+ const add=entity=>{
+  if(picked.length>=limit)return false
+  const key=titleKey(entity)
+  if(titles.has(key))return false
+  titles.add(key)
+  picked.push(entity)
+  return true
+ }
+ for(const entity of sorted){
+  const source=String(entity.source||'unknown')
+  if(sources.has(source))continue
+  if(add(entity))sources.add(source)
+ }
+ for(const entity of sorted)add(entity)
+ return picked
+}
+
 function earthView(){
  const d=state.desk||{events:[],entityStats:{}}
- const top=[...d.events].sort((a,b)=>(b.severity||0)-(a.severity||0)).slice(0,18)
+ const top=diverseTopEntities(d.events,18)
  const legendSpec=[
   ['Aurora','#bba1ff',entity=>entity.source==='earth.noaa-aurora-ovation'],
   ['Airports','#8fe7ff',entity=>entity.source==='earth.ourairports-airports'],
@@ -1253,7 +1281,13 @@ function earthView(){
   ['Quakes','#ff9b62',entity=>entity.source==='earthquakes']
  ]
  const legend=legendSpec.filter(([,,match])=>d.events.some(match)).map(([label,color])=>`<span><i style="background:${color};box-shadow:0 0 8px ${color}"></i>${label}</span>`).join('')
- const rows=top.map((entity)=>`<button class="earthentity" data-atlas-entity="${d.events.indexOf(entity)}"><b>${esc(entity.title)}</b><small>${esc(entity.city||'unknown')} · ${esc(entity.theme||'uncategorized')} · ${esc(entity.source||'unknown')} · sev ${entity.severity??'—'}</small></button>`).join('')
+ const rows=top.map((entity)=>{
+  const location=entity.city&&entity.city!==entity.title?entity.city:null
+  const fullSource=entity.source||'unknown'
+  const sourceLabel=String(fullSource).replace(/^earth\./,'')
+  const detail=[location,entity.theme||'uncategorized',sourceLabel,`sev ${entity.severity??'—'}`].filter(Boolean).join(' · ')
+  return `<button class="earthentity" data-atlas-entity="${d.events.indexOf(entity)}" title="${esc(String(fullSource))}"><b>${esc(entity.title)}</b><small>${esc(detail)}</small></button>`
+ }).join('')
  return `<article class="earthview"><div class="row"><h2>Living earth</h2><small>ORTHOGRAPHIC geo-entity substrate · drag to rotate · click a point for sealed evidence</small></div>
  <div class="earthgrid"><section class="earthpanel"><canvas id="earthglobe" aria-label="Interactive living earth entity globe"></canvas><div class="earthhud" id="earthhud" aria-hidden="true"></div><div class="earthlegend">${legend}</div><small id="earthprobe">Drag the planet. Hover or tap a luminous entity for its evidence trail.</small></section>
  <aside class="earthside"><div class="metrics earthmetrics"><small>Stored<b>${Number(d.entityStats?.storedEntities||0).toLocaleString()}</b></small><small>Rendered<b>${Number(d.events.length||0).toLocaleString()}</b></small><small>Layers<b>${Number(d.entityStats?.layerCount||0).toLocaleString()}</b></small><small>Sample<b>${d.entityStats?.truncated?'bounded':'complete'}</b></small></div><h3>Highest-severity entities</h3><div class="earthlist" data-preserve-scroll="earth-list">${rows||'<small>No geo entities yet.</small>'}</div></aside></div></article>`

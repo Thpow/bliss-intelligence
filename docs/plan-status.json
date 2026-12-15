@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-15T19:51:39.997502Z",
+  "updated": "2026-12-15T19:59:44.637200Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -185,13 +185,13 @@
     },
     "M4.2": {
       "status": "blocked",
-      "notes": "Living Earth consumes the Rust wwv ingest/API boundary without vendored ELv2 code and renders 10k-scale entities through WebGL with coastlines, click-to-corpus evidence, cached world geometry after PR #134, and source-to-entity catalog linkage after PR #137. The new executable probe writes runtime/m4-2-atlas-acceptance.json; live VM evidence passed with 10,000 rendered events, 27,087 stored entities, 88 layers, signed-sample evidence, exact click evidence sealed and recalled through the corpus. Formal acceptance remains blocked by dependency-chain completion, representative mid-laptop framerate measurement, and the ELv2 license decision.",
-      "updated": "2026-12-15T15:52:14.457190Z"
+      "notes": "Living Earth consumes the Rust wwv ingest/API boundary without vendored ELv2 code and renders 10k-scale entities through WebGL with coastlines, click-to-corpus evidence, cached world geometry after PR #134, and source-to-entity catalog linkage after PR #137. The new executable probe writes runtime/m4-2-atlas-acceptance.json; live VM evidence passed with 10,000 rendered events, 27,087 stored entities, 88 layers, signed-sample evidence, exact click evidence sealed and recalled through the corpus. Formal acceptance remains blocked by dependency-chain completion, representative mid-laptop framerate measurement, and the ELv2 license decision. The evidence inspector now diversifies the highest-severity panel across source layers before repeating a dominant layer, deduplicates exact titles, avoids repeated title/location text, and keeps full source provenance in tooltips, so dense 10k-scale rendering remains reviewable instead of becoming a single-feed list.",
+      "updated": "2026-12-15T19:59:44.637200Z"
     },
     "M4.3": {
       "status": "blocked",
-      "notes": "Mindstream implements radial live events, alert-to-grade filaments, source/grade/decision cards, curved animations, truthful configured-source zero state, desktop plus explicit 390x844 mobile visual verification, and live signal events. Formal acceptance remains dependency-blocked by M2.9 production ingestion proof.",
-      "updated": "2026-12-15T11:58:17.797746Z"
+      "notes": "Mindstream implements radial live events, alert-to-grade filaments, source/grade/decision cards, curved animations, truthful configured-source zero state, desktop plus explicit 390x844 mobile visual verification, and live signal events. Formal acceptance remains dependency-blocked by M2.9 production ingestion proof. Radial grade labels now face outward from the hub according to node angle and skip overlapping labels rather than painting illegible clusters, while preserving node, hover, and card tracing.",
+      "updated": "2026-12-15T19:59:44.637200Z"
     },
     "M4.4": {
       "status": "completed",
