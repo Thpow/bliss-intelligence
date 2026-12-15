@@ -54,3 +54,12 @@ test('verification workspace fallback preserves sibling context and removes the 
   rmSync(parent,{recursive:true,force:true})
  }
 })
+
+
+test('visual verifier includes a mobile mindstream viewport proof',()=>{
+ const tool=readFileSync(new URL('../tools/visual-verify.mjs',import.meta.url),'utf8')
+ assert.ok(tool.includes('expandedVisualViews'))
+ assert.ok(tool.includes('-mobile'))
+ assert.ok(tool.includes('width:390,height:844'))
+ assert.ok(tool.includes('view.mobile?10000:20000'))
+})

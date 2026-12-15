@@ -10,7 +10,7 @@ export const visualViews=[
  {id:'atlas',hash:'atlas',title:'Catalyst atlas',need:['Catalyst atlas','Located events','Desk theories','Quotes']},
  {id:'earth',hash:'earth',title:'Living earth',need:['Living earth','ORTHOGRAPHIC','Highest-severity entities']},
  {id:'mind',hash:'mind',title:'Mind corpus',need:['Mind corpus','Second mind','RANKED RECALL']},
- {id:'mindstream',hash:'mindstream',title:'Mindstream',need:['Mindstream','RADIAL LIVE EVENTS','IN-FLIGHT']},
+ {id:'mindstream',hash:'mindstream',title:'Mindstream',mobile:true,need:['Mindstream','RADIAL LIVE EVENTS','IN-FLIGHT']},
  {id:'nebula',hash:'nebula',title:'Nebula',need:['Nebula execution field','PC4','torus']},
  {id:'engines',hash:'engines',title:'Profit engines',need:['Profit-center engines','HEALTH','GATE']},
  {id:'brain',hash:'brain',title:'Living mind corpus',need:['Growing brain','SEALED CORPUS','CLICK-TO-READ']},
@@ -25,6 +25,15 @@ export const visualViews=[
  {id:'markets',hash:'markets',title:'Market lab',need:['Simulated fills','Geo Intelligence','BACKTEST']},
  {id:'memory',hash:'memory',title:'Memory vault',need:['FILE EXPLORER','LOCAL GRAPH','Backlinks']}
 ]
+
+
+export function expandedVisualViews(views=visualViews){
+ return views.flatMap(view=>{
+  const desktop={...view,viewport:{width:1440,height:1000},mobile:false}
+  if(!view.mobile)return [desktop]
+  return [desktop,{...view,id:`${view.id}-mobile`,viewport:{width:390,height:844},mobile:true}]
+ })
+}
 
 function chromePath(){
  for(const candidate of [process.env.CHROME_BIN,'google-chrome','chromium','chromium-browser'].filter(Boolean)){
@@ -123,18 +132,19 @@ export async function verifyVisualCockpits({port=4391,outDir='runtime/visual-ver
  try{
   if(child)await waitForServer(port,child)
   const views=[]
-  for(const view of visualViews){
+  for(const view of expandedVisualViews(visualViews)){
    const url=`${baseUrl||`http://127.0.0.1:${port}`}/${view.hash?`#${view.hash}`:''}`
    const screenshot=join(outDir,`${view.id}.png`)
    const started=performance.now()
-   const shot=runChrome(chrome,['--headless=new','--disable-gpu','--no-sandbox',`--user-data-dir=${profile}`,'--window-size=1440,1000','--virtual-time-budget=2500',`--screenshot=${screenshot}`,url],Math.max(12000,timeoutMs+12000))
-   const dom=runChrome(chrome,['--headless=new','--disable-gpu','--no-sandbox',`--user-data-dir=${profile}`,'--window-size=1440,1000','--virtual-time-budget=2500','--dump-dom',url],Math.max(12000,timeoutMs+12000))
+   const viewport=view.viewport||{width:1440,height:1000}
+   const shot=runChrome(chrome,['--headless=new','--disable-gpu','--no-sandbox',`--user-data-dir=${profile}`,`--window-size=${viewport.width},${viewport.height}`,'--virtual-time-budget=2500',`--screenshot=${screenshot}`,url],Math.max(12000,timeoutMs+12000))
+   const dom=runChrome(chrome,['--headless=new','--disable-gpu','--no-sandbox',`--user-data-dir=${profile}`,`--window-size=${viewport.width},${viewport.height}`,'--virtual-time-budget=2500','--dump-dom',url],Math.max(12000,timeoutMs+12000))
    const durationMs=Math.round(performance.now()-started)
    const text=dom.stdout||''
    const htmlEscaped=needle=>needle.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
    const missing=[view.title,...view.need].filter(needle=>!text.includes(htmlEscaped(needle)))
    const screenshotBytes=existsSync(screenshot)?statSync(screenshot).size:0
-   const pass=shot.status===0&&dom.status===0&&screenshotBytes>20000&&!missing.length&&durationMs<=timeoutMs
+   const pass=shot.status===0&&dom.status===0&&screenshotBytes>(view.mobile?10000:20000)&&!missing.length&&durationMs<=timeoutMs
    views.push({...view,url,durationMs,screenshotBytes,domBytes:text.length,missing,pass,screenshot:`${view.id}.png`})
    writeFileSync(join(outDir,`${view.id}.dom.html`),text)
   }
