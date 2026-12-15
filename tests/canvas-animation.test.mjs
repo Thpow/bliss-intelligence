@@ -175,9 +175,12 @@ test('mobile navigation exposes every cockpit instead of clipping overflow',()=>
  assert.ok(mobile.includes('overflow:visible'))
 })
 
-test('living earth uses cached stepped rendering instead of repainting the planet every frame',()=>{
+test('living earth uses webgl with a cached 2d fallback instead of repainting the planet every frame',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
- const earth=app.slice(app.indexOf('function paintEarth(canvas){'),app.indexOf('function unified(canvas){'))
- for(const needle of ['const sceneCanvas=document.createElement','paintScene(rotation,tilt)','c.drawImage(sceneCanvas,0,0,w,h)','setTimeout(ambientTick,420)','Math.floor(ambient/.012)*.012','ourairports-airports','userRotation','ambientRotation+userRotation'])assert.ok(earth.includes(needle),needle)
- assert.equal(earth.includes('scheduleCanvasFrame(canvas,paint)'),false)
+ const fallback=app.slice(app.indexOf('function paintEarth2d(canvas){'),app.indexOf('function paintEarth(canvas){'))
+ for(const needle of ['const sceneCanvas=document.createElement','paintScene(rotation,tilt)','c.drawImage(sceneCanvas,0,0,w,h)','setTimeout(ambientTick,420)','Math.floor(ambient/.012)*.012','ourairports-airports','userRotation','ambientRotation+userRotation'])assert.ok(fallback.includes(needle),needle)
+ assert.equal(fallback.includes('scheduleCanvasFrame(canvas,paint)'),false)
+ const wrapper=app.slice(app.indexOf('function paintEarth(canvas){'),app.indexOf('function unified(canvas){'))
+ assert.ok(wrapper.includes('paintEarthGl'))
+ assert.ok(wrapper.includes('paintEarth2d'))
 })
