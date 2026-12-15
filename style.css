@@ -398,6 +398,7 @@ mark{background:#ffbc6155;color:#ffe0ad;border-radius:3px;padding:0 2px;box-shad
 .queuepriority{color:#ffbc61!important}
 .auditrows{max-height:320px}
 .contradictionrow .tag{text-transform:uppercase}
+.contradictionrow .needsresolution{color:#ff8ba0;border-color:#ff607e66;background:#ff607e12}
 
 .mindstreamview{border:1px solid var(--line);border-radius:15px;padding:18px;background:radial-gradient(ellipse at 24% 10%,#17324a99,transparent 45%),linear-gradient(135deg,#08131d,#05090f)}
 .streamgrid{display:grid;grid-template-columns:57% 43%;gap:14px;height:700px}
