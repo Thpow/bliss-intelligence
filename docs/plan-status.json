@@ -235,8 +235,8 @@
     },
     "M4.12": {
       "status": "blocked",
-      "notes": "Private remote-access implementation now exists: optional outbound-only Cloudflare Tunnel profile, cryptographic Cloudflare Access JWT verification (signature/issuer/audience/expiry), remote read-only mutation gate, operator-email approval allowance, and deployment/security documentation. Formal acceptance remains blocked by M2.2 host deployment and must be verified against the real tunnel/SSO path.",
-      "updated": "2026-12-15T11:48:42.943951Z"
+      "notes": "Private remote-access implementation now exists: optional outbound-only Cloudflare Tunnel profile, cryptographic Cloudflare Access JWT verification (signature/issuer/audience/expiry), remote read-only mutation gate, operator-email approval allowance, and deployment/security documentation. The executable harness from the persistent runtime lane now spawns the real server with ephemeral harness keys and proves 18/18 fail-closed/allowance probes: missing, malformed, tampered, expired, wrong-audience/issuer/key tokens are rejected; valid viewers can read but not mutate; allowlisted operators pass only approval mutation gates (tested with invalid payloads so nothing is written); foreign origins and unknown hosts fail; loopback remains unaffected. The redacted artifact is runtime/m4-12-remote-access-evidence.json. Formal acceptance remains blocked by M2.2 host deployment and must still be verified against the real tunnel/SSO path.",
+      "updated": "2026-12-15T18:02:58.674031Z"
     },
     "M5.1": {
       "status": "completed",
