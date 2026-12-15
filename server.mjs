@@ -1,5 +1,5 @@
 import {createServer} from 'node:http'
-import {randomUUID} from 'node:crypto'
+import {createHash,randomUUID} from 'node:crypto'
 import {execFile} from 'node:child_process'
 import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,readdirSync,statSync} from 'node:fs'
 import {resolve} from 'node:path'
@@ -746,7 +746,10 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/jobs') return res.end(JSON.stringify({jobs:state.jobs.filter(j=>j.eventId),symbol:state.symbol}))
     if(req.method==='GET'&&path==='/state'){
       const m=market(),geo=deskData()
-      return res.end(JSON.stringify({jobs:state.jobs,market:m,desk:geo,revenue:outlets({market:m,desk:geo,jobs:state.jobs}),symbols,roles,providers,notes:notes(),mailbox:mailbox(),pulse:pulseInfo,quota:quotaSnapshot(),sweep:{...sweepInfo,lastRun:sweepInfo.lastRun||state.jobs.filter(j=>j.eventId?.startsWith('sweep:')).map(j=>j.created).sort().pop()||null}}))
+      const payload=JSON.stringify({jobs:state.jobs,market:m,desk:geo,revenue:outlets({market:m,desk:geo,jobs:state.jobs}),symbols,roles,providers,notes:notes(),mailbox:mailbox(),pulse:pulseInfo,quota:quotaSnapshot(),sweep:{...sweepInfo,lastRun:sweepInfo.lastRun||state.jobs.filter(j=>j.eventId?.startsWith('sweep:')).map(j=>j.created).sort().pop()||null}})
+      const etag=`"${createHash('sha256').update(payload).digest('hex')}"`
+      if(req.headers['if-none-match']===etag)return res.writeHead(304,{etag}).end()
+      return res.writeHead(200,{etag}).end(payload)
     }
     if(req.method!=='POST'||req.headers.origin!==`http://${host}`) return res.writeHead(403).end()
     let body=''
