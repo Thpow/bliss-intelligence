@@ -135,7 +135,7 @@
     },
     "M2.10": {
       "status": "in_progress",
-      "notes": "Bliss PR #25 implements the enforcing governor: market-hours automatic heartbeats, hourly zero-unit off-hours wake, per-agent daily budget accounting, 70% cockpit alert, and AGENTS.md documentation. The quota evidence increment adds bounded per-cycle event provenance (time, day, cycle, units, manual/automatic) plus `npm run verify:quota`, which reconciles events with daily counters, flags automatic off-window work, counts cap-reached/exceeded days, and writes `runtime/m2-10-quota-evidence.json`. Thirty-day zero-exhaustion acceptance still requires observation.",
+      "notes": "Bliss PR #25 implements the enforcing governor: market-hours automatic heartbeats, hourly zero-unit off-hours wake, per-agent daily budget accounting, 70% cockpit alert, and AGENTS.md documentation. The quota evidence increment adds bounded per-cycle event provenance (time, day, cycle, units, manual/automatic) plus automatic server-side evidence refresh and `npm run verify:quota`, which reconcile events with daily counters, flags automatic off-window work, counts cap-reached/exceeded days, and writes `runtime/m2-10-quota-evidence.json`. Thirty-day zero-exhaustion acceptance still requires observation.",
       "updated": "2026-12-15T16:51:08.141436Z"
     },
     "M3.1": {

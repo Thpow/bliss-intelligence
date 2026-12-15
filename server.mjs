@@ -43,6 +43,7 @@ import {readMissionStatus} from './plan-status.mjs'
 import {nebulaReport} from './nebula.mjs'
 import {engineCockpits} from './engines.mjs'
 import {canSpendUnits,governorDecision,loadQuota,quotaStatus,recordCycle,recordOffHoursWake} from './quota.mjs'
+import {writeQuotaEvidence} from './tools/quota-evidence.mjs'
 import {prepareWorkerWorkspace,scopedWorkerEnvironment,teardownWorkerWorkspace,validateScopedSecretKeys} from './worker-isolation.mjs'
 import {parseRemoteOperators,validRemoteHost,verifyCloudflareAccess} from './remote-access.mjs'
 
@@ -292,7 +293,7 @@ function launch({brief,provider,model,team,parent,eventId,outlet,secretKeys}){
   if(parent&&(!previous.length||previous.some(j=>active(j)||j.symbol!==snapshot.symbol)))throw Error('Wait for the previous team and check ticker')
   const quotaDecision=governorDecision(quotaFile,'agent-job',{manual:true})
   if(!quotaDecision.allow||!canSpendUnits(quotaDecision.status,team.length))throw Error(quotaDecision.reason==='daily agent budget exhausted'?quotaDecision.reason:'daily agent budget exhausted')
-  recordCycle(quotaFile,'agent-job',{units:team.length,manual:true})
+  recordServerCycle('agent-job',{units:team.length,manual:true})
   const handoff=previous.filter(j=>j.status==='complete').map(j=>j.id)
   for(const role of team.sort((a,b)=>Number(a==='Risk')-Number(b==='Risk'))){
     const id=randomUUID().slice(0,12),symbol=snapshot.symbol
@@ -309,13 +310,22 @@ function launch({brief,provider,model,team,parent,eventId,outlet,secretKeys}){
   return {batch}
 }
 const quotaFile='runtime/quota.json'
+function refreshQuotaEvidence(){
+ try{writeQuotaEvidence(quotaFile,process.env.QUOTA_EVIDENCE_FILE||'runtime/m2-10-quota-evidence.json')}catch(error){console.error(`quota evidence write failed: ${error.message}`)}
+}
+function recordServerCycle(cycle,options){
+ const status=recordCycle(quotaFile,cycle,options)
+ refreshQuotaEvidence()
+ return status
+}
+
 function quotaSnapshot(now=new Date()){
  return quotaStatus(loadQuota(quotaFile),{now})
 }
 function governCycle(cycle,{manual=false}={}){
  const decision=governorDecision(quotaFile,cycle,{manual})
  if(!decision.allow)return decision
- return {...decision,status:recordCycle(quotaFile,cycle,{units:0,manual})}
+ return {...decision,status:recordServerCycle(cycle,{units:0,manual})}
 }
 const pulseInfo={lastRun:null,topic:null,newCount:0,brief:null,error:null,batch:null}
 async function runPulse(launchJob=true,{manual=false}={}){
@@ -424,6 +434,7 @@ function pc3Trips(){
 }
 function offHoursWake(){
  const result=recordOffHoursWake(quotaFile)
+ if(result.recorded)refreshQuotaEvidence()
  if(result.recorded)console.log(`Quota governor off-hours wake recorded: ${result.status.day}`)
  return result
 }
