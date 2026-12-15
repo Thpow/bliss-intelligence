@@ -15,7 +15,7 @@ export function outletProgress(outlet){
  return clamp(status*.72+delivery*.28)
 }
 
-export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipeline={},mindstream={},strata={},nebula={},atlasAlerts={},now=new Date()}={}){
+export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipeline={},mindstream={},strata={},nebula={},atlasAlerts={},recorder={},now=new Date()}={}){
  return Object.entries(ENGINE_META).map(([centerId,meta])=>{
   const linked=outlets.filter(outlet=>meta.outlets.includes(outlet.id))
   const allocation=allocationRows.filter(row=>row.centerId===centerId)
@@ -51,10 +51,15 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
   }else if(meta.key==='maker'){
    const count=Number(nebula.summary?.pointCount||0)
    const pnl=Number(nebula.summary?.realizedPnlUsd||0)
-   activity=clamp(count/40)
-   progress=clamp(activity*.55+(pnl>0?.45:0)+outletGate*.1)
-   metric=`${count} fills · realized ${money(pnl)} USD`
-   next=count?'Collect more independent 15m windows before any promotion.':'Start a paper replay to produce maker-fill evidence.'
+   const books=Number(recorder.counts?.book||0)
+   const errors=Number(recorder.counts?.error||0)
+   const gaps=Number(recorder.gapCount||0)
+   const ageSeconds=recorder.generatedAt?Math.max(0,(now.getTime()/1000)-Number(recorder.generatedAt)):null
+   const recorderFresh=ageSeconds!==null&&ageSeconds<5400
+   activity=clamp(count/40+books/500)
+   progress=clamp((count/40)*.35+(pnl>0?.25:0)+(books?0.2:0)+(recorderFresh?.15:0)+outletGate*.05)
+   metric=books?`${count} fills · ${books.toLocaleString()} books · ${(Number(recorder.compressedBytes||0)/1e6).toFixed(1)} MB · ${errors} errors · ${gaps} capture gaps`:`${count} fills · realized ${money(pnl)} USD`
+   next=count?'Collect more independent 15m windows before any promotion.':books?`Recorder is ${recorderFresh?'fresh':'stale'}; keep the 30-day continuous capture soaking before replay acceptance.`:'Start the recorder/paper replay to produce maker evidence.'
   }else if(meta.key==='kits'){
    const deliverables=linked.reduce((sum,outlet)=>sum+(outlet.deliverables||0),0)
    activity=clamp(deliverables/4)

@@ -126,6 +126,7 @@ services:
     volumes:
       - bliss-runtime:/app/runtime
       - underlying-bars-data:/edge-data:ro
+      - mooney-recorder-data:/mooney-recorder:ro
       - bliss-vault:/app/vault
       - bliss-mailbox:/app/mailbox
     healthcheck:

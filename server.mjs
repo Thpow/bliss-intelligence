@@ -514,6 +514,11 @@ function nebulaData(){
   return nebulaReport({orders,cashflows})
  }finally{db.close()}
 }
+function readJsonIfExists(file){
+ try{return existsSync(file)?JSON.parse(readFileSync(file,'utf8')):{}}
+ catch{return {}}
+}
+
 function enginesData(){
  const db=openLedger('runtime/ledger.sqlite')
  let pnl={entries:[]},pipeline={desks:{}}
@@ -523,7 +528,7 @@ function enginesData(){
  }finally{db.close()}
  const m=market(),geo=deskData()
  const revenue=outlets({market:m,desk:geo,jobs:state.jobs})
- return engineCockpits({outlets:revenue.outlets,pnlEntries:pnl.entries,allocationRows:allocationReport().rows,pipeline,mindstream:currentMindstream(),strata:strataData(),nebula:nebulaData(),atlasAlerts:atlasAlertsReport('runtime/atlas-alerts')})
+ return engineCockpits({outlets:revenue.outlets,pnlEntries:pnl.entries,allocationRows:allocationReport().rows,pipeline,mindstream:currentMindstream(),strata:strataData(),nebula:nebulaData(),atlasAlerts:atlasAlertsReport('runtime/atlas-alerts'),recorder:readJsonIfExists(process.env.MOONEY_RECORDER_REPORT||'/mooney-recorder/gap-report.json')})
 }
 
 async function action(path,data){
