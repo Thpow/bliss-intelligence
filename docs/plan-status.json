@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-15T11:15:52.954264+00:00",
+  "updated": "2026-12-15T11:48:42.943951Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -234,9 +234,9 @@
       "updated": "2026-12-14T07:05:29.172021Z"
     },
     "M4.12": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "blocked",
+      "notes": "Private remote-access implementation now exists: optional outbound-only Cloudflare Tunnel profile, cryptographic Cloudflare Access JWT verification (signature/issuer/audience/expiry), remote read-only mutation gate, operator-email approval allowance, and deployment/security documentation. Formal acceptance remains blocked by M2.2 host deployment and must be verified against the real tunnel/SSO path.",
+      "updated": "2026-12-15T11:48:42.943951Z"
     },
     "M5.1": {
       "status": "completed",
