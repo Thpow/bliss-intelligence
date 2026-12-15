@@ -8,7 +8,7 @@ export function gradeTrip(trip){
 
 export function coachReview(attribution,expectancy){
  const groups=new Map()
- for(const trip of attribution?.trips||[]){
+ for(const trip of (attribution?.trips||[]).filter(trip=>trip.brokerVerified!==false)){
   const key=`${trip.underlying} ${trip.strategy}`
   if(!groups.has(key))groups.set(key,[])
   groups.get(key).push(trip)

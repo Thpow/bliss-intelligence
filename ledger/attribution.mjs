@@ -73,6 +73,8 @@ export function summarizeTrips(trips){
   count:trips.length,
   wins,
   losses,
+  brokerVerifiedCount:trips.filter(trip=>trip.brokerVerified).length,
+  unverifiedCount:trips.filter(trip=>!trip.brokerVerified).length,
   netPnlUsd:money(trips.reduce((sum,trip)=>sum+trip.netPnlUsd,0)),
   meanR:trips.length?money(trips.reduce((sum,trip)=>sum+trip.r,0)/trips.length):0,
   totalInitialRiskUsd:money(trips.reduce((sum,trip)=>sum+trip.initialRiskUsd,0))
@@ -124,6 +126,7 @@ export function attributeRoundTrips(orders,{through=null,theoryAudit=false,cente
    outcome:netPnlUsd>0?'win':netPnlUsd<0?'loss':'flat',
    exitReason:exit.request?.exit?.reason||'close',
    evidence:exit.status==='filled'?'broker-filled-close':`${exit.status}-close-intent reconstructed for audit`,
+   brokerVerified:exit.status==='filled',
    attribution:attributionSplit({entry,exit,grossEdgeUsd,executionCostUsd}),
    thesis:entry.thesis||''
   })

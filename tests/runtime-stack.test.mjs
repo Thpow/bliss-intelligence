@@ -113,6 +113,13 @@ test('strata exposes open desk positions separately from closed round trips',()=
 })
 
 
+test('strata ledger sync imports mounted sas order truth continuously',()=>{
+ const server=readFileSync('server.mjs','utf8')
+ const compose=readFileSync('infra/docker-compose.yml','utf8')
+ for(const needle of ['syncSasLedger','importSasOrders','SAS_ORDERS','/sas-performance/orders.json','setInterval(()=>syncSasLedger(),60e3)'])assert.ok(server.includes(needle),needle)
+ assert.match(compose,/trading-desk\/performance:\/sas-performance:ro/)
+})
+
 test('engines expose master-plan mission control status',()=>{
  const server=readFileSync('server.mjs','utf8')
  const app=readFileSync('app.js','utf8')
