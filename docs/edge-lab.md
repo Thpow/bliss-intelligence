@@ -21,7 +21,7 @@ JavaScript cannot create a hard temporal boundary while `evaluate` receives the 
 ## Adapters
 
 - `kalshi-maker`: binary-contract rows with `at`, `yesPrice`/`price`, `fairProbability`/`modelProbability`, and `settledYes`/`outcome`
-- `options-spread`: rows with `at`, `expectedMovePct`, `atmIvPct`/`ivPct`, `spreadPct`, and realized `returnPct`
+- `options-spread`: rows with `at`, `expectedMovePct`, `atmIvPct`/`ivPct`, `spreadPct`, and realized `returnPct`; sas exports may additionally carry `dataQuality` severity/flags and `qualityPolicy: report-only-not-filtered`, which the Engines cockpit summarizes without treating as a filtering decision
 - `spy-rules`: rows with `at` and `close`, evaluated with explicit momentum lookback and transaction cost
 
 For `kalshi-maker` and `options-spread`, the outcome field on the decision row is settlement evidence only. For `spy-rules`, closes through row `i` are decision inputs; row `i+1` is used only as the realized outcome for a row-`i` decision.

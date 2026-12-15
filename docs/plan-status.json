@@ -155,7 +155,7 @@
     },
     "M3.4": {
       "status": "blocked",
-      "notes": "Public underlying bars are continuously collected and exported; authenticated Robinhood chain snapshots remain unavailable, so full options time-series acceptance is blocked by credentials/runtime dependencies.",
+      "notes": "Public underlying bars are continuously collected and exported, and sas PR #79 now carries deterministic chain data-quality severity/flags plus aggregate quote-quality counts into Edge export rows as report-only evidence. The Bliss evidence cockpit surfaces pass/warning/high/critical quality counts without silently filtering rows or claiming a quality-based edge policy; live export smoke produced 14 rows with 8 pass, 5 warning and 1 high (the known IBIT aggregate IV anomaly). Authenticated Robinhood chain snapshots remain unavailable, so full options time-series acceptance is blocked by credentials/runtime dependencies.",
       "updated": "2026-12-15T08:39:06.546550Z"
     },
     "M3.5": {

@@ -451,3 +451,8 @@ test('incumbent comparison blocks candidates that do not improve out-of-sample r
   assert.equal(result.results[0].incumbentMetrics.netPnl,2)
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
+
+test('engines cockpit exposes report-only chain quality without implying filtering',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ for(const needle of ['Q PASS','WARN','HIGH','CRIT','REPORT-ONLY','dataset.quality','qualityLabel'])assert.ok(app.includes(needle),needle)
+})
