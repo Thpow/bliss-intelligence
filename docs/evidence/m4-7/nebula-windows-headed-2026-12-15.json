@@ -1,0 +1,29 @@
+{
+  "generatedAt": "2026-12-15T20:34:09.615Z",
+  "view": "nebula",
+  "acceptance": "60 fps on representative mid-laptop hardware with 5k points; prefers-reduced-motion respected",
+  "url": "http://127.0.0.1:4517/?bench=1#nebula",
+  "headed": true,
+  "reducedMotion": false,
+  "reducedMotionEvidence": {
+    "mediaMatches": false,
+    "phaseAnimation": "nebulaphase",
+    "sweepAnimation": "nebulasweep",
+    "animationsDisabled": false
+  },
+  "chromeVersion": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+  "hardwareEvidenceScope": "headed-browser-host",
+  "points": 5000,
+  "synchronousRenderMs": 37.4,
+  "frameCount": 271,
+  "fps": 90.06,
+  "meanFrameMs": 9.88,
+  "p50FrameMs": 9.600000000000364,
+  "p95FrameMs": 10.299999999999727,
+  "worstFrameMs": 66.29999999999995,
+  "longFramesOver34ms": 1,
+  "pointerMoves": 168,
+  "elapsedMs": 3009,
+  "pass60fps": true,
+  "meets60hzDisplayTarget": true
+}
