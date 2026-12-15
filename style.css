@@ -329,6 +329,11 @@ mark{background:#ffbc6155;color:#ffe0ad;border-radius:3px;padding:0 2px;box-shad
 .tradecard.gradeB{border-color:#2a5f79}.tradecard.gradeB .grade{background:#102d3e;color:#56c9ff}
 .tradecard.gradeC{border-color:#725233}.tradecard.gradeC .grade{background:#332211;color:#ffbc61}
 .tradecard small,.tradecard em{grid-column:2/4;color:#89aab7;font-size:10px}.tradecard .tag{grid-column:3;justify-self:end}
+.strataempty{border:1px dashed #31566a;border-radius:11px;padding:14px;background:linear-gradient(135deg,#0a1822,#071119);text-align:center}
+.strataempty b{display:block;color:#8fdcff;font:11px var(--mono);letter-spacing:.08em}
+.strataempty span{display:block;color:#89aab7;font-size:11px;margin:7px 0 10px;line-height:1.45}
+.strataempty div{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.strataempty i{font:9px var(--mono);font-style:normal;color:#62d8ff;border:1px solid #21475c;border-radius:99px;padding:3px 7px;background:#071827}
 @media(max-width:980px){.stratagrid{grid-template-columns:1fr;height:auto}.orbitpanel{height:520px}#strataorbit{min-height:0}}
 
 .mindstreamview{border:1px solid var(--line);border-radius:15px;padding:18px;background:radial-gradient(ellipse at 24% 10%,#17324a99,transparent 45%),linear-gradient(135deg,#08131d,#05090f)}

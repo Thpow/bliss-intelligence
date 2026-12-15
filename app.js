@@ -357,7 +357,7 @@ function workspaceView(){
  const cards=report.trips.map((trip,index)=>`<button class="tradecard grade${trip.grade}" data-theory="${esc(trip.theoryId)}" data-focus-key="trade-${index}-${esc(trip.theoryId)}"><span class="grade">${trip.grade}</span><b>${esc(trip.underlying)} / ${esc(trip.strategy.replaceAll('_',' '))}</b><small>${esc(trip.theoryId)} · ${esc(trip.mode)} · ${esc(trip.outcome)}</small><em>${trip.r}R · ${usd(trip.netPnlUsd)}</em><span class="tag">THEORY NOTE</span></button>`).join('')
  return `<article class="strataview"><div class="row"><h2>Strata journal</h2><small>ORBITAL TRADE MEMORY · ${report.summary.count||0} CLOSED ROUND TRIPS</small></div>
  <div class="stratagrid"><section class="orbitpanel"><canvas id="strataorbit"></canvas><div class="orbitkey"><span><i class="win"></i>WIN</span><span><i class="loss"></i>LOSS</span><span>A inner / B mid / C outer</span></div></section>
- <aside class="coachpanel" data-preserve-scroll="strata-coach"><h3>Coach panel</h3><b>${esc(report.coach.setup||'no setup')}</b><p>${esc(report.coach.proposal)}</p><small>${esc(report.coach.verdict)}</small><span class="tag">REVIEW ONLY · autoApply false</span>${report.edgeCoach?.proposal?`<h3>Edge Lab experiment</h3><b>${esc(report.edgeCoach.proposal.setup)}</b><p>${esc(report.edgeCoach.proposal.hypothesis)}</p><small>${esc(report.edgeCoach.status)} · OOS trades ${report.edgeCoach.edgeLab?.results?.[0]?.outOfSampleMetrics?.trades??'—'} · expectancy ${report.edgeCoach.edgeLab?.results?.[0]?.outOfSampleMetrics?.expectancy??'—'} · verdict ${esc(report.edgeCoach.edgeLab?.results?.[0]?.verdict||report.edgeCoach.status)}</small><span class="tag">TESTED · NEVER AUTO-APPLIED</span>`:''}<h3>Trade cards</h3><div class="tradecards">${cards||'<small>No closed round trips yet.</small>'}</div></aside></div></article>`
+ <aside class="coachpanel" data-preserve-scroll="strata-coach"><h3>Coach panel</h3><b>${esc(report.coach.setup||'no setup')}</b><p>${esc(report.coach.proposal)}</p><small>${esc(report.coach.verdict)}</small><span class="tag">REVIEW ONLY · autoApply false</span>${report.edgeCoach?.proposal?`<h3>Edge Lab experiment</h3><b>${esc(report.edgeCoach.proposal.setup)}</b><p>${esc(report.edgeCoach.proposal.hypothesis)}</p><small>${esc(report.edgeCoach.status)} · OOS trades ${report.edgeCoach.edgeLab?.results?.[0]?.outOfSampleMetrics?.trades??'—'} · expectancy ${report.edgeCoach.edgeLab?.results?.[0]?.outOfSampleMetrics?.expectancy??'—'} · verdict ${esc(report.edgeCoach.edgeLab?.results?.[0]?.verdict||report.edgeCoach.status)}</small><span class="tag">TESTED · NEVER AUTO-APPLIED</span>`:''}<h3>Trade cards</h3><div class="tradecards">${cards||'<div class="strataempty"><b>NO CLOSED ROUND TRIPS YET</b><span>When a real position closes, its card links back to the exact theory note.</span><div><i>CAPTURE</i><i>ATTRIBUTE</i><i>COACH</i><i>REVIEW</i></div></div>'}</div></aside></div></article>`
 }
 function paintStrata(canvas){
  const report=strataJournal||{trips:[]}
@@ -394,6 +394,21 @@ function paintStrata(canvas){
   c.fillStyle=c.shadowColor=color;c.shadowBlur=13
   c.beginPath();c.arc(trip.x,trip.y,trip.grade==='A'?5.5:trip.grade==='B'?4.5:3.8,0,Math.PI*2);c.fill();c.shadowBlur=0
   c.fillStyle='#d8edf3';c.fillText(`${trip.grade} ${trip.r}R`,trip.x+7,trip.y+3)
+ }
+ if(!trips.length){
+  c.save()
+  c.setLineDash([2,7]);c.strokeStyle='#56c9ff28';c.beginPath();c.arc(cx,cy,maxR*.92,0,Math.PI*2);c.stroke();c.setLineDash([])
+  const stages=[['CAPTURE',-Math.PI/2,'#56c9ff'],['ATTRIBUTE',0,'#56f4b7'],['COACH',Math.PI/2,'#ffbc61'],['REVIEW',Math.PI,'#bba1ff']]
+  c.font='9px Consolas,monospace';c.textAlign='center'
+  for(const [label,angle,color] of stages){
+   const x=cx+Math.cos(angle)*maxR*.92,y=cy+Math.sin(angle)*maxR*.92
+   c.strokeStyle=color+'aa';c.lineWidth=1.2;c.beginPath();c.arc(x,y,6,0,Math.PI*2);c.stroke()
+   c.fillStyle=color;c.fillText(label,x,y+18)
+  }
+  c.fillStyle='#8fdcff';c.font='bold 10px Consolas,monospace';c.fillText('AWAITING FIRST CLOSED ROUND TRIP',cx,cy+maxR*.52)
+  c.fillStyle='#89aab7';c.font='9px Consolas,monospace';c.fillText('real fills will crystallize into orbital memory',cx,cy+maxR*.52+14)
+  c.restore()
+  c.textAlign='left'
  }
  canvas.onclick=e=>{
   const near=trips.map(trip=>({trip,d:Math.hypot(trip.x-e.offsetX,trip.y-e.offsetY)})).sort((a,b)=>a.d-b.d)[0]
