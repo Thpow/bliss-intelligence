@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,rmSync} from 'node:fs'
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {openLedger,rows,upsertAccount,upsertCashflow,upsertCenter,upsertFill,upsertOrder,upsertPosition} from '../ledger/index.mjs'
@@ -13,6 +13,12 @@ function ledgerTest(fn){
 
 const center={id:'desk',name:'Trading desk',source:'test',sourceRef:'center'}
 const account={id:'acct-paper',centerId:'desk',mode:'paper',source:'test',sourceRef:'account',broker:'paper',name:'main'}
+
+test('ledger migration paths are decoded cross-platform file URLs',()=>{
+ const source=readFileSync(new URL('../ledger/index.mjs',import.meta.url),'utf8')
+ assert.ok(source.includes("fileURLToPath(new URL('./migrations',import.meta.url))"))
+ assert.equal(source.includes("new URL('./migrations',import.meta.url).pathname"),false)
+})
 
 test('migrations create the unified ledger tables',()=>ledgerTest(db=>{
  assert.equal(rows(db,'schema_migrations').length,1)
