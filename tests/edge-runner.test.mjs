@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,readFileSync,rmSync,writeFileSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
+import {outcomeMaturityForResult} from '../edge-lab/harness.mjs'
 import {EDGE_QUALITY_HISTORY_LIMIT,scanEdgeEvidence} from '../edge-lab/runner.mjs'
 
 function tempdir(){return mkdtempSync(join(tmpdir(),'edge-runner-'))}
@@ -23,6 +24,12 @@ test('continuous edge scan seals changed datasets once and skips unchanged hashe
   const firstState=JSON.parse(readFileSync(join(dir,'runner.json'),'utf8'))
   assert.equal(firstState.datasets['spy-rules'].dataQualityTrend.entries,1)
   assert.equal(firstState.datasets['spy-rules'].dataQualityTrend.deltaFromPrevious,null)
+  assert.equal(firstState.datasets['spy-rules'].outcomeMaturity.version,'edge-outcome-maturity-v1')
+  assert.equal(firstState.datasets['spy-rules'].outcomeMaturity.outOfSample.causalDecisions,1)
+  assert.equal(firstState.datasets['spy-rules'].outcomeMaturity.outOfSample.realizedTrades,0)
+  assert.equal(firstState.datasets['spy-rules'].outcomeMaturity.outOfSample.diagnostic,'no-matured-outcomes')
+  delete firstState.datasets['spy-rules'].outcomeMaturity
+  writeFileSync(join(dir,'runner.json'),JSON.stringify(firstState))
   const second=scanEdgeEvidence({...options,now:new Date('2026-02-01T01:00:00Z')})
   assert.equal(second.ran.length,0)
   assert.equal(second.skipped[0].reason,'unchanged')
@@ -32,6 +39,7 @@ test('continuous edge scan seals changed datasets once and skips unchanged hashe
   assert.equal(skippedState.datasets['spy-rules'].dataQuality.coverage.decisionInputRows,6)
   assert.equal(skippedState.datasets['spy-rules'].dataQualityTrend.entries,1)
   assert.equal(skippedState.datasets['spy-rules'].dataQualityTrend.observedThroughAt,'2026-02-01T01:00:00.000Z')
+  assert.equal(skippedState.datasets['spy-rules'].outcomeMaturity.outOfSample.diagnostic,'no-matured-outcomes')
   writeFileSync(join(dataDir,'spy-rules.json'),JSON.stringify(rows(7)))
   const third=scanEdgeEvidence({...options,now:new Date('2026-02-01T02:00:00Z')})
   assert.equal(third.ran.length,1)
@@ -45,6 +53,23 @@ test('continuous edge scan seals changed datasets once and skips unchanged hashe
   assert.equal(state.datasets['spy-rules'].dataQualityTrend.deltaFromPrevious.decisionInputRows,1)
   assert.equal(state.datasets['spy-rules'].qualityHistory.length,2)
  }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+
+test('outcome maturity distinguishes no decisions, pending outcomes, partial maturity, and maturity',()=>{
+ const result={
+  trainMetrics:{trades:0},
+  outOfSampleMetrics:{trades:1},
+  causalAudit:{train:{decisions:0},outOfSample:{decisions:2}}
+ }
+ const maturity=outcomeMaturityForResult(result)
+ assert.equal(maturity.train.diagnostic,'no-admission-decisions')
+ assert.equal(maturity.outOfSample.diagnostic,'partially-matured')
+ assert.equal(maturity.outOfSample.realizedCoverage,.5)
+ assert.equal(outcomeMaturityForResult({trainMetrics:{trades:1},causalAudit:{train:{decisions:1}}}).train.diagnostic,'matured')
+ assert.equal(outcomeMaturityForResult({trainMetrics:{trades:0},causalAudit:{train:{decisions:2}}}).train.diagnostic,'no-matured-outcomes')
+ assert.equal(outcomeMaturityForResult({trainMetrics:{trades:2},causalAudit:{train:{decisions:1}}}).train.diagnostic,'inconsistent-trade-decision-count')
+ assert.equal(outcomeMaturityForResult({trainMetrics:{trades:1},causalAudit:{train:{decisions:0}}}).train.diagnostic,'inconsistent-trade-decision-count')
 })
 
 test('server schedules continuous evidence scans and exposes runner state',()=>{

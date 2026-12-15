@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto'
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {dirname,join} from 'node:path'
-import {runEdgeLab} from './harness.mjs'
+import {outcomeMaturityForResult,runEdgeLab} from './harness.mjs'
 import {defaultEdgeAdapters} from './strategies.mjs'
 import {edgeDatasetQuality} from './data-quality.mjs'
 
@@ -124,6 +124,18 @@ function qualityHistoryState(prior,{at,hash,rows,dataQuality}){
  }
 }
 
+function manifestResultForRun(corpusDir,runId,adapterId){
+ if(!runId)return null
+ const manifest=readJson(join(corpusDir,'edge-lab-manifest.json'),{runs:[]})
+ const run=(manifest.runs||[]).find(entry=>entry.runId===runId)
+ return run?.results?.find(result=>result.adapterId===adapterId)||null
+}
+
+function persistedOutcomeMaturity(prior,corpusDir,adapterId){
+ if(prior?.outcomeMaturity?.version==='edge-outcome-maturity-v1')return prior.outcomeMaturity
+ return outcomeMaturityForResult(manifestResultForRun(corpusDir,prior?.runId,adapterId))
+}
+
 function completedRunState(prior){
  if(prior?.lastCompletedRun)return prior.lastCompletedRun
  if(!prior?.hash)return null
@@ -133,7 +145,8 @@ function completedRunState(prior){
   lastRunAt:prior.lastRunAt,
   runId:prior.runId,
   verdict:prior.verdict,
-  outOfSampleTrades:prior.outOfSampleTrades
+  outOfSampleTrades:prior.outOfSampleTrades,
+  ...(prior.outcomeMaturity?{outcomeMaturity:prior.outcomeMaturity}:{})
  }
 }
 
@@ -175,7 +188,8 @@ export function scanEdgeEvidence({dataDir='/edge-data',corpusDir='runtime/corpus
   const dataQuality=edgeDatasetQuality(rows,{adapterId:meta.id})
   const prior=state.datasets?.[meta.id]||{}
   if(!force&&prior.hash===hash&&prior.harnessVersion===EDGE_HARNESS_VERSION){
-   state.datasets[meta.id]={...prior,...window(rows),dataQuality,dataQualityAt:at,...qualityHistoryState(prior,{at,hash,rows,dataQuality})}
+   const outcomeMaturity=persistedOutcomeMaturity(prior,corpusDir,meta.id)
+   state.datasets[meta.id]={...prior,...window(rows),dataQuality,dataQualityAt:at,...qualityHistoryState(prior,{at,hash,rows,dataQuality}),...(outcomeMaturity?{outcomeMaturity}:{})}
    result.skipped.push({id:meta.id,hash,rows:rows.length,reason:'unchanged'})
    continue
   }
@@ -184,7 +198,8 @@ export function scanEdgeEvidence({dataDir='/edge-data',corpusDir='runtime/corpus
    const runId=`continuous-${meta.id}-${at.replace(/[:.]/g,'-')}`
    const edge=runEdgeLab({strategies:[adapter],datasets:{[meta.id]:rows},corpusDir,vaultDir,at,runId,trainFraction:.7})
    const verdict=edge.results[0]
-   state.datasets[meta.id]={hash,harnessVersion:EDGE_HARNESS_VERSION,...window(rows),dataQuality,dataQualityAt:at,...qualityHistoryState(prior,{at,hash,rows,dataQuality}),lastRunAt:at,runId,verdict:verdict.verdict,outOfSampleTrades:verdict.outOfSampleMetrics.trades}
+   const outcomeMaturity=outcomeMaturityForResult(verdict)
+   state.datasets[meta.id]={hash,harnessVersion:EDGE_HARNESS_VERSION,...window(rows),dataQuality,dataQualityAt:at,...qualityHistoryState(prior,{at,hash,rows,dataQuality}),...(outcomeMaturity?{outcomeMaturity}:{}),lastRunAt:at,runId,verdict:verdict.verdict,outOfSampleTrades:verdict.outOfSampleMetrics.trades}
    result.ran.push({id:meta.id,hash,rows:rows.length,verdict:verdict.verdict,outOfSampleTrades:verdict.outOfSampleMetrics.trades,runId})
   }catch(error){
    state.datasets[meta.id]=failedDatasetState(prior,{at,hash,rows,dataQuality,error})

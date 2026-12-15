@@ -107,6 +107,17 @@ test('three adapters pass the same harness and write cited living-note verdicts'
    assert.ok(row.dataWindow.train.end<=row.dataWindow.outOfSample.start)
    assert.equal(row.causalAudit.train.status,'passed')
    assert.equal(row.causalAudit.outOfSample.status,'passed')
+   assert.equal(row.outcomeMaturity.version,'edge-outcome-maturity-v1')
+   assert.equal(row.outcomeMaturity.outOfSample.realizedTrades,row.outOfSampleMetrics.trades)
+   assert.equal(row.outcomeMaturity.outOfSample.realizedExpectancy,row.outOfSampleMetrics.expectancy)
+   assert.equal(row.outcomeMaturity.outOfSample.realizedExpectancySign,'positive')
+   if(row.adapterId==='spy-rules'){
+    assert.equal(row.outcomeMaturity.outOfSample.diagnostic,'partially-matured')
+    assert.equal(row.outcomeMaturity.outOfSample.unmaturedDecisions,1)
+   }else{
+    assert.equal(row.outcomeMaturity.outOfSample.diagnostic,'matured')
+    assert.equal(row.outcomeMaturity.outOfSample.unmaturedDecisions,0)
+   }
    assert.ok(row.causalAudit.outOfSample.probes>0)
    assert.ok(row.stressMetrics.every(stress=>stress.causalAudit.status==='passed'))
   }
@@ -326,8 +337,13 @@ test('regenerated notes suppress exact duplicate verdict lines',()=>{
   const first=runEdgeLab(options)
   const original=readEntries(corpusDir)[0]
   appendEntry(corpusDir,{at:'2026-02-03T00:00:00.000Z',body:original.body,provenance:original.provenance,sourceRefs:original.sourceRefs})
+  const manifestFile=join(corpusDir,'edge-lab-manifest.json')
+  const manifest=JSON.parse(readFileSync(manifestFile,'utf8'))
+  delete manifest.runs[0].results[0].outcomeMaturity
+  writeFileSync(manifestFile,JSON.stringify(manifest,null,2)+'\n')
   rmSync(first.noteFile)
   const second=runEdgeLab({...options,at:'2026-02-02T00:00:00.000Z'})
+  assert.equal(second.results[0].outcomeMaturity.outOfSample.diagnostic,'matured')
   assert.equal(verifyCorpus(corpusDir).count,2)
   const note=readFileSync(second.noteFile,'utf8')
   assert.equal((note.match(/^- /gm)||[]).length,1,note)

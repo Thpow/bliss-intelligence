@@ -34,6 +34,38 @@ function assertTradesHaveDecisions(adapter,metrics,audit,context){
  if(metrics.trades>0&&audit.decisions===0)throw Error(`${adapter.id||'strategy adapter'} ${context} returned trades without causal decisions`)
 }
 
+function maturityDiagnostic(causalDecisions,realizedTrades){
+ if(realizedTrades>causalDecisions)return 'inconsistent-trade-decision-count'
+ if(causalDecisions===0)return 'no-admission-decisions'
+ if(realizedTrades===0)return 'no-matured-outcomes'
+ if(realizedTrades<causalDecisions)return 'partially-matured'
+ return 'matured'
+}
+
+export function outcomeMaturityForEvaluation(metrics,audit){
+ if(!metrics||!audit||!Number.isFinite(audit.decisions))return null
+ const causalDecisions=audit.decisions
+ const realizedTrades=metrics.trades
+ const unmaturedDecisions=Math.max(0,causalDecisions-realizedTrades)
+ return {
+  causalDecisions,
+  realizedTrades,
+  unmaturedDecisions,
+  realizedCoverage:causalDecisions?round(realizedTrades/causalDecisions):null,
+  realizedExpectancy:realizedTrades>0&&Number.isFinite(metrics.expectancy)?round(metrics.expectancy):null,
+  realizedExpectancySign:realizedTrades===0||!Number.isFinite(metrics.expectancy)?null:metrics.expectancy<0?'negative':metrics.expectancy>0?'positive':'zero',
+  diagnostic:maturityDiagnostic(causalDecisions,realizedTrades)
+ }
+}
+
+export function outcomeMaturityForResult(result){
+ if(!result)return null
+ const train=outcomeMaturityForEvaluation(result.trainMetrics,result.causalAudit?.train)
+ const outOfSample=outcomeMaturityForEvaluation(result.outOfSampleMetrics,result.causalAudit?.outOfSample)
+ if(!train&&!outOfSample)return null
+ return {version:'edge-outcome-maturity-v1',train,outOfSample}
+}
+
 function evaluateStress(adapter,outOfSample,scenarios=EDGE_STRESS_SCENARIOS){
  return scenarios.map(scenario=>{
   const input=Object.freeze(stressInput(outOfSample,scenario))
@@ -246,7 +278,8 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
    const noteExisted=existsSync(file)
    writeEdgeLabVerdictNote({file,runId,entries:allEntries,inputFingerprint})
    upsertRunManifest(corpusDir,{...prior,status:'completed',noteFile:file,updatedAt:at})
-   return {runId,at:prior.at||at,results:prior.results,noteFile:file,entries:prior.entryIds,inputFingerprint,deduplicated:true,recoveredNote:!noteExisted||prior.status!=='completed'}
+   const results=prior.results.map(result=>({...result,outcomeMaturity:result.outcomeMaturity||outcomeMaturityForResult(result)}))
+   return {runId,at:prior.at||at,results,noteFile:file,entries:prior.entryIds,inputFingerprint,deduplicated:true,recoveredNote:!noteExisted||prior.status!=='completed'}
   }
  }
  upsertRunManifest(corpusDir,{version:1,runId,inputFingerprint,status:'pending',createdAt:at,updatedAt:at,noteFile:file,entryIds:[],results:[]})
@@ -288,8 +321,10 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
    incumbentMetrics,
    beatsIncumbent,
    causalAudit:{train:trainAudit,outOfSample:outOfSampleAudit,incumbent:incumbentAudit},
+   outcomeMaturity:null,
    verdict:accepted?'research-accepted':'rejected'
   }
+  result.outcomeMaturity=outcomeMaturityForResult(result)
   const context=[adapter.coachProposalId,adapter.coachSetup].filter(Boolean).join(' ')
   const contextText=context?` ${context}`:''
   const hypothesis=result.hypothesis.replace(/\s+/g,' ')
