@@ -775,6 +775,7 @@ function unified(canvas){
     const hitIndex=searchable.findIndex(text=>terms.some(t=>text.includes(t)))
     if(hitIndex>=0)mindlinks.push([r,drawPts[hitIndex]])
   }
+  const visibleMindlinks=dense?mindlinks.slice(0,24):mindlinks
   const routes=pts.map((e,i)=>{
     const [x,y]=e.p,mx=(x+hub.x)/2,my=Math.min(y,hub.y)-Math.abs(x-hub.x)*.18-14
     return {e,i,x,y,mx,my}
@@ -820,7 +821,7 @@ function unified(canvas){
         x.fillStyle=x.shadowColor=r.color+'88';x.shadowBlur=4
         x.beginPath();x.arc(r.x,r.y,2,0,Math.PI*2);x.fill();x.shadowBlur=0
       }
-      for(const [r,e] of mindlinks){
+      for(const [r,e] of visibleMindlinks){
         x.strokeStyle=(themes[e.theme]||'#81bdf7')+'40';x.setLineDash([2,4])
         x.beginPath();x.moveTo(r.x,r.y);x.lineTo(e.p[0],e.p[1]);x.stroke()
         x.setLineDash([])
@@ -833,10 +834,21 @@ function unified(canvas){
       }
     }
     if(dense){
+      const aurora=pts.filter(e=>e.source==='earth.noaa-aurora-ovation')
+      if(aurora.length){
+        x.save()
+        x.globalCompositeOperation='lighter'
+        x.fillStyle='#bba1ff12'
+        for(const e of aurora){
+          x.beginPath();x.arc(e.p[0],e.p[1],3.2,0,Math.PI*2);x.fill()
+        }
+        x.restore()
+      }
       for(const [color,events] of byTheme){
         x.fillStyle=color+'a8'
         x.beginPath()
         for(const e of events){
+          if(e.source==='earth.noaa-aurora-ovation')continue
           x.moveTo(e.p[0]+1.6,e.p[1])
           x.arc(e.p[0],e.p[1],1.6,0,Math.PI*2)
         }
