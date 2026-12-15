@@ -990,9 +990,29 @@ function outletsView(){
     ${r.outlets.map(o=>`<div class="line row"><div><b>${esc(o.name)}</b> <span class="status ${o.status}">${o.status}</span> <button class="tag layer on" data-outlet="${o.id}">ARM &rarr; ${o.owner.toUpperCase()}</button><br><small>${esc(o.owner)} &middot; ${esc(o.channel)} &middot; ${usd(o.price)}/mo &middot; break-even ${o.breakEven} subs &middot; target MRR ${usd(o.targetMrr)} &middot; <b>${o.deliverables||0}</b> deliverables</small><br><small class="gold">Evidence: ${esc(o.evidence)}</small><br><small>Gate: ${esc(o.gate)} &middot; source: ${esc(o.note)}</small></div></div>`).join('')}
     ${r.gate.skipped.map(s=>`<div class="line"><small class="negative">SKIPPED</small> ${esc(s)}</div>`).join('')||''}</article>`
 }
+function signalCard(signal){
+ const direction=String(signal.direction||'signal').toLowerCase()
+ const cls=direction.includes('bear')?'bear':direction.includes('bull')?'bull':'neutral'
+ const confidence=signal.confidence===null||signal.confidence===undefined?null:Number(signal.confidence)
+ const score=signal.score===null||signal.score===undefined?null:Number(signal.score)
+ const summary=String(signal.summary||'')
+ const factorMatch=summary.match(/pressure from\s+(.+?)\s+across\s+\d+\s+source/i)
+ const factors=(factorMatch?.[1]||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,6)
+ const posture=summary.split(';').slice(1).join(';').trim()
+ return `<div class="signalcard ${cls}">
+  <div class="signalhead"><b>${esc(signal.ticker||'—')}</b><span>${esc(direction)}</span><small>${esc(signal.structure||'signal')}</small></div>
+  <div class="confbar" style="--conf:${Math.max(0,Math.min(100,(confidence||0)*100))}%"><i></i></div>
+  <div class="signalmeta"><small>CONFIDENCE<b>${Number.isFinite(confidence)?Math.round(confidence*100)+'%':'—'}</b></small><small>SCORE<b>${Number.isFinite(score)?score.toFixed(1):'—'}</b></small></div>
+  <p>${esc(summary.split(';')[0]||summary)}</p>
+  ${posture?`<small class="posture">${esc(posture)}</small>`:''}
+  ${factors.length?`<div class="factorchips">${factors.map(f=>`<span>${esc(f.replaceAll('-',' '))}</span>`).join('')}</div>`:''}
+ </div>`
+}
 function markets(){
   const {desk,market:m}=state
-  return `<div class="grid">${performance()}<article><h2>Geo Intelligence</h2><small class="gold">ARCHIVE / ${esc(desk.date||'Unavailable')}</small><div class="scroll">${desk.signals.map(s=>`<div class="line">${esc(s)}</div>`).join('')||'No archived signals.'}</div></article></div>
+  const cards=(desk.signalDetails||[]).map(signalCard).join('')
+  const fallback=(desk.signals||[]).map(s=>`<div class="line">${esc(s)}</div>`).join('')
+  return `<div class="grid">${performance()}<article><h2>Geo Intelligence</h2><small class="gold">ARCHIVE / ${esc(desk.date||'Unavailable')}</small><div class="scroll signals">${cards||fallback||'No archived signals.'}</div></article></div>
     <article class="stack"><h2>Simulated fills / ${m.symbol}</h2><p>Yahoo Finance adjusted daily closes. $10,000 starting cash. Signal from the previous close, filled at the next close. All in or cash; 5 bps each way. No taxes or interest. In-sample only.</p><div class="scroll">${[...m.trades].reverse().map(t=>`<div class="line row">${t.date} <b class="${t.side==='Buy'?'mint':'gold'}">${t.side}</b> ${usd(t.close)} <small>Fee ${usd(t.fee)}</small></div>`).join('')}</div></article>`
 }
 const kindColor={Notebook:'#bba1ff',Agents:'#70eeb6',Corpus:'#f7ba7c',Feed:'#df8c88',Graphify:'#62d8ff'}
