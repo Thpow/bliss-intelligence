@@ -47,6 +47,18 @@ export function readSignalEvents(dir){
   try{return JSON.parse(line)}catch{return null}
  }).filter(Boolean)
 }
+export function readSignalFirstSeenIndex(dir){
+ const file=join(dir,'Signal.first-seen.jsonl')
+ const index=new Map()
+ if(!existsSync(file))return index
+ for(const line of readFileSync(file,'utf8').split('\n').filter(Boolean)){
+  try{
+   const row=JSON.parse(line)
+   if(row?.sourceRef&&row?.firstSeenAt&&!index.has(row.sourceRef)&&!Number.isNaN(+new Date(row.firstSeenAt)))index.set(row.sourceRef,{firstSeenAt:row.firstSeenAt,sourceAt:row.sourceAt||null})
+  }catch{}
+ }
+ return index
+}
 function readQuarantinedSignalHashes(dir){
  const file=join(dir,'quarantine','Signal.jsonl')
  if(!existsSync(file))return new Set()
@@ -54,10 +66,12 @@ function readQuarantinedSignalHashes(dir){
   try{return hash(JSON.stringify(JSON.parse(line).payload))}catch{return null}
  }).filter(Boolean))
 }
-export function appendSignalEvents(dir,signals,{at=new Date().toISOString(),seen:sharedSeen,validators:sharedValidators}={}){
+export function appendSignalEvents(dir,signals,{at=new Date().toISOString(),seen:sharedSeen,validators:sharedValidators,firstSeen:sharedFirstSeen}={}){
  mkdirSync(dir,{recursive:true})
  const file=join(dir,'Signal.jsonl')
+ const firstSeenFile=join(dir,'Signal.first-seen.jsonl')
  const seen=sharedSeen||new Set(readSignalEvents(dir).map(signal=>signal.sourceRef))
+ const firstSeen=sharedFirstSeen||readSignalFirstSeenIndex(dir)
  const quarantinedHashes=readQuarantinedSignalHashes(dir)
  const validators=sharedValidators||(signals.length?loadValidators():null)
  const result={rows:signals.length,valid:0,invalid:0,added:0,deduped:0,quarantined:0,events:[],validSignals:[]}
@@ -73,12 +87,24 @@ export function appendSignalEvents(dir,signals,{at=new Date().toISOString(),seen
    continue
   }
   result.valid++
-  result.validSignals.push(signal)
-  if(seen.has(signal.sourceRef)){result.deduped++;continue}
-  appendFileSync(file,`${JSON.stringify(signal)}\n`)
-  seen.add(signal.sourceRef)
-  result.added++
-  result.events.push(signal)
+  const alreadySeen=seen.has(signal.sourceRef)
+  const firstSeenRow=firstSeen.get(signal.sourceRef)
+  let firstSeenAt=firstSeenRow?.firstSeenAt||null
+  let firstSourceAt=firstSeenRow?.sourceAt||null
+  if(alreadySeen)result.deduped++
+  else{
+   appendFileSync(file,`${JSON.stringify(signal)}\n`)
+   if(!firstSeenAt){
+    firstSeenAt=at
+    firstSourceAt=signal.at
+    appendFileSync(firstSeenFile,`${JSON.stringify({sourceRef:signal.sourceRef,firstSeenAt:at,sourceAt:signal.at})}\n`)
+    firstSeen.set(signal.sourceRef,{firstSeenAt,sourceAt:firstSourceAt})
+   }
+   seen.add(signal.sourceRef)
+   result.added++
+   result.events.push(signal)
+  }
+  result.validSignals.push({signal,firstSeenAt,firstSourceAt,added:!alreadySeen})
  }
  return result
 }
@@ -221,21 +247,36 @@ export async function ingestMindstream({dir='runtime/mindstream-events',now=new 
  const priorEvents=readSignalEvents(dir)
  const batches=await collectMindstreamSignals({now,kalshiParents:latestMarketRefs(priorEvents,'kalshi'),...options})
  const seen=new Set(priorEvents.map(signal=>signal.sourceRef))
+ const firstSeen=readSignalFirstSeenIndex(dir)
  const validators=batches.some(batch=>batch.signals.length)?loadValidators():null
  const sources=[]
  let totals={rows:0,valid:0,invalid:0,added:0,deduped:0,quarantined:0}
  for(const batch of batches){
   let result={rows:batch.signals.length,valid:0,invalid:0,added:0,deduped:0,quarantined:0,events:[],validSignals:[]}
   let batchError=batch.error
-  try{result=appendSignalEvents(dir,batch.signals,{at:now.toISOString(),seen,validators})}catch(error){batchError=batchError?`${batchError}; ${error.message}`:error.message}
+  try{result=appendSignalEvents(dir,batch.signals,{at:now.toISOString(),seen,validators,firstSeen})}catch(error){batchError=batchError?`${batchError}; ${error.message}`:error.message}
   for(const key of ['rows','valid','invalid','added','deduped','quarantined'])totals[key]+=result[key]
-  const ages=(result.validSignals||[]).map(signal=>{
-   const age=+now-+new Date(signal.at)
-   return Number.isFinite(age)?Math.max(0,age):null
-  }).filter(age=>age!==null)
-  sources.push({name:batch.name,...result,events:undefined,validSignals:undefined,error:batchError,newestLatencyMs:ages.length?Math.min(...ages):null,flowing:result.valid>0&&!batchError})
+  const observations=(result.validSignals||[]).map(({signal,firstSeenAt,firstSourceAt})=>{
+   const eventMs=+new Date(signal.at)
+   const firstSourceMs=+new Date(firstSourceAt||signal.at)
+   const firstSeenMs=firstSeenAt?+new Date(firstSeenAt):null
+   return {
+    firstSeenAt,
+    firstSeenMs:Number.isFinite(firstSeenMs)?firstSeenMs:null,
+    sourceAgeMs:Number.isFinite(eventMs)?Math.max(0,+now-eventMs):null,
+    pipelineLatencyMs:Number.isFinite(firstSourceMs)&&Number.isFinite(firstSeenMs)?Math.max(0,firstSeenMs-firstSourceMs):null
+   }
+  }).filter(observation=>observation.sourceAgeMs!==null)
+  const newest=observations.sort((a,b)=>a.sourceAgeMs-b.sourceAgeMs)[0]||null
+  const firstSeenTimes=observations.map(({firstSeenMs})=>firstSeenMs).filter(time=>Number.isFinite(time))
+  const newestSourceAgeMs=newest?newest.sourceAgeMs:null
+  const newestPipelineLatencyMs=newest?newest.pipelineLatencyMs:null
+  const noNewEvidence=result.valid>0&&result.added===0
+  const sourceDataStale=newestSourceAgeMs!==null&&newestSourceAgeMs>=120e3
+  const evidenceState=!result.valid?'no-valid-evidence':result.added?sourceDataStale?'stale-input':'new-evidence':sourceDataStale?'stale-no-new-evidence':'deduped-no-new-evidence'
+  sources.push({name:batch.name,...result,events:undefined,validSignals:undefined,error:batchError,newestLatencyMs:newestPipelineLatencyMs,newestPipelineLatencyMs,newestSourceAgeMs,latestFirstSeenAt:firstSeenTimes.length?new Date(Math.max(...firstSeenTimes)).toISOString():null,noNewEvidence,sourceDataStale,evidenceState,flowing:result.valid>0&&!batchError})
  }
  const flowingRows=sources.filter(source=>source.flowing)
  const flowing=flowingRows.length
- return {generatedAt:now.toISOString(),dir,sources,totals,sourcesFlowing:flowing,acceptance:{atLeastFourSources:flowing>=4,latencyUnder2Min:flowingRows.length>0&&flowingRows.every(source=>source.newestLatencyMs!==null&&source.newestLatencyMs<120e3)}}
+ return {generatedAt:now.toISOString(),dir,sources,totals,sourcesFlowing:flowing,acceptance:{atLeastFourSources:flowing>=4,latencyUnder2Min:flowingRows.length>0&&flowingRows.every(source=>source.newestPipelineLatencyMs!==null&&source.newestPipelineLatencyMs<120e3)}}
 }
