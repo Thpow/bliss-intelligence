@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-15T19:37:26.156520Z",
+  "updated": "2026-12-15T19:41:06.918160Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -145,8 +145,8 @@
     },
     "M3.2": {
       "status": "blocked",
-      "notes": "Replay fitness now includes deterministic stress regimes, epsilon-safe incumbent comparison, finite metric validation, explicit train/OOS windows and an idempotent run manifest/outbox after PR #135. Continuous scans key dataset hashes and harness versions and now persist per-dataset timestamp integrity, positive-interval gap statistics, and adapter decision/realized-outcome field coverage in runner state; /engines exposes the same facts for review while keeping producer-specific export quality separate as report-only evidence. Full acceptance still requires trustworthy real strategy replay evidence rather than only truthful rejection evidence.",
-      "updated": "2026-12-15T18:06:19.874879Z"
+      "notes": "Replay fitness now includes deterministic stress regimes, epsilon-safe incumbent comparison, finite metric validation, explicit train/OOS windows and an idempotent run manifest/outbox after PR #135. Continuous scans key dataset hashes and harness versions, persist per-dataset timestamp integrity and adapter decision/realized-outcome field coverage, and retain bounded transition-only quality history with factual deltas for regression review; /engines exposes the same facts while keeping producer-specific export quality separate as report-only evidence. Full acceptance still requires trustworthy real strategy replay evidence rather than only truthful rejection evidence.",
+      "updated": "2026-12-15T19:41:06.918160Z"
     },
     "M3.3": {
       "status": "blocked",

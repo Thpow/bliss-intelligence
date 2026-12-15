@@ -920,11 +920,22 @@ function enginesView(){
  const missionPanel=`<section class="missionpanel"><div class="row"><h3>Mission control</h3><small>${plan.completed||0}/${plan.total||0} MASTER-PLAN GATES · GRAPH v${esc(plan.version||'?')} · NO CLAIM WITHOUT EVIDENCE</small></div><div class="liveevidencegrid">${liveEvidence}</div><div class="missiongrid">${missionRows}</div><div class="missiontasks">${critical||'<small>Every master-plan task is marked complete.</small>'}</div></section>`
  const qualityLabel=quality=>{if(!quality)return '';const flags=Object.entries(quality.flags||{}).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([flag,count])=>`${flag} ${count}`).join(' · ');return `Q PASS ${quality.severities.pass||0} · WARN ${quality.severities.warning||0} · HIGH ${quality.severities.high||0} · CRIT ${quality.severities.critical||0}${quality.rowsWithoutQuality?` · LEGACY ${quality.rowsWithoutQuality}`:''} · REPORT-ONLY${flags?` · ${flags}`:''}`}
  const gapLabel=seconds=>seconds===null||seconds===undefined?'—':seconds<90?`${Math.round(seconds)}s`:seconds<5400?`${Math.round(seconds/60)}m`:`${(seconds/3600).toFixed(1)}h`
+ const signed=value=>value>0?`+${value}`:String(value||0)
+ const pointDelta=value=>`${value>0?'+':''}${((value||0)*100).toFixed(1)}pt`
+ const trendLabel=trend=>{
+  if(!trend)return ''
+  const noun=trend.entries===1?'transition':'transitions'
+  if(!trend.deltaFromPrevious)return `quality history baseline · ${trend.entries} ${noun}`
+  if(!Object.keys(trend.deltaFromPrevious).length)return `quality Δ aggregate unchanged · ${trend.entries} ${noun}`
+  const delta=trend.deltaFromPrevious
+  return `quality Δ rows ${signed(delta.rows)} · inv ${signed(delta.invalidTimestampRows)} · dup ${signed(delta.duplicateTimestampRows)} · order ${signed(delta.outOfOrderRows)} · decision ${pointDelta(delta.decisionInputCoverage)} · outcome ${pointDelta(delta.realizedOutcomeCoverage)} · ${trend.entries} ${noun}`
+ }
  const datasetCards=(evidence.datasets||[]).map(dataset=>{
   const integrity=!dataset.missing&&dataset.integrity?dataset.integrity:null
   const coverage=integrity?`decision fields ${integrity.coverage.decisionInputRows}/${dataset.rows} · realized outcomes ${integrity.coverage.realizedOutcomeRows}/${integrity.coverage.realizedOutcomeEligibleRows}`:''
   const timeIntegrity=integrity?`time invalid ${integrity.timestamps.invalidRows} · duplicate rows ${integrity.timestamps.duplicateTimestampRows} · out-of-order ${integrity.timestamps.outOfOrderRows} · gaps med ${gapLabel(integrity.timestamps.medianGapSeconds)} max ${gapLabel(integrity.timestamps.largestGapSeconds)}`:''
-  return `<div class="evidencecard ${dataset.missing?'missing':'ready'}"><small>${esc(dataset.center)} · ${esc(dataset.id)}</small><b>${esc(dataset.label)}</b><strong>${dataset.rows.toLocaleString()}</strong><span>${dataset.missing?'awaiting truthful rows':`${esc((dataset.start||'').slice(0,10))} → ${esc((dataset.end||'').slice(0,10))}`}</span>${integrity?`<span class="integrityline">${esc(coverage)}</span><span class="integrityline">${esc(timeIntegrity)}</span>`:''}<em>${dataset.error?esc(dataset.error):dataset.missing?'NO FABRICATED DATA':dataset.ageSeconds===null?'windowed':dataset.ageSeconds<21600?'FRESH':'ACCUMULATING'}</em>${dataset.quality?`<var>${esc(qualityLabel(dataset.quality))}</var>`:''}</div>`
+  const trend=trendLabel(evidence.runner?.datasets?.[dataset.id]?.dataQualityTrend)
+  return `<div class="evidencecard ${dataset.missing?'missing':'ready'}"><small>${esc(dataset.center)} · ${esc(dataset.id)}</small><b>${esc(dataset.label)}</b><strong>${dataset.rows.toLocaleString()}</strong><span>${dataset.missing?'awaiting truthful rows':`${esc((dataset.start||'').slice(0,10))} → ${esc((dataset.end||'').slice(0,10))}`}</span>${integrity?`<span class="integrityline">${esc(coverage)}</span><span class="integrityline">${esc(timeIntegrity)}</span>`:''}${trend?`<span class="integrityline">${esc(trend)}</span>`:''}<em>${dataset.error?esc(dataset.error):dataset.missing?'NO FABRICATED DATA':dataset.ageSeconds===null?'windowed':dataset.ageSeconds<21600?'FRESH':'ACCUMULATING'}</em>${dataset.quality?`<var>${esc(qualityLabel(dataset.quality))}</var>`:''}</div>`
  }).join('')
  const verdictRows=(evidence.verdicts||[]).map(entry=>`<button class="evidenceverdict" data-entry="${esc(entry.id)}"><small>${time(entry.at)} · ${esc(entry.id.slice(0,10))}</small><span>${esc(entry.body)}</span></button>`).join('')
  const runner=evidence.runner||{};const runnerSummary=runner.lastScanAt?`continuous scan ${time(runner.lastScanAt)} · ${Object.keys(runner.datasets||{}).length} dataset hashes tracked`:'continuous scan armed'
