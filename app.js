@@ -77,13 +77,20 @@ function error(e){
 }
 async function load(force=true){
   try{
-    graph??=await api('graph')
-    borders??=await api('atlas')
+    const refreshGeo=(view==='Atlas'||view==='Earth')&&(!state?.desk?.events?.length||Date.now()-geoLoadedAt>15000)
+    const graphPromise=graph?Promise.resolve(graph):api('graph')
+    const bordersPromise=borders?Promise.resolve(borders):api('atlas')
+    const statePromise=api('state-core')
+    const geoPromise=refreshGeo?api('geo-state'):Promise.resolve(null)
+    const costsPromise=api('costs')
+    const atlasAlertsPromise=view==='Atlas'?api('atlas-alerts-cockpit'):Promise.resolve(null)
+    const [graphResult,bordersResult,next,geoResult,costsResult,atlasAlertsResult]=await Promise.all([graphPromise,bordersPromise,statePromise,geoPromise,costsPromise,atlasAlertsPromise])
+    graph??=graphResult
+    borders??=bordersResult
     let geoUpdated=false
-    const next=await api('state-core')
     if(view==='Atlas'||view==='Earth'){
-      if(!state?.desk?.events?.length||Date.now()-geoLoadedAt>15000){
-        const expanded=expandGeoPayload((await api('geo-state')).desk)
+      if(refreshGeo){
+        const expanded=expandGeoPayload(geoResult.desk)
         geoUpdated=expanded!==state?.desk
         if(geoUpdated){
           geoVersion++
@@ -95,9 +102,9 @@ async function load(force=true){
     }
     if(view==='Mind'||view==='Memory')next.notes=(await api('notes-full')).notes
     if(view==='Brain'||view==='Workspace')brain=await api('brain')
-    costs=await api('costs')
+    costs=costsResult
     if(view==='Overview')brainInfo=await api('brain-summary')
-    if(view==='Atlas')atlasAlertData=await api('atlas-alerts-cockpit')
+    if(view==='Atlas')atlasAlertData=atlasAlertsResult
     if(view==='Strata')strataJournal=await api('strata')
     if(view==='Mindstream')[mindstreamData,mindstreamIngestData]=await Promise.all([api('mindstream'),api('mindstream-ingest')])
     if(view==='Nebula'&&!window.__nebulaBench?.active)nebulaData=await api('nebula')
