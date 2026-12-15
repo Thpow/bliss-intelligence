@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-15T15:42:17.580717Z",
+  "updated": "2026-12-15T15:52:14.457190Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -185,8 +185,8 @@
     },
     "M4.2": {
       "status": "blocked",
-      "notes": "Living Earth consumes the Rust wwv ingest/API boundary without vendored ELv2 code and renders 10k-scale entities through WebGL with coastlines, click-to-corpus evidence, cached world geometry after PR #134, and source-to-entity catalog linkage after PR #137. Formal acceptance remains blocked by dependency-chain completion and representative interactive-framerate evidence.",
-      "updated": "2026-12-15T15:11:05.143438Z"
+      "notes": "Living Earth consumes the Rust wwv ingest/API boundary without vendored ELv2 code and renders 10k-scale entities through WebGL with coastlines, click-to-corpus evidence, cached world geometry after PR #134, and source-to-entity catalog linkage after PR #137. The new executable probe writes runtime/m4-2-atlas-acceptance.json; live VM evidence passed with 10,000 rendered events, 27,087 stored entities, 88 layers, signed-sample evidence, exact click evidence sealed and recalled through the corpus. Formal acceptance remains blocked by dependency-chain completion, representative mid-laptop framerate measurement, and the ELv2 license decision.",
+      "updated": "2026-12-15T15:52:14.457190Z"
     },
     "M4.3": {
       "status": "blocked",
