@@ -88,7 +88,7 @@ services:
     networks:
       - runtime-internal
     build: *mooney-build
-    command: ["python", "-m", "mooney", "record", "--output", "/data", "--record-interval", "${MOONEY_RECORD_INTERVAL:-30}"]
+    command: ["python", "-m", "mooney", "record", "--output", "/data", "--record-interval", "${MOONEY_RECORD_INTERVAL:-30}", "--record-report-interval", "${MOONEY_RECORD_REPORT_INTERVAL:-900}"]
     volumes:
       - mooney-recorder-data:/data
     restart: unless-stopped
