@@ -3,7 +3,7 @@ import {mkdtempSync,readFileSync,rmSync,writeFileSync,mkdirSync,existsSync} from
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import test from 'node:test'
-import {appendSignalEvents,ingestMindstream,kalshiMarketSignals,pulseFeedSignals,makeSignal,polymarketMarketSignals,readSignalEvents,wwvOptionSignals} from '../mindstream-ingest.mjs'
+import {appendSignalEvents,ingestMindstream,kalshiMarketSignals,pulseFeedSignals,makeSignal,polymarketMarketSignals,readSignalEvents,readSignalFirstSeenIndex,wwvOptionSignals} from '../mindstream-ingest.mjs'
 import {validateContract} from '../contracts/index.mjs'
 
 function fixture(t){
@@ -84,7 +84,43 @@ test('missing expiration remains absent rather than becoming epoch',()=>{
  assert.equal(validateContract('Signal',signal).valid,true)
 })
 
-test('freshness measurement survives dedupe instead of disappearing',async t=>{
+test('first-seen latency survives dedupe while source age exposes staleness',async t=>{
+ const dir=fixture(t)
+ const root=fixture(t)
+ const desk=join(root,'latest.md')
+ writeFileSync(desk,'2026-12-14T12:30:00Z\n\n## Option signals\n- SPY bullish call-spread conf=0.740 score=8.2 | Fresh first observation\n')
+ const vault=join(root,'feed')
+ mkdirSync(vault)
+ const fetchImpl=async()=>{throw Error('offline')}
+ const first=await ingestMindstream({dir,now,deskPath:desk,vaultDir:vault,fetchImpl,remote:false})
+ const firstSas=first.sources.find(source=>source.name==='sas-desk')
+ assert.equal(firstSas.newestPipelineLatencyMs,20000)
+ assert.equal(firstSas.newestLatencyMs,20000)
+ assert.equal(firstSas.newestSourceAgeMs,20000)
+ assert.equal(firstSas.evidenceState,'new-evidence')
+ assert.equal(firstSas.noNewEvidence,false)
+ assert.equal(first.acceptance.latencyUnder2Min,true)
+ const firstSeen=readSignalFirstSeenIndex(dir)
+ const stored=readSignalEvents(dir)[0]
+ assert.equal(firstSeen.get(stored.sourceRef).firstSeenAt,now.toISOString())
+ assert.equal(firstSeen.get(stored.sourceRef).sourceAt,stored.at)
+ assert.equal('firstSeenAt' in stored,false)
+ assert.equal(validateContract('Signal',stored).valid,true)
+ const later=new Date(+now+10*60e3)
+ const second=await ingestMindstream({dir,now:later,deskPath:desk,vaultDir:vault,fetchImpl,remote:false})
+ const secondSas=second.sources.find(source=>source.name==='sas-desk')
+ assert.equal(secondSas.added,0)
+ assert.equal(secondSas.deduped,1)
+ assert.equal(secondSas.newestPipelineLatencyMs,20000)
+ assert.equal(secondSas.newestLatencyMs,20000)
+ assert.equal(secondSas.newestSourceAgeMs,620000)
+ assert.equal(secondSas.evidenceState,'stale-no-new-evidence')
+ assert.equal(secondSas.noNewEvidence,true)
+ assert.equal(secondSas.sourceDataStale,true)
+ assert.equal(second.acceptance.latencyUnder2Min,true)
+})
+
+test('stale static input is explicit and first-seen latency does not grow on rereads',async t=>{
  const dir=fixture(t)
  const root=fixture(t)
  const desk=join(root,'latest.md')
@@ -93,9 +129,17 @@ test('freshness measurement survives dedupe instead of disappearing',async t=>{
  mkdirSync(vault)
  const fetchImpl=async()=>{throw Error('offline')}
  const first=await ingestMindstream({dir,now,deskPath:desk,vaultDir:vault,fetchImpl,remote:false})
- assert.equal(first.sources.find(source=>source.name==='sas-desk').newestLatencyMs,1820000)
- const second=await ingestMindstream({dir,now,deskPath:desk,vaultDir:vault,fetchImpl,remote:false})
- assert.equal(second.sources.find(source=>source.name==='sas-desk').newestLatencyMs,1820000)
+ const firstSas=first.sources.find(source=>source.name==='sas-desk')
+ assert.equal(firstSas.newestPipelineLatencyMs,1820000)
+ assert.equal(firstSas.newestSourceAgeMs,1820000)
+ assert.equal(firstSas.evidenceState,'stale-input')
+ assert.equal(first.acceptance.latencyUnder2Min,false)
+ const later=new Date(+now+10*60e3)
+ const second=await ingestMindstream({dir,now:later,deskPath:desk,vaultDir:vault,fetchImpl,remote:false})
+ const secondSas=second.sources.find(source=>source.name==='sas-desk')
+ assert.equal(secondSas.newestPipelineLatencyMs,1820000)
+ assert.equal(secondSas.newestSourceAgeMs,2420000)
+ assert.equal(secondSas.evidenceState,'stale-no-new-evidence')
 })
 
 test('pulse bursts larger than one page are not skipped before dedupe',t=>{
@@ -147,6 +191,31 @@ test('wwv signals without upstream ids use stable distinct content fingerprints'
  assert.notEqual(changed[0].sourceRef,first[0].sourceRef)
 })
 
+test('pre-sidecar duplicate evidence keeps pipeline latency unknown instead of fabricating it',async t=>{
+ const dir=fixture(t)
+ const root=fixture(t)
+ mkdirSync(join(root,'feed'))
+ const payload={generatedAt:'2026-12-14T12:30:00Z',optionSignals:[{id:'legacy-1',underlying:'SPY',direction:'bullish',strategy:'call spread',confidence:.7,generatedAt:'2026-12-14T12:29:58Z',timeframeDays:1,thesis:'pre-sidecar evidence'}]}
+ const [legacySignal]=wwvOptionSignals(payload)
+ writeFileSync(join(dir,'Signal.jsonl'),`${JSON.stringify(legacySignal)}\n`)
+ const fetchImpl=async url=>{
+  if(String(url).includes('market-intelligence'))return response(payload)
+  if(String(url).includes('KXBTC15M')||String(url).includes('KXETH15M')||String(url).includes('KXSOL15M'))return response({markets:[]})
+  if(String(url).includes('polymarket'))return response([])
+  throw Error('unexpected '+url)
+ }
+ const result=await ingestMindstream({dir,now,deskPath:join(root,'missing-latest.md'),vaultDir:join(root,'feed'),fetchImpl,wwvUrl:'http://wwv.test'})
+ const wwv=result.sources.find(source=>source.name==='wwv-ai')
+ assert.equal(wwv.valid,1)
+ assert.equal(wwv.deduped,1)
+ assert.equal(wwv.newestPipelineLatencyMs,null)
+ assert.equal(wwv.newestLatencyMs,null)
+ assert.equal(wwv.newestSourceAgeMs,22000)
+ assert.equal(wwv.latestFirstSeenAt,null)
+ assert.equal(wwv.evidenceState,'deduped-no-new-evidence')
+ assert.equal(existsSync(join(dir,'Signal.first-seen.jsonl')),false)
+})
+
 test('all-invalid rows do not count as flowing source evidence',async t=>{
  const dir=fixture(t)
  const root=fixture(t)
@@ -191,7 +260,8 @@ test('four mindstream sources flow end to end with fresh latency and rerun dedup
  assert.equal(first.acceptance.latencyUnder2Min,true)
  assert.equal(first.totals.added>=5,true)
  assert.equal(existsSync(join(dir,'Signal.jsonl')),true)
- const second=await ingestMindstream({dir,now,deskPath:desk,vaultDir:vault,fetchImpl,wwvUrl:'http://wwv.test'})
+ const later=new Date(+now+5*60e3)
+ const second=await ingestMindstream({dir,now:later,deskPath:desk,vaultDir:vault,fetchImpl,wwvUrl:'http://wwv.test'})
  assert.equal(second.totals.added,0)
  assert.equal(second.totals.deduped,second.totals.rows)
  assert.equal(second.acceptance.latencyUnder2Min,true)
@@ -200,6 +270,20 @@ test('four mindstream sources flow end to end with fresh latency and rerun dedup
  assert.equal(duplicateWwv.valid,duplicateWwv.rows)
  assert.equal(duplicateWwv.deduped,duplicateWwv.rows)
  assert.equal(duplicateWwv.flowing,true)
+ assert.equal(duplicateWwv.newestPipelineLatencyMs,22000)
+ assert.equal(duplicateWwv.newestSourceAgeMs,322000)
+ assert.equal(duplicateWwv.evidenceState,'stale-no-new-evidence')
+ const duplicateSas=second.sources.find(source=>source.name==='sas-desk')
+ assert.equal(duplicateSas.newestPipelineLatencyMs,30000)
+ assert.equal(duplicateSas.newestSourceAgeMs,330000)
+ assert.equal(duplicateSas.evidenceState,'stale-no-new-evidence')
+ const duplicateKalshi=second.sources.find(source=>source.name==='kalshi-market')
+ assert.equal(duplicateKalshi.newestPipelineLatencyMs,0)
+ assert.equal(duplicateKalshi.evidenceState,'deduped-no-new-evidence')
+ const sidecarLines=readFileSync(join(dir,'Signal.first-seen.jsonl'),'utf8').trim().split('\n')
+ assert.equal(sidecarLines.length,5)
+ const storedKalshi=readSignalEvents(dir).find(signal=>signal.source==='kalshi-market')
+ assert.equal(readSignalFirstSeenIndex(dir).get(storedKalshi.sourceRef).sourceAt,now.toISOString())
 })
 
 test('local source failures are isolated and missing inputs are explicit',async t=>{
@@ -224,4 +308,12 @@ test('local source failures are isolated and missing inputs are explicit',async 
 test('SAS_DESK_LATEST override is part of the runtime ingest contract',()=>{
  const source=readFileSync(new URL('../mindstream-ingest.mjs',import.meta.url),'utf8')
  assert.ok(source.includes('process.env.SAS_DESK_LATEST'))
+})
+
+test('signal append precedes first-seen sidecar so a crash cannot invent provenance',()=>{
+ const source=readFileSync(new URL('../mindstream-ingest.mjs',import.meta.url),'utf8')
+ const signalAppend=source.indexOf('appendFileSync(file,`${JSON.stringify(signal)}')
+ const sidecarAppend=source.indexOf('appendFileSync(firstSeenFile,`${JSON.stringify({sourceRef:signal.sourceRef')
+ assert.ok(signalAppend>=0,'signal append exists')
+ assert.ok(sidecarAppend>signalAppend,'sidecar is written only after the canonical signal row is appended')
 })
