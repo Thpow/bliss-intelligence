@@ -256,7 +256,7 @@ export function paintBrain(canvas,brain,onSelect,selectedId){
 export function brainDetail(entry){
  if(!entry)return '<p>Select a neuron to inspect its sealed memory entry.</p>'
  return `<div class="row"><small>ENTRY ${esc(entry.shortId)} &middot; ${esc(entry.region)} &middot; ${esc(entry.provenance)}</small><span class="tag">${new Date(entry.at).toLocaleString()}</span></div>
- <div class="page"><p>${esc(entry.body||entry.excerpt)}</p></div>
+ <div class="page entrybody"><p>${esc(entry.body||entry.excerpt).replace(/\n/g,'<br>')}</p></div>
  <h3>Provenance</h3><div class="line">source refs: ${entry.sourceRefs.map(esc).join(' · ')||'none'}</div>
  <div class="line">previous chain hash: ${esc(entry.prev||'genesis')}</div>
  <div class="line">parent revisions: ${entry.parents.map(id=>esc(id.slice(0,12))).join(' · ')||'none'}</div>`
