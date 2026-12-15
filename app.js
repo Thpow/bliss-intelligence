@@ -100,7 +100,7 @@ async function load(force=true){
     if(view==='Engines'){
       const [engines,plan]=await Promise.all([api('engines'),api('plan-status')])
       engineData=engines;engineData.plan=plan
-    }
+    }else if(view==='Pnl')engineData=await api('engines')
     if(view==='Pipeline')pipeline=await api('pipeline')
     if(view==='Budget')budgetGate=await api('budgets')
     if(view==='Overview'||view==='Pnl')pnlBoard=await api('pnl')
@@ -162,8 +162,12 @@ function jobDetail(j){
 }
 function jobs(){
   const list=view==='Overview'?state.jobs.slice(0,5):state.jobs
-  return `<article class="stack"><div class="row"><h2>Agent activity</h2>${view==='Overview'?'<button class="link" data-view="Agents">All runs &rarr;</button>':`<small>${list.length} runs / 3 slots</small>`}</div><div class="jobs">
-    ${list.map(j=>`<button class="job" data-job="${j.id}"><b>${j.role}${j.outlet?` <span class="tag layer on">${esc(j.outlet)}</span>`:''}</b><small>${esc(j.provider==='rules'?'Rules engine':j.worker?`${j.provider} → ${j.worker}`:j.model)}</small><em>${esc(j.brief)}</em><span class="status ${j.status}">${j.status}</span><small>${time(j.created)}${j.grade?` · G${j.grade.score}`:''}</small></button>`).join('')||'<p>Launch a mission to provision your first workers.</p>'}</div></article>`
+  const rows=list.map(j=>`<button class="job" data-job="${j.id}"><b>${j.role}${j.outlet?` <span class="tag layer on">${esc(j.outlet)}</span>`:''}</b><small>${esc(j.provider==='rules'?'Rules engine':j.worker?`${j.provider} → ${j.worker}`:j.model)}</small><em>${esc(j.brief)}</em><span class="status ${j.status}">${j.status}</span><small>${time(j.created)}${j.grade?` · G${j.grade.score}`:''}</small></button>`).join('')
+  const roles=Object.keys(state.roles||{})
+  const standby=[0,1,2].map(index=>`<div class="agentslot dormant"><small>SLOT 0${index+1} · STANDBY</small><b>${esc(roles[index]||'Worker')}</b><em>awaiting a graded mission brief</em><div class="slotchain"><span>BRIEF</span><span>GRADE</span><span>RISK</span><span>OUTPUT</span></div><small>${index===0?'provider chain ready':index===1?'quota gate armed':'workspace isolated'}</small></div>`).join('')
+  const empty=`<div class="fleetempty"><div class="fleetring"><i></i><i></i><i></i><b>0</b></div><div><h3>Fleet command dormant</h3><p>No workers are running; this is truthful idle state, not missing telemetry. Launching a mission provisions isolated workspaces, grades output and routes risk review before any protected action.</p><button class="primary" data-new-mission>Provision first worker</button></div></div><div class="slots">${standby}</div>`
+  return `<article class="stack"><div class="row"><h2>Agent activity</h2>${view==='Overview'?'<button class="link" data-view="Agents">All runs &rarr;</button>':`<small>${list.length} runs / 3 slots</small>`}</div><div class="jobs ${rows?'':'fleetgrid'}">
+    ${rows||empty}</div></article>`
 }
 let replayKey, cursor, playing=false
 const canvasAnimations=new Map()
@@ -834,8 +838,11 @@ function pnlView(){
    <small>${row.cashflowCount} operating ledger cashflows · capital flows ${usd(row.capitalNet)} · ${row.reconciles?'reconciles to the cent':'reconciliation error'}</small></div>`
   const totalCard=row=>`<section class="pnltotal ${row.net<0?'loss':'profit'}"><small>GLOBAL ${esc(row.mode.toUpperCase())} / ${esc(row.currency)}</small><h3>${usd(row.net)}</h3><div><span>REVENUE ${usd(row.revenue)}</span><span>COST ${usd(row.cost)}</span></div>${bar(row.net,row.net<0?'cost':'revenue')}</section>`
   const byCenter=Map.groupBy(entries,row=>row.centerId)
+  const anatomy=(engineData?.engines||[]).map(engine=>`<section class="pnlanatomycard ${esc(engine.state)}"><small>${esc(engine.centerId)} · ${esc(engine.engine)}</small><b>${esc(engine.name)}</b><div class="pnlflowline"><span>REVENUE</span><i></i><span>FEES</span><i></i><span>NET</span></div><em>gate ${Math.round((engine.progress||0)*100)}% · ${esc(engine.metric)}</em></section>`).join('')
+  const zeroState=entries.length? '' : `<section class="pnlzero"><div><h3>Ledger reactor at zero</h3><p>No operating cashflows exist yet; the zero totals are truthful ledger state, not placeholder performance. The first signed cashflow will split into revenue, cost, fees/rebates and net by center and mode.</p></div><div class="pnlanatomygrid">${anatomy}</div></section>`
   return `<article class="stack pnlview"><div class="row"><h2>Center P&amp;L</h2><small>REVENUE - COST = NET &middot; CENT-EXACT LEDGER RECONCILIATION</small></div>
    <div class="pnlhero">${totals.map(totalCard).join('')}</div>
+   ${zeroState}
    <div class="pnlgrid">${[...byCenter].map(([center,rows])=>`<section class="pnlcenter"><div class="row"><h2>${esc(center)}</h2><small>${esc(rows[0]?.centerName||'')}</small></div><div class="pnlmodes">${rows.map(modeCell).join('')}</div></section>`).join('')}</div>
    <small>Operating revenue/cost uses signed ledger cashflows of kind pnl, rebate and fee. Deposits, withdrawals and transfers are capital movement, not operating P&amp;L.</small></article>`
 }
@@ -1708,6 +1715,7 @@ document.onclick=e=>{
   const b=e.target.closest('button,[data-note],[data-mk],[data-stream-id]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);$('#unified')?.repaint?.();return}
+  if(b.newMission!=null)mission()
   if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());resetViewData();load(true);scrollTo(0,0)}
   if(b.cite){selectedBrainId=b.cite;render();return}
   if(b.theory)openTheory(b.theory)
