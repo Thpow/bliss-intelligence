@@ -446,3 +446,14 @@ mark{background:#ffbc6155;color:#ffe0ad;border-radius:3px;padding:0 2px;box-shad
 button.line{display:block;width:100%;padding:12px 0;border-top:0;border-right:0;border-left:0;background:none;color:inherit;text-align:left;cursor:pointer}
 button.line:hover,button.line:focus-visible{color:#eaf6f4;outline:none;background:#56c9ff12}
 .sourcebrowser{max-height:255px;margin:8px 0 16px}.sourceow{align-items:flex-start}.sourceow>div{min-width:0;overflow:hidden;text-overflow:ellipsis}.sourceow button{flex:none}
+
+.evidencepanel{border:1px solid #193d48;border-radius:14px;background:linear-gradient(135deg,#050e15f0,#071923e8);padding:14px;margin:0 0 16px;box-shadow:inset 0 0 34px #06283255}
+.evidencegrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.evidencecard{position:relative;overflow:hidden;border:1px solid #1b4b56;border-radius:12px;padding:11px;background:radial-gradient(circle at 88% 12%,#56c9ff16,transparent 34%),#061119;display:grid;gap:3px;min-height:105px}
+.evidencecard:after{content:"";position:absolute;inset:auto 0 0;height:2px;background:linear-gradient(90deg,transparent,#56f4b7aa,transparent)}
+.evidencecard.missing:after{background:linear-gradient(90deg,transparent,#ffbc6177,transparent)}
+.evidencecard small{color:#69a6b5;font:9px Consolas,monospace;text-transform:uppercase;letter-spacing:.08em}.evidencecard b{color:#eaf6f4;font-size:14px}.evidencecard strong{font-size:25px;color:#eaf6f4;font-weight:400}.evidencecard span{color:#8ca7ad;font-size:10px}.evidencecard em{font-style:normal;color:#56f4b7;font:8px Consolas,monospace;letter-spacing:.08em}.evidencecard.missing em{color:#ffbc61}
+.evidenceverdicts{display:grid;gap:6px;margin-top:10px;max-height:150px;overflow:auto}
+.evidenceverdict{border:1px solid #153943;background:#041017;border-radius:9px;color:#c4d9de;text-align:left;padding:8px 10px;display:grid;gap:3px;cursor:pointer}
+.evidenceverdict small{color:#68a2b2;font:8px Consolas,monospace}.evidenceverdict span{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:800px){.evidencegrid{grid-template-columns:1fr}}

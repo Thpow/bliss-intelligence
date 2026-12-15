@@ -35,6 +35,7 @@ import {mindstreamReport,mindstreamTrace} from './mindstream.mjs'
 import {ingestMindstream,readSignalEvents} from './mindstream-ingest.mjs'
 import {appendAlertLabel,atlasAlertsReport,authorizeApiKey,authorizeOperatorToken,createRateLimiter,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,readAlertEvents} from './atlas/alerts.mjs'
 import {loadEdgeLabDatasets,runCoachExperiment} from './coach.mjs'
+import {edgeEvidenceSummary} from './edge-evidence.mjs'
 import {nebulaReport} from './nebula.mjs'
 import {engineCockpits} from './engines.mjs'
 import {canSpendUnits,governorDecision,loadQuota,quotaStatus,recordCycle,recordOffHoursWake} from './quota.mjs'
@@ -533,6 +534,9 @@ function readJsonIfExists(file){
  catch{return {}}
 }
 
+function edgeEvidence(){
+ return edgeEvidenceSummary({dataDir:process.env.EDGE_LAB_DATA_DIR||'/edge-data',corpusDir:'runtime/corpus'})
+}
 function enginesData(){
  const db=openLedger('runtime/ledger.sqlite')
  let pnl={entries:[]},pipeline={desks:{}}
@@ -800,7 +804,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/atlas-alerts')return res.end(JSON.stringify({...atlasAlertsReport('runtime/atlas-alerts'),ingest:atlasAlertInfo}))
     if(req.method==='GET'&&path==='/atlas-alerts-cockpit')return res.end(JSON.stringify({...atlasAlertsReport('runtime/atlas-alerts'),ingest:atlasAlertInfo}))
     if(req.method==='GET'&&path==='/nebula')return res.end(JSON.stringify(nebulaData()))
-    if(req.method==='GET'&&path==='/engines')return res.end(JSON.stringify({engines:enginesData(),generatedAt:new Date().toISOString()}))
+    if(req.method==='GET'&&path==='/engines')return res.end(JSON.stringify({engines:enginesData(),evidence:edgeEvidence(),generatedAt:new Date().toISOString()}))
     if(req.method==='GET'&&path==='/quota')return res.end(JSON.stringify({quota:quotaSnapshot(),policy:'automatic pulse/sweep heartbeats only Mon–Fri 09:00–16:15 ET; daily unit cap with 70% alert; manual operator runs remain available within cap'}))
     if(req.method==='GET'&&path==='/strata')return res.end(JSON.stringify(strataData()))
     if(req.method==='GET'&&path==='/attribution'){

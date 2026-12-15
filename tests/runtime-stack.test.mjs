@@ -110,6 +110,13 @@ test('strata exposes open desk positions separately from closed round trips',()=
  for(const needle of ['OPEN BOOK','openbookrow','OPEN ${position.pnlPct'])assert.ok(app.includes(needle),needle)
 })
 
+test('engines expose truthful edge evidence coverage',()=>{
+ const server=readFileSync('server.mjs','utf8')
+ const app=readFileSync('app.js','utf8')
+ for(const needle of ['edgeEvidenceSummary','evidence:edgeEvidence()'])assert.ok(server.includes(needle),needle)
+ for(const needle of ['Evidence engine','NO FABRICATED DATA','evidenceverdict','Sealed Edge Lab verdict'])assert.ok(app.includes(needle),needle)
+})
+
 import {readFileSync as readServerFile} from 'node:fs'
 test('source constellation activation uses signed wwv service routes',()=>{
  const server=readServerFile('server.mjs','utf8')
