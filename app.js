@@ -968,7 +968,7 @@ function unified(canvas){
     x.clearRect(0,0,w,h)
     if(layers.world){
       x.strokeStyle='#2c3e46';x.lineWidth=1;x.beginPath();path({type:'Sphere'});x.stroke()
-      for(const f of borders||[]){x.beginPath();path(f.geometry);x.strokeStyle='#20313a';x.lineWidth=.55;x.stroke()}
+      for(const f of borders||[]){x.beginPath();path(f.geometry);x.fillStyle='#08141d';x.fill();x.strokeStyle='#2a4652';x.lineWidth=.55;x.stroke()}
     }
     if(layers.mind){
       for(const r of ring){
@@ -1000,13 +1000,27 @@ function unified(canvas){
         }
         x.restore()
       }
+      x.save()
+      x.globalCompositeOperation='lighter'
       for(const [color,events] of byTheme){
-        x.fillStyle=color+'a8'
+        x.fillStyle=color+'16'
         x.beginPath()
         for(const e of events){
           if(e.source==='earth.noaa-aurora-ovation')continue
-          x.moveTo(e.p[0]+1.6,e.p[1])
-          x.arc(e.p[0],e.p[1],1.6,0,Math.PI*2)
+          x.moveTo(e.p[0]+4.6,e.p[1])
+          x.arc(e.p[0],e.p[1],4.6,0,Math.PI*2)
+        }
+        x.fill()
+      }
+      x.restore()
+      for(const [color,events] of byTheme){
+        x.fillStyle=color+'b8'
+        x.beginPath()
+        for(const e of events){
+          if(e.source==='earth.noaa-aurora-ovation')continue
+          const radius=e.severity>=.8?2.2:1.45
+          x.moveTo(e.p[0]+radius,e.p[1])
+          x.arc(e.p[0],e.p[1],radius,0,Math.PI*2)
         }
         x.fill()
       }
