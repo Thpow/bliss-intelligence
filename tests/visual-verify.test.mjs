@@ -86,6 +86,17 @@ test('agent fleet zero state includes the full mission-control lattice',()=>{
  assert.ok(css.includes('@keyframes latticeflow'))
 })
 
+test('populated agent fleet keeps the mission-control lattice interactive',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ assert.ok(app.includes("const populatedLattice=view==='Agents'&&rows?agentLattice():''"))
+ assert.ok(app.includes('data-job="${esc(node.job.id)}"'))
+ assert.ok(app.includes('button,[data-job],[data-note],[data-mk],[data-stream-id]'))
+ assert.ok(app.includes('e.target?.dataset?.job'))
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ assert.ok(css.includes('.latticenode.clickable'))
+ assert.ok(css.includes('prefers-reduced-motion'))
+})
+
 test('atlas entity inspection seals exact corpus evidence before ranked recall',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
