@@ -1,0 +1,68 @@
+import {createHash} from 'node:crypto'
+import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
+import {dirname,join} from 'node:path'
+import {runEdgeLab} from './harness.mjs'
+import {defaultEdgeAdapters} from './strategies.mjs'
+
+export const EDGE_DATASET_META=[
+ {id:'kalshi-maker',label:'Kalshi maker'},
+ {id:'options-spread',label:'Options spread'},
+ {id:'spy-rules',label:'SPY rules'}
+]
+
+function hashRows(rows){
+ return createHash('sha256').update(JSON.stringify(rows)).digest('hex')
+}
+function readJson(file,fallback){
+ try{return existsSync(file)?JSON.parse(readFileSync(file,'utf8')):fallback}catch{return fallback}
+}
+function writeJson(file,value){
+ mkdirSync(dirname(file),{recursive:true})
+ writeFileSync(file,JSON.stringify(value,null,2)+'\n')
+}
+function window(rows){
+ return {rows:rows.length,start:rows[0]?.at||null,end:rows.at(-1)?.at||null}
+}
+
+export function edgeRunnerState(stateFile='runtime/edge-runner.json'){
+ return readJson(stateFile,{datasets:{},lastScanAt:null})
+}
+
+export function scanEdgeEvidence({dataDir='/edge-data',corpusDir='runtime/corpus',vaultDir='vault',stateFile='runtime/edge-runner.json',now=new Date(),force=false}={}){
+ const state=edgeRunnerState(stateFile)
+ const adapters=new Map(defaultEdgeAdapters().map(adapter=>[adapter.id,adapter]))
+ const at=now.toISOString()
+ const result={at,ran:[],skipped:[],missing:[],errors:[]}
+ for(const meta of EDGE_DATASET_META){
+  const file=join(dataDir,`${meta.id}.json`)
+  let rows=[]
+  try{
+   if(!existsSync(file))throw Error('dataset file unavailable')
+   rows=JSON.parse(readFileSync(file,'utf8'))
+   if(!Array.isArray(rows)||rows.length<2)throw Error('dataset has fewer than two truthful rows')
+  }catch(error){
+   result.missing.push({id:meta.id,error:error.message})
+   continue
+  }
+  const hash=hashRows(rows)
+  const prior=state.datasets?.[meta.id]||{}
+  if(!force&&prior.hash===hash){
+   result.skipped.push({id:meta.id,hash,rows:rows.length,reason:'unchanged'})
+   continue
+  }
+  try{
+   const adapter=adapters.get(meta.id)
+   const runId=`continuous-${meta.id}-${at.replace(/[:.]/g,'-')}`
+   const edge=runEdgeLab({strategies:[adapter],datasets:{[meta.id]:rows},corpusDir,vaultDir,at,runId,trainFraction:.7})
+   const verdict=edge.results[0]
+   state.datasets[meta.id]={hash,...window(rows),lastRunAt:at,runId,verdict:verdict.verdict,outOfSampleTrades:verdict.outOfSampleMetrics.trades}
+   result.ran.push({id:meta.id,hash,rows:rows.length,verdict:verdict.verdict,outOfSampleTrades:verdict.outOfSampleMetrics.trades,runId})
+  }catch(error){
+   result.errors.push({id:meta.id,error:error.message})
+  }
+ }
+ state.lastScanAt=at
+ writeJson(stateFile,state)
+ result.state={datasets:state.datasets,lastScanAt:state.lastScanAt}
+ return result
+}

@@ -37,6 +37,7 @@ import {ingestMindstream,readSignalEvents} from './mindstream-ingest.mjs'
 import {appendAlertLabel,atlasAlertsReport,authorizeApiKey,authorizeOperatorToken,createRateLimiter,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,readAlertEvents} from './atlas/alerts.mjs'
 import {loadEdgeLabDatasets,runCoachExperiment} from './coach.mjs'
 import {edgeEvidenceSummary} from './edge-evidence.mjs'
+import {edgeRunnerState,scanEdgeEvidence} from './edge-lab/runner.mjs'
 import {readMissionStatus} from './plan-status.mjs'
 import {nebulaReport} from './nebula.mjs'
 import {engineCockpits} from './engines.mjs'
@@ -566,7 +567,10 @@ function readJsonIfExists(file){
 }
 
 function edgeEvidence(){
- return edgeEvidenceSummary({dataDir:process.env.EDGE_LAB_DATA_DIR||'/edge-data',corpusDir:'runtime/corpus'})
+ return {...edgeEvidenceSummary({dataDir:process.env.EDGE_LAB_DATA_DIR||'/edge-data',corpusDir:'runtime/corpus'}),runner:edgeRunnerState()}
+}
+function runEdgeEvidenceCycle({force=false}={}){
+ return scanEdgeEvidence({dataDir:process.env.EDGE_LAB_DATA_DIR||'/edge-data',corpusDir:'runtime/corpus',vaultDir:'vault',stateFile:'runtime/edge-runner.json',force})
 }
 
 function missionStatusWithLiveEvidence(){
@@ -923,5 +927,7 @@ syncSasLedger({force:true})
 setInterval(()=>syncSasLedger(),60e3).unref()
 setTimeout(()=>runCoachCycle(),45000)
 setInterval(()=>runCoachCycle(),3600e3).unref()
+setTimeout(()=>runEdgeEvidenceCycle(),20000)
+setInterval(()=>runEdgeEvidenceCycle(),900e3).unref()
 setTimeout(offHoursWake,15000)
 setInterval(offHoursWake,3600e3).unref()
