@@ -469,3 +469,9 @@ button.line:hover,button.line:focus-visible{color:#eaf6f4;outline:none;backgroun
 .earthentity b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.earthentity small{color:#789ca6;font-size:9px}
 .earthlist{overflow:auto;min-height:0}
 @media(max-width:900px){.earthgrid{grid-template-columns:1fr}.earthpanel{min-height:440px}.earthpanel canvas{height:420px}}
+
+.missionpanel{margin:14px 0;padding:14px;border:1px solid rgba(111,225,255,.18);border-radius:18px;background:linear-gradient(135deg,rgba(6,18,27,.82),rgba(8,29,38,.48));box-shadow:0 0 28px rgba(56,189,248,.06) inset}
+.missiongrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.missionrow{display:grid;grid-template-columns:34px 1fr auto;gap:7px;align-items:center;padding:7px;border:1px solid rgba(255,255,255,.06);border-radius:10px;background:rgba(255,255,255,.025)}
+.missionrow span{font:700 10px Consolas,monospace;color:#8fdcff}.missionrow div{height:6px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}.missionrow i{display:block;height:100%;background:linear-gradient(90deg,#56f4b7,#65d8ff);transform-origin:left}.missionrow b{font-size:11px;color:#eafff6}.missionrow small{grid-column:1/-1;color:#7e9aa5;font-size:9px;text-transform:uppercase;letter-spacing:.08em}
+.missiontasks{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin-top:10px}.missiontask{padding:9px;border-left:2px solid #65d8ff;border-radius:9px;background:rgba(2,8,13,.42)}.missiontask.human_required{border-color:#ffd166}.missiontask.in_progress{border-color:#56f4b7}.missiontask small,.missiontask span{display:block;color:#7895a0;font-size:9px}.missiontask b{display:block;margin:3px 0;color:#d9f7ff;font-size:11px;line-height:1.25}
