@@ -919,7 +919,8 @@ function paintEarth(canvas){
  for(const e of d.events)if(!(e.theme in themes))themes[e.theme]=palette[Object.keys(themes).length%palette.length]
  const entities=d.events.map((entity,index)=>{
   const lon=Number(entity.coords?.[0])*Math.PI/180,lat=Number(entity.coords?.[1])*Math.PI/180
-  return {entity,index,lon,lat,color:themes[entity.theme]||'#81bdf7'}
+  const sourceColor=entity.source==='earth.noaa-aurora-ovation'?'#bba1ff':entity.source==='earth.ourairports-airports'?'#8fe7ff':String(entity.source||'').includes('adsb')?'#70eeb6':entity.source==='earth.noaa-ndbc-buoys'?'#ffd166':entity.source==='earth.naturalearth-ports'?'#f7ba7c':entity.source==='earthquakes'?'#ff9b62':null
+  return {entity,index,lon,lat,color:sourceColor||themes[entity.theme]||'#81bdf7'}
  }).filter(row=>Number.isFinite(row.lon)&&Number.isFinite(row.lat))
  let rotation=0,tilt=-.36,drag=null,moved=0,rendered=[],hover=null,dead=false,sceneKey='',paintFrame=0
  const sceneCanvas=document.createElement('canvas')
@@ -993,7 +994,7 @@ function paintEarth(canvas){
   const occupied=new Set()
   for(const row of projected.sort((a,b)=>a.z-b.z)){
    if(row.z<=0)continue
-   const key=`${Math.floor(row.x/3)}:${Math.floor(row.y/3)}`
+   const key=`${Math.floor(row.x/2)}:${Math.floor(row.y/2)}`
    if(entities.length>1500&&occupied.has(key))continue
    occupied.add(key)
    visible.push(row)
@@ -1006,10 +1007,11 @@ function paintEarth(canvas){
    byColor.get(row.color).push(row)
   }
   for(const [color,rows] of byColor){
-   x.fillStyle=color+'20';x.beginPath()
+   const aurora=rows[0]?.entity?.source==='earth.noaa-aurora-ovation'
+   x.fillStyle=color+(aurora?'0a':'20');x.beginPath()
    for(const row of rows){const radius=2.6+row.z*1.7;x.moveTo(row.x+radius,row.y);x.arc(row.x,row.y,radius,0,Math.PI*2)}
    x.fill()
-   x.fillStyle=color+'d8';x.beginPath()
+   x.fillStyle=color+(aurora?'86':'d8');x.beginPath()
    for(const row of rows){const radius=(row.entity.severity>=.8?1.7:1.1)*(0.75+row.z*.35);x.moveTo(row.x+radius,row.y);x.arc(row.x,row.y,radius,0,Math.PI*2)}
    x.fill()
   }

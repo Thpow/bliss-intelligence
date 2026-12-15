@@ -178,6 +178,6 @@ test('mobile navigation exposes every cockpit instead of clipping overflow',()=>
 test('living earth uses cached stepped rendering instead of repainting the planet every frame',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  const earth=app.slice(app.indexOf('function paintEarth(canvas){'),app.indexOf('function unified(canvas){'))
- for(const needle of ['const sceneCanvas=document.createElement','paintScene(rotation,tilt)','c.drawImage(sceneCanvas,0,0,w,h)','setTimeout(ambientTick,420)','Math.floor(ambient/.012)*.012'])assert.ok(earth.includes(needle),needle)
+ for(const needle of ['const sceneCanvas=document.createElement','paintScene(rotation,tilt)','c.drawImage(sceneCanvas,0,0,w,h)','setTimeout(ambientTick,420)','Math.floor(ambient/.012)*.012','ourairports-airports'])assert.ok(earth.includes(needle),needle)
  assert.equal(earth.includes('scheduleCanvasFrame(canvas,paint)'),false)
 })
