@@ -85,6 +85,15 @@ test('pc3 cockpit receives read-only desk position context',()=>{
  for(const needle of ['readSasDeskSnapshot','openCount','openPnlPct','deskSnapshot:readSasDeskSnapshot()'])assert.ok(server.includes(needle),needle)
 })
 
+test('atlas source catalog exposes category coverage truthfully',()=>{
+ const server=readFileSync('server.mjs','utf8')
+ const app=readFileSync('app.js','utf8')
+ const css=readFileSync('style.css','utf8')
+ for(const needle of ['categoryTotals','categoryCounts','active++'])assert.ok(server.includes(needle),needle)
+ for(const needle of ['sourcecoverage','coveragerow','maxCategory'])assert.ok(app.includes(needle),needle)
+ assert.ok(css.includes('.sourcecoverage'))
+})
+
 import {readFileSync as readServerFile} from 'node:fs'
 test('source constellation activation uses signed wwv service routes',()=>{
  const server=readServerFile('server.mjs','utf8')

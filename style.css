@@ -363,6 +363,14 @@ mark{background:#ffbc6155;color:#ffe0ad;border-radius:3px;padding:0 2px;box-shad
 .ingeststatus{margin:0 14px 12px;padding:10px 12px;border:1px solid #1e4b57;border-radius:10px;background:linear-gradient(90deg,#06171dd9,#0a2029a8);box-shadow:inset 0 0 24px #0b334020}
 .ingeststatus>div:first-child{font:700 11px Consolas,monospace;color:#9df4d1;letter-spacing:.08em;text-transform:uppercase}
 .sourcepills{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 5px}
+.sourcecoverage{margin:9px 0 11px;padding:8px;border:1px solid #183a45;border-radius:9px;background:#06141bd9;box-shadow:inset 0 0 20px #072d3635}
+.coveragerow{display:grid;grid-template-columns:104px 1fr 66px;align-items:center;gap:7px;margin:4px 0;font:9px Consolas,monospace;color:#91aab1}
+.coveragerow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
+.coveragerow div{height:7px;border-radius:99px;background:#0c2028;overflow:hidden;position:relative;box-shadow:inset 0 0 8px #000}
+.coveragerow i,.coveragerow em{display:block;height:100%;position:absolute;left:0;right:0;transform-origin:left center;border-radius:inherit}
+.coveragerow i{background:linear-gradient(90deg,#15566b,#2aa7c9);opacity:.72}
+.coveragerow em{background:linear-gradient(90deg,#53fac0,#bafbe3);box-shadow:0 0 9px #53fac088;z-index:1}
+.coveragerow b{text-align:right;color:#c8dde2;font-weight:400}
 .sourcepill{border:1px solid #29434c;border-radius:999px;padding:3px 7px;font:9px Consolas,monospace;color:#8fa7ac;background:#071218}
 .sourcepill.flowing{border-color:#1f745e;color:#8df2ca;box-shadow:0 0 8px #20ffc030}
 .sourcepill.blocked{border-color:#5c3a40;color:#e19aa5}

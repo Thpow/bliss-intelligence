@@ -750,12 +750,22 @@ createServer(async(req,res)=>{
       const limit=Math.min(200,Math.max(1,Number(url.searchParams.get('limit'))||40))
       const offset=Math.max(0,Number(url.searchParams.get('offset'))||0)
       let sources=Array.isArray(catalog.sources)?catalog.sources:[]
+      const activeCatalogIds=new Set(catalog.activeIds||[])
+      const categoryTotals=new Map()
+      for(const source of sources){
+       const category=String(source.category||'uncategorized')
+       const row=categoryTotals.get(category)||{category,total:0,active:0}
+       row.total++
+       if(activeCatalogIds.has(source.id))row.active++
+       categoryTotals.set(category,row)
+      }
+      const categoryCounts=[...categoryTotals.values()].sort((a,b)=>b.total-a.total||a.category.localeCompare(b.category))
       if(profile)sources=sources.filter(source=>source.profile===profile)
       if(query)sources=sources.filter(source=>[source.id,source.name,source.category,source.format,source.profile].some(value=>String(value||'').toLowerCase().includes(query)))
       const totalMatches=sources.length
       sources=[...sources].sort((a,b)=>sourceDiscoveryRank(b,{query,activeIds:catalog.activeIds})-sourceDiscoveryRank(a,{query,activeIds:catalog.activeIds})||String(a.name||a.id).localeCompare(String(b.name||b.id)))
       sources=sources.slice(offset,offset+limit)
-      return res.end(JSON.stringify({sources,totalMatches,limit,offset,totalDiscovered:catalog.totalDiscovered||0,activeCount:catalog.activeCount||0,inactiveCount:catalog.inactiveCount||0,activeIds:catalog.activeIds||[],profileCounts:catalog.profileCounts||[]}))
+      return res.end(JSON.stringify({sources,totalMatches,limit,offset,totalDiscovered:catalog.totalDiscovered||0,activeCount:catalog.activeCount||0,inactiveCount:catalog.inactiveCount||0,activeIds:catalog.activeIds||[],profileCounts:catalog.profileCounts||[],categoryCounts}))
     }
     if(req.method==='GET'&&path==='/graph') return res.end(JSON.stringify({nodes,links}))
     if(req.method==='GET'&&path==='/brain')return res.end(JSON.stringify(brainPayload('runtime/corpus')))
