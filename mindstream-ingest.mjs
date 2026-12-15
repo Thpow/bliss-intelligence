@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto'
 import {appendFileSync,existsSync,mkdirSync,readdirSync,readFileSync,statSync} from 'node:fs'
 import {join} from 'node:path'
-import {validateContract,writeContractRecord} from './contracts/index.mjs'
+import {loadValidators,validateContract,writeContractRecord} from './contracts/index.mjs'
 import {fetchMarketIntelligence} from './wwv-service.mjs'
 
 const hash=text=>createHash('sha256').update(String(text)).digest('hex')
@@ -54,16 +54,17 @@ function readQuarantinedSignalHashes(dir){
   try{return hash(JSON.stringify(JSON.parse(line).payload))}catch{return null}
  }).filter(Boolean))
 }
-export function appendSignalEvents(dir,signals,{at=new Date().toISOString(),seen:sharedSeen}={}){
+export function appendSignalEvents(dir,signals,{at=new Date().toISOString(),seen:sharedSeen,validators:sharedValidators}={}){
  mkdirSync(dir,{recursive:true})
  const file=join(dir,'Signal.jsonl')
  const seen=sharedSeen||new Set(readSignalEvents(dir).map(signal=>signal.sourceRef))
  const quarantinedHashes=readQuarantinedSignalHashes(dir)
- const result={rows:signals.length,added:0,deduped:0,quarantined:0,events:[]}
+ const validators=sharedValidators||(signals.length?loadValidators():null)
+ const result={rows:signals.length,valid:0,invalid:0,added:0,deduped:0,quarantined:0,events:[],validSignals:[]}
  for(const signal of signals){
-  if(seen.has(signal.sourceRef)){result.deduped++;continue}
-  const validation=validateContract('Signal',signal)
+  const validation=validateContract('Signal',signal,validators)
   if(!validation.valid){
+   result.invalid++
    const payloadHash=hash(JSON.stringify(signal))
    if(quarantinedHashes.has(payloadHash)){result.deduped++;continue}
    writeContractRecord({dir,name:'Signal',payload:signal,at})
@@ -71,6 +72,9 @@ export function appendSignalEvents(dir,signals,{at=new Date().toISOString(),seen
    result.quarantined++
    continue
   }
+  result.valid++
+  result.validSignals.push(signal)
+  if(seen.has(signal.sourceRef)){result.deduped++;continue}
   appendFileSync(file,`${JSON.stringify(signal)}\n`)
   seen.add(signal.sourceRef)
   result.added++
@@ -217,18 +221,19 @@ export async function ingestMindstream({dir='runtime/mindstream-events',now=new 
  const priorEvents=readSignalEvents(dir)
  const batches=await collectMindstreamSignals({now,kalshiParents:latestMarketRefs(priorEvents,'kalshi'),...options})
  const seen=new Set(priorEvents.map(signal=>signal.sourceRef))
+ const validators=batches.some(batch=>batch.signals.length)?loadValidators():null
  const sources=[]
- let totals={rows:0,added:0,deduped:0,quarantined:0}
+ let totals={rows:0,valid:0,invalid:0,added:0,deduped:0,quarantined:0}
  for(const batch of batches){
-  let result={rows:batch.signals.length,added:0,deduped:0,quarantined:0,events:[]}
+  let result={rows:batch.signals.length,valid:0,invalid:0,added:0,deduped:0,quarantined:0,events:[],validSignals:[]}
   let batchError=batch.error
-  try{result=appendSignalEvents(dir,batch.signals,{at:now.toISOString(),seen})}catch(error){batchError=batchError?`${batchError}; ${error.message}`:error.message}
-  for(const key of ['rows','added','deduped','quarantined'])totals[key]+=result[key]
-  const ages=batch.signals.map(signal=>{
+  try{result=appendSignalEvents(dir,batch.signals,{at:now.toISOString(),seen,validators})}catch(error){batchError=batchError?`${batchError}; ${error.message}`:error.message}
+  for(const key of ['rows','valid','invalid','added','deduped','quarantined'])totals[key]+=result[key]
+  const ages=(result.validSignals||[]).map(signal=>{
    const age=+now-+new Date(signal.at)
    return Number.isFinite(age)?Math.max(0,age):null
   }).filter(age=>age!==null)
-  sources.push({name:batch.name,...result,events:undefined,error:batchError,newestLatencyMs:ages.length?Math.min(...ages):null,flowing:result.rows>0&&!batchError})
+  sources.push({name:batch.name,...result,events:undefined,validSignals:undefined,error:batchError,newestLatencyMs:ages.length?Math.min(...ages):null,flowing:result.valid>0&&!batchError})
  }
  const flowingRows=sources.filter(source=>source.flowing)
  const flowing=flowingRows.length
