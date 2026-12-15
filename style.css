@@ -185,7 +185,7 @@ meter.down::-webkit-meter-optimum-value{background:linear-gradient(#f86c83,#8125
 .notebook details{margin:8px 0}
 summary{cursor:pointer;padding:5px 0}
 .notebook .file{display:block;text-align:left;width:100%;padding:6px 10px 6px 20px;color:#aab9ca;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.notebook .file:hover,.notebook .chosen{color:#e4d9ff;background:#292441}
+.notebook .file:hover,.notebook .chosen{color:#e4d9ff;background:#292441}.notesubgroup{margin:2px 0 2px 8px;border-left:1px solid #332c55;padding-left:5px}.notesubgroup>summary{color:#9b8ad0;font:9px Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;padding:4px 0}.notesubgroup>summary::marker{color:#bba1ff}.notesubgroup small{color:#675d86}.notesubgroup .file{padding-left:12px;color:#8291a6}.notesubgroup .file.chosen{color:#e4d9ff}
 .reader{border-inline:1px solid var(--line)}
 .reader .row{padding:12px 18px;border-bottom:1px solid var(--line)}
 .page{padding:26px clamp(18px,3vw,48px) 50px;max-height:70vh;overflow:auto}

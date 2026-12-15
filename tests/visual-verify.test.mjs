@@ -155,3 +155,10 @@ test('visual verification captures screenshot and DOM in one browser page load',
  assert.ok(source.includes('browserInvocations:1'))
  assert.ok(!source.includes("const dom=runChrome"))
 })
+
+test('memory explorer groups generated evidence notes without hiding hand-written notes',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ for(const needle of ['function noteFamily','Edge lab continuous','spy-research','notesubgroup','groupedNotes(group)','noteButton(n,noteFamily(n.name).short)'])assert.ok(app.includes(needle),needle)
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ assert.ok(css.includes('.notesubgroup'))
+})
