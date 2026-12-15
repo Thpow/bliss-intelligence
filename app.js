@@ -357,6 +357,13 @@ function performance(){
     <canvas id="chart" aria-label="Equity versus buy and hold"></canvas>
     <div class="metrics">${Object.entries({'Max drawdown':pct(m.drawdown),'Fills':m.trades.length,'Costs':usd(m.fees),'Last close':p.date}).map(([k,v])=>`<small>${k}<b>${v}</b></small>`).join('')}</div></article>`
 }
+function loopConstellation(steps){
+ const cx=220,cy=57,pts=steps.slice(0,5).map((step,index)=>{const a=(-90+index*72)*Math.PI/180;return {step,index,x:cx+150*Math.cos(a),y:cy+34*Math.sin(a)}})
+ const shell=[24,57,90].map(y=>`<line class="loopscan" x1="10" y1="${y}" x2="430" y2="${y}"/>`).join('')+`<rect class="loopaura" x="8" y="8" width="424" height="98" rx="20"/><ellipse class="looporbit outer" cx="${cx}" cy="${cy}" rx="190" ry="41"/><ellipse class="looporbit mid" cx="${cx}" cy="${cy}" rx="120" ry="27"/><ellipse class="looporbit inner" cx="${cx}" cy="${cy}" rx="55" ry="14"/>`
+ const chain=pts.map((p,i)=>{const q=pts[(i+1)%pts.length];return `<path class="looplink" d="M${p.x.toFixed(1)} ${p.y.toFixed(1)} Q${cx} ${cy+(i%2?28:-28)} ${q.x.toFixed(1)} ${q.y.toFixed(1)}"><title>operating sequence grouping · no autonomous authority</title></path>`}).join('')
+ const nodes=pts.map(p=>{const [num,verb,title,metric,detail,target,tone]=p.step;return `<g class="loopnode ${esc(tone)}" data-view="${esc(target)}" tabindex="0" role="button" aria-label="Open ${esc(target)} cockpit for ${esc(verb)} evidence"><title>${esc(num)} ${esc(verb)} · exact ${esc(metric)} · ${esc(detail)}</title><circle class="loopnodehalo" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="11.5"/><circle class="loopnodecore" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="7"/><text class="loopnum" x="${p.x.toFixed(1)}" y="${(p.y+1).toFixed(1)}">${esc(num)}</text><text class="loopverb" x="${p.x.toFixed(1)}" y="${(p.y-14).toFixed(1)}">${esc(verb)}</text><text class="loopmetric" x="${p.x.toFixed(1)}" y="${(p.y+16).toFixed(1)}">${esc(metric)}</text></g>`}).join('')
+ return `<div class="loopconstellation"><div class="row"><h3>Evidence operating constellation</h3><small>EXACT METRICS · CLICK NODE FOR COCKPIT EVIDENCE</small></div><div class="loopfieldwrap"><svg class="loopfield" viewBox="0 0 440 114" role="group" aria-label="Dense operating evidence constellation">${shell}${chain}${pts.map(p=>`<path class="loopspoke ${esc(p.step[7])}" d="M${cx} ${cy} L${p.x.toFixed(1)} ${p.y.toFixed(1)}"/>`).join('')}<g class="loophub"><circle class="hubhalo" cx="${cx}" cy="${cy}" r="14"/><circle class="hubring" cx="${cx}" cy="${cy}" r="9"/><text x="${cx}" y="56">EVIDENCE</text><text class="hubsub" x="${cx}" y="61">BEFORE SCALE</text></g>${nodes}</svg></div><small>Nodes restate exact metrics from the operating cards. Links show sequence/grouping only; sparse or zero values are truthful idle telemetry, not hidden activity or authority.</small></div>`
+}
 function operatingLoop(){
   const graded=state.jobs.filter(j=>j.grade)
   const meanGrade=graded.length?(graded.reduce((sum,j)=>sum+j.grade.score,0)/graded.length).toFixed(1):'--'
@@ -369,7 +376,7 @@ function operatingLoop(){
     ['04','PROVE','Ledger separates truth',`${usd(total('live').net??0)} live`,`${usd(total('paper').net??0)} paper`,'Pnl',(total('live').net??0)<0?'negative':'mint'],
     ['05','ALLOCATE','Capital follows gates',`${state.quota?.unitsUsed??0}/${state.quota?.dailyUnitCap??40} units`,'approval-gated scale','Engines',state.quota?.alert?'gold':'mint']
   ]
-  return `<article class="systemloop"><div class="row loophead"><div><h2>Operating loop</h2><small>MEMORY BEFORE AUTOMATION · EVIDENCE BEFORE DISTRIBUTION · SAFETY BEFORE SCALE</small></div><span class="tag">END-TO-END PURPOSE</span></div><div class="loopgrid">
+  return `<article class="systemloop"><div class="row loophead"><div><h2>Operating loop</h2><small>MEMORY BEFORE AUTOMATION · EVIDENCE BEFORE DISTRIBUTION · SAFETY BEFORE SCALE</small></div><span class="tag">END-TO-END PURPOSE</span></div>${loopConstellation(steps)}<div class="loopgrid">
     ${steps.map(([num,verb,title,metric,detail,target,tone])=>`<button class="loopstep" data-view="${target}" data-focus-key="loop-${num}"><small>${num} · ${verb}</small><b>${title}</b><strong class="${esc(tone)}">${esc(metric)}</strong><em>${esc(detail)}</em></button>`).join('')}
   </div></article>`
 }
@@ -2300,9 +2307,13 @@ document.onkeydown=e=>{
   e.preventDefault()
   budgetModeDetail(e.target.dataset.budgetCell)
  }
+ if((e.key==='Enter'||e.key===' ')&&e.target?.classList?.contains('loopnode')){
+  e.preventDefault()
+  e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))
+ }
 }
 document.onclick=e=>{
-  const b=e.target.closest('button,[data-job],[data-outlet],[data-note],[data-mk],[data-stream-id],[data-pipe-station],[data-pnl-cell],[data-budget-cell]')?.dataset
+  const b=e.target.closest('button,[data-job],[data-outlet],[data-note],[data-mk],[data-stream-id],[data-pipe-station],[data-pnl-cell],[data-budget-cell],[data-view]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);$('#unified')?.repaint?.();return}
   if(b.newMission!=null)mission()
