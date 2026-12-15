@@ -109,7 +109,7 @@ async function load(force=true){
     if(view==='Overview'||view==='Pnl')pnlBoard=await api('pnl')
     if(view==='Approvals')approvalInbox=await api('approvals')
     const fingerprintState=(view==='Atlas'||view==='Earth')?{desk:atlasFingerprint(next.desk),notes:next.notes,market:next.market}:next
-    const fingerprint=stableJson({view,state:fingerprintState,costs:(view==='Atlas'||view==='Earth')?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts}:null,pipeline,budgetGate,pnlBoard,approvalInbox})
+    const fingerprint=stableJson({view,state:fingerprintState,costs:(view==='Atlas'||view==='Earth')?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts,skipDiagnostics:atlasAlertData.ingest?.ingest?.skipped}:null,pipeline,budgetGate,pnlBoard,approvalInbox})
     const changed=!renderFingerprint||fingerprint!==renderFingerprint
     renderFingerprint=fingerprint
     state=next
@@ -1030,10 +1030,26 @@ function atlasAlertType(sourceRef){
  if(ref.startsWith('wwv:world:'))return 'world-event'
  return 'other'
 }
+function alertSkipDiagnostics(report){
+ const totals={}
+ for(const lane of Object.values(report.ingest?.ingest?.skipped||{})){
+  for(const [detector,reasons] of Object.entries(lane?.byDetector||{})){
+   totals[detector]??={}
+   for(const [reason,count] of Object.entries(reasons||{}))totals[detector][reason]=(totals[detector][reason]||0)+count
+  }
+ }
+ const rows=Object.entries(totals).map(([detector,reasons])=>{
+  const total=Object.values(reasons).reduce((sum,count)=>sum+count,0)
+  const detail=Object.entries(reasons).sort((a,b)=>b[1]-a[1]).map(([reason,count])=>`${reason} ${count}`).join(' · ')
+  return `<small>${esc(detector)}<b>${total}</b><span>${esc(detail)}</span></small>`
+ }).join('')
+ return rows?`<div class="metrics alertskips" aria-label="Alert skip diagnostics">${rows}</div>`:''
+}
 function alertConsole(){
  const report=atlasAlertData
  if(!report)return ''
  const precision=(report.precision||[]).map(row=>`<small>${esc(row.type)}<b>${row.precision===null?'—':Math.round(row.precision*100)+'%'}</b><span>${row.truePositive+row.falsePositive} labeled / ${row.alerts} shown</span></small>`).join('')
+ const skips=alertSkipDiagnostics(report)
  const rows=(report.alerts||[]).slice(0,24).map(alert=>{
   const label=report.labelStates?.[alert.id]
   const type=atlasAlertType(alert.sourceRef)
@@ -1041,7 +1057,7 @@ function alertConsole(){
   return `<div class="alertrow ${esc(alert.severity)}"><div><b>${esc(type)}</b><span class="tag">${esc(alert.severity)}</span><small>${time(alert.at)} · ${esc(alert.centerId)} · ${esc(alert.mode)}</small><p>${esc(alert.message)}</p></div><div class="labeltools">${button('true_positive','correct')}${button('false_positive','false')}${button('unclear','unclear')}</div></div>`
  }).join('')
  return `<article class="stack alertconsole"><div class="row"><h2>Atlas alert console</h2><small>${report.count||0} RECENT DERIVED ALERTS · OPERATOR LABELS TRAIN PRECISION</small></div>
- <div class="metrics alertprecision">${precision||'<small>No alert types yet.</small>'}</div><div class="alertrows">${rows||'<small>No derived alerts yet.</small>'}</div></article>`
+ <div class="metrics alertprecision">${precision||'<small>No alert types yet.</small>'}</div>${skips}<div class="alertrows">${rows||'<small>No derived alerts yet.</small>'}</div></article>`
 }
 function atlasView(){
   const d=state.desk

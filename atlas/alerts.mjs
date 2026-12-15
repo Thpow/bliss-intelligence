@@ -100,9 +100,16 @@ function referencePart(value,fallback='unreferenced'){
  return String(value||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,80)||fallback
 }
 
+function recordSkip(skipped,detector,reason){
+ skipped[reason]=(skipped[reason]||0)+1
+ skipped.byDetector??={}
+ skipped.byDetector[detector]??={}
+ skipped.byDetector[detector][reason]=(skipped.byDetector[detector][reason]||0)+1
+}
+
 export function deriveAtlasAlerts(snapshot,{policy=loadSourcePolicy(),minEventSeverity=.7,minCorrelationStrength=.75}={}){
  const alerts=[]
- const skipped={notRedistributable:0,belowThreshold:0,unverifiable:0}
+ const skipped={notRedistributable:0,belowThreshold:0,unverifiable:0,byDetector:{}}
  const worldEvents=snapshot?.worldEvents||snapshot?.world_events||[]
  const correlations=snapshot?.correlations||[]
  const eventsById=new Map()
@@ -113,10 +120,10 @@ export function deriveAtlasAlerts(snapshot,{policy=loadSourcePolicy(),minEventSe
  }
  for(const event of eventsById.values()){
   const policyEntry=sourcePolicyEntry(policy,event.pluginId)
-  if(!policyEntry){skipped.notRedistributable++;continue}
+  if(!policyEntry){recordSkip(skipped,'world-event','notRedistributable');continue}
   if(isProductAlertSource(event.pluginId))continue
   const severity=clamp(number(event.severity),0,1)
-  if(severity<minEventSeverity){skipped.belowThreshold++;continue}
+  if(severity<minEventSeverity){recordSkip(skipped,'world-event','belowThreshold');continue}
   const at=iso(event.timestamp)||iso(snapshot?.generatedAt||snapshot?.generated_at)
   const entityId=event.entityId
   const sourceRef=`wwv:world:${event.pluginId}:${entityId}:${at||'undated'}:${severity.toFixed(2)}`
@@ -140,11 +147,11 @@ export function deriveAtlasAlerts(snapshot,{policy=loadSourcePolicy(),minEventSe
     pluginId=event.pluginId
    }
   }
-  if(!event||!pluginId){skipped.unverifiable++;continue}
+  if(!event||!pluginId){recordSkip(skipped,'correlation','unverifiable');continue}
   const policyEntry=sourcePolicyEntry(policy,pluginId)
-  if(!policyEntry){skipped.notRedistributable++;continue}
+  if(!policyEntry){recordSkip(skipped,'correlation','notRedistributable');continue}
   const strength=clamp(number(correlation.strength),0,1)
-  if(strength<minCorrelationStrength){skipped.belowThreshold++;continue}
+  if(strength<minCorrelationStrength){recordSkip(skipped,'correlation','belowThreshold');continue}
   const newsId=correlation.newsId||correlation.news_id
   const at=iso(event?.timestamp)||iso(snapshot?.generatedAt||snapshot?.generated_at)
   const sourceRef=`wwv:correlation:${pluginId}:${newsId}:${entityId}:${strength.toFixed(2)}`
@@ -160,7 +167,7 @@ export function deriveAtlasAlerts(snapshot,{policy=loadSourcePolicy(),minEventSe
 
 export function deriveProductAlerts(snapshot,{policy=loadSourcePolicy(),powerSpikePrice=150,powerNegativePrice=-10,powerCongestionSpread=75,macroSurprisePct=20,hormuzGapHours=12}={}){
  const alerts=[]
- const skipped={notRedistributable:0,belowThreshold:0,unsupported:0}
+ const skipped={notRedistributable:0,belowThreshold:0,unsupported:0,byDetector:{}}
  const worldEvents=snapshot?.worldEvents||snapshot?.world_events||[]
  const fact=(event,key)=>event?.facts?.[key]
  const numeric=(event,key)=>Number.isFinite(Number(fact(event,key)))?Number(fact(event,key)):null
@@ -173,12 +180,13 @@ export function deriveProductAlerts(snapshot,{policy=loadSourcePolicy(),powerSpi
   const isMacro=pluginId==='earth.tradingview-global-economic-calendar'
   const isHormuz=pluginId==='earth.hormuz-transit-crossings'
   if(!isSecLate&&!isPower&&!isMacro&&!isHormuz)continue
-  if(!policyEntry){skipped.notRedistributable++;continue}
+  const detector=isSecLate?'sec-late-filing':isPower?'grid-power':isMacro?'macro-surprise':'hormuz-transit'
+  if(!policyEntry){recordSkip(skipped,detector,'notRedistributable');continue}
   const at=iso(event.timestamp)||iso(snapshot?.generatedAt||snapshot?.generated_at)
   const entityId=event.entityId||event.entity_id
   if(isSecLate){
    const input=normalizeSecLateFilingInput(event)
-   if(!entityId||!isCanonicalSecLateFiling(input)){skipped.unsupported++;continue}
+   if(!entityId||!isCanonicalSecLateFiling(input)){recordSkip(skipped,detector,'unsupported');continue}
    const form=String(input.formType||'').toUpperCase().replace(/\s+/g,' ').trim()
    const annual=form.includes('10-K')
    const accessionRef=input.accessionNumber?referencePart(input.accessionNumber):''
@@ -196,7 +204,7 @@ export function deriveProductAlerts(snapshot,{policy=loadSourcePolicy(),powerSpi
    const surprise=numeric(event,'surpriseVsForecastPct')
    const importance=numeric(event,'importanceScore')??0
    const actual=numeric(event,'actualValue')??numeric(event,'actualRaw')
-   if(surprise===null||actual===null||Math.abs(surprise)<macroSurprisePct||importance<2){skipped.belowThreshold++;continue}
+   if(surprise===null||actual===null||Math.abs(surprise)<macroSurprisePct||importance<2){recordSkip(skipped,detector,'belowThreshold');continue}
    const direction=String(fact(event,'surpriseDirection')||(surprise>=0?'above-forecast':'below-forecast'))
    alerts.push(makeAlert({
     at,centerId:'PC2',mode:'paper',sourceRef:`atlas:product:macro-surprise:${pluginId}:${entityId}`,
@@ -209,7 +217,7 @@ export function deriveProductAlerts(snapshot,{policy=loadSourcePolicy(),powerSpi
   if(isHormuz){
    const gap=numeric(event,'gapHours')
    const tonnage=numeric(event,'deadweightTonnage')
-   if(gap===null||gap<hormuzGapHours){skipped.belowThreshold++;continue}
+   if(gap===null||gap<hormuzGapHours){recordSkip(skipped,detector,'belowThreshold');continue}
    const direction=String(fact(event,'direction')||'unclassified')
    alerts.push(makeAlert({
     at,centerId:'PC2',mode:'paper',sourceRef:`atlas:product:hormuz-transit:${pluginId}:${entityId}`,
@@ -225,7 +233,7 @@ export function deriveProductAlerts(snapshot,{policy=loadSourcePolicy(),powerSpi
   const spiked=price!==null&&price>=powerSpikePrice
   const negative=price!==null&&price<=powerNegativePrice
   const congested=spread!==null&&spread>=powerCongestionSpread
-  if(!spiked&&!negative&&!congested){skipped.belowThreshold++;continue}
+  if(!spiked&&!negative&&!congested){recordSkip(skipped,detector,'belowThreshold');continue}
   const driver=spiked?`real-time price $${price.toFixed(2)}/MWh`:negative?`negative real-time price $${price.toFixed(2)}/MWh`:`cross-hub congestion spread $${spread.toFixed(2)}/MWh`
   alerts.push(makeAlert({
    at,centerId:'PC2',mode:'paper',sourceRef:`atlas:product:grid-power:${pluginId}:${entityId}:${String(fact(event,'operatingDate')||(at||'undated').slice(0,10))}`,

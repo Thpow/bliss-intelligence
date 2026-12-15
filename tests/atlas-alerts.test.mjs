@@ -23,6 +23,9 @@ test('derived alerts use only redistributable sources and omit raw headlines',()
  assert.equal(result.alerts.length,2)
  assert.equal(result.skipped.notRedistributable,1)
  assert.equal(result.skipped.belowThreshold,1)
+ assert.deepEqual(result.skipped.byDetector,{
+  'world-event':{notRedistributable:1,belowThreshold:1}
+ })
  assert.ok(result.alerts.every(alert=>alert.centerId==='PC2'&&alert.mode==='paper'))
  assert.ok(result.alerts.some(alert=>alert.severity==='critical'))
  assert.ok(result.alerts.every(alert=>alert.message.includes('Attribution: Fixture attribution')))
@@ -64,6 +67,7 @@ test('product alerts derive SEC late filings and power spikes without raw payloa
  ]},{policy:productPolicy})
  assert.equal(result.alerts.length,4)
  assert.equal(result.skipped.belowThreshold,1)
+ assert.deepEqual(result.skipped.byDetector,{'grid-power':{belowThreshold:1}})
  assert.equal(result.alerts[0].severity,'critical')
  assert.equal(result.alerts[1].severity,'critical')
  assert.ok(result.alerts.every(alert=>alert.message.includes('Attribution:')))
