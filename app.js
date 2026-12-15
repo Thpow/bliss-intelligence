@@ -1039,6 +1039,61 @@ function approvalView(){
    <div class="approvallist">${items.map(card).join('')}</div>
    <small>Protected live-order, publish and clamp-change executors must call /approvals/check with the matching approval id before acting. Pending approvals older than 30 minutes cannot execute.</small></article>`
 }
+function pnlReactorCellId(row){
+ return [row.centerId,row.mode,row.currency].map(encodeURIComponent).join(':')
+}
+function pnlReactor(entries,totals){
+ const cells=(entries||[]).slice(0,18)
+ const omitted=Math.max(0,(entries||[]).length-cells.length)
+ const operatingCount=(totals||[]).reduce((sum,row)=>sum+Number(row.cashflowCount||0),0)
+ if(!cells.length)return `<section class="pnlreactor"><div class="row"><h3>Ledger reactor constellation</h3><small>NO CENTERS CONFIGURED</small></div><div class="pnlreactorzero"><b>NO LEDGER CENTERS</b><p>No center buckets exist in the ledger response, so no profit orbit is drawn. This is an empty scaffold, not hidden activity.</p></div></section>`
+ const volume=row=>Math.abs(Number(row.revenue||0))+Math.abs(Number(row.cost||0))+Math.abs(Number(row.net||0))
+ const maxVolume=Math.max(1,...cells.map(volume))
+ const cx=112,cy=70
+ const ticks=Array.from({length:16},(_,index)=>{
+  const angle=index*Math.PI/8
+  const inner=index%2?48:45,outer=52
+  return `<line class="pnlreactortick" x1="${(cx+inner*Math.cos(angle)).toFixed(2)}" y1="${(cy+inner*.58*Math.sin(angle)).toFixed(2)}" x2="${(cx+outer*Math.cos(angle)).toFixed(2)}" y2="${(cy+outer*.58*Math.sin(angle)).toFixed(2)}"/>`
+ }).join('')
+ const nodes=cells.map((row,index)=>{
+  const angle=-Math.PI/2+index*(Math.PI*2/cells.length)
+  const x=cx+78*Math.cos(angle),y=cy+45*Math.sin(angle)
+  const tone=row.net<0?'loss':row.net>0?'profit':'zero'
+  const active=Number(row.cashflowCount||0)>0
+  const ratio=volume(row)/maxVolume
+  const width=(.22+ratio*.72).toFixed(2)
+  const radius=(3.2+Math.sqrt(ratio)*3.8).toFixed(2)
+  const id=pnlReactorCellId(row)
+  return {row,x,y,tone,active,width,radius,id,angle}
+ })
+ const links=nodes.map(node=>{
+  const bend=node.angle%(Math.PI/2)===0?0:node.x<cx?-9:9
+  return `<path class="pnlreactorlink ${node.tone} ${node.active?'operating':'dormant'}" style="stroke-width:${node.width}" d="M${cx} ${cy} Q${((cx+node.x)/2+bend).toFixed(2)} ${((cy+node.y)/2).toFixed(2)} ${node.x.toFixed(2)} ${node.y.toFixed(2)}"><title>${esc(node.row.centerId)} ${esc(node.row.mode)} ${esc(node.row.currency)} · aggregate accounting topology, not cash movement</title></path>`
+ }).join('')
+ const nodeHtml=nodes.map(node=>{
+  const modeShort=node.row.mode==='paper'?'PAPER':'LIVE'
+  const gross=Number(node.row.revenue||0)+Number(node.row.cost||0)
+  const revenueShare=gross?Number(node.row.revenue||0)/gross*100:0
+  const costShare=gross?Number(node.row.cost||0)/gross*100:0
+  const grossArc=gross?`<circle class="pnlgrossbase" cx="${node.x.toFixed(2)}" cy="${node.y.toFixed(2)}" r="${(Number(node.radius)+2.45).toFixed(2)}"/><circle class="pnlrevenuearc" cx="${node.x.toFixed(2)}" cy="${node.y.toFixed(2)}" r="${(Number(node.radius)+2.45).toFixed(2)}" pathLength="100" stroke-dasharray="${revenueShare.toFixed(2)} 100" transform="rotate(-90 ${node.x.toFixed(2)} ${node.y.toFixed(2)})"/><circle class="pnlcostarc" cx="${node.x.toFixed(2)}" cy="${node.y.toFixed(2)}" r="${(Number(node.radius)+2.45).toFixed(2)}" pathLength="100" stroke-dasharray="${costShare.toFixed(2)} 100" stroke-dashoffset="${(-revenueShare).toFixed(2)}" transform="rotate(-90 ${node.x.toFixed(2)} ${node.y.toFixed(2)})"/>`:''
+  return `<g class="pnlreactornode ${node.tone} ${node.active?'operating':'dormant'}" data-pnl-cell="${esc(node.id)}" tabindex="0" role="button" aria-label="Inspect ${esc(node.row.centerId)} ${esc(modeShort)} ${esc(node.row.currency)} ledger evidence"><title>${esc(node.row.centerName)} · ${esc(modeShort)} · revenue ${esc(usd(node.row.revenue))} · cost ${esc(usd(node.row.cost))} · net ${esc(usd(node.row.net))}</title>${grossArc}<circle class="pnlnodehalo" cx="${node.x.toFixed(2)}" cy="${node.y.toFixed(2)}" r="${(Number(node.radius)+3.2).toFixed(2)}"/><circle class="pnlnodeorbit" cx="${node.x.toFixed(2)}" cy="${node.y.toFixed(2)}" r="${(Number(node.radius)+1.7).toFixed(2)}"/><circle class="pnlnodecore" cx="${node.x.toFixed(2)}" cy="${node.y.toFixed(2)}" r="${node.radius}"/><circle class="pnlnodepip" cx="${node.x.toFixed(2)}" cy="${node.y.toFixed(2)}" r="1.15"/><text class="pnlnodelabel" x="${node.x.toFixed(2)}" y="${node.y-8.8}">${esc(node.row.centerId)} · ${esc(modeShort)}</text><text class="pnlnodevalue" x="${node.x.toFixed(2)}" y="${node.y+12.4}">${esc(usd(node.row.net))} · ${Number(node.row.cashflowCount||0)} CF</text></g>`
+ }).join('')
+ const scan=[38,70,102].map(y=>`<line class="pnlgridscan" x1="16" y1="${y}" x2="208" y2="${y}"/>`).join('')
+ const globalBadges=(totals||[]).slice(0,2).map((row,index)=>{
+  const x=index?172:52,y=112,tone=row.net<0?'loss':row.net>0?'profit':'zero'
+  return `<g class="pnlglobalbadge ${tone}"><line class="pnlbadgeline" x1="${x+(index?-17:17)}" y1="${y}" x2="${cx+(index?10:-10)}" y2="${y}"/><rect x="${x-20}" y="${y-8}" width="40" height="16" rx="4"/><text class="pnlbadgelabel" x="${x}" y="${y-2.5}">${esc(row.mode.toUpperCase())} NET</text><text class="pnlbadgevalue" x="${x}" y="${y+4.2}">${esc(usd(row.net))}</text></g>`
+ }).join('')
+ const summary=operatingCount?`${operatingCount} OPERATING CASHFLOWS`:'0 OPERATING CASHFLOWS · STRUCTURE ONLY'
+ return `<section class="pnlreactor"><div class="row"><h3>Ledger reactor constellation</h3><small>AGGREGATE LEDGER TOPOLOGY · CAPITAL EXCLUDED</small></div><div class="pnlreactorlegend"><span><i class="profitkey"></i>net positive</span><span><i class="losskey"></i>net negative</span><span><i class="zerokey"></i>zero / dormant</span><b>${esc(summary)}</b></div><div class="pnlreactorwrap"><svg class="pnlreactorsvg" viewBox="0 0 224 140" role="group" aria-label="Dense luminous aggregate profit and loss reactor"><rect class="pnlreactoraura" x="10" y="8" width="204" height="124" rx="22"/>${scan}<ellipse class="pnlreactorring outer" cx="${cx}" cy="${cy}" rx="82" ry="49"/><ellipse class="pnlreactorring inner" cx="${cx}" cy="${cy}" rx="48" ry="28"/>${ticks}${links}${globalBadges}<g class="pnlreactorcore"><circle class="pnlcorehalo" cx="${cx}" cy="${cy}" r="18"/><circle class="pnlcoreorbit" cx="${cx}" cy="${cy}" r="13.5"/><circle class="pnlcorebody" cx="${cx}" cy="${cy}" r="9"/><text x="${cx}" y="${cy-1.5}">LEDGER</text><text class="coresub" x="${cx}" y="${cy+3.8}">CENT EXACT</text></g>${nodeHtml}</svg></div><small>Node size scales with absolute operating volume; the outer ring partitions gross operating volume into exact revenue/cost shares. Zero-volume center/mode buckets remain visible as dormant structure. Select a node for exact reconciliation evidence.${omitted?` ${omitted} additional buckets omitted from this dense overview.` : ''}</small></section>`
+}
+function pnlReactorDetail(encoded){
+ const [centerId,mode,currency]=String(encoded).split(':').map(decodeURIComponent)
+ const row=(pnlBoard?.entries||[]).find(entry=>entry.centerId===centerId&&entry.mode===mode&&entry.currency===currency)
+ if(!row)return
+ const formulaNet=row.revenue-row.cost
+ const operatingKinds=(pnlBoard?.operatingKinds||['pnl','rebate','fee']).map(esc).join(' · ')
+ modal(`<h2>${esc(row.centerId)} / ${esc(row.mode.toUpperCase())} ${esc(row.currency)}</h2><small>${esc(row.centerName)} · aggregate ledger bucket · no action authority</small><div class="approvalmeta"><span class="status ${row.net<0?'blocked':'active'}">NET ${esc(usd(row.net))}</span><span>${Number(row.cashflowCount||0)} operating cashflows</span><span>capital movement ${esc(usd(row.capitalNet))} excluded</span></div><h3>EXACT RECONCILIATION</h3><p><b>${esc(usd(row.revenue))} revenue − ${esc(usd(row.cost))} cost = ${esc(usd(formulaNet))}</b>; stored net is ${esc(usd(row.net))}. ${row.reconciles?'This bucket reconciles to the cent.':'This bucket has a reconciliation error and must not be visually smoothed over.'}</p><div class="tracechain"><div class="tracechainrow"><b>INCLUDED</b><small>${operatingKinds}</small><em>positive amounts aggregate as revenue; negative amounts aggregate as cost while preserving signed net</em></div><div class="tracechainrow exactevidence"><b>EXCLUDED</b><small>deposit · withdrawal · transfer</small><em>capital movement is reported separately as ${esc(usd(row.capitalNet))} and never blended into operating P&amp;L</em></div><div class="tracechainrow"><b>ZERO TRUTH</b><small>${Number(row.cashflowCount||0)?'activity present':'no operating cashflows'}</small><em>${Number(row.cashflowCount||0)?'The visual node is illuminated because aggregate ledger rows exist.':'The visual node is dormant structure; zero is truthful ledger state, not missing telemetry.'}</em></div></div>`)
+}
 function pnlView(){
   const entries=pnlBoard?.entries||[]
   const totals=pnlBoard?.totals||[]
@@ -1057,7 +1112,7 @@ function pnlView(){
   return `<article class="stack pnlview"><div class="row"><h2>Center P&amp;L</h2><small>REVENUE - COST = NET &middot; CENT-EXACT LEDGER RECONCILIATION</small></div>
    <div class="pnlhero">${totals.map(totalCard).join('')}</div>
    ${zeroState}
-   <div class="pnlgrid">${[...byCenter].map(([center,rows])=>`<section class="pnlcenter"><div class="row"><h2>${esc(center)}</h2><small>${esc(rows[0]?.centerName||'')}</small></div><div class="pnlmodes">${rows.map(modeCell).join('')}</div></section>`).join('')}</div>
+   <div class="pnlmain"><div class="pnlgrid">${[...byCenter].map(([center,rows])=>`<section class="pnlcenter"><div class="row"><h2>${esc(center)}</h2><small>${esc(rows[0]?.centerName||'')}</small></div><div class="pnlmodes">${rows.map(modeCell).join('')}</div></section>`).join('')}</div>${pnlReactor(entries,totals)}</div>
    <small>Operating revenue/cost uses signed ledger cashflows of kind pnl, rebate and fee. Deposits, withdrawals and transfers are capital movement, not operating P&amp;L.</small></article>`
 }
 let atlasSourceQuery='',atlasSourceCache={query:null,html:'',at:0},atlasSourceRequest=0,atlasSourceRows=new Map()
@@ -2110,9 +2165,13 @@ document.onkeydown=e=>{
   const [desk,station]=e.target.dataset.pipeStation.split(':')
   pipelineStationDetail(desk,station)
  }
+ if((e.key==='Enter'||e.key===' ')&&e.target?.classList?.contains('pnlreactornode')){
+  e.preventDefault()
+  pnlReactorDetail(e.target.dataset.pnlCell)
+ }
 }
 document.onclick=e=>{
-  const b=e.target.closest('button,[data-job],[data-outlet],[data-note],[data-mk],[data-stream-id],[data-pipe-station]')?.dataset
+  const b=e.target.closest('button,[data-job],[data-outlet],[data-note],[data-mk],[data-stream-id],[data-pipe-station],[data-pnl-cell]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);$('#unified')?.repaint?.();return}
   if(b.newMission!=null)mission()
@@ -2137,6 +2196,7 @@ document.onclick=e=>{
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
   if(b.outlet)outletMission(b.outlet)
   if(b.pipeStation){const [desk,station]=b.pipeStation.split(':');pipelineStationDetail(desk,station);return}
+  if(b.pnlCell){pnlReactorDetail(b.pnlCell);return}
   if(b.approve)action('approvals/decide',{id:b.approve,decision:'approved',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
   if(b.reject)action('approvals/decide',{id:b.reject,decision:'rejected',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
   if(b.sourceInspect){

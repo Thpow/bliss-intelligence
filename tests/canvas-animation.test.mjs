@@ -264,3 +264,25 @@ test('pipeline observatory motion is compositor-only bounded and reduced-motion 
  assert.match(css,/\.pipeflowlink\.active\{[^}]*animation:pipeflowdash/,'only doubly-active adjacent topology may animate')
  assert.match(css,/\.pipelinefield\{[^}]*min-width:680px/,'dense mobile topology must scroll instead of becoming unreadably compressed')
 })
+
+test('pnl reactor constellation is dense truthful interactive and free of animation loops',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const reactor=app.slice(app.indexOf('function pnlReactor(entries,totals){'),app.indexOf('function pnlReactorDetail(encoded){'))
+ const detail=app.slice(app.indexOf('function pnlReactorDetail(encoded){'),app.indexOf('function pnlView(){'))
+ const view=app.slice(app.indexOf('function pnlView(){'),app.indexOf('let atlasSourceQuery'))
+ for(const needle of ['Ledger reactor constellation','AGGREGATE LEDGER TOPOLOGY','Array.from({length:16}','pnlreactorlink','pnlreactornode','data-pnl-cell','tabindex="0" role="button"','0 OPERATING CASHFLOWS · STRUCTURE ONLY','pnlrevenuearc','pnlcostarc','pnlglobalbadge','exact revenue/cost shares','Zero-volume center/mode buckets remain visible as dormant structure','NO LEDGER CENTERS'])assert.ok(reactor.includes(needle),needle)
+ for(const needle of ['EXACT RECONCILIATION','INCLUDED','EXCLUDED','ZERO TRUTH','reconciles to the cent','capital movement','never blended into operating P&amp;L','dormant structure; zero is truthful ledger state'])assert.ok(detail.includes(needle),needle)
+ assert.ok(view.includes('pnlmain'),'reactor must fill the sparse center layout beside center cards')
+ assert.ok(view.includes('GLOBAL'),'existing global paper/live visual-verification needles must remain')
+ assert.ok(app.includes('[data-pnl-cell]'),'click delegation must include reactor nodes')
+ assert.ok(app.includes("e.target?.classList?.contains('pnlreactornode')"),'reactor nodes must be keyboard operable')
+ assert.equal(reactor.includes('requestAnimationFrame'),false,'reactor must not start an animation loop')
+ assert.equal(view.includes('requestAnimationFrame'),false,'pnl view must not start an animation loop')
+})
+
+test('pnl reactor motion is bounded compositor decoration and reduced-motion safe',()=>{
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ for(const needle of ['.pnlmain','.pnlreactor','.pnlreactorsvg','.pnlreactorlink.dormant','.pnlreactornode','.pnlnodehalo','.pnlreactorzero','.pnlreactor{min-width:0','.pnlrevenuearc','.pnlcostarc','.pnlglobalbadge','@media(prefers-reduced-motion:reduce){.pnlcoreorbit,.pnlreactornode .pnlnodehalo{animation:none}}'])assert.ok(css.includes(needle),needle)
+ assert.match(css,/\.pnlreactornode\.operating \.pnlnodehalo\{animation:pnlnodepulse/,'only buckets with operating ledger rows may pulse')
+ assert.match(css,/\.pnlreactorsvg\{[^}]*min-width:470px/,'dense mobile reactor must scroll instead of collapsing')
+})
