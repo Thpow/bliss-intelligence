@@ -152,8 +152,10 @@ services:
       context: ../
     working_dir: /app/slack
     command: ["node", "bridge.mjs"]
-    network_mode: service:bliss-server
+    networks:
+      - bliss-net
     environment:
+      MERIDIAN_URL: http://bliss-server:4317
       SLACK_CHANNEL: ${SLACK_CHANNEL:?set SLACK_CHANNEL in the environment}
       SLACK_OPERATOR: ${SLACK_OPERATOR:?set SLACK_OPERATOR in the environment}
       SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:?set SLACK_BOT_TOKEN in the environment}

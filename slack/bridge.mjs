@@ -5,7 +5,8 @@ import {setTimeout as sleep} from 'node:timers/promises'
 import {createTeam} from './team.mjs'
 import {createWatchdog} from '../pipeline/watchdog.mjs'
 
-const url='http://127.0.0.1:4317'
+const url=process.env.MERIDIAN_URL||'http://127.0.0.1:4317'
+if(!/^https?:\/\/[A-Za-z0-9.-]+(?::\d+)?$/.test(url))throw Error('Invalid MERIDIAN_URL')
 async function desk(path,body){
   const response=await fetch(`${url}/${path}`,{
     method:body?'POST':'GET',headers:{'X-Meridian':'desk','Content-Type':'application/json',Origin:url},
