@@ -30,6 +30,9 @@ test('trade metrics summarize expectancy drawdown and invalid metrics fail close
  assert.equal(metrics.winRate,2/3)
  assert.equal(metrics.maxDrawdown,3)
  assert.throws(()=>validateMetrics({trades:1,netPnl:0/0,expectancy:0,winRate:0,maxDrawdown:0}),/netPnl/)
+ assert.throws(()=>validateMetrics({trades:1,netPnl:Infinity,expectancy:0,winRate:0,maxDrawdown:0}),/netPnl/)
+ assert.throws(()=>validateMetrics({trades:1,netPnl:0,expectancy:-Infinity,winRate:0,maxDrawdown:0}),/expectancy/)
+ assert.throws(()=>validateMetrics({trades:1,netPnl:0,expectancy:0,winRate:0,maxDrawdown:Infinity}),/maxDrawdown/)
  assert.throws(()=>validateMetrics({trades:1,netPnl:0,expectancy:0,winRate:1.2,maxDrawdown:0}),/winRate/)
 })
 
@@ -71,6 +74,8 @@ test('three adapters pass the same harness and write cited living-note verdicts'
    assert.equal(row.verdict,'research-accepted')
    assert.ok(row.hypothesis.length>10)
    assert.ok(row.dataWindow.start<row.dataWindow.end)
+   assert.equal(row.dataWindow.train.rows+row.dataWindow.outOfSample.rows,row.dataWindow.rows)
+   assert.ok(row.dataWindow.train.end<=row.dataWindow.outOfSample.start)
   }
   assert.equal(verifyCorpus(corpusDir).count,3)
   const note=readFileSync(join(vaultDir,'Edge lab test-run.md'),'utf8')
@@ -78,6 +83,8 @@ test('three adapters pass the same harness and write cited living-note verdicts'
   assert.match(note,/hypothesis/)
   assert.match(note,/OOS trades/)
   assert.match(note,/window 2026-01-01/)
+  assert.match(note,/train window 2026-01-01T00:00:00Z\.\.2026-01-06T00:00:00Z/)
+  assert.match(note,/final OOS holdout window 2026-01-07T00:00:00Z\.\.2026-01-10T00:00:00Z/)
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 
@@ -85,6 +92,17 @@ test('harness rejects missing datasets instead of fabricating a verdict',()=>{
  const dir=tempdir()
  try{
   assert.throws(()=>runEdgeLab({strategies:defaultEdgeAdapters(),datasets:{},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault')}),/missing dataset/)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('harness writes no partial verdict when a later adapter fails validation',()=>{
+ const dir=tempdir()
+ try{
+  const rows=[{at:'2026-01-01T00:00:00Z'},{at:'2026-01-02T00:00:00Z'}]
+  const valid={id:'valid',evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}}
+  const invalid={id:'invalid',evaluate(){return {trades:1,netPnl:Infinity,expectancy:0,winRate:0,maxDrawdown:0,profitFactor:null}}}
+  assert.throws(()=>runEdgeLab({strategies:[valid,invalid],datasets:{valid:rows,invalid:rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault')}),/netPnl/)
+  assert.equal(verifyCorpus(join(dir,'corpus')).count,0)
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 

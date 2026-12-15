@@ -1,6 +1,6 @@
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {dirname,join} from 'node:path'
-import {appendEntry,readEntries} from '../corpus/sealed.mjs'
+import {appendEntries,readEntries} from '../corpus/sealed.mjs'
 import {updateLivingNoteFile} from '../corpus/living.mjs'
 import {EDGE_STRESS_SCENARIOS,validateMetrics,walkForwardSplit} from './strategies.mjs'
 
@@ -14,6 +14,10 @@ function roundNullable(value){
 
 function windowOf(rows){
  return {start:rows[0]?.at||'unknown',end:rows.at(-1)?.at||'unknown'}
+}
+
+function segmentWindow(rows){
+ return {...windowOf(rows),rows:rows.length}
 }
 
 
@@ -51,7 +55,7 @@ export function writeEdgeLabVerdictNote({file,runId,entries}){
 export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vaultDir='vault',at=new Date().toISOString(),trainFraction=.7,runId=`${at.replace(/[:.]/g,'-')}`}={}){
  if(!Array.isArray(strategies)||!strategies.length)throw Error('edge lab requires at least one strategy adapter')
  const rows=[]
- const newEntries=[]
+ const pendingEntries=[]
  for(const adapter of strategies){
   if(!adapter||typeof adapter.id!=='string'||typeof adapter.evaluate!=='function')throw Error('strategy adapter requires id and evaluate(rows)')
   const data=datasets?.[adapter.id]
@@ -64,12 +68,14 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
   const incumbentMetrics=incumbentRawMetrics?roundMetrics(incumbentRawMetrics):null
   const beatsIncumbent=!incumbentRawMetrics||oosMetrics.netPnl-incumbentRawMetrics.netPnl>1e-9
   const window=windowOf([...split.train,...split.outOfSample])
+  const trainWindow=segmentWindow(split.train)
+  const outOfSampleWindow=segmentWindow(split.outOfSample)
   const accepted=oosMetrics.trades>0&&oosMetrics.netPnl>0&&beatsIncumbent&&stressMetrics.every(stress=>!stress.ruined)
   const result={
    adapterId:adapter.id,
    genome:adapter.genome||{},
    hypothesis:adapter.hypothesis||`${adapter.id} has a testable positive edge`,
-   dataWindow:{...window,rows:data.length,trainRows:split.train.length,outOfSampleRows:split.outOfSample.length},
+   dataWindow:{...window,rows:data.length,trainRows:split.train.length,outOfSampleRows:split.outOfSample.length,train:trainWindow,outOfSample:outOfSampleWindow},
    trainMetrics:roundMetrics(trainMetrics),
    outOfSampleMetrics:roundMetrics(oosMetrics),
    stressMetrics,
@@ -82,20 +88,21 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
   const hypothesis=result.hypothesis.replace(/\s+/g,' ')
   const stressText=stressMetrics.map(stress=>`${stress.id} net ${round(stress.metrics.netPnl)}${stress.ruined?' ruined':' survived'}`).join(', ')
   const incumbentText=incumbentMetrics?`; incumbent net ${round(incumbentMetrics.netPnl)}; beats incumbent ${beatsIncumbent}`:''
-  const body=`Edge lab verdict: ${result.verdict}; adapter ${adapter.id}${contextText}; OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)}, expectancy ${round(oosMetrics.expectancy)}, drawdown ${round(oosMetrics.maxDrawdown)}; stress ${stressText}${incumbentText}; window ${window.start}..${window.end}; hypothesis ${hypothesis}`
+  const body=`Edge lab verdict: ${result.verdict}; adapter ${adapter.id}${contextText}; train window ${trainWindow.start}..${trainWindow.end} (${trainWindow.rows} rows); final OOS holdout window ${outOfSampleWindow.start}..${outOfSampleWindow.end} (${outOfSampleWindow.rows} rows); OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)}, expectancy ${round(oosMetrics.expectancy)}, drawdown ${round(oosMetrics.maxDrawdown)}; stress ${stressText}${incumbentText}; window ${window.start}..${window.end}; hypothesis ${hypothesis}`
   const sourceRefs=[`edge-lab:${runId}`,`edge-lab-adapter:${adapter.id}`]
   if(adapter.coachProposalId)sourceRefs.push(`coach-proposal:${adapter.coachProposalId}`)
-  const entry=appendEntry(corpusDir,{
+  pendingEntries.push({
    at,
    body,
    provenance:'machine',
    sourceRefs
   })
-  newEntries.push(entry)
-  rows.push({...result,entryId:entry.id})
+  rows.push(result)
  }
+ const appendedEntries=appendEntries(corpusDir,pendingEntries)
+ const results=rows.map((row,index)=>({...row,entryId:appendedEntries[index].id}))
  const allEntries=[...readEntries(corpusDir)]
  const file=join(vaultDir,noteFileName(runId))
  writeEdgeLabVerdictNote({file,runId,entries:allEntries})
- return {runId,at,results:rows,noteFile:file,entries:newEntries.map(entry=>entry.id)}
+ return {runId,at,results,noteFile:file,entries:appendedEntries.map(entry=>entry.id)}
 }
