@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-15T16:07:32.324473Z",
+  "updated": "2026-12-15T16:23:28.943020Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -95,8 +95,8 @@
     },
     "M2.2": {
       "status": "blocked",
-      "notes": "Compose runtime, restart policies and one-command local startup are implemented and live locally. PR #140 adds truthful service healthchecks plus redacted evidence: local validation showed postgres/redis/wwv/underlying-bars/recorder/paper/bliss healthy, fresh exit-engine heartbeat and fresh valid Edge exports, correctly failing only Slack because dummy tokens cannot establish Socket Mode. Formal acceptance remains blocked by M2.1 production host/secrets.",
-      "updated": "2026-12-15T15:42:17.580717Z"
+      "notes": "Compose implementation and health evidence are strong: one command brings the stack up, required services have restart policies/healthchecks, exit-engine heartbeat runs inside wwv-server with no agent session, and underlying-bar/recorder evidence is mounted into Bliss. The isolated restart-evidence harness now statically verifies production restart policies and proves Docker restart-on-failure with a networkless read-only Alpine canary in a separate project, including cleanup and no secret-bearing inspect output. Formal acceptance remains blocked by M2.1 production host/secrets and real Slack credential validation, not by the local compose evidence path.",
+      "updated": "2026-12-15T16:23:28.943020Z"
     },
     "M2.3": {
       "status": "blocked",

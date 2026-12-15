@@ -1,0 +1,11 @@
+services:
+  restart-canary:
+    profiles:
+      - restart-evidence
+    image: alpine:latest
+    entrypoint: ["sh", "-c", "exit 1"]
+    network_mode: none
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    restart: on-failure
