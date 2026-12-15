@@ -82,7 +82,14 @@ const statePath='runtime/state.json'
 const state=existsSync(statePath)?read(statePath):{jobs:[],symbol:'SPY',window:20}
 const persist=()=>save(statePath,state)
 const active=j=>['running','queued','waiting'].includes(j.status)
-for(const j of state.jobs) if(active(j))j.status='interrupted'
+for(const j of state.jobs) if(active(j)){
+ j.status='interrupted'
+ try{
+  j.workerTeardown=teardownWorkerWorkspace(resolve('runtime',j.id),{jobId:j.id,status:'interrupted'})
+ }catch(error){
+  j.workerTeardown={jobId:j.id,status:'interrupted',removed:false,error:error.message,at:new Date().toISOString()}
+ }
+}
 persist()
 const pathFor=s=>`runtime/${s}.json`
 if(!existsSync(pathFor(state.symbol))) save(pathFor(state.symbol),await history(state.symbol))
