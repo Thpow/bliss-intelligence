@@ -93,6 +93,13 @@ async function refreshWwvDesk(){
     try{
       const entitySnapshot=await fetchEntitySnapshot()
       wwvDeskCache=deskFromIntelligence({...snapshot,worldEvents:entitySnapshot.entities||snapshot.worldEvents})
+      wwvDeskCache.entityStats={
+        storedEntities:entitySnapshot.totalEntities||0,
+        signedSampleEntities:(entitySnapshot.entities||[]).length,
+        truncated:!!entitySnapshot.truncated,
+        layerCount:Object.keys(entitySnapshot.layers||{}).length,
+        layers:entitySnapshot.layers||{}
+      }
       try{
         const catalog=await wwvCatalog()
         syncAtlasSourceEvidence({desk:wwvDeskCache,catalog,corpusDir:'runtime/corpus'})
