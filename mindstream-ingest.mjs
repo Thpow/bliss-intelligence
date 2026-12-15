@@ -14,6 +14,13 @@ const stableJson=value=>JSON.stringify(stable(value))
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
 const cleanSymbol=(value,fallback='MKT')=>String(value||fallback).toUpperCase().replace(/[^A-Z0-9._-]+/g,'').slice(0,24)||fallback
 export const MINDSTREAM_SOURCE_NAMES=['sas-desk','pulse-feed','wwv-ai','kalshi-market','polymarket-market']
+export const MINDSTREAM_SOURCE_FRESHNESS={
+ 'sas-desk':{model:'declared signal validity',maxWindowMs:2*3600e3,basis:'sas desk signals carry an explicit two-hour expiresAt validity horizon'},
+ 'pulse-feed':{model:'burst event age',windowMs:120e3,basis:'only a fresh upstream post proves flow; no publication cadence is fabricated'},
+ 'wwv-ai':{model:'generated event age',windowMs:120e3,basis:'generated market-intelligence evidence must be current; trading horizon is not input freshness'},
+ 'kalshi-market':{model:'observation snapshot',windowMs:120e3,basis:'the REST response is an order-book snapshot observed at collection time'},
+ 'polymarket-market':{model:'observation snapshot',windowMs:120e3,basis:'the REST response is a market snapshot observed at collection time'}
+}
 const direction=value=>['bullish','bearish','volatility','neutral'].includes(value)?value:'neutral'
 function dateIso(value,fallback){
  const parse=input=>{
@@ -258,23 +265,27 @@ export async function ingestMindstream({dir='runtime/mindstream-events',now=new 
   for(const key of ['rows','valid','invalid','added','deduped','quarantined'])totals[key]+=result[key]
   const observations=(result.validSignals||[]).map(({signal,firstSeenAt,firstSourceAt})=>{
    const eventMs=+new Date(signal.at)
+   const expiryMs=+new Date(signal.expiresAt)
    const firstSourceMs=+new Date(firstSourceAt||signal.at)
    const firstSeenMs=firstSeenAt?+new Date(firstSeenAt):null
    return {
     firstSeenAt,
     firstSeenMs:Number.isFinite(firstSeenMs)?firstSeenMs:null,
     sourceAgeMs:Number.isFinite(eventMs)?Math.max(0,+now-eventMs):null,
-    pipelineLatencyMs:Number.isFinite(firstSourceMs)&&Number.isFinite(firstSeenMs)?Math.max(0,firstSeenMs-firstSourceMs):null
+    pipelineLatencyMs:Number.isFinite(firstSourceMs)&&Number.isFinite(firstSeenMs)?Math.max(0,firstSeenMs-firstSourceMs):null,
+    declaredValidityMs:Number.isFinite(eventMs)&&Number.isFinite(expiryMs)?Math.max(0,expiryMs-eventMs):null
    }
   }).filter(observation=>observation.sourceAgeMs!==null)
   const newest=observations.sort((a,b)=>a.sourceAgeMs-b.sourceAgeMs)[0]||null
   const firstSeenTimes=observations.map(({firstSeenMs})=>firstSeenMs).filter(time=>Number.isFinite(time))
   const newestSourceAgeMs=newest?newest.sourceAgeMs:null
   const newestPipelineLatencyMs=newest?newest.pipelineLatencyMs:null
+  const freshnessPolicy=MINDSTREAM_SOURCE_FRESHNESS[batch.name]||{model:'event age',windowMs:120e3,basis:'default two-minute evidence freshness window'}
+  const freshnessWindowMs=freshnessPolicy.model==='declared signal validity'?Math.min(freshnessPolicy.maxWindowMs,newest?.declaredValidityMs??freshnessPolicy.maxWindowMs):freshnessPolicy.windowMs
   const noNewEvidence=result.valid>0&&result.added===0
-  const sourceDataStale=newestSourceAgeMs!==null&&newestSourceAgeMs>=120e3
+  const sourceDataStale=newestSourceAgeMs!==null&&newestSourceAgeMs>=freshnessWindowMs
   const evidenceState=!result.valid?'no-valid-evidence':result.added?sourceDataStale?'stale-input':'new-evidence':sourceDataStale?'stale-no-new-evidence':'deduped-no-new-evidence'
-  sources.push({name:batch.name,...result,events:undefined,validSignals:undefined,error:batchError,newestLatencyMs:newestPipelineLatencyMs,newestPipelineLatencyMs,newestSourceAgeMs,latestFirstSeenAt:firstSeenTimes.length?new Date(Math.max(...firstSeenTimes)).toISOString():null,noNewEvidence,sourceDataStale,evidenceState,flowing:result.valid>0&&!batchError&&!sourceDataStale})
+  sources.push({name:batch.name,...result,events:undefined,validSignals:undefined,error:batchError,newestLatencyMs:newestPipelineLatencyMs,newestPipelineLatencyMs,newestSourceAgeMs,latestFirstSeenAt:firstSeenTimes.length?new Date(Math.max(...firstSeenTimes)).toISOString():null,noNewEvidence,sourceDataStale,evidenceState,freshnessModel:freshnessPolicy.model,freshnessWindowMs,freshnessBasis:freshnessPolicy.basis,flowing:result.valid>0&&!batchError&&!sourceDataStale})
  }
  const flowingRows=sources.filter(source=>source.flowing)
  const flowing=flowingRows.length

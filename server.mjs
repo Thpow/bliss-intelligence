@@ -2,7 +2,7 @@ import {createServer} from 'node:http'
 import {createHash,randomUUID} from 'node:crypto'
 import {execFile} from 'node:child_process'
 import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,readdirSync,statSync} from 'node:fs'
-import {resolve} from 'node:path'
+import {dirname,resolve} from 'node:path'
 import {atlas,desk,deskFromIntelligence,history,replay,symbols} from './market.mjs'
 import {fetchEntitySnapshot,fetchWwvHealth,fetchWwvService} from './wwv-service.mjs'
 import {geoEntityEvidenceBody,geoEntityRef,normalizeGeoEntity} from './geo/entity-evidence.mjs'
@@ -358,11 +358,19 @@ async function runPulse(launchJob=true,{manual=false}={}){
   return pulseInfo
 }
 const mindstreamIngestInfo={lastRun:null,running:false,sourcesFlowing:0,totals:null,error:null,sources:MINDSTREAM_SOURCE_NAMES.map(name=>({name,rows:0,flowing:false,pending:true,error:'awaiting first ingest cycle'}))}
+function writeMindstreamEvidence(result){
+ const file=process.env.MINDSTREAM_EVIDENCE_FILE||'runtime/m2-9-mindstream-evidence.json'
+ mkdirSync(dirname(file),{recursive:true})
+ const temporary=`${file}.tmp`
+ writeFileSync(temporary,JSON.stringify({...result,semantics:{flowing:'schema-valid evidence inside the explicit source freshness window',latencyAcceptance:'every flowing source has first-seen pipeline latency under two minutes',freshness:'source age, pipeline latency, dedupe state, model and window are reported separately'}},null,2))
+ renameSync(temporary,file)
+}
 async function runMindstreamIngest(){
  if(mindstreamIngestInfo.running)return mindstreamIngestInfo
  mindstreamIngestInfo.running=true
  try{
   const result=await ingestMindstream()
+  writeMindstreamEvidence(result)
   Object.assign(mindstreamIngestInfo,{lastRun:result.generatedAt,sourcesFlowing:result.sourcesFlowing,totals:result.totals,sources:result.sources,acceptance:result.acceptance,error:null})
  }catch(error){mindstreamIngestInfo.error=error.message}finally{mindstreamIngestInfo.running=false}
  return mindstreamIngestInfo
