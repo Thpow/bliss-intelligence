@@ -331,7 +331,15 @@ mark{background:#ffbc6155;color:#ffe0ad;border-radius:3px;padding:0 2px;box-shad
 .nebulagrid{display:grid;grid-template-columns:1fr 1fr 230px;gap:12px;height:610px}
 .nebulapanel,.nebuladays{border:1px solid #29414d;border-radius:13px;background:#071119cc;padding:12px;min-width:0;overflow:hidden}
 .nebulapanel{display:flex;flex-direction:column}.nebulapanel h3,.nebuladays h3{font-size:12px;color:#d8edf3}
-.nebulapanel canvas{flex:1;width:100%;min-height:0;border-radius:10px;background:radial-gradient(ellipse,#10132a,#02060a 76%)}
+.nebulacanvas{position:relative;flex:1;width:100%;min-height:0;border-radius:10px;overflow:hidden;background:radial-gradient(ellipse,#10132a,#02060a 76%)}
+.nebulacanvas canvas{position:absolute;inset:0;width:100%;height:100%}
+.nebulaphase,.nebulasweep{position:absolute;pointer-events:none;z-index:2}
+.nebulaphase{left:50%;top:50%;width:5px;height:5px;margin:-2px;border-radius:50%;background:#8fffe0;box-shadow:0 0 14px #8fffe0;animation:nebulaphase 9s linear infinite}
+.nebulasweep{left:50%;top:50%;width:1.5px;height:31%;transform-origin:top center;background:linear-gradient(to bottom,rgba(216,237,243,.75),rgba(86,244,183,.18),transparent);box-shadow:0 0 8px rgba(86,244,183,.3);animation:nebulasweep 18s linear infinite}
+@keyframes nebulaphase{from{transform:rotate(0deg) translateX(min(17vw,150px)) scaleX(.7)}to{transform:rotate(360deg) translateX(min(17vw,150px)) scaleX(.7)}}
+@keyframes nebulasweep{from{transform:rotate(180deg)}to{transform:rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){.nebulaphase,.nebulasweep{animation:none}}
+.nebulaempty{display:grid;gap:10px;padding:14px 2px;color:#89aab7;font-size:10px}.nebulaempty b{color:#56c9ff;letter-spacing:.12em}.nebulaempty div{display:grid;gap:7px;margin-top:8px}.nebulaempty i{font-style:normal;border-left:2px solid #244b5c;padding:5px 0 5px 9px;color:#6f929e;background:linear-gradient(90deg,rgba(86,201,255,.07),transparent)}
 .nebuladays{overflow:auto}.nebuladay{display:grid;gap:4px;width:100%;text-align:left;border:0;border-bottom:1px solid #21303f;border-radius:0;background:none;padding:10px 0;color:#89aab7;font-size:10px}.nebuladay:hover{color:#d8edf3;border-color:#29414d;border-bottom-color:#56c9ff}.nebuladay b{color:#d8edf3}.nebuladay em{font-style:normal}
 @media(prefers-reduced-motion:reduce){.nebulapanel canvas{scroll-behavior:auto}}
 @media(max-width:1060px){.nebulagrid{grid-template-columns:1fr;height:auto}.nebulapanel{height:430px}.nebuladays{max-height:250px}.nebulasummary{grid-template-columns:repeat(2,1fr)}}

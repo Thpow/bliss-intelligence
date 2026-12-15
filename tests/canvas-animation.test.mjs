@@ -15,7 +15,7 @@ test('ambient canvas loops stop entirely when reduced motion is preferred',()=>{
  assert.ok(unified.includes('if(!reduced&&!dense)scheduleCanvasFrame(canvas,paint)'))
  assert.equal(unified.includes('requestAnimationFrame(paint)'),false)
  const torus=app.slice(app.indexOf('function paintTorus(canvas)'),app.indexOf('function paintSpiral(canvas)'))
- assert.ok(torus.includes('if(!reduced)scheduleCanvasFrame(canvas,paint)'))
+ assert.equal(torus.includes('scheduleCanvasFrame(canvas,paint)'),false,'nebula torus uses compositor CSS motion instead of an ambient canvas repaint loop')
  const mindstream=app.slice(app.indexOf('function paintMindstream(canvas)'),app.indexOf('function nebulaView()'))
  assert.ok(mindstream.includes('if(!reduced)scheduleCanvasFrame(canvas,paint)'))
 })
@@ -74,10 +74,14 @@ test('mind graph drag distance and layout cache use stable origins and content v
 test('nebula spiral is pc4-labeled animated and inspectable',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  const spiral=app.slice(app.indexOf('function paintSpiral(canvas)'),app.indexOf('function enginesView(){'))
- for(const needle of ['if(!reduced)scheduleCanvasFrame(canvas,paint)','canvas.nebulaHits=hits','canvas.onpointermove','canvas.onclick','spiralprobe','PC4 fill'])assert.ok(spiral.includes(needle),needle)
+ for(const needle of ['canvas.nebulaHits=hits','canvas.onpointermove','canvas.onclick','spiralprobe','PC4 fill'])assert.ok(spiral.includes(needle),needle)
  assert.ok(app.includes('PC4 · ONE LOOP PER DAY'))
+ assert.ok(app.includes('nebulasweep'),'nebula scan sweep must be compositor-driven rather than repainting the full canvas every frame')
  assert.ok(app.includes('<button type="button" class="nebuladay" data-nebuladay'))
  assert.ok(app.includes('PC4 execution day'))
+ assert.ok(spiral.includes('projectionDays=Math.max(7,report.days.length)'),'nebula spiral must retain a multi-loop scaffold even when only one execution day exists')
+ assert.ok(app.includes('nebulaGradient=x.createRadialGradient'),'nebula torus must use luminous depth rather than a flat black field')
+ assert.ok(app.includes('staticCanvas.width=canvas.width'),'nebula canvases must cache expensive instrument scaffolding offscreen')
 })
 
 test('browser hash edits re-enter the matching cockpit route',()=>{
