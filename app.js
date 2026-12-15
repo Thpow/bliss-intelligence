@@ -938,12 +938,17 @@ async function loadSources(query='',force=false){
   const data=await api('wwv-sources?limit=60'+(query?`&q=${encodeURIComponent(query)}`:''))
   const active=new Set(data.activeIds||[])
   const profiles=(data.profileCounts||[]).map(item=>`${esc(item.profile)} ${Number(item.count||0)}`).join(' · ')
-  atlasSourceRows=new Map((data.sources||[]).map(source=>[source.id,source]))
+  atlasSourceRows=new Map((data.sources||[]).map(source=>{
+   const entityCount=state.desk?.entityStats?.layers?.[source.id]
+   return [source.id,{...source,active:active.has(source.id),entityCount:Number.isFinite(entityCount)?entityCount:null}]
+  }))
   const rows=(data.sources||[]).map(source=>{
+   const row=atlasSourceRows.get(source.id)||source
    const health=source.health
-   const healthState=!active.has(source.id)?'':health?.lastError?'ERROR':health?.stale?'STALE':health?'FLOWING':'NO SIGNAL'
+   const healthState=!row.active?'':health?.lastError?'ERROR':health?.stale?'STALE':health?'FLOWING':'NO SIGNAL'
    const healthDetail=health?`${healthState}${health.failureCount?` · ${health.failureCount} failures`:''}${health.lastRun?` · last ${new Date(health.lastRun).toLocaleTimeString()}`:''}`:''
-   return `<div class="line row sourceow"><div><b>${esc(source.name)}</b><br><small>${esc(source.id)} · ${esc(source.category)} · ${esc(source.format)} · ${esc(source.profile)}${healthDetail?` · ${esc(healthDetail)}`:''}</small></div>${active.has(source.id)?`<span class="tag">ACTIVE</span><span class="tag sourcehealth ${healthState.toLowerCase().replace(' ','-')}">${esc(healthState)}</span>`:`<button class="tag" data-source-inspect="${esc(source.id)}">inspect</button>`}</div>`
+   const entityDetail=row.active?` · ${row.entityCount===null?'entities —':`${row.entityCount.toLocaleString()} entities`}`:''
+   return `<div class="line row sourceow"><div><b>${esc(source.name)}</b><br><small>${esc(source.id)} · ${esc(source.category)} · ${esc(source.format)} · ${esc(source.profile)}${healthDetail?` · ${esc(healthDetail)}`:''}${entityDetail}</small></div>${row.active?`<span class="tag">ACTIVE</span><span class="tag sourcehealth ${healthState.toLowerCase().replace(' ','-')}">${esc(healthState)}</span>`:''}<button class="tag" data-source-inspect="${esc(source.id)}">inspect</button></div>`
   }).join('')||'<small>No indexed sources matched.</small>'
   const categories=(data.categoryCounts||[]).slice(0,12)
   const maxCategory=Math.max(1,...categories.map(row=>row.total))
@@ -1888,7 +1893,11 @@ document.onclick=e=>{
   if(b.reject)action('approvals/decide',{id:b.reject,decision:'rejected',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
   if(b.sourceInspect){
    const source=atlasSourceRows.get(b.sourceInspect)
-   if(source)modal(`<h2>${esc(source.name)}</h2><small>${esc(source.id)} · ${esc(source.category)} · ${esc(source.format)} · ${esc(source.profile)}</small><p>Runtime activation is one-way and persistent: wwv will start polling this source and store the activation for restart. Activate only sources with plausible continuing trading or evidence value; the full catalog remains discoverable without activating tens of thousands of feeds.</p><div class="approvalmeta"><span>${(source.mcpCapabilities||[]).map(esc).join(' · ')||'no declared capabilities'}</span></div><div class="approvalactions"><button class="primary" data-source-activate="${esc(source.id)}">Activate this source</button></div>`)
+   if(source){
+    const entityLine=source.active?`<p><b>${source.entityCount===null?'Entity count unavailable':`${source.entityCount.toLocaleString()} entities in the bounded living-earth sample`}</b> · catalog → ingest → entity substrate → sealed evidence path is active for this source.</p>`:''
+    const activation=source.active?'<div class="approvalmeta"><span>ACTIVE · persistent runtime polling enabled</span></div>':`<p>Runtime activation is one-way and persistent: wwv will start polling this source and store the activation for restart. Activate only sources with plausible continuing trading or evidence value; the full catalog remains discoverable without activating tens of thousands of feeds.</p><div class="approvalactions"><button class="primary" data-source-activate="${esc(source.id)}">Activate this source</button></div>`
+    modal(`<h2>${esc(source.name)}</h2><small>${esc(source.id)} · ${esc(source.category)} · ${esc(source.format)} · ${esc(source.profile)}</small>${entityLine}<div class="approvalmeta"><span>${(source.mcpCapabilities||[]).map(esc).join(' · ')||'no declared capabilities'}</span></div>${activation}`)
+   }
   }
   if(b.sourceActivate)action('wwv-sources/activate',{id:b.sourceActivate}).then(()=>loadSources(atlasSourceQuery,true)).catch(error)
   if(b.alertLabel)action('atlas-alerts/label',{alertId:b.alertId,label:b.alertLabel,operator:'operator:web'}).then(async()=>{atlasAlertData=await api('atlas-alerts-cockpit');render()}).catch(error)
