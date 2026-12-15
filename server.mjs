@@ -5,6 +5,7 @@ import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,readdirSync,s
 import {resolve} from 'node:path'
 import {atlas,desk,deskFromIntelligence,history,replay,symbols} from './market.mjs'
 import {fetchEntitySnapshot,fetchWwvService} from './wwv-service.mjs'
+import {geoEntityEvidenceBody,geoEntityRef,normalizeGeoEntity} from './geo/entity-evidence.mjs'
 import {syncAtlasSourceEvidence} from './corpus/atlas-sources.mjs'
 import {notes,saveNote,recall,search} from './memory.mjs'
 import {outlets,outletNames} from './outlets.mjs'
@@ -681,6 +682,19 @@ async function action(path,data){
    return {requests:fileExpectancyRecommendations(approvalStore,approvalCorpus,report),report}
   }
   if(path==='/workspace-chat')return workspaceAnswer(readEntries('runtime/corpus'),data.query)
+  if(path==='/atlas-entity/evidence'){
+   const entity=normalizeGeoEntity(data.entity)
+   const ref=geoEntityRef(entity)
+   const entries=readEntries('runtime/corpus')
+   const existing=entries.find(entry=>entry.sourceRefs.includes(ref))
+   if(existing)return {entry:existing,ref,existing:true}
+   const entry=appendEntry('runtime/corpus',{
+    body:geoEntityEvidenceBody(entity),
+    provenance:'machine',
+    sourceRefs:[ref,'geo-entity-evidence',`wwv-source:${entity.source}`]
+   })
+   return {entry,ref,existing:false}
+  }
   if(path==='/corpus-recall'){
    if(typeof data.query!=='string'||!data.query.trim()||data.query.length>300)throw Error('Query must be 1-300 characters')
    const budgetTokens=Math.min(1600,Math.max(100,Number(data.budgetTokens)||800))

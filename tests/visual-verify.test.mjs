@@ -81,3 +81,12 @@ test('agent fleet zero state includes the full mission-control lattice',()=>{
  assert.ok(css.includes('.agentlattice'))
  assert.ok(css.includes('@keyframes latticeflow'))
 })
+
+test('atlas entity inspection seals exact corpus evidence before ranked recall',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
+ assert.ok(app.includes("atlas-entity/evidence"))
+ assert.ok(app.includes('exact entity evidence'))
+ assert.ok(server.includes('normalizeGeoEntity(data.entity)'))
+ assert.ok(server.includes('geo-entity-evidence'))
+})
