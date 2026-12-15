@@ -78,6 +78,11 @@ test('underlying bars pipeline feeds bliss edge lab evidence read-only',()=>{
  assert.match(coach,/existsSync\(external\)\?external:local/)
 })
 
+test('pc3 cockpit receives read-only desk position context',()=>{
+ const server=readFileSync('server.mjs','utf8')
+ for(const needle of ['readSasDeskSnapshot','openCount','openPnlPct','deskSnapshot:readSasDeskSnapshot()'])assert.ok(server.includes(needle),needle)
+})
+
 import {readFileSync as readServerFile} from 'node:fs'
 test('source constellation activation uses signed wwv service routes',()=>{
  const server=readServerFile('server.mjs','utf8')

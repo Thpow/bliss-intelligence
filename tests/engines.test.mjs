@@ -15,6 +15,7 @@ test('engine cockpits expose health and gate progress per profit center',()=>{
   mindstream:{events:[...Array.from({length:6},(_,index)=>({role:'Research',eventId:`pulse:${index}`,decision:index<2?'accepted':'review'})),{role:'Builder',eventId:'sweep:other',decision:'accepted'}]},
   strata:{summary:{count:12,meanR:-.07}},
   nebula:{summary:{pointCount:42,realizedPnlUsd:-3.65}},
+  deskSnapshot:{openCount:2,openPnlPct:36.2},
   recorder:{generatedAt:Date.now()/1000-10,compressedBytes:2400000,counts:{book:600,error:2},gapCount:1},
   atlasAlerts:{precision:[{type:'sec-late-filing',alerts:8,truePositive:4,falsePositive:1,unclear:0,unlabeled:2,precision:.8},{type:'grid-power',alerts:4,truePositive:1,falsePositive:1,unclear:0,unlabeled:2,precision:.5}]}
  })
@@ -25,6 +26,8 @@ test('engine cockpits expose health and gate progress per profit center',()=>{
  assert.equal(pc1.pnlBuckets.length,2)
  assert.ok(pc1.progress>0&&pc1.progress<=1)
  assert.match(pc1.metric,/6 graded pulse research events/)
+
+ assert.match(pc3.metric,/12 round trips · mean -0.07R · 2 open \(\+36\.2% unrlzd\)/)
  assert.match(pc3.next,/negative expectancy/)
  assert.ok(['healthy','progressing','attention','idle'].includes(pc3.state))
 
