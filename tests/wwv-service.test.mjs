@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {createHash,createHmac} from 'node:crypto'
 import test from 'node:test'
-import {deskFromIntelligence} from '../market.mjs'
+import {deskFromIntelligence,representativeEvents} from '../market.mjs'
 import {syncAtlasSourceEvidence} from '../corpus/atlas-sources.mjs'
 import {verifyCorpus} from '../corpus/sealed.mjs'
 import {fetchEntitySnapshot,fetchMarketIntelligence,serviceSignature} from '../wwv-service.mjs'
@@ -93,4 +93,21 @@ test('server exposes signed substrate scale metrics with atlas state',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  assert.ok(app.includes('atlasmetrics'))
  assert.ok(app.includes('Rendered<b>'))
+})
+
+
+test('representative atlas sampling preserves rare entity kinds before the render cap',()=>{
+ const events=[
+  ...Array.from({length:6000},(_,index)=>({kind:'aviation',entityId:`a${index}`})),
+  ...Array.from({length:5000},(_,index)=>({kind:'maritime',entityId:`m${index}`})),
+  ...Array.from({length:300},(_,index)=>({kind:'earthquake',entityId:`e${index}`})),
+  ...Array.from({length:20},(_,index)=>({kind:'volcano',entityId:`v${index}`}))
+ ]
+ const selected=representativeEvents(events,10000)
+ const counts=Object.groupBy(selected,event=>event.kind)
+ assert.equal(selected.length,10000)
+ assert.equal(counts.earthquake.length,300)
+ assert.equal(counts.volcano.length,20)
+ assert.ok(counts.aviation.length>=counts.maritime.length)
+ assert.ok(counts.maritime.length>4000)
 })
