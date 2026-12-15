@@ -1,0 +1,18 @@
+{
+  "generatedAt": "2026-12-15T20:36:00Z",
+  "host": "DESKTOP-TP65VOR",
+  "manufacturer": "ASUS",
+  "model": "System Product Name",
+  "systemType": "x64-based PC",
+  "memoryBytes": 34264891392,
+  "processor": {
+    "name": "AMD Ryzen 7 5700X 8-Core Processor",
+    "cores": 8,
+    "logicalProcessors": 16
+  },
+  "gpu": {
+    "name": "AMD Radeon RX 6800 XT",
+    "adapterRamBytes": 4293918720
+  },
+  "scope": "physical Windows performance host, stronger than a literal mid laptop; CPU-throttled browser evidence is a conservative proxy rather than exact mid-laptop hardware proof"
+}

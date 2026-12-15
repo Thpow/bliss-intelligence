@@ -191,7 +191,7 @@ function summarizeFrames(measurement){
  }
 }
 
-export async function measureNebulaPerformance({url='http://127.0.0.1:4317',outDir='runtime/visual-performance',headed=false,reducedMotion=false,durationMs=3000,pointCount=5000}={}){
+export async function measureNebulaPerformance({url='http://127.0.0.1:4317',outDir='runtime/visual-performance',headed=false,reducedMotion=false,cpuThrottle=1,durationMs=3000,pointCount=5000}={}){
  mkdirSync(outDir,{recursive:true})
  const browser=await launchChrome({headed})
  let cdp
@@ -202,6 +202,7 @@ export async function measureNebulaPerformance({url='http://127.0.0.1:4317',outD
   await cdp.send('Runtime.enable',{},sessionId)
   await cdp.send('Page.enable',{},sessionId)
   if(reducedMotion)await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]},sessionId)
+  if(cpuThrottle>1)await cdp.send('Emulation.setCPUThrottlingRate',{rate:cpuThrottle},sessionId)
   const targetUrl=`${url}/?bench=1#nebula`
   await cdp.send('Page.navigate',{url:targetUrl},sessionId)
   await waitFor(cdp,sessionId,'!!window.__nebulaBench&&!!document.querySelector("#nebulatorus")','Nebula benchmark canvas')
@@ -210,6 +211,7 @@ export async function measureNebulaPerformance({url='http://127.0.0.1:4317',outD
   await wait(350)
   const measurement=await evaluate(cdp,sessionId,frameMeasurementExpression({durationMs,canvasSelector:'#nebulatorus'}),{awaitPromise:true,timeout:durationMs+10000})
   const summary=summarizeFrames(measurement)
+  const motionEvidence=await evaluate(cdp,sessionId,`(()=>({mediaMatches:matchMedia('(prefers-reduced-motion: reduce)').matches,phaseAnimation:getComputedStyle(document.querySelector('.nebulaphase')).animationName,sweepAnimation:getComputedStyle(document.querySelector('.nebulasweep')).animationName}))()`)
   const shot=await cdp.send('Page.captureScreenshot',{format:'png'},sessionId)
   writeFileSync(join(outDir,'nebula.png'),Buffer.from(shot.data,'base64'))
   const chromeVersion=await evaluate(cdp,sessionId,'navigator.userAgent')
@@ -220,6 +222,8 @@ export async function measureNebulaPerformance({url='http://127.0.0.1:4317',outD
    url:targetUrl,
    headed,
    reducedMotion,
+   cpuThrottle,
+   reducedMotionEvidence:{...motionEvidence,animationsDisabled:motionEvidence?.mediaMatches===true&&motionEvidence?.phaseAnimation==='none'&&motionEvidence?.sweepAnimation==='none'},
    chromeVersion,
    hardwareEvidenceScope:headed?'headed-browser-host':'headless-browser-process-not-representative-hardware',
    points:pointCount,
@@ -234,7 +238,8 @@ export async function measureNebulaPerformance({url='http://127.0.0.1:4317',outD
  }finally{
   cdp?.close()
   browser.child.kill()
-  rmSync(browser.profile,{recursive:true,force:true})
+  await wait(350)
+  try{rmSync(browser.profile,{recursive:true,force:true,maxRetries:4,retryDelay:250})}catch{}
  }
 }
 
@@ -245,6 +250,7 @@ if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
   outDir:arg('out')||'runtime/visual-performance',
   headed:process.argv.includes('--headed'),
   reducedMotion:process.argv.includes('--reduced-motion'),
+  cpuThrottle:Number(arg('cpu-throttle'))||1,
   durationMs:Number(arg('duration-ms'))||3000,
   pointCount:Number(arg('points'))||5000,
  })
