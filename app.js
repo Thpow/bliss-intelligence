@@ -155,6 +155,10 @@ function mission(j){
     e.submitter.disabled=false
   }
 }
+function outletMission(id){
+ const o=state.revenue.outlets.find(x=>x.id===id)
+ if(o)mission({brief:`Advance outlet "${o.name}" (${o.channel}, ${usd(o.price)}/mo, target MRR ${usd(o.targetMrr)}). Evidence: ${o.evidence}. Gate: ${o.gate}. Produce the next concrete artifact or validation step.`,role:o.owner,provider:'omni',model:'auto',outlet:o.id})
+}
 function jobDetail(j){
   modal(`<h2>${j.role} / ${j.symbol}</h2><small>${esc(j.provider)} &middot; ${esc(j.model)} &middot; ${j.status}</small>
     <h3>MISSION ${j.batch}</h3><p>${esc(j.brief)}</p><h3>WORKSPACE</h3><p>runtime/${j.id} &middot; ${new Date(j.created).toLocaleString()}${j.worker?` &middot; via ${esc(j.worker)}`:''}</p>
@@ -1494,6 +1498,30 @@ function unified(canvas){
   }
   paint(window.performance.now())
 }
+function revenueConstellation(r){
+ const cx=100,cy=36,rx=84,ry=25
+ const maxMrr=Math.max(...r.outlets.map(o=>o.targetMrr||0),1)
+ const nodes=r.outlets.map((o,index)=>{
+  const angle=(-90+index*360/Math.max(r.outlets.length,1))*Math.PI/180
+  const x=cx+rx*Math.cos(angle),y=cy+ry*Math.sin(angle)
+  const radius=3.8+2.2*((o.targetMrr||0)/maxMrr)
+  return {...o,x:x.toFixed(2),y:y.toFixed(2),radius:radius.toFixed(2)}
+ })
+ const links=nodes.map(o=>{
+  const dx=Number(o.x)-cx,dy=Number(o.y)-cy,distance=Math.hypot(dx,dy)||1
+  const endScale=Math.max(0,(distance-Number(o.radius)-1.1)/distance)
+  return `<line class="revlink ${o.status}" x1="${cx}" y1="${cy}" x2="${(cx+dx*endScale).toFixed(2)}" y2="${(cy+dy*endScale).toFixed(2)}"/>`
+ }).join('')
+ const points=nodes.map(o=>{
+  const labelY=Number(o.y)+(Number(o.y)<cy?-8.6:8.6)
+  const statusY=labelY+3.1
+  const title=`${o.name} · ${o.status} · ${o.deliverables||0} deliverables filed · target MRR ${usd(o.targetMrr)} · gate: ${o.gate}`
+  return `<g class="revnode ${o.status}" data-outlet="${esc(o.id)}" tabindex="0" role="button"><title>${esc(title)}</title><circle class="revhalo" cx="${o.x}" cy="${o.y}" r="${Number(o.radius)+2.3}"/><circle class="revcore" cx="${o.x}" cy="${o.y}" r="${o.radius}"/><circle class="revprogress" cx="${o.x}" cy="${o.y}" r="${Number(o.radius)+1.15}"/><text x="${o.x}" y="${labelY}">${esc(o.name)}</text><text class="revstatus" x="${o.x}" y="${statusY}">${esc(o.status)} · ${o.deliverables||0} filed</text></g>`
+ }).join('')
+ const armed=r.outlets.filter(o=>o.status==='armed').length
+ const targetMrr=r.outlets.reduce((sum,o)=>sum+(o.targetMrr||0),0)
+ return `<div class="revenuepanel"><div class="row"><h3>Revenue constellation</h3><small>${armed}/${r.outlets.length} armed · ${usd(targetMrr)} combined target MRR · ring color shows gate status; labels show filed deliverables, not revenue</small></div><svg class="revenueorbit" viewBox="0 0 200 74" role="img" aria-label="Revenue outlet constellation"><defs><radialGradient id="revglow"><stop offset="0" stop-color="#ffd166" stop-opacity=".32"/><stop offset=".58" stop-color="#56c9ff" stop-opacity=".1"/><stop offset="1" stop-color="#071018" stop-opacity="0"/></radialGradient></defs><circle class="revaura" cx="${cx}" cy="${cy}" r="24"/><circle class="revorbitring" cx="${cx}" cy="${cy}" r="15"/>${links}<g class="revenuecore ${r.gate.paperPnl<0?'negative':'positive'}"><circle cx="${cx}" cy="${cy}" r="8.6"/><text x="${cx}" y="${cy-1.3}">${esc(usd(r.gate.paperPnl))}</text><text class="revstatus" x="${cx}" y="${cy+3.5}">PAPER P&amp;L</text></g>${points}</svg></div>`
+}
 function outletsView(){
   const r=state.revenue
   const sw=state.sweep
@@ -1501,6 +1529,7 @@ function outletsView(){
     <small>Auto-sweep picks the least-served armed outlet daily and files deliverables into <b>vault/outlets/</b>. ${sw?.lastRun?`Last sweep: ${new Date(sw.lastRun).toLocaleString()} → ${esc(sw.outlet||'none armed')}`:'No sweep yet.'}${sw?.error?` <span class="neg">${esc(sw.error)}</span>`:''}</small>
     <p>${esc(r.gate.policy)}</p>
     <div class="metrics">${Object.entries({'Active jobs':r.gate.active,'Queued':r.gate.queued,'Paper P&amp;L':usd(r.gate.paperPnl),'External spend':usd(r.gate.externalSpend),'Concurrent cap':r.gate.cap}).map(([k,v])=>`<small>${k}<b>${v}</b></small>`).join('')}</div>
+    ${revenueConstellation(r)}
     ${r.outlets.map(o=>`<div class="line row"><div><b>${esc(o.name)}</b> <span class="status ${o.status}">${o.status}</span> <button class="tag layer on" data-outlet="${o.id}">ARM &rarr; ${o.owner.toUpperCase()}</button><br><small>${esc(o.owner)} &middot; ${esc(o.channel)} &middot; ${usd(o.price)}/mo &middot; break-even ${o.breakEven} subs &middot; target MRR ${usd(o.targetMrr)} &middot; <b>${o.deliverables||0}</b> deliverables</small><br><small class="gold">Evidence: ${esc(o.evidence)}</small><br><small>Gate: ${esc(o.gate)} &middot; source: ${esc(o.note)}</small></div></div>`).join('')}
     ${r.gate.skipped.map(s=>`<div class="line"><small class="negative">SKIPPED</small> ${esc(s)}</div>`).join('')||''}</article>`
 }
@@ -1948,9 +1977,13 @@ document.onkeydown=e=>{
   const job=state.jobs.find(j=>j.id===e.target.dataset.job)
   if(job)jobDetail(job)
  }
+ if((e.key==='Enter'||e.key===' ')&&e.target?.dataset?.outlet){
+  e.preventDefault()
+  outletMission(e.target.dataset.outlet)
+ }
 }
 document.onclick=e=>{
-  const b=e.target.closest('button,[data-job],[data-note],[data-mk],[data-stream-id]')?.dataset
+  const b=e.target.closest('button,[data-job],[data-outlet],[data-note],[data-mk],[data-stream-id]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);$('#unified')?.repaint?.();return}
   if(b.newMission!=null)mission()
@@ -1973,10 +2006,7 @@ document.onclick=e=>{
    if(task)modal(`<h2>${esc(task.id)} — ${esc(task.title)}</h2><small>${esc(task.pri)} · ${esc(task.status)} · ${esc(task.repo)}</small><p><b>Acceptance:</b> ${esc(task.accept)}</p><p><b>Dependencies:</b> ${esc((task.deps||[]).join(', ')||'none')}${task.blockedBy?.length?` · incomplete: ${esc(task.blockedBy.join(', '))}`:''}</p><pre>${esc(task.notes||'No implementation evidence recorded yet.')}</pre>`)
   }
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
-  if(b.outlet){
-    const o=state.revenue.outlets.find(x=>x.id===b.outlet)
-    if(o)mission({brief:`Advance outlet "${o.name}" (${o.channel}, ${usd(o.price)}/mo, target MRR ${usd(o.targetMrr)}). Evidence: ${o.evidence}. Gate: ${o.gate}. Produce the next concrete artifact or validation step.`,role:o.owner,provider:'omni',model:'auto',outlet:o.id})
-  }
+  if(b.outlet)outletMission(b.outlet)
   if(b.approve)action('approvals/decide',{id:b.approve,decision:'approved',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
   if(b.reject)action('approvals/decide',{id:b.reject,decision:'rejected',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
   if(b.sourceInspect){
