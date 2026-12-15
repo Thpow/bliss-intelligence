@@ -959,12 +959,18 @@ function enginesView(){
   const delta=trend.deltaFromPrevious
   return `quality Δ ${trend.explanation||`rows ${signed(delta.rows)} · inv ${signed(delta.invalidTimestampRows)} · dup ${signed(delta.duplicateTimestampRows)} · order ${signed(delta.outOfOrderRows)} · decision ${pointDelta(delta.decisionInputCoverage)} · outcome ${pointDelta(delta.realizedOutcomeCoverage)}`} · ${trend.entries} ${noun}`
  }
+ const maturityLabel=maturity=>{
+  const outOfSample=maturity?.outOfSample
+  if(!outOfSample)return ''
+  return `outcome maturity ${outOfSample.realizedTrades}/${outOfSample.causalDecisions} decisions realized · ${outOfSample.unmaturedDecisions} unmatured · ${outOfSample.diagnostic.replaceAll('-',' ')}`
+ }
  const datasetCards=(evidence.datasets||[]).map(dataset=>{
   const integrity=!dataset.missing&&dataset.integrity?dataset.integrity:null
   const coverage=integrity?`decision fields ${integrity.coverage.decisionInputRows}/${dataset.rows} · realized outcomes ${integrity.coverage.realizedOutcomeRows}/${integrity.coverage.realizedOutcomeEligibleRows}`:''
   const timeIntegrity=integrity?`time invalid ${integrity.timestamps.invalidRows} · duplicate rows ${integrity.timestamps.duplicateTimestampRows} · out-of-order ${integrity.timestamps.outOfOrderRows} · gaps med ${gapLabel(integrity.timestamps.medianGapSeconds)} max ${gapLabel(integrity.timestamps.largestGapSeconds)}`:''
   const trend=trendLabel(evidence.runner?.datasets?.[dataset.id]?.dataQualityTrend)
-  return `<div class="evidencecard ${dataset.missing?'missing':'ready'}"><small>${esc(dataset.center)} · ${esc(dataset.id)}</small><b>${esc(dataset.label)}</b><strong>${dataset.rows.toLocaleString()}</strong><span>${dataset.missing?'awaiting truthful rows':`${esc((dataset.start||'').slice(0,10))} → ${esc((dataset.end||'').slice(0,10))}`}</span>${integrity?`<span class="integrityline">${esc(coverage)}</span><span class="integrityline">${esc(timeIntegrity)}</span>`:''}${trend?`<span class="integrityline">${esc(trend)}</span>`:''}<em>${dataset.error?esc(dataset.error):dataset.missing?'NO FABRICATED DATA':dataset.ageSeconds===null?'windowed':dataset.ageSeconds<21600?'FRESH':'ACCUMULATING'}</em>${dataset.quality?`<var>${esc(qualityLabel(dataset.quality))}</var>`:''}</div>`
+  const maturity=maturityLabel(evidence.runner?.datasets?.[dataset.id]?.outcomeMaturity)
+  return `<div class="evidencecard ${dataset.missing?'missing':'ready'}"><small>${esc(dataset.center)} · ${esc(dataset.id)}</small><b>${esc(dataset.label)}</b><strong>${dataset.rows.toLocaleString()}</strong><span>${dataset.missing?'awaiting truthful rows':`${esc((dataset.start||'').slice(0,10))} → ${esc((dataset.end||'').slice(0,10))}`}</span>${integrity?`<span class="integrityline">${esc(coverage)}</span><span class="integrityline">${esc(timeIntegrity)}</span>`:''}${trend?`<span class="integrityline">${esc(trend)}</span>`:''}${maturity?`<span class="integrityline">${esc(maturity)}</span>`:''}<em>${dataset.error?esc(dataset.error):dataset.missing?'NO FABRICATED DATA':dataset.ageSeconds===null?'windowed':dataset.ageSeconds<21600?'FRESH':'ACCUMULATING'}</em>${dataset.quality?`<var>${esc(qualityLabel(dataset.quality))}</var>`:''}</div>`
  }).join('')
  const verdictRows=(evidence.verdicts||[]).map(entry=>`<button class="evidenceverdict" data-entry="${esc(entry.id)}"><small>${time(entry.at)} · ${esc(entry.id.slice(0,10))}</small><span>${esc(entry.body)}</span></button>`).join('')
  const runner=evidence.runner||{};const runnerSummary=runner.lastScanAt?`continuous scan ${time(runner.lastScanAt)} · ${Object.keys(runner.datasets||{}).length} dataset hashes tracked`:'continuous scan armed'
