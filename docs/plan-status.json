@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-15T23:01:10.055Z",
+  "updated": "2026-12-15T23:11:28.464663Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -310,8 +310,8 @@
     },
     "M7.4": {
       "status": "blocked",
-      "notes": "Worker isolation implementation is merged with clean workspace/scoped env/teardown tests. `tools/verify-worker-isolation.mjs` now proves the real server lifecycle end-to-end in an isolated temporary runtime copy: fail-closed scoped-secret gates, completion teardown, cancellation teardown, dependent cascade blockage/teardown, audit redaction, and vault cleanup, without inheriting operator environment secrets or consuming operator runtime quota. Formal acceptance remains blocked by the incomplete M2.2 production runtime-chain dependency.",
-      "updated": "2026-12-15T19:47:15.787439Z"
+      "notes": "Worker isolation implementation is merged with clean workspace/scoped env/teardown tests. `tools/verify-worker-isolation.mjs` proves the real server lifecycle end-to-end in an isolated temporary runtime copy, `tools/verify-interruption-lifecycle.mjs` proves boot-interrupted workspaces are torn down without canary persistence, and `tools/verify-worker-orphan-evidence.mjs` now distinguishes process survival from workspace cleanup: Linux synthetic and real-server evidence show workers can survive server death even when workspace removal succeeds, so production containment must use a container/VM/PID namespace rather than treating directory deletion as process termination. Formal acceptance remains blocked by the incomplete M2.2 production runtime-chain dependency.",
+      "updated": "2026-12-15T23:11:28.464663Z"
     }
   }
 }
