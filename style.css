@@ -359,6 +359,16 @@ mark{background:#ffbc6155;color:#ffe0ad;border-radius:3px;padding:0 2px;box-shad
 .streamcounts{display:flex;flex-wrap:wrap;gap:10px;color:#89aab7;font-size:9px;margin-top:8px}
 .streamcounts i{display:inline-block;width:7px;height:7px;border-radius:99px;margin-right:4px}.streamcounts .in-flight{background:#56c9ff}.streamcounts .accepted{background:#56f4b7}.streamcounts .review{background:#ffbc61}.streamcounts .retry-required{background:#ff607e}.streamcounts .ungraded{background:#a8b6c2}.streamcounts .high-confidence{background:#f7ba7c}.streamcounts .observed{background:#81bdf7}
 .streamcards{overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:8px}
+
+.ingeststatus{margin:0 14px 12px;padding:10px 12px;border:1px solid #1e4b57;border-radius:10px;background:linear-gradient(90deg,#06171dd9,#0a2029a8);box-shadow:inset 0 0 24px #0b334020}
+.ingeststatus>div:first-child{font:700 11px Consolas,monospace;color:#9df4d1;letter-spacing:.08em;text-transform:uppercase}
+.sourcepills{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 5px}
+.sourcepill{border:1px solid #29434c;border-radius:999px;padding:3px 7px;font:9px Consolas,monospace;color:#8fa7ac;background:#071218}
+.sourcepill.flowing{border-color:#1f745e;color:#8df2ca;box-shadow:0 0 8px #20ffc030}
+.sourcepill.blocked{border-color:#5c3a40;color:#e19aa5}
+.sourcepill b{color:#fff;margin-left:4px}.sourcepill em{color:#ffbc61;font-style:normal}
+.ingeststatus small{color:#7ea0aa}
+
 .alertcard{flex-shrink:0;border:1px solid #29414d;border-left-width:4px;border-radius:11px;padding:12px;background:#0a151e;animation:streamin .55s ease both}
 .alertcard.accepted{border-left-color:#56f4b7}.alertcard.in-flight{border-left-color:#56c9ff}.alertcard.review{border-left-color:#ffbc61}.alertcard.retry-required{border-left-color:#ff607e}.alertcard.ungraded{border-left-color:#a8b6c2}.alertcard.high-confidence{border-left-color:#f7ba7c}.alertcard.observed{border-left-color:#81bdf7}
 .alertcard p{font-size:11px;color:#b8cbd0;line-height:1.45;margin:7px 0;white-space:pre-wrap}.alertcard small{color:#89aab7;line-height:1.45}

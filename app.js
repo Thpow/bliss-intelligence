@@ -38,10 +38,10 @@ function expandGeoPayload(desk){
 const active=j=>['waiting','running','queued'].includes(j.status)
 const hashViews={memory:'Memory',atlas:'Atlas',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'}
 const viewForHash=()=>hashViews[location.hash.slice(1)]||'Overview'
-let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,nebulaData,engineData,atlasAlertData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
+let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
 function resetViewData(){
  if(view==='Brain')brain=null
- if(view==='Mindstream')mindstreamData=null
+ if(view==='Mindstream'){mindstreamData=null;mindstreamIngestData=null}
  if(view==='Nebula')nebulaData=null
  if(view==='Engines')engineData=null
  if(view==='Strata')strataJournal=null
@@ -95,7 +95,7 @@ async function load(force=true){
     if(view==='Overview')brainInfo=await api('brain-summary')
     if(view==='Atlas')atlasAlertData=await api('atlas-alerts-cockpit')
     if(view==='Strata')strataJournal=await api('strata')
-    if(view==='Mindstream')mindstreamData=await api('mindstream')
+    if(view==='Mindstream')[mindstreamData,mindstreamIngestData]=await Promise.all([api('mindstream'),api('mindstream-ingest')])
     if(view==='Nebula'&&!window.__nebulaBench?.active)nebulaData=await api('nebula')
     if(view==='Engines')engineData=await api('engines')
     if(view==='Pipeline')pipeline=await api('pipeline')
@@ -103,7 +103,7 @@ async function load(force=true){
     if(view==='Overview'||view==='Pnl')pnlBoard=await api('pnl')
     if(view==='Approvals')approvalInbox=await api('approvals')
     const fingerprintState=view==='Atlas'?{desk:atlasFingerprint(next.desk),notes:next.notes,market:next.market}:next
-    const fingerprint=stableJson({view,state:fingerprintState,costs:view==='Atlas'?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts}:null,pipeline,budgetGate,pnlBoard,approvalInbox})
+    const fingerprint=stableJson({view,state:fingerprintState,costs:view==='Atlas'?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts}:null,pipeline,budgetGate,pnlBoard,approvalInbox})
     const changed=!renderFingerprint||fingerprint!==renderFingerprint
     renderFingerprint=fingerprint
     state=next
@@ -444,8 +444,11 @@ function mindstreamView(){
  const cards=report.events.map(event=>`<article class="alertcard ${event.decision}" data-focus-key="stream-${esc(event.id)}" data-stream-id="${esc(event.id)}" tabindex="0" role="button"><div class="row"><b>${esc(event.source)}</b><span class="tag">${esc(event.decision)}</span></div>
  <small>${esc(event.role)} · ${esc(event.provider)}${event.worker?' · '+esc(event.worker):''} · ${time(event.created)}</small><p>${esc((event.brief||'').slice(0,220))}</p>
  <div class="streamgrade"><span>GRADE ${event.grade?`${event.grade.score}/10`:'—'}</span><span>DECISION ${esc(event.decision.toUpperCase())}</span>${event.grade?.offTask?'<span class="down">OFF TASK</span>':''}</div>${event.grade?.reasons?.length?`<small>${esc(event.grade.reasons.join(' · '))}</small>`:''}</article>`).join('')
+ const ingest=mindstreamIngestData||{sources:[],totals:{}}
+ const sourceRows=(ingest.sources||[]).map(source=>`<span class="sourcepill ${source.flowing?'flowing':'blocked'}" title="${esc(source.error||'flowing')}">${esc(source.name)} <b>${source.rows||0}</b>${source.quarantined?` <em>Q${source.quarantined}</em>`:''}</span>`).join('')
+ const ingestPanel=`<div class="ingeststatus"><div><b>${ingest.sourcesFlowing||0}/${(ingest.sources||[]).length||0}</b> sources flowing</div><div class="sourcepills">${sourceRows}</div><small>${ingest.totals?`added ${ingest.totals.added||0} · deduped ${ingest.totals.deduped||0} · quarantined ${ingest.totals.quarantined||0}`:'awaiting first ingest cycle'} · M2.9 ${ingest.acceptance?.atLeastFourSources?'source-count gate green':'source-count gate open'}${ingest.error?` · ${esc(ingest.error)}`:''}</small></div>`
  return `<article class="mindstreamview"><div class="row"><h2>Mindstream</h2><small>RADIAL LIVE EVENTS · ${report.events.length||0} CARDS</small></div>
- <div class="streamgrid"><section class="streamringpanel"><canvas id="mindstreamring" aria-label="Radial live event field"></canvas><small id="streamprobe">Hover or tap a node to inspect the linked card.</small><div class="streamcounts">${Object.entries(report.counts).map(([key,count])=>`<span><i class="${key}"></i>${esc(key.toUpperCase())} ${count}</span>`).join('')}</div></section>
+ ${ingestPanel}<div class="streamgrid"><section class="streamringpanel"><canvas id="mindstreamring" aria-label="Radial live event field"></canvas><small id="streamprobe">Hover or tap a node to inspect the linked card.</small><div class="streamcounts">${Object.entries(report.counts).map(([key,count])=>`<span><i class="${key}"></i>${esc(key.toUpperCase())} ${count}</span>`).join('')}</div></section>
  <section class="streamcards" data-preserve-scroll="mindstream-cards">${cards||'<small>No live pulse or outlet events yet.</small>'}</section></div></article>`
 }
 function paintMindstream(canvas){
