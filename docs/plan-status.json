@@ -210,8 +210,8 @@
     },
     "M4.7": {
       "status": "blocked",
-      "notes": "Nebula uses batched dense rendering, compositor-friendly motion, reduced-motion support, luminous torus/spiral scaffolding and truthful zero-fill ghost states after PR #141. Atlas dense entities now use split bloom/core backing-store caches after the m4-7 lane patch: a 10,000-entity software-rendered interaction benchmark improved warm layer-invalidated repaint cost from about 34.3ms mean to 1.17ms mean. Full visual verification remains 19/19; the harness now captures screenshot and DOM evidence in one browser page load rather than dual-loading each view, following the cold-cost measurement that browser startup was structural overhead. Exact mid-laptop 60fps acceptance still needs representative hardware verification and dependency-chain completion.",
-      "updated": "2026-12-15T17:18:20.220651Z"
+      "notes": "Nebula uses batched dense rendering, compositor-friendly motion, reduced-motion support, luminous torus/spiral scaffolding and truthful zero-fill ghost states after PR #141. Atlas dense entities now use split bloom/core backing-store caches after the m4-7 lane patch: a 10,000-entity software-rendered interaction benchmark improved warm layer-invalidated repaint cost from about 34.3ms mean to 1.17ms mean. Full visual verification remains 19/19; the harness now captures screenshot and DOM evidence in one browser page load. Atlas dense mode also stops scanning once its 24 visible mindlinks are complete, lazily indexes only inspected entity text, and avoids unused route geometry; a live-shape VM microbenchmark kept the rendered link sequence identical while reducing that scan portion from about 18.3ms to 8.3ms. Exact mid-laptop 60fps acceptance still needs representative hardware verification and dependency-chain completion.",
+      "updated": "2026-12-15T17:23:35.008975Z"
     },
     "M4.8": {
       "status": "completed",
