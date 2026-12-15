@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {workspaceAnswer} from '../workspace.mjs'
 
 const entries=[
@@ -21,4 +22,12 @@ test('workspace answers are explicit when no corpus evidence matches',()=>{
 })
 test('workspace query validation rejects empty input',()=>{
  assert.throws(()=>workspaceAnswer(entries,''),/1-600/)
+})
+
+test('workspace cockpit opens with latest sealed evidence and grounded prompt affordances',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ assert.ok(app.includes('const selectedEntry=selectedBrainId?entries.find(entry=>entry.id===selectedBrainId):entries.at(-1)'))
+ assert.ok(app.includes('entries:(brain.entries||[]).slice(-180)'))
+ assert.ok(app.includes('data-workspace-prompt'))
+ assert.ok(app.includes('SEALED<br>MIND<br>ONLINE'))
 })
