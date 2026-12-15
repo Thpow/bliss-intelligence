@@ -99,6 +99,7 @@ test('first-seen latency survives dedupe while source age exposes staleness',asy
  assert.equal(firstSas.newestSourceAgeMs,20000)
  assert.equal(firstSas.evidenceState,'new-evidence')
  assert.equal(firstSas.noNewEvidence,false)
+ assert.equal(firstSas.flowing,true)
  assert.equal(first.acceptance.latencyUnder2Min,true)
  const firstSeen=readSignalFirstSeenIndex(dir)
  const stored=readSignalEvents(dir)[0]
@@ -117,7 +118,8 @@ test('first-seen latency survives dedupe while source age exposes staleness',asy
  assert.equal(secondSas.evidenceState,'stale-no-new-evidence')
  assert.equal(secondSas.noNewEvidence,true)
  assert.equal(secondSas.sourceDataStale,true)
- assert.equal(second.acceptance.latencyUnder2Min,true)
+ assert.equal(secondSas.flowing,false)
+ assert.equal(second.acceptance.latencyUnder2Min,false)
 })
 
 test('stale static input is explicit and first-seen latency does not grow on rereads',async t=>{
@@ -133,6 +135,7 @@ test('stale static input is explicit and first-seen latency does not grow on rer
  assert.equal(firstSas.newestPipelineLatencyMs,1820000)
  assert.equal(firstSas.newestSourceAgeMs,1820000)
  assert.equal(firstSas.evidenceState,'stale-input')
+ assert.equal(firstSas.flowing,false)
  assert.equal(first.acceptance.latencyUnder2Min,false)
  const later=new Date(+now+10*60e3)
  const second=await ingestMindstream({dir,now:later,deskPath:desk,vaultDir:vault,fetchImpl,remote:false})
@@ -140,6 +143,7 @@ test('stale static input is explicit and first-seen latency does not grow on rer
  assert.equal(secondSas.newestPipelineLatencyMs,1820000)
  assert.equal(secondSas.newestSourceAgeMs,2420000)
  assert.equal(secondSas.evidenceState,'stale-no-new-evidence')
+ assert.equal(secondSas.flowing,false)
 })
 
 test('pulse bursts larger than one page are not skipped before dedupe',t=>{
@@ -264,12 +268,14 @@ test('four mindstream sources flow end to end with fresh latency and rerun dedup
  const second=await ingestMindstream({dir,now:later,deskPath:desk,vaultDir:vault,fetchImpl,wwvUrl:'http://wwv.test'})
  assert.equal(second.totals.added,0)
  assert.equal(second.totals.deduped,second.totals.rows)
+ assert.equal(second.sourcesFlowing,2)
+ assert.equal(second.acceptance.atLeastFourSources,false)
  assert.equal(second.acceptance.latencyUnder2Min,true)
  assert.ok(second.sources.filter(source=>source.flowing).every(source=>source.newestLatencyMs!==null))
  const duplicateWwv=second.sources.find(source=>source.name==='wwv-ai')
  assert.equal(duplicateWwv.valid,duplicateWwv.rows)
  assert.equal(duplicateWwv.deduped,duplicateWwv.rows)
- assert.equal(duplicateWwv.flowing,true)
+ assert.equal(duplicateWwv.flowing,false)
  assert.equal(duplicateWwv.newestPipelineLatencyMs,22000)
  assert.equal(duplicateWwv.newestSourceAgeMs,322000)
  assert.equal(duplicateWwv.evidenceState,'stale-no-new-evidence')
@@ -277,6 +283,7 @@ test('four mindstream sources flow end to end with fresh latency and rerun dedup
  assert.equal(duplicateSas.newestPipelineLatencyMs,30000)
  assert.equal(duplicateSas.newestSourceAgeMs,330000)
  assert.equal(duplicateSas.evidenceState,'stale-no-new-evidence')
+ assert.equal(duplicateSas.flowing,false)
  const duplicateKalshi=second.sources.find(source=>source.name==='kalshi-market')
  assert.equal(duplicateKalshi.newestPipelineLatencyMs,0)
  assert.equal(duplicateKalshi.evidenceState,'deduped-no-new-evidence')
