@@ -535,6 +535,10 @@ button.line:hover,button.line:focus-visible{color:#eaf6f4;outline:none;backgroun
 .refmore[open] summary{color:#56f4b7}
 #workspacenote{overflow-wrap:anywhere}
 
+.advisorbox{margin:8px 0 11px;border:1px solid rgba(86,201,255,.18);border-radius:10px;background:linear-gradient(135deg,rgba(86,201,255,.06),rgba(86,244,183,.035));box-shadow:inset 0 0 22px rgba(86,201,255,.035)}
+.advisorbox summary{cursor:pointer;padding:8px 10px;color:#a9cbd3;font:10px Consolas,monospace;letter-spacing:.06em;text-transform:uppercase}.advisorbox summary b{color:#56f4b7;font-weight:700}
+.advisorrow{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;margin:0 8px 7px;padding:7px;border:1px solid rgba(127,154,165,.16);border-radius:8px;background:rgba(4,12,17,.42)}
+.advisorrow>b{color:#56f4b7;text-align:right;font:13px Consolas,monospace;text-shadow:0 0 8px rgba(86,244,183,.35)}.advisorrow span{display:block;color:#e5f5f4;font-size:11px}.advisorrow small{display:block;color:#7895a0;font-size:9px;line-height:1.35;margin-top:2px}
 .sourcehealth.flowing{color:#56f4b7;border-color:rgba(86,244,183,.35)}.sourcehealth.stale,.sourcehealth.no-signal{color:#ffd166;border-color:rgba(255,209,102,.35)}.sourcehealth.error{color:#ff7189;border-color:rgba(255,113,137,.4)}
 
 .pipelineview{position:relative;background:radial-gradient(circle at 48% 8%,rgba(86,201,255,.08),transparent 34%),linear-gradient(135deg,#101b23,#091119 72%)}

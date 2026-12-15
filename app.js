@@ -1070,10 +1070,14 @@ async function loadSources(query='',force=false){
   const data=await api('wwv-sources?limit=60'+(query?`&q=${encodeURIComponent(query)}`:''))
   const active=new Set(data.activeIds||[])
   const profiles=(data.profileCounts||[]).map(item=>`${esc(item.profile)} ${Number(item.count||0)}`).join(' · ')
-  atlasSourceRows=new Map((data.sources||[]).map(source=>{
+  const advisorCandidates=data.activationAdvisor?.candidates||[]
+  atlasSourceRows=new Map()
+  for(const candidate of advisorCandidates)if(!active.has(candidate.id))atlasSourceRows.set(candidate.id,{...candidate,active:false,entityCount:null})
+  for(const source of data.sources||[]){
    const entityCount=state.desk?.entityStats?.layers?.[source.id]
-   return [source.id,{...source,active:active.has(source.id),entityCount:Number.isFinite(entityCount)?entityCount:null}]
-  }))
+   atlasSourceRows.set(source.id,{...atlasSourceRows.get(source.id),...source,active:active.has(source.id),entityCount:Number.isFinite(entityCount)?entityCount:null})
+  }
+  const advisor=advisorCandidates.length?`<details class="advisorbox" open><summary>Activation scout <b>${Number(data.activationAdvisor.evaluatedInactive||0).toLocaleString()}</b> inactive candidates evaluated · metadata heuristic · inspect-first</summary>${advisorCandidates.map(candidate=>`<div class="advisorrow" title="${esc(candidate.cautions.join(' · '))}"><b>${candidate.score}</b><div><span>${esc(candidate.name)}</span><small>${esc(candidate.id)} · ${esc(candidate.category)} · ${candidate.activeInCategory}/${candidate.categoryTotal.toLocaleString()} active in category · ${esc(candidate.reasons.slice(0,2).join(' · '))}</small></div><button class="tag" data-source-inspect="${esc(candidate.id)}">inspect</button></div>`).join('')}</details>`:''
   const rows=(data.sources||[]).map(source=>{
    const row=atlasSourceRows.get(source.id)||source
    const health=source.health
@@ -1087,7 +1091,7 @@ async function loadSources(query='',force=false){
   const coverage=categories.length?`<div class="sourcecoverage">${categories.map(row=>`<div class="coveragerow" title="${esc(row.category)}: ${row.active} active of ${row.total.toLocaleString()} indexed"><span>${esc(row.category)}</span><div><i style="transform:scaleX(${Math.max(.01,row.total/maxCategory)})"></i><em style="transform:scaleX(${Math.min(1,row.active/Math.max(1,row.total))})"></em></div><b>${row.active}/${row.total.toLocaleString()}</b></div>`).join('')}</div>`:''
   if(request!==atlasSourceRequest)return
   const healthCounts=data.healthCounts?` · health ${data.healthCounts.flowing||0} flowing/${data.healthCounts.stale||0} stale/${data.healthCounts.error||0} error/${data.healthCounts.unknown||0} unknown`:''
-  el.innerHTML=`<small>${Number(data.totalDiscovered||0).toLocaleString()} indexed sources · ${Number(data.activeCount||0)} active${healthCounts} · ${Number(data.totalMatches||0).toLocaleString()} matches${query?` for “${esc(query)}”`:''}<br>${profiles}${data.healthError?` · health unavailable: ${esc(data.healthError)}`:''}</small>${coverage}`+rows
+  el.innerHTML=`<small>${Number(data.totalDiscovered||0).toLocaleString()} indexed sources · ${Number(data.activeCount||0)} active${healthCounts} · ${Number(data.totalMatches||0).toLocaleString()} matches${query?` for “${esc(query)}”`:''}<br>${profiles}${data.healthError?` · health unavailable: ${esc(data.healthError)}`:''}</small>${coverage}${advisor}`+rows
   atlasSourceCache={query,html:el.innerHTML,at:Date.now()}
  }catch(error){
   if(request!==atlasSourceRequest)return
@@ -2136,8 +2140,9 @@ document.onclick=e=>{
    const source=atlasSourceRows.get(b.sourceInspect)
    if(source){
     const entityLine=source.active?`<p><b>${source.entityCount===null?'Entity count unavailable':`${source.entityCount.toLocaleString()} entities in the bounded living-earth sample`}</b> · catalog → ingest → entity substrate → sealed evidence path is active for this source.</p>`:''
+    const advice=source.score!==undefined?`<div class="approvalmeta"><span>Activation scout ${source.score} · ${esc(source.recommendation||'inspect-first')}</span></div><p><b>Why surfaced:</b> ${esc((source.reasons||[]).join(' · '))}</p><p><b>Cautions:</b> ${esc((source.cautions||[]).join(' · '))}</p>`:''
     const activation=source.active?'<div class="approvalmeta"><span>ACTIVE · persistent runtime polling enabled</span></div>':`<p>Runtime activation is one-way and persistent: wwv will start polling this source and store the activation for restart. Activate only sources with plausible continuing trading or evidence value; the full catalog remains discoverable without activating tens of thousands of feeds.</p><div class="approvalactions"><button class="primary" data-source-activate="${esc(source.id)}">Activate this source</button></div>`
-    modal(`<h2>${esc(source.name)}</h2><small>${esc(source.id)} · ${esc(source.category)} · ${esc(source.format)} · ${esc(source.profile)}</small>${entityLine}<div class="approvalmeta"><span>${(source.mcpCapabilities||[]).map(esc).join(' · ')||'no declared capabilities'}</span></div>${activation}`)
+    modal(`<h2>${esc(source.name)}</h2><small>${esc(source.id)} · ${esc(source.category)} · ${esc(source.format)} · ${esc(source.profile)}</small>${entityLine}${advice}<div class="approvalmeta"><span>${(source.mcpCapabilities||[]).map(esc).join(' · ')||'no declared capabilities'}</span></div>${activation}`)
    }
   }
   if(b.sourceActivate)action('wwv-sources/activate',{id:b.sourceActivate}).then(()=>loadSources(atlasSourceQuery,true)).catch(error)
