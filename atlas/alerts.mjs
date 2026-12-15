@@ -100,6 +100,81 @@ export function deriveAtlasAlerts(snapshot,{policy=loadSourcePolicy(),minEventSe
  return {alerts,skipped}
 }
 
+export function deriveProductAlerts(snapshot,{policy=loadSourcePolicy(),powerSpikePrice=150,powerNegativePrice=-10,powerCongestionSpread=75,macroSurprisePct=20,hormuzGapHours=12}={}){
+ const alerts=[]
+ const skipped={notRedistributable:0,belowThreshold:0,unsupported:0}
+ const worldEvents=snapshot?.worldEvents||snapshot?.world_events||[]
+ const fact=(event,key)=>event?.facts?.[key]
+ const numeric=(event,key)=>Number.isFinite(Number(fact(event,key)))?Number(fact(event,key)):null
+ for(const event of worldEvents){
+  const pluginId=event.pluginId||event.plugin_id
+  const policyEntry=sourcePolicyEntry(policy,pluginId)
+  const isSecLate=/^earth\.sec-current-nt10[kq]-late-filings$/.test(pluginId||'')
+  const isPower=/^earth\.(ercot|caiso|nyiso|isone|miso)-real-time-power-prices$/.test(pluginId||'')
+  const isMacro=pluginId==='earth.tradingview-global-economic-calendar'
+  const isHormuz=pluginId==='earth.hormuz-transit-crossings'
+  if(!isSecLate&&!isPower&&!isMacro&&!isHormuz)continue
+  if(!policyEntry){skipped.notRedistributable++;continue}
+  const at=iso(event.timestamp)||iso(snapshot?.generatedAt||snapshot?.generated_at)
+  const entityId=event.entityId||event.entity_id
+  if(isSecLate){
+   const form=String(fact(event,'formType')||'')
+   const eventType=String(fact(event,'eventType')||'')
+   if(!form.startsWith('NT ')&&eventType!=='late-filing-notification'){skipped.unsupported++;continue}
+   const annual=form.includes('10-K')
+   alerts.push(makeAlert({
+    at,centerId:'PC2',mode:'paper',sourceRef:`atlas:product:sec-late-filing:${pluginId}:${entityId}`,
+    severity:annual?'critical':'warning',
+    message:`SEC late-filing alert: ${event.label||entityId} filed ${form||'a 12b-25 notification'}. This is a derived corporate-disclosure risk signal; the filing narrative and raw source payload are intentionally omitted. Attribution: ${policyEntry.attribution}`,
+    entityRefs:[entityId,pluginId,String(fact(event,'accessionNumber')||'')].filter(Boolean)
+   }))
+   continue
+  }
+  if(isMacro){
+   const surprise=numeric(event,'surpriseVsForecastPct')
+   const importance=numeric(event,'importanceScore')??0
+   const actual=numeric(event,'actualValue')??numeric(event,'actualRaw')
+   if(surprise===null||actual===null||Math.abs(surprise)<macroSurprisePct||importance<2){skipped.belowThreshold++;continue}
+   const direction=String(fact(event,'surpriseDirection')||(surprise>=0?'above-forecast':'below-forecast'))
+   alerts.push(makeAlert({
+    at,centerId:'PC2',mode:'paper',sourceRef:`atlas:product:macro-surprise:${pluginId}:${entityId}`,
+    severity:Math.abs(surprise)>=macroSurprisePct*2.5?'critical':'warning',
+    message:`Macro release surprise alert: ${event.label||fact(event,'eventTitle')||entityId} printed ${direction} by ${Math.abs(surprise).toFixed(1)}% versus forecast. This is a derived numeric surprise signal; the source narrative and raw payload are intentionally omitted. Attribution: ${policyEntry.attribution}`,
+    entityRefs:[entityId,pluginId,String(fact(event,'country')||'')].filter(Boolean)
+   }))
+   continue
+  }
+  if(isHormuz){
+   const gap=numeric(event,'gapHours')
+   const tonnage=numeric(event,'deadweightTonnage')
+   if(gap===null||gap<hormuzGapHours){skipped.belowThreshold++;continue}
+   const direction=String(fact(event,'direction')||'unclassified')
+   alerts.push(makeAlert({
+    at,centerId:'PC2',mode:'paper',sourceRef:`atlas:product:hormuz-transit:${pluginId}:${entityId}`,
+    severity:gap>=hormuzGapHours*2?'critical':'warning',
+    message:`Hormuz chokepoint transit alert: a ${direction} crossing shows a ${gap.toFixed(1)}h zone-transition gap${tonnage?` with about ${Math.round(tonnage).toLocaleString()} DWT`:''}. This is a derived shipping-flow disruption signal; vessel-identifying raw payload fields are intentionally omitted. Attribution: ${policyEntry.attribution}`,
+    entityRefs:[entityId,pluginId,direction].filter(Boolean)
+   }))
+   continue
+  }
+  const price=numeric(event,'currentRealTimePrice')
+  const spread=numeric(event,'crossHubPriceSpread')
+  const changePct=numeric(event,'priceChangePct')
+  const spiked=price!==null&&price>=powerSpikePrice
+  const negative=price!==null&&price<=powerNegativePrice
+  const congested=spread!==null&&spread>=powerCongestionSpread
+  if(!spiked&&!negative&&!congested){skipped.belowThreshold++;continue}
+  const driver=spiked?`real-time price $${price.toFixed(2)}/MWh`:negative?`negative real-time price $${price.toFixed(2)}/MWh`:`cross-hub congestion spread $${spread.toFixed(2)}/MWh`
+  alerts.push(makeAlert({
+   at,centerId:'PC2',mode:'paper',sourceRef:`atlas:product:grid-power:${pluginId}:${entityId}:${String(fact(event,'operatingDate')||(at||'undated').slice(0,10))}`,
+   severity:(price!==null&&(price>=powerSpikePrice*2||price<=powerNegativePrice*3))?'critical':'warning',
+   message:`Grid power-market alert: ${event.label||entityId} shows ${driver}${changePct===null?'':` after a ${(changePct*100).toFixed(1)}% operating-day move`}. This is a derived market-structure signal, not redistributed source content. Attribution: ${policyEntry.attribution}`,
+   entityRefs:[entityId,pluginId,String(fact(event,'hubKey')||'')].filter(Boolean)
+  }))
+ }
+ return {alerts,skipped}
+}
+
 export function readAlertEvents(dir){
  const file=join(dir,'Alert.jsonl')
  if(!existsSync(file))return []
@@ -138,9 +213,10 @@ async function fetchJson(fetchImpl,url){
 export async function ingestAtlasAlerts({dir='runtime/atlas-alerts',wwvUrl=process.env.WWV_API_URL||'http://127.0.0.1:8080',fetchImpl=fetch,policy=loadSourcePolicy(),now=new Date()}={}){
  const payload=await fetchMarketIntelligence({baseUrl:wwvUrl,fetchImpl})
  const derived=deriveAtlasAlerts(payload,{policy})
+ const product=deriveProductAlerts(payload,{policy})
  const prior=readAlertEvents(dir)
- const result=appendAlertEvents(dir,derived.alerts,{at:now.toISOString(),seen:new Set(prior.map(alert=>alert.sourceRef))})
- return {generatedAt:now.toISOString(),...result,skipped:derived.skipped,events:result.events}
+ const result=appendAlertEvents(dir,[...derived.alerts,...product.alerts],{at:now.toISOString(),seen:new Set(prior.map(alert=>alert.sourceRef))})
+ return {generatedAt:now.toISOString(),...result,skipped:{generic:derived.skipped,product:product.skipped},events:result.events}
 }
 
 export function hashApiKey(key){

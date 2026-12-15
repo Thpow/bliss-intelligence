@@ -22,6 +22,12 @@ X-Atlas-Timestamp: <ISO timestamp>
 X-Atlas-Alert-Id: <alert id>
 ```
 
+## Product-specific detectors
+
+In addition to generic high-severity/correlation alerts, the ingest path includes deterministic product detectors for SEC NT 10-K/NT 10-Q late-filing notifications, ISO/grid real-time power-price stress, high-importance macro-release surprises, and Hormuz transit-timing disruption. These detectors consume only the wwv intelligence snapshot's allowlisted derived facts (`formType`, `eventType`, hub price statistics, congestion spread, macro surprise values, transit gap/tonnage). They never copy filing narratives, headlines, summaries, links, or raw upstream payloads into alert messages.
+
+SEC EDGAR late-filing sources are allowlisted as public filing data. Power-market sources remain governed by the same default-deny source policy: a detector can exist for a market, but no public alert is emitted until that source has a verified redistribution policy entry. Product alerts are evidence and still require publish approval before signed webhook delivery.
+
 ## API
 
 `GET /api/atlas-alerts` requires `X-Atlas-Key`. Configure keys with the comma-separated `ATLAS_API_KEYS` environment variable; only SHA-256 digests are compared in memory. Each key is limited to 60 requests per minute and receives `X-RateLimit-*` response headers.

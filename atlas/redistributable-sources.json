@@ -21,6 +21,8 @@
     "earth.hormuz-sanctioned-vessels": {"license": "CC BY 4.0; UKMTO OGL v3.0", "attribution": "Source attribution required under CC BY 4.0; UKMTO incident text under Open Government Licence v3.0"},
     "earth.hormuz-sanctions-exposure-summary": {"license": "CC BY 4.0; UKMTO OGL v3.0", "attribution": "Source attribution required under CC BY 4.0; UKMTO incident text under Open Government Licence v3.0"},
     "earth.hormuz-zone-vessel-mix": {"license": "CC BY 4.0; UKMTO OGL v3.0", "attribution": "Source attribution required under CC BY 4.0; UKMTO incident text under Open Government Licence v3.0"},
+    "earth.sec-current-nt10k-late-filings": {"license": "US SEC EDGAR public filing data", "attribution": "SEC EDGAR public filing data"},
+    "earth.sec-current-nt10q-late-filings": {"license": "US SEC EDGAR public filing data", "attribution": "SEC EDGAR public filing data"},
     "earth.ndbc-41004-marine": {"license": "NOAA public data", "attribution": "NOAA/U.S. Government source attribution requested"},
     "earth.ndbc-41008-marine": {"license": "NOAA public data", "attribution": "NOAA/U.S. Government source attribution requested"},
     "earth.ndbc-41009-marine": {"license": "NOAA public data", "attribution": "NOAA/U.S. Government source attribution requested"},
