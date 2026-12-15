@@ -915,7 +915,8 @@ function pnlView(){
   const totalCard=row=>`<section class="pnltotal ${row.net<0?'loss':'profit'}"><small>GLOBAL ${esc(row.mode.toUpperCase())} / ${esc(row.currency)}</small><h3>${usd(row.net)}</h3><div><span>REVENUE ${usd(row.revenue)}</span><span>COST ${usd(row.cost)}</span></div>${bar(row.net,row.net<0?'cost':'revenue')}</section>`
   const byCenter=Map.groupBy(entries,row=>row.centerId)
   const anatomy=(engineData?.engines||[]).map(engine=>`<section class="pnlanatomycard ${esc(engine.state)}"><small>${esc(engine.centerId)} · ${esc(engine.engine)}</small><b>${esc(engine.name)}</b><div class="pnlflowline"><span>REVENUE</span><i></i><span>FEES</span><i></i><span>NET</span></div><em>gate ${Math.round((engine.progress||0)*100)}% · ${esc(engine.metric)}</em></section>`).join('')
-  const zeroState=entries.length? '' : `<section class="pnlzero"><div><h3>Ledger reactor at zero</h3><p>No operating cashflows exist yet; the zero totals are truthful ledger state, not placeholder performance. The first signed cashflow will split into revenue, cost, fees/rebates and net by center and mode.</p></div><div class="pnlanatomygrid">${anatomy}</div></section>`
+  const hasOperatingCashflows=entries.some(row=>Number(row.cashflowCount||0)>0||Number(row.revenue||0)!==0||Number(row.cost||0)!==0||Number(row.net||0)!==0)
+  const zeroState=hasOperatingCashflows? '' : `<section class="pnlzero"><div><h3>Ledger reactor at zero</h3><p>No operating cashflows exist yet; the zero totals are truthful ledger state, not placeholder performance. The first signed cashflow will split into revenue, cost, fees/rebates and net by center and mode.</p></div><div class="pnlanatomygrid">${anatomy}</div></section>`
   return `<article class="stack pnlview"><div class="row"><h2>Center P&amp;L</h2><small>REVENUE - COST = NET &middot; CENT-EXACT LEDGER RECONCILIATION</small></div>
    <div class="pnlhero">${totals.map(totalCard).join('')}</div>
    ${zeroState}

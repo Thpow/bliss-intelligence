@@ -90,3 +90,10 @@ test('atlas entity inspection seals exact corpus evidence before ranked recall',
  assert.ok(server.includes('normalizeGeoEntity(data.entity)'))
  assert.ok(server.includes('geo-entity-evidence'))
 })
+
+test('center pnl zero state appears when centers exist only as zero rows',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ assert.ok(app.includes('hasOperatingCashflows'))
+ assert.ok(app.includes('Ledger reactor at zero'))
+ assert.ok(!app.includes('const zeroState=entries.length?'))
+})
