@@ -1286,6 +1286,27 @@ function alertConsole(){
  const displayAlerts=queueItems.length?queueItems:(report.alerts||[]).slice(0,24)
  const queueSummary=report.labelQueueSummary||{}
  const queueText=queueSummary.unresolved?`${queueSummary.returned||queueItems.length}/${queueSummary.unresolved} unresolved shown · ${queueSummary.unlabeled||0} unlabeled · ${queueSummary.unclear||0} unclear`:'label queue clear · recent alerts'
+ const audit=report.labelAudit||{}
+ const auditRows=(audit.byType||[]).filter(row=>row.contradictoryAlerts||row.everUnclearAlerts||row.latestUnclearAlerts).map(row=>`<small>${esc(row.type)}<b>${row.contradictoryAlerts||0}</b><span>${row.contradictoryAlerts||0} contradictory · ${row.latestUnclearAlerts||0} unclear now · ${row.everUnclearAlerts||0} ever unclear · ${row.labelRows||0} labels on ${row.labeledAlerts||0}/${row.alerts||0} alerts</span></small>`).join('')
+ const contradictionExamples=(audit.contradictions||[]).slice(0,6)
+ const contradictionRows=contradictionExamples.map(item=>{
+  const packet=item.evidencePacket||{}
+  const summary=String(packet.message||'')
+  const shortened=summary.length>140?`${summary.slice(0,140)}…`:summary
+  const refs=(packet.entityRefs||[]).slice(0,3).join(' · ')
+  const evidence=packet.sourceRef?`<small class="evidencepacket">evidence packet ${esc(packet.sourceRef)}${refs?` · refs ${esc(refs)}`:''}</small>`:''
+  const label=report.labelStates?.[item.alertId]
+  const sequence=(item.labelSequence||[]).map(row=>{
+   const labelText={true_positive:'correct',false_positive:'false',unclear:'unclear'}[row.label]||row.label
+   const at=row.at?`${row.at.slice(0,16).replace('T',' ')}Z`:'time —'
+   return `${labelText} ${at}`
+  })
+  const sequenceLine=sequence.length?`<small class="labelsequence">history ${esc(sequence.join(' → '))}${item.labelRows>sequence.length?` · last ${sequence.length} of ${item.labelRows}`:''}</small>`:''
+  const button=(value,text)=>`<button class="labelbtn ${label===value?'active':''}" data-alert-id="${esc(item.alertId)}" data-alert-label="${value}" data-focus-key="audit-label-${esc(item.alertId)}-${value}" aria-label="${esc(`resolve contradictory ${item.type} alert as ${text}`)}">${text}</button>`
+  return `<div class="alertrow contradictionrow ${esc(packet.severity||'info')}" data-alert-row="${esc(item.alertId)}"><div><b>${esc(item.type)}</b><span class="tag">contradiction</span><small>${time(packet.at)} · latest ${esc(item.latestLabel||'—')} · ${item.truePositive||0} true/${item.falsePositive||0} false/${item.unclear||0} unclear · ${item.transitions||0} transitions</small><p>${esc(shortened)}</p>${evidence}${sequenceLine}</div><div class="labeltools">${button('true_positive','correct')}${button('false_positive','false')}${button('unclear','unclear')}</div></div>`
+ }).join('')
+ const contradictionText=audit.contradictionCount?` · ${contradictionExamples.length}/${audit.contradictionCount} contradictions shown`:''
+ const auditPanel=`<div class="row"><h3>Label audit</h3><small>CONTRADICTIONS AND UNCLEAR HISTORY · MANUAL REVIEW ONLY${contradictionText}</small></div><div class="metrics alertprecision labelaudit">${auditRows||'<small>No contradictory or unclear label history.</small>'}</div>${contradictionRows?`<div class="alertrows auditrows">${contradictionRows}</div>`:''}`
  const rows=displayAlerts.map(alert=>{
   const label=report.labelStates?.[alert.id]
   const type=atlasAlertType(alert.sourceRef)
@@ -1294,11 +1315,11 @@ function alertConsole(){
   const refSuffix=allRefs.length>5?` · +${allRefs.length-5} more`:''
   const evidence=alert.sourceRef?`<small class="evidencepacket">evidence packet ${esc(alert.sourceRef)}${refs?` · refs ${esc(refs+refSuffix)}`:''}</small>`:''
   const priority=alert.priorityReason?`<small class="queuepriority">queue #${alert.queueRank} · ${esc(alert.priorityReason)}</small>`:''
-  const button=(value,text)=>`<button class="labelbtn ${label===value?'active':''}" data-alert-id="${esc(alert.id)}" data-alert-label="${value}" aria-label="${esc(`mark ${type} alert as ${text}`)}">${text}</button>`
-  return `<div class="alertrow ${esc(alert.severity)}"><div><b>${alert.queueRank?`#${alert.queueRank} `:''}${esc(type)}</b><span class="tag">${esc(alert.severity)}</span><small>${time(alert.at)} · ${esc(alert.centerId)} · ${esc(alert.mode)}</small><p>${esc(alert.message)}</p>${evidence}${priority}</div><div class="labeltools">${button('true_positive','correct')}${button('false_positive','false')}${button('unclear','unclear')}</div></div>`
+  const button=(value,text)=>`<button class="labelbtn ${label===value?'active':''}" data-alert-id="${esc(alert.id)}" data-alert-label="${value}" data-focus-key="alert-label-${esc(alert.id)}-${value}" aria-label="${esc(`mark ${type} alert as ${text}`)}">${text}</button>`
+  return `<div class="alertrow ${esc(alert.severity)}" data-alert-row="${esc(alert.id)}"><div><b>${alert.queueRank?`#${alert.queueRank} `:''}${esc(type)}</b><span class="tag">${esc(alert.severity)}</span><small>${time(alert.at)} · ${esc(alert.centerId)} · ${esc(alert.mode)}</small><p>${esc(alert.message)}</p>${evidence}${priority}</div><div class="labeltools">${button('true_positive','correct')}${button('false_positive','false')}${button('unclear','unclear')}</div></div>`
  }).join('')
- return `<article class="stack alertconsole"><div class="row"><h2>Atlas alert console</h2><small>${report.count||0} RECENT DERIVED ALERTS · ${report.labelAcceptance?.acceptedTypes||0}/${report.labelAcceptance?.evaluatedTypes||0} TYPES AT M6.3 EVIDENCE · ${esc(queueText)}</small></div>
- <div class="metrics alertprecision">${precision||'<small>No alert types yet.</small>'}</div>${skips}<div class="alertrows">${rows||'<small>No derived alerts yet.</small>'}</div></article>`
+ return `<article class="stack alertconsole"><div class="row"><h2>Atlas alert console</h2><small>${report.count||0} RECENT DERIVED ALERTS · ${report.labelAcceptance?.acceptedTypes||0}/${report.labelAcceptance?.evaluatedTypes||0} TYPES AT M6.3 EVIDENCE · ${esc(queueText)} · KEYS J/K MOVE · C/F/U LABEL</small></div>
+ <div class="metrics alertprecision">${precision||'<small>No alert types yet.</small>'}</div>${skips}<div class="alertrows">${rows||'<small>No derived alerts yet.</small>'}</div>${auditPanel}</article>`
 }
 function atlasView(){
   const d=state.desk
@@ -2114,7 +2135,10 @@ function render(){
     view==='Agents'?jobs():view==='Markets'?markets():
     notebook()
   Object.entries(scrollMemory).forEach(([key,top])=>{const el=document.querySelector(`[data-preserve-scroll="${key}"]`);if(el)el.scrollTop=top})
-  if(focusKey)document.querySelector(`[data-focus-key="${focusKey}"]`)?.focus({preventScroll:true})
+  const focusedElement=focusKey?document.querySelector(`[data-focus-key="${focusKey}"]`):null
+  if(focusedElement)focusedElement.focus({preventScroll:true})
+  else if(focusKey?.startsWith('alert-label-'))document.querySelector('.alertconsole .alertrows:not(.auditrows) .labelbtn')?.focus({preventScroll:true})
+  else if(focusKey?.startsWith('audit-label-'))document.querySelector('.alertconsole .auditrows .labelbtn')?.focus({preventScroll:true})
   if($('#ask'))$('#ask').onsubmit=async e=>{
     e.preventDefault()
     const q=e.target.q.value
@@ -2281,6 +2305,26 @@ window.onhashchange=()=>{
 $('#close').onclick=()=>$('#modal').close()
 $('#new').onclick=()=>mission()
 document.onkeydown=e=>{
+ const editable=e.target?.closest?.('input,textarea,select,[contenteditable]')
+ const alertRow=!editable?e.target?.closest?.('.alertrow'):null
+ if(alertRow&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+  const key=e.key.length===1?e.key.toLowerCase():e.key
+  const forward=key==='j'||key==='ArrowDown'
+  const backward=key==='k'||key==='ArrowUp'
+  if(forward||backward){
+   const rows=[...alertRow.parentElement.children].filter(row=>row.classList?.contains('alertrow'))
+   const target=rows[rows.indexOf(alertRow)+(forward?1:-1)]
+   if(target){
+    e.preventDefault()
+    target.querySelector('.labelbtn')?.focus()
+   }
+  }
+  const label={c:'true_positive',f:'false_positive',u:'unclear'}[key]
+  if(label&&!e.repeat){
+   e.preventDefault()
+   alertRow.querySelector(`[data-alert-label="${label}"]`)?.click()
+  }
+ }
  if((e.key==='Enter'||e.key===' ')&&e.target?.dataset?.streamId){
   e.preventDefault()
   openStreamTrace(e.target.dataset.streamId)
@@ -2352,7 +2396,18 @@ document.onclick=e=>{
    }
   }
   if(b.sourceActivate)action('wwv-sources/activate',{id:b.sourceActivate}).then(()=>loadSources(atlasSourceQuery,true)).catch(error)
-  if(b.alertLabel)action('atlas-alerts/label',{alertId:b.alertId,label:b.alertLabel,operator:'operator:web'}).then(async()=>{atlasAlertData=await api('atlas-alerts-cockpit');render()}).catch(error)
+  if(b.alertLabel){
+   const row=e.target.closest('.alertrow')
+   const scope=row?.closest('.auditrows')?'.auditrows':'.alertrows:not(.auditrows)'
+   const nextAlert=row?.nextElementSibling?.dataset?.alertRow
+   action('atlas-alerts/label',{alertId:b.alertId,label:b.alertLabel,operator:'operator:web'}).then(async()=>{
+    atlasAlertData=await api('atlas-alerts-cockpit')
+    render()
+    const rows=[...document.querySelectorAll(`${scope} [data-alert-row]`)]
+    const nextRow=rows.find(item=>item.dataset.alertRow===nextAlert)||rows[0]
+    nextRow?.querySelector('.labelbtn')?.focus({preventScroll:true})
+   }).catch(error)
+  }
   if(b.action)action(b.action,{}).then(render)
   if(b.note!=null){current=b.note;render();if(innerWidth<760)$('.reader').scrollIntoView()}
   if(b.mk!=null){mindhidden.has(b.mk)?mindhidden.delete(b.mk):mindhidden.add(b.mk);e.target.classList.toggle('off');mindrepaint?.();return}

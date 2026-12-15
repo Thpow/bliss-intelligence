@@ -365,6 +365,20 @@ export function alertPrecision(alerts,labels){
  return Object.values(byType).sort((a,b)=>a.type.localeCompare(b.type))
 }
 
+function alertEvidencePacket(alert,type=alertType(alert.sourceRef)){
+ return {
+  type,
+  sourceRef:alert.sourceRef,
+  at:alert.at,
+  severity:alert.severity,
+  centerId:alert.centerId,
+  mode:alert.mode,
+  source:alert.source,
+  entityRefs:[...(alert.entityRefs||[])],
+  message:alert.message
+ }
+}
+
 export function alertLabelQueue(alerts,labels,{limit=null}={}){
  const latest=latestAlertLabels(labels)
  const severityOrder={critical:0,warning:1,info:2}
@@ -387,22 +401,65 @@ export function alertLabelQueue(alerts,labels,{limit=null}={}){
    type,
    label:state,
    priorityReason:state==='unclear'?'unclear label needs resolution; higher severity and older evidence first':'unlabeled alert; higher severity and older evidence first',
-   evidencePacket:{
-    type,
-    sourceRef:alert.sourceRef,
-    at:alert.at,
-    severity:alert.severity,
-    centerId:alert.centerId,
-    mode:alert.mode,
-    source:alert.source,
-    entityRefs:[...(alert.entityRefs||[])],
-    message:alert.message
-   }
+   evidencePacket:alertEvidencePacket(alert,type)
   })
  }
  rows.sort((a,b)=>a.sort.state-b.sort.state||a.sort.severity-b.sort.severity||a.sort.type-b.sort.type||a.sort.at-b.sort.at||a.sort.sourceRef.localeCompare(b.sort.sourceRef))
  const limited=Number.isFinite(limit)?rows.slice(0,Math.max(0,limit)):rows
  return limited.map(({sort,...row},index)=>({...row,queueRank:index+1}))
+}
+
+export function alertLabelAudit(alerts,labels){
+ const alertTypes=new Map((alerts||[]).map(alert=>[alert.id,alertType(alert.sourceRef)]))
+ const history=new Map()
+ for(const row of labels||[]){
+  if(!alertTypes.has(row?.alertId)||!['true_positive','false_positive','unclear'].includes(row?.label))continue
+  if(!history.has(row.alertId))history.set(row.alertId,[])
+  history.get(row.alertId).push(row)
+ }
+ const byType={}
+ const contradictions=[]
+ for(const alert of alerts||[]){
+  const type=alertTypes.get(alert.id)
+  if(!byType[type])byType[type]={type,alerts:0,labeledAlerts:0,labelRows:0,multiLabelAlerts:0,contradictoryAlerts:0,everUnclearAlerts:0,latestUnclearAlerts:0}
+  const bucket=byType[type]
+  bucket.alerts++
+  const rows=history.get(alert.id)||[]
+  if(!rows.length)continue
+  const counts={truePositive:0,falsePositive:0,unclear:0}
+  let transitions=0
+  for(const [index,row] of rows.entries()){
+   if(row.label==='true_positive')counts.truePositive++
+   else if(row.label==='false_positive')counts.falsePositive++
+   else if(row.label==='unclear')counts.unclear++
+   if(index&&rows[index-1].label!==row.label)transitions++
+  }
+  const latestLabel=rows.at(-1)?.label||null
+  bucket.labeledAlerts++
+  bucket.labelRows+=rows.length
+  if(rows.length>1)bucket.multiLabelAlerts++
+  if(counts.unclear)bucket.everUnclearAlerts++
+  if(latestLabel==='unclear')bucket.latestUnclearAlerts++
+  if(counts.truePositive&&counts.falsePositive){
+   bucket.contradictoryAlerts++
+   contradictions.push({
+    alertId:alert.id,
+    type,
+    latestLabel,
+    labelRows:rows.length,
+    truePositive:counts.truePositive,
+    falsePositive:counts.falsePositive,
+    unclear:counts.unclear,
+    firstLabelAt:iso(rows[0]?.at),
+    lastLabelAt:iso(rows.at(-1)?.at),
+    transitions,
+    labelSequence:rows.slice(-6).map(row=>({label:row.label,at:iso(row.at)})),
+    evidencePacket:alertEvidencePacket(alert,type)
+   })
+  }
+ }
+ contradictions.sort((a,b)=>(+new Date(b.lastLabelAt)||0)-(+new Date(a.lastLabelAt)||0)||a.alertId.localeCompare(b.alertId))
+ return {byType:Object.values(byType).sort((a,b)=>a.type.localeCompare(b.type)),contradictions}
 }
 
 export function readAlertEvents(dir){
@@ -571,6 +628,7 @@ export function atlasAlertsReport(dir='runtime/atlas-alerts',{limit=100}={}){
  const latest=latestAlertLabels(labels)
  const precision=alertPrecision(allAlerts,labels)
  const labelQueue=alertLabelQueue(allAlerts,labels)
+ const labelAudit=alertLabelAudit(allAlerts,labels)
  return {
   generatedAt:new Date().toISOString(),
   alerts,
@@ -585,6 +643,12 @@ export function atlasAlertsReport(dir='runtime/atlas-alerts',{limit=100}={}){
    unlabeled:labelQueue.filter(row=>row.label==='unlabeled').length,
    unclear:labelQueue.filter(row=>row.label==='unclear').length,
    returned:Math.min(24,labelQueue.length)
+  },
+  labelAudit:{
+   byType:labelAudit.byType,
+   contradictionCount:labelAudit.contradictions.length,
+   contradictions:labelAudit.contradictions.slice(0,12),
+   returnedContradictions:Math.min(12,labelAudit.contradictions.length)
   },
   labelAcceptance:{
    evaluatedTypes:precision.length,
