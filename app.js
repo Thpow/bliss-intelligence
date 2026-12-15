@@ -984,12 +984,16 @@ function atlasView(){
 }
 async function openAtlasEntity(entity){
  try{
+  const evidence=await api('atlas-entity/evidence',{entity:{
+   title:entity.title,source:entity.source,city:entity.city,theme:entity.theme,ticker:entity.ticker,severity:entity.severity,observedAt:entity.date||entity.at||entity.observedAt,lat:entity.coords?.[1]??entity.lat,lon:entity.coords?.[0]??entity.lon
+  }})
   const query=[entity.ticker,entity.theme,entity.city,entity.title,entity.source].filter(Boolean).join(' ')
   const result=await api('corpus-recall',{query,budgetTokens:1000})
-  const excerpts=result.excerpts.map(item=>`<div class="tracechainrow"><b>[entry:${esc(item.id.slice(0,16))}…]</b><small>score ${item.score} · ${item.tokens} tokens</small><em>${esc(item.text)}</em></div>`).join('')
+  const exact=`<div class="tracechainrow exactevidence"><b>[entry:${esc(evidence.entry.id.slice(0,16))}…]</b><small>${evidence.existing?'existing exact entity evidence':'new exact entity evidence'} · sealed corpus</small><em>${esc(evidence.entry.body)}</em></div>`
+  const excerpts=result.excerpts.filter(item=>item.id!==evidence.entry.id).map(item=>`<div class="tracechainrow"><b>[entry:${esc(item.id.slice(0,16))}…]</b><small>score ${item.score} · ${item.tokens} tokens</small><em>${esc(item.text)}</em></div>`).join('')
   modal(`<h2>${esc(entity.title)}</h2><small>${esc(entity.city||'unknown location')} · ${esc(entity.theme||'uncategorized')} · ${esc(entity.ticker||'no ticker')} · ${esc(entity.source||'unknown source')}</small>
-   <p>Sealed corpus evidence ranked for this exact atlas entity. Scores are lexical recall rankings, not causal proof.</p>
-   <div class="tracechain">${excerpts||'<small>No sealed corpus entries matched this entity.</small>'}</div>`)
+   <p>Exact entity evidence is sealed on operator inspection, then ranked corpus context follows. Scores are lexical recall rankings, not causal proof.</p>
+   <div class="tracechain">${exact}${excerpts}</div>`)
  }catch(err){error(err)}
 }
 
