@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {mkdtempSync,rmSync} from 'node:fs'
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {createHash,createHmac} from 'node:crypto'
@@ -85,4 +85,12 @@ test('desk conversion maps live world events quotes and signals without file ass
  assert.equal(desk.signalDetails[0].structure,'call spread')
  assert.equal(desk.unmatched,0)
  assert.ok(desk.issues.includes('degraded test'))
+})
+
+test('server exposes signed substrate scale metrics with atlas state',()=>{
+ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
+ for(const needle of ['entityStats','storedEntities','signedSampleEntities','layerCount','truncated'])assert.ok(server.includes(needle),needle)
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ assert.ok(app.includes('atlasmetrics'))
+ assert.ok(app.includes('Rendered<b>'))
 })
