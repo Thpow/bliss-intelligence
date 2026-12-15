@@ -113,7 +113,7 @@ test('atlas uses density-aware cached rendering for very large entity sets',()=>
 
 test('atlas source query and rendered catalog survive live rerenders',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
- for(const needle of ['atlasSourceQuery','atlasSourceCache','value="${esc(atlasSourceQuery)}"','loadSources(atlasSourceQuery)','loadSources(atlasSourceQuery,true)'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['atlasSourceQuery','atlasSourceCache','atlasSourceRequest','request!==atlasSourceRequest','value="${esc(atlasSourceQuery)}"','loadSources(atlasSourceQuery)','loadSources(atlasSourceQuery,true)'])assert.ok(app.includes(needle),needle)
 })
 
 test('mobile navigation exposes every cockpit instead of clipping overflow',()=>{
