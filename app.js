@@ -1296,7 +1296,7 @@ function alertConsole(){
  const queueSummary=report.labelQueueSummary||{}
  const queueText=queueSummary.unresolved?`${queueSummary.returned||queueItems.length}/${queueSummary.unresolved} unresolved shown · ${queueSummary.unlabeled||0} unlabeled · ${queueSummary.unclear||0} unclear`:'label queue clear · recent alerts'
  const audit=report.labelAudit||{}
- const auditRows=(audit.byType||[]).filter(row=>row.contradictoryAlerts||row.everUnclearAlerts||row.latestUnclearAlerts).map(row=>`<small>${esc(row.type)}<b>${row.contradictoryAlerts||0}</b><span>${row.contradictoryAlerts||0} contradictory · ${row.latestUnclearAlerts||0} unclear now · ${row.everUnclearAlerts||0} ever unclear · ${row.labelRows||0} labels on ${row.labeledAlerts||0}/${row.alerts||0} alerts</span></small>`).join('')
+ const auditRows=(audit.byType||[]).filter(row=>row.contradictoryAlerts||row.everUnclearAlerts||row.latestUnclearAlerts).map(row=>`<small>${esc(row.type)}<b>${row.contradictoryAlerts||0}</b><span>${row.contradictoryAlerts||0} contradictory · ${row.unresolvedContradictoryAlerts||0} unresolved · ${row.latestUnclearAlerts||0} unclear now · ${row.everUnclearAlerts||0} ever unclear · ${row.labelRows||0} labels on ${row.labeledAlerts||0}/${row.alerts||0} alerts</span></small>`).join('')
  const contradictionExamples=(audit.contradictions||[]).slice(0,6)
  const contradictionRows=contradictionExamples.map(item=>{
   const packet=item.evidencePacket||{}
@@ -1312,9 +1312,11 @@ function alertConsole(){
   })
   const sequenceLine=sequence.length?`<small class="labelsequence">history ${esc(sequence.join(' → '))}${item.labelRows>sequence.length?` · last ${sequence.length} of ${item.labelRows}`:''}</small>`:''
   const button=(value,text)=>`<button class="labelbtn ${label===value?'active':''}" data-alert-id="${esc(item.alertId)}" data-alert-label="${value}" data-focus-key="audit-label-${esc(item.alertId)}-${value}" aria-label="${esc(`resolve contradictory ${item.type} alert as ${text}`)}">${text}</button>`
-  return `<div class="alertrow contradictionrow ${esc(packet.severity||'info')}" data-alert-row="${esc(item.alertId)}"><div><b>${esc(item.type)}</b><span class="tag">contradiction</span><small>${time(packet.at)} · latest ${esc(item.latestLabel||'—')} · ${item.truePositive||0} true/${item.falsePositive||0} false/${item.unclear||0} unclear · ${item.transitions||0} transitions</small><p>${esc(shortened)}</p>${evidence}${sequenceLine}</div><div class="labeltools">${button('true_positive','correct')}${button('false_positive','false')}${button('unclear','unclear')}</div></div>`
+  return `<div class="alertrow contradictionrow ${esc(packet.severity||'info')}" data-alert-row="${esc(item.alertId)}"><div><b>${esc(item.type)}</b><span class="tag ${item.needsResolution?'needsresolution':''}">${item.needsResolution?'needs resolution':'latest decided'}</span><small>${time(packet.at)} · latest ${esc(item.latestLabel||'—')} · ${item.truePositive||0} true/${item.falsePositive||0} false/${item.unclear||0} unclear · ${item.transitions||0} transitions</small><p>${esc(shortened)}</p>${evidence}${sequenceLine}</div><div class="labeltools">${button('true_positive','correct')}${button('false_positive','false')}${button('unclear','unclear')}</div></div>`
  }).join('')
- const contradictionText=audit.contradictionCount?` · ${contradictionExamples.length}/${audit.contradictionCount} contradictions shown`:''
+ const unresolvedContradictions=audit.unresolvedContradictionCount||0
+ const resolutionText=unresolvedContradictions?` · ${unresolvedContradictions} need${unresolvedContradictions===1?'s':''} resolution`:''
+ const contradictionText=audit.contradictionCount?` · ${contradictionExamples.length}/${audit.contradictionCount} contradictions shown${resolutionText}`:''
  const auditPanel=`<div class="row"><h3>Label audit</h3><small>CONTRADICTIONS AND UNCLEAR HISTORY · MANUAL REVIEW ONLY${contradictionText}</small></div><div class="metrics alertprecision labelaudit">${auditRows||'<small>No contradictory or unclear label history.</small>'}</div>${contradictionRows?`<div class="alertrows auditrows">${contradictionRows}</div>`:''}`
  const rows=displayAlerts.map(alert=>{
   const label=report.labelStates?.[alert.id]

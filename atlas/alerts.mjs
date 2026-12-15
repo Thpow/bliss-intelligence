@@ -421,7 +421,7 @@ export function alertLabelAudit(alerts,labels){
  const contradictions=[]
  for(const alert of alerts||[]){
   const type=alertTypes.get(alert.id)
-  if(!byType[type])byType[type]={type,alerts:0,labeledAlerts:0,labelRows:0,multiLabelAlerts:0,contradictoryAlerts:0,everUnclearAlerts:0,latestUnclearAlerts:0}
+  if(!byType[type])byType[type]={type,alerts:0,labeledAlerts:0,labelRows:0,multiLabelAlerts:0,contradictoryAlerts:0,unresolvedContradictoryAlerts:0,everUnclearAlerts:0,latestUnclearAlerts:0}
   const bucket=byType[type]
   bucket.alerts++
   const rows=history.get(alert.id)||[]
@@ -441,11 +441,15 @@ export function alertLabelAudit(alerts,labels){
   if(counts.unclear)bucket.everUnclearAlerts++
   if(latestLabel==='unclear')bucket.latestUnclearAlerts++
   if(counts.truePositive&&counts.falsePositive){
+   const needsResolution=latestLabel==='unclear'
    bucket.contradictoryAlerts++
+   if(needsResolution)bucket.unresolvedContradictoryAlerts++
    contradictions.push({
     alertId:alert.id,
     type,
     latestLabel,
+    needsResolution,
+    reviewState:needsResolution?'needs-resolution':'latest-decided',
     labelRows:rows.length,
     truePositive:counts.truePositive,
     falsePositive:counts.falsePositive,
@@ -458,7 +462,7 @@ export function alertLabelAudit(alerts,labels){
    })
   }
  }
- contradictions.sort((a,b)=>(+new Date(b.lastLabelAt)||0)-(+new Date(a.lastLabelAt)||0)||a.alertId.localeCompare(b.alertId))
+ contradictions.sort((a,b)=>(b.needsResolution?1:0)-(a.needsResolution?1:0)||(+new Date(b.lastLabelAt)||0)-(+new Date(a.lastLabelAt)||0)||a.alertId.localeCompare(b.alertId))
  return {byType:Object.values(byType).sort((a,b)=>a.type.localeCompare(b.type)),contradictions}
 }
 
@@ -647,6 +651,7 @@ export function atlasAlertsReport(dir='runtime/atlas-alerts',{limit=100}={}){
   labelAudit:{
    byType:labelAudit.byType,
    contradictionCount:labelAudit.contradictions.length,
+   unresolvedContradictionCount:labelAudit.contradictions.filter(row=>row.needsResolution).length,
    contradictions:labelAudit.contradictions.slice(0,12),
    returnedContradictions:Math.min(12,labelAudit.contradictions.length)
   },
