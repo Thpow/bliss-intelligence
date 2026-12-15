@@ -14,3 +14,12 @@ This is the clean-room lifecycle and router contract needed by isolated workers.
 ## Verification
 
 `npm test -- tests/worker-isolation.test.mjs` covers clean-workspace creation, path traversal/name rejection, scrubbed/scoped environment construction, teardown audit contents, and server integration. The end-to-end smoke in the PR verifies that a rules-provider job completes and leaves no `runtime/<job-id>` workspace behind while appending the teardown record.
+
+Executable lifecycle evidence runs locally without inference cost or real secrets:
+
+```bash
+node tools/verify-worker-isolation.mjs
+cat runtime/m7-4-worker-isolation-evidence.json
+```
+
+The harness copies the repository source to an isolated temporary root with empty `runtime/`/`vault/` state, symlinks `node_modules`, and spawns the real `server.mjs` there with a minimal environment rather than inheriting operator secrets. It drives the actual job lifecycle over HTTP with the rules provider (real worker child processes, no model inference). It proves: scoped-secret creation fails closed for ungranted, unavailable, and malformed keys before any workspace or quota unit exists; a properly granted key is accepted and the job completes with its workspace removed and a teardown audit record appended; cancelling an active job tears down the workspace after the killed worker exits and records `cancelled`; the dependent job cascades to `blocked` with its own teardown record; and the audit log never carries scoped or ungranted canary secret values. Evidence jobs consume one agent quota unit each inside the isolated runtime, not the operator runtime. Completion vault notes written by evidence jobs are removed after capture; teardown audit records are copied into the evidence artifact before the temporary runtime is deleted.
