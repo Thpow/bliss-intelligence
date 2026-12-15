@@ -358,12 +358,13 @@ async function runPulse(launchJob=true,{manual=false}={}){
   }catch(e){pulseInfo.error=e.message}
   return pulseInfo
 }
-const mindstreamIngestInfo={lastRun:null,running:false,sourcesFlowing:0,totals:null,error:null,sources:MINDSTREAM_SOURCE_NAMES.map(name=>({name,rows:0,flowing:false,pending:true,error:'awaiting first ingest cycle'}))}
+const mindstreamIngestMs=Math.max(30e3,+process.env.MINDSTREAM_INGEST_MS||90e3)
+const mindstreamIngestInfo={lastRun:null,running:false,ingestPollIntervalMs:mindstreamIngestMs,sourcesFlowing:0,totals:null,error:null,sources:MINDSTREAM_SOURCE_NAMES.map(name=>({name,rows:0,flowing:false,pending:true,error:'awaiting first ingest cycle'}))}
 function writeMindstreamEvidence(result){
  const file=process.env.MINDSTREAM_EVIDENCE_FILE||'runtime/m2-9-mindstream-evidence.json'
  mkdirSync(dirname(file),{recursive:true})
  const temporary=`${file}.tmp`
- writeFileSync(temporary,JSON.stringify({...result,semantics:{flowing:'schema-valid evidence inside the explicit source freshness window',latencyAcceptance:'every flowing source has first-seen pipeline latency under two minutes',freshness:'source age, pipeline latency, dedupe state, model and window are reported separately',latencyMeasurement:'measured-this-cycle means first-seen proof was newly established in the current ingest; first-seen-carryover is stable historical proof; unknown-provenance is never fabricated',latencyGap:'newestPipelineLatencyMs is production-to-first-seen; newestSinceFirstSeenMs is first-seen-to-now; newestFirstObservedSourceAgeMs is their first-observed timeline sum and can differ from current source-data age for reobserved snapshots',productionEvidence:'fresh counts flowing evidence produced within two minutes; validityCarryover counts flowing evidence older than two minutes but still inside its explicit freshness model'}},null,2))
+ writeFileSync(temporary,JSON.stringify({...result,ingestPollIntervalMs:mindstreamIngestMs,semantics:{flowing:'schema-valid evidence inside the explicit source freshness window',latencyAcceptance:'every flowing source has first-seen pipeline latency under two minutes',freshness:'source age, pipeline latency, dedupe state, model and window are reported separately',latencyMeasurement:'measured-this-cycle means first-seen proof was newly established in the current ingest; first-seen-carryover is stable historical proof; unknown-provenance is never fabricated',latencyGap:'newestPipelineLatencyMs is production-to-first-seen; newestSinceFirstSeenMs is first-seen-to-now; newestFirstObservedSourceAgeMs is their first-observed timeline sum and can differ from current source-data age for reobserved snapshots',productionEvidence:'fresh counts flowing evidence produced within two minutes; validityCarryover counts flowing evidence older than two minutes but still inside its explicit freshness model',freshProductionAcceptance:'freshProductionUnder2Min is green only when at least four flowing sources have both production age and first-seen pipeline latency under two minutes; declared-validity carryover never substitutes for fresh production',continuousEvidence:'the artifact is rewritten every ingest poll; consumers must treat artifacts older than two poll intervals plus thirty seconds as stale rather than continuously green'}},null,2))
  renameSync(temporary,file)
 }
 async function runMindstreamIngest(){
@@ -610,6 +611,9 @@ function missionStatusWithLiveEvidence(){
  const mission=readMissionStatus()
  const geo=wwvDeskCache?.entityStats||{}
  const mindstream=mindstreamIngestInfo||{}
+ const mindstreamLastRunMs=+new Date(mindstream.lastRun||0)
+ const mindstreamEvidenceAgeSeconds=Number.isFinite(mindstreamLastRunMs)&&mindstreamLastRunMs?Math.max(0,Math.round((Date.now()-mindstreamLastRunMs)/1000)):null
+ const mindstreamEvidenceFresh=mindstreamEvidenceAgeSeconds!==null&&mindstreamEvidenceAgeSeconds*1000<=2*mindstreamIngestMs+30e3
  const evidence=edgeEvidence()
  const alerts=atlasAlertsReport('runtime/atlas-alerts')
  const recorderState=readJsonIfExists(process.env.MOONEY_RECORDER_STATE||'/mooney-recorder/recorder-state.json')
@@ -619,7 +623,7 @@ function missionStatusWithLiveEvidence(){
  const labeled=(alerts.precision||[]).reduce((sum,row)=>sum+(row.truePositive||0)+(row.falsePositive||0)+(row.unclear||0),0)
  mission.liveEvidence=[
   {id:'geo',label:'Living earth substrate',value:`${Number(geo.storedEntities||0).toLocaleString()} stored · ${Number(geo.signedSampleEntities||0).toLocaleString()} signed · ${Number(geo.layerCount||0)} layers`,observed:Number(geo.signedSampleEntities||0)>=10000},
-  {id:'mindstream',label:'Mindstream ingest',value:`${mindstream.sourcesFlowing||0} flowing · ${mindstream.totals?.deduped||0} deduped`,observed:!!(mindstream.acceptance?.atLeastFourSources&&mindstream.acceptance?.latencyUnder2Min)},
+  {id:'mindstream',label:'Mindstream ingest',value:`${mindstream.sourcesFlowing||0} flowing · ${mindstream.totals?.deduped||0} deduped · evidence ${mindstreamEvidenceAgeSeconds===null?'missing':mindstreamEvidenceAgeSeconds+'s old'}`,observed:!!(mindstream.acceptance?.freshProductionUnder2Min&&mindstreamEvidenceFresh)},
   {id:'recorder',label:'PC4 recorder',value:recorderAgeSeconds===null?'no capture cycle':`${recorderAgeSeconds}s since capture`,observed:recorderAgeSeconds!==null&&recorderAgeSeconds<150},
   {id:'edge',label:'Edge evidence rows',value:`${edgeRows.toLocaleString()} rows · ${(evidence.verdicts||[]).length} verdicts`,observed:edgeRows>0&&(evidence.verdicts||[]).length>0},
   {id:'alerts',label:'Atlas alert labels',value:`${labeled} labeled · ${alerts.count||0} alerts`,observed:labeled>=2}
@@ -1008,7 +1012,7 @@ setTimeout(()=>writeMonthlyBusinessReview(),35000)
 setInterval(()=>writeMonthlyBusinessReview(),6*3600e3).unref()
 setInterval(sweepOutlets,6*3600e3).unref()
 setTimeout(runMindstreamIngest,20000)
-setInterval(runMindstreamIngest,90e3).unref()
+setInterval(runMindstreamIngest,mindstreamIngestMs).unref()
 setTimeout(runAtlasAlerts,25000)
 setInterval(runAtlasAlerts,120e3).unref()
 syncSasLedger({force:true})

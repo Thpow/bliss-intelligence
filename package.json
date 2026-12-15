@@ -23,7 +23,8 @@
     "visual:verify": "node tools/visual-verify.mjs",
     "verify:atlas": "node tools/atlas-acceptance.mjs",
     "verify:restart": "node infra/restart-evidence.mjs",
-    "verify:quota": "node tools/quota-evidence.mjs"
+    "verify:quota": "node tools/quota-evidence.mjs",
+    "verify:mindstream": "node tools/mindstream-evidence.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

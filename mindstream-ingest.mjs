@@ -292,12 +292,16 @@ export async function ingestMindstream({dir='runtime/mindstream-events',now=new 
   const noNewEvidence=result.valid>0&&result.added===0
   const sourceDataStale=newestSourceAgeMs!==null&&newestSourceAgeMs>=freshnessWindowMs
   const evidenceState=!result.valid?'no-valid-evidence':result.added?sourceDataStale?'stale-input':'new-evidence':sourceDataStale?'stale-no-new-evidence':'deduped-no-new-evidence'
-  sources.push({name:batch.name,...result,events:undefined,validSignals:undefined,error:batchError,newestLatencyMs:newestPipelineLatencyMs,newestPipelineLatencyMs,newestSourceAgeMs,newestSinceFirstSeenMs,newestFirstObservedSourceAgeMs,latencyMeasurementBasis,latestFirstSeenAt:firstSeenTimes.length?new Date(Math.max(...firstSeenTimes)).toISOString():null,noNewEvidence,sourceDataStale,evidenceState,freshnessModel:freshnessPolicy.model,freshnessWindowMs,freshnessBasis:freshnessPolicy.basis,flowing:result.valid>0&&!batchError&&!sourceDataStale})
+  const freshProduction=result.valid>0&&!batchError&&!sourceDataStale&&newestSourceAgeMs!==null&&newestSourceAgeMs<120e3
+  const freshProductionUnder2Min=freshProduction&&newestPipelineLatencyMs!==null&&newestPipelineLatencyMs<120e3
+  sources.push({name:batch.name,...result,events:undefined,validSignals:undefined,error:batchError,newestLatencyMs:newestPipelineLatencyMs,newestPipelineLatencyMs,newestSourceAgeMs,newestSinceFirstSeenMs,newestFirstObservedSourceAgeMs,latencyMeasurementBasis,latestFirstSeenAt:firstSeenTimes.length?new Date(Math.max(...firstSeenTimes)).toISOString():null,noNewEvidence,sourceDataStale,evidenceState,freshnessModel:freshnessPolicy.model,freshnessWindowMs,freshnessBasis:freshnessPolicy.basis,freshProduction,freshProductionUnder2Min,flowing:result.valid>0&&!batchError&&!sourceDataStale})
  }
  const flowingRows=sources.filter(source=>source.flowing)
+ const freshProductionRows=flowingRows.filter(source=>source.freshProductionUnder2Min)
  const flowing=flowingRows.length
  const latencyMeasurement={measuredThisCycle:0,firstSeenCarryover:0,unknownProvenance:0}
  const productionEvidence={fresh:0,validityCarryover:0,unknown:0}
+ const latencyUnder2Min=flowingRows.length>0&&flowingRows.every(source=>source.newestPipelineLatencyMs!==null&&source.newestPipelineLatencyMs<120e3)
  for(const source of flowingRows){
   if(source.latencyMeasurementBasis==='measured-this-cycle')latencyMeasurement.measuredThisCycle++
   else if(source.latencyMeasurementBasis==='first-seen-carryover')latencyMeasurement.firstSeenCarryover++
@@ -306,5 +310,5 @@ export async function ingestMindstream({dir='runtime/mindstream-events',now=new 
   else if(source.newestSourceAgeMs<120e3)productionEvidence.fresh++
   else productionEvidence.validityCarryover++
  }
- return {generatedAt:now.toISOString(),dir,sources,totals,sourcesFlowing:flowing,acceptance:{atLeastFourSources:flowing>=4,latencyUnder2Min:flowingRows.length>0&&flowingRows.every(source=>source.newestPipelineLatencyMs!==null&&source.newestPipelineLatencyMs<120e3),latencyMeasurement,productionEvidence}}
+ return {generatedAt:now.toISOString(),dir,sources,totals,sourcesFlowing:flowing,acceptance:{atLeastFourSources:flowing>=4,latencyUnder2Min,freshProductionSources:freshProductionRows.length,freshProductionUnder2Min:latencyUnder2Min&&freshProductionRows.length>=4,latencyMeasurement,productionEvidence}}
 }
