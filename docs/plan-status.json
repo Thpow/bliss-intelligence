@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-15T10:45:57.644177Z",
+  "updated": "2026-12-15T11:15:52.954264+00:00",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -145,13 +145,13 @@
     },
     "M3.2": {
       "status": "blocked",
-      "notes": "Replay fitness implementation is merged, but acceptance is intentionally blocked until M3.1 accumulates sufficient real recorded books.",
-      "updated": "2026-12-15T08:39:06.546550Z"
+      "notes": "Replay fitness now includes deterministic out-of-sample double-cost, adverse-fill and sparse-liquidity stress regimes, epsilon-safe incumbent comparison, and continuous harness-version invalidation. Live 2026-12-15 scan resealed all datasets under stress-gates-v1; Kalshi has 287 nonzero OOS trades and is truthfully rejected (net -113.19, all three stress regimes ruined). Acceptance remains blocked until M3.1 accumulates sufficient real recorded books and the runtime chain is complete.",
+      "updated": "2026-12-15T11:15:52.954264+00:00"
     },
     "M3.3": {
       "status": "blocked",
-      "notes": "Edge Lab adapters and sealed verdict harness are implemented; formal three-adapter acceptance is blocked by M3.2 real replay evidence.",
-      "updated": "2026-12-15T08:39:06.546550Z"
+      "notes": "Three adapters share the walk-forward harness and write sealed cited verdicts. Live evidence now includes nonzero Kalshi replay plus truthful zero-trade options/SPY rejections; formal acceptance remains blocked by M3.2 real replay evidence and dependency-chain completion.",
+      "updated": "2026-12-15T11:15:52.954264+00:00"
     },
     "M3.4": {
       "status": "blocked",
@@ -190,8 +190,8 @@
     },
     "M4.3": {
       "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "notes": "Mindstream implements radial live events, alert-to-grade filaments, source/grade/decision cards, curved animations, truthful configured-source zero state, desktop plus explicit 390x844 mobile visual verification (19/19 views passing). Formal acceptance remains dependency-blocked by M2.9 despite implementation evidence.",
+      "updated": "2026-12-15T11:15:52.954264+00:00"
     },
     "M4.4": {
       "status": "completed",
@@ -210,8 +210,8 @@
     },
     "M4.7": {
       "status": "blocked",
-      "notes": "Nebula is implemented with dense point batching and reduced-motion support; exact mid-laptop 60fps acceptance still needs representative hardware verification and M3.1 dependency completion.",
-      "updated": "2026-12-15T08:39:06.546550Z"
+      "notes": "Nebula uses batched dense rendering, compositor-friendly motion, reduced-motion support, and live VM probes near 58-60fps; exact mid-laptop 60fps acceptance still needs representative hardware verification and dependency-chain completion.",
+      "updated": "2026-12-15T11:15:52.954264+00:00"
     },
     "M4.8": {
       "status": "completed",
