@@ -91,6 +91,55 @@ function semanticLinks(nodes){
  return links
 }
 
+function renderGenesisScaffold(c,w,h){
+ const cx=w/2,cy=h/2,radius=Math.min(w,h)*.305
+ const glow=c.createRadialGradient(cx,cy,0,cx,cy,radius*1.65)
+ glow.addColorStop(0,'rgba(86,244,183,.16)')
+ glow.addColorStop(.45,'rgba(86,201,255,.07)')
+ glow.addColorStop(1,'rgba(6,15,23,0)')
+ c.fillStyle=glow
+ c.fillRect(cx-radius*1.75,cy-radius*1.25,radius*3.5,radius*2.5)
+ c.save()
+ c.translate(cx,cy)
+ for(const [index,scale] of [[0,1],[1,.72],[2,.48]]){
+  c.strokeStyle=index?'#56c9ff24':'#56f4b735'
+  c.lineWidth=index?0.75:1.15
+  c.setLineDash(index?[3,7]:[])
+  c.beginPath()
+  c.ellipse(0,0,radius*1.32*scale,radius*.58*scale,index*.42-.32,0,Math.PI*2)
+  c.stroke()
+ }
+ c.setLineDash([])
+ const stages=['CAPTURE','SEAL','RECALL','CITE'].map((label,index)=>{
+  const angle=(-90+index*90)*Math.PI/180
+  return {label,x:Math.cos(angle)*radius*1.05,y:Math.sin(angle)*radius*.49}
+ })
+ c.strokeStyle='#8fe7ff32';c.lineWidth=.72
+ for(let index=0;index<stages.length;index++){
+  const a=stages[index],b=stages[(index+1)%stages.length]
+  c.beginPath();c.moveTo(a.x,a.y);c.quadraticCurveTo(a.x*.28+b.x*.28,a.y*.28+b.y*.28,b.x,b.y);c.stroke()
+ }
+ for(const [index,stage] of stages.entries()){
+  c.fillStyle=index===1?'#56f4b720':'#56c9ff18'
+  c.beginPath();c.arc(stage.x,stage.y,8.5,0,Math.PI*2);c.fill()
+  c.strokeStyle=index===1?'#56f4b7aa':'#56c9ff88';c.lineWidth=1
+  c.beginPath();c.arc(stage.x,stage.y,5.4,0,Math.PI*2);c.stroke()
+  c.fillStyle='#eaf6f4cc';c.font='bold 6.8px Consolas,monospace';c.textAlign='center'
+  c.fillText(stage.label,stage.x,stage.y+(stage.y<0?-12:16))
+ }
+ c.fillStyle='#061219ee';c.strokeStyle='#56f4b7aa';c.lineWidth=1.4
+ c.beginPath();c.arc(0,0,20,0,Math.PI*2);c.fill();c.stroke()
+ c.strokeStyle='#56c9ff66';c.lineWidth=.8
+ c.beginPath();c.arc(0,0,27,0,Math.PI*2);c.stroke()
+ c.fillStyle='#56f4b7';c.font='bold 7px Consolas,monospace';c.textAlign='center'
+ c.fillText('GENESIS',0,-2)
+ c.fillStyle='#8fb3c7';c.font='6.5px Consolas,monospace'
+ c.fillText('0 ENTRY',0,6)
+ c.fillStyle='#67d6ff99';c.font='7px Consolas,monospace'
+ c.fillText('STRUCTURE ONLY — NO SEALED MEMORY',0,radius*.86)
+ c.restore()
+}
+
 function renderScene(nodes,w,h,scale){
  const scene=document.createElement('canvas')
  scene.width=Math.ceil(w*scale);scene.height=Math.ceil(h*scale)
@@ -100,12 +149,13 @@ function renderScene(nodes,w,h,scale){
  c.lineWidth=.62
  for(const [a,b,weight] of semanticLinks(nodes))curvedLink(c,a,b,neuronColor(a.entry),weight>.5?'3d':'1f')
  c.lineWidth=1.05
- c.strokeStyle='#e8fbff52';c.lineWidth=3.1;c.beginPath()
+ c.strokeStyle=nodes.length?'#e8fbff52':'#56c9ff20';c.lineWidth=nodes.length?3.1:1.35;c.beginPath()
  for(let i=0;i<=80;i++){
   const p=i/80,v=p*2-1,x=w/2+Math.sin(v*Math.PI*2.25)*w*.045,y=h/2+v*h*.72
   i?c.lineTo(x,y):c.moveTo(x,y)
  }
  c.stroke()
+ if(!nodes.length)renderGenesisScaffold(c,w,h)
  c.globalCompositeOperation='lighter'
  for(const node of nodes){
   const color=neuronColor(node.entry)

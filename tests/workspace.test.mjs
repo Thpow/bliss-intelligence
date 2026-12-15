@@ -31,3 +31,11 @@ test('workspace cockpit opens with latest sealed evidence and grounded prompt af
  assert.ok(app.includes('data-workspace-prompt'))
  assert.ok(app.includes('SEALED<br>MIND<br>ONLINE'))
 })
+
+test('empty corpus brain renders a truthful genesis scaffold rather than synthetic memory',()=>{
+ const brain=readFileSync(new URL('../brain.js',import.meta.url),'utf8')
+ assert.ok(brain.includes('function renderGenesisScaffold'))
+ assert.ok(brain.includes('if(!nodes.length)renderGenesisScaffold(c,w,h)'))
+ assert.ok(brain.includes('STRUCTURE ONLY — NO SEALED MEMORY'))
+ for(const stage of ['CAPTURE','SEAL','RECALL','CITE'])assert.ok(brain.includes(stage),stage)
+})
