@@ -675,7 +675,7 @@ function atlasView(){
 }
 async function openAtlasEntity(entity){
  try{
-  const query=[entity.ticker,entity.theme,entity.city,entity.title].filter(Boolean).join(' ')
+  const query=[entity.ticker,entity.theme,entity.city,entity.title,entity.source].filter(Boolean).join(' ')
   const result=await api('corpus-recall',{query,budgetTokens:1000})
   const excerpts=result.excerpts.map(item=>`<div class="tracechainrow"><b>[entry:${esc(item.id.slice(0,16))}…]</b><small>score ${item.score} · ${item.tokens} tokens</small><em>${esc(item.text)}</em></div>`).join('')
   modal(`<h2>${esc(entity.title)}</h2><small>${esc(entity.city||'unknown location')} · ${esc(entity.theme||'uncategorized')} · ${esc(entity.ticker||'no ticker')} · ${esc(entity.source||'unknown source')}</small>
