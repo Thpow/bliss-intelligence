@@ -662,6 +662,23 @@ const coastlines=JSON.stringify(atlas())
 const assets={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/brain.js':['brain.js','text/javascript'],'/nebula.mjs':['nebula.mjs','text/javascript'],'/style.css':['style.css','text/css'],'/favicon.svg':['favicon.svg','image/svg+xml'],'/favicon.ico':['favicon.svg','image/svg+xml'],
   '/globe.js':['globe.js','text/javascript'],'/array.js':['node_modules/d3-array/dist/d3-array.min.js','text/javascript'],
   '/geo.js':['node_modules/d3-geo/dist/d3-geo.min.js','text/javascript']}
+function sourceDiscoveryRank(source,{query='',activeIds=[]}={}){
+ const id=String(source.id||'').toLowerCase(),name=String(source.name||'').toLowerCase(),category=String(source.category||'').toLowerCase()
+ const active=new Set(activeIds)
+ let score=active.has(source.id)?10000:0
+ if(source.profile==='core')score+=1000
+ else if(String(source.profile||'').startsWith('generated'))score-=80
+ if(/\btest\b|^test|fixture|example/.test(`${id} ${name}`))score-=1500
+ if(/covid|assessment_site|hospital|school|polling|water_well|recreational/.test(`${id} ${name}`))score-=250
+ if((source.mcpCapabilities||[]).some(cap=>/trading|correlation|news|weather|energy|conflict|maritime|aviation/.test(String(cap))))score+=80
+ if(query){
+  if(name.includes(query))score+=500
+  if(id.includes(query))score+=380
+  if(category.includes(query))score+=160
+ }
+ return score
+}
+
 createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
   res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
@@ -718,6 +735,7 @@ createServer(async(req,res)=>{
       if(profile)sources=sources.filter(source=>source.profile===profile)
       if(query)sources=sources.filter(source=>[source.id,source.name,source.category,source.format,source.profile].some(value=>String(value||'').toLowerCase().includes(query)))
       const totalMatches=sources.length
+      sources=[...sources].sort((a,b)=>sourceDiscoveryRank(b,{query,activeIds:catalog.activeIds})-sourceDiscoveryRank(a,{query,activeIds:catalog.activeIds})||String(a.name||a.id).localeCompare(String(b.name||b.id)))
       sources=sources.slice(offset,offset+limit)
       return res.end(JSON.stringify({sources,totalMatches,limit,offset,totalDiscovered:catalog.totalDiscovered||0,activeCount:catalog.activeCount||0,inactiveCount:catalog.inactiveCount||0,activeIds:catalog.activeIds||[],profileCounts:catalog.profileCounts||[]}))
     }
