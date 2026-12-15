@@ -71,3 +71,13 @@ test('memory reference lists are grouped and collapsible instead of dense unboun
  assert.ok(app.includes('refsGrouped(n.back)'))
  assert.ok(app.includes('refsGrouped(n.links)'))
 })
+
+test('agent fleet zero state includes the full mission-control lattice',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ assert.ok(app.includes('function agentLattice'))
+ assert.ok(app.includes('Mission control lattice'))
+ assert.ok(app.includes('latticeflow')===false) // motion lives in css, not javascript timers
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ assert.ok(css.includes('.agentlattice'))
+ assert.ok(css.includes('@keyframes latticeflow'))
+})

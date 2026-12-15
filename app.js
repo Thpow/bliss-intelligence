@@ -161,12 +161,26 @@ function jobDetail(j){
     <button id="jobAction">${active(j)?'Cancel job':'Run again'}</button>`)
   $('#jobAction').onclick=()=>active(j)?action('cancel',{id:j.id}):mission(j)
 }
+function agentLattice(){
+ const roles=Object.keys(state.roles||{})
+ const cx=50,cy=31,rx=39,ry=23
+ const nodes=roles.map((role,index)=>{
+  const angle=(-90+index*360/Math.max(roles.length,1))*Math.PI/180
+  const x=cx+rx*Math.cos(angle),y=cy+ry*Math.sin(angle)
+  const job=state.jobs.find(item=>item.role===role)
+  const status=job?.status||'idle'
+  return {role,x:x.toFixed(2),y:y.toFixed(2),status,job}
+ })
+ const links=nodes.map(node=>`<line class="latticelink ${node.status}" x1="${cx}" y1="${cy}" x2="${node.x}" y2="${node.y}"/>`).join('')
+ const points=nodes.map(node=>`<g class="latticenode ${node.status}"><circle cx="${node.x}" cy="${node.y}" r="4.1"/><circle class="nodehalo" cx="${node.x}" cy="${node.y}" r="6.4"/><text x="${node.x}" y="${Number(node.y)+8.3}">${esc(node.role)}</text><text class="nodestatus" x="${node.x}" y="${Number(node.y)+11.8}">${esc(node.status)}</text></g>`).join('')
+ return `<div class="latticepanel"><div class="row"><h3>Mission control lattice</h3><small>omni router · isolated workspaces · grader → risk → output</small></div><svg class="agentlattice" viewBox="0 0 100 66" role="img" aria-label="Agent fleet mission control lattice"><defs><radialGradient id="coreglow"><stop offset="0" stop-color="#56f4b7" stop-opacity=".42"/><stop offset=".55" stop-color="#56c9ff" stop-opacity=".12"/><stop offset="1" stop-color="#071018" stop-opacity="0"/></radialGradient></defs><circle class="coreaura" cx="${cx}" cy="${cy}" r="24"/><circle class="coreorbit" cx="${cx}" cy="${cy}" r="14"/>${links}<g class="latticecore"><circle cx="${cx}" cy="${cy}" r="8.2"/><text x="${cx}" y="${cy-1}">OMNI</text><text class="nodestatus" x="${cx}" y="${cy+3.8}">ROUTER</text></g>${points}</svg></div>`
+}
 function jobs(){
   const list=view==='Overview'?state.jobs.slice(0,5):state.jobs
   const rows=list.map(j=>`<button class="job" data-job="${j.id}"><b>${j.role}${j.outlet?` <span class="tag layer on">${esc(j.outlet)}</span>`:''}</b><small>${esc(j.provider==='rules'?'Rules engine':j.worker?`${j.provider} → ${j.worker}`:j.model)}</small><em>${esc(j.brief)}</em><span class="status ${j.status}">${j.status}</span><small>${time(j.created)}${j.grade?` · G${j.grade.score}`:''}</small></button>`).join('')
   const roles=Object.keys(state.roles||{})
   const standby=[0,1,2].map(index=>`<div class="agentslot dormant"><small>SLOT 0${index+1} · STANDBY</small><b>${esc(roles[index]||'Worker')}</b><em>awaiting a graded mission brief</em><div class="slotchain"><span>BRIEF</span><span>GRADE</span><span>RISK</span><span>OUTPUT</span></div><small>${index===0?'provider chain ready':index===1?'quota gate armed':'workspace isolated'}</small></div>`).join('')
-  const empty=`<div class="fleetempty"><div class="fleetring"><i></i><i></i><i></i><b>0</b></div><div><h3>Fleet command dormant</h3><p>No workers are running; this is truthful idle state, not missing telemetry. Launching a mission provisions isolated workspaces, grades output and routes risk review before any protected action.</p><button class="primary" data-new-mission>Provision first worker</button></div></div><div class="slots">${standby}</div>`
+  const empty=`<div class="fleetempty"><div class="fleetring"><i></i><i></i><i></i><b>0</b></div><div><h3>Fleet command dormant</h3><p>No workers are running; this is truthful idle state, not missing telemetry. Launching a mission provisions isolated workspaces, grades output and routes risk review before any protected action.</p><button class="primary" data-new-mission>Provision first worker</button></div></div><div class="slots">${standby}</div>${agentLattice()}`
   return `<article class="stack"><div class="row"><h2>Agent activity</h2>${view==='Overview'?'<button class="link" data-view="Agents">All runs &rarr;</button>':`<small>${list.length} runs / 3 slots</small>`}</div><div class="jobs ${rows?'':'fleetgrid'}">
     ${rows||empty}</div></article>`
 }
