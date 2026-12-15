@@ -637,10 +637,11 @@ function pnlView(){
    <div class="pnlgrid">${[...byCenter].map(([center,rows])=>`<section class="pnlcenter"><div class="row"><h2>${esc(center)}</h2><small>${esc(rows[0]?.centerName||'')}</small></div><div class="pnlmodes">${rows.map(modeCell).join('')}</div></section>`).join('')}</div>
    <small>Operating revenue/cost uses signed ledger cashflows of kind pnl, rebate and fee. Deposits, withdrawals and transfers are capital movement, not operating P&amp;L.</small></article>`
 }
-let atlasSourceQuery='',atlasSourceCache={query:null,html:'',at:0}
+let atlasSourceQuery='',atlasSourceCache={query:null,html:'',at:0},atlasSourceRequest=0
 async function loadSources(query='',force=false){
  const el=$('#sources')
  if(!el)return
+ const request=++atlasSourceRequest
  const fresh=!force&&atlasSourceCache.query===query&&Date.now()-atlasSourceCache.at<30000
  if(fresh){el.innerHTML=atlasSourceCache.html;return}
  if(atlasSourceCache.query===query&&atlasSourceCache.html)el.innerHTML=atlasSourceCache.html
@@ -650,9 +651,11 @@ async function loadSources(query='',force=false){
   const active=new Set(data.activeIds||[])
   const profiles=(data.profileCounts||[]).map(item=>`${esc(item.profile)} ${Number(item.count||0)}`).join(' · ')
   const rows=(data.sources||[]).map(source=>`<div class="line row sourceow"><div><b>${esc(source.name)}</b><br><small>${esc(source.id)} · ${esc(source.category)} · ${esc(source.format)} · ${esc(source.profile)}</small></div>${active.has(source.id)?'<span class="tag">ACTIVE</span>':`<button class="tag" data-source-activate="${esc(source.id)}">activate</button>`}</div>`).join('')||'<small>No indexed sources matched.</small>'
+  if(request!==atlasSourceRequest)return
   el.innerHTML=`<small>${Number(data.totalDiscovered||0).toLocaleString()} indexed sources · ${Number(data.activeCount||0)} active · ${Number(data.totalMatches||0).toLocaleString()} matches${query?` for “${esc(query)}”`:''}<br>${profiles}</small>`+rows
   atlasSourceCache={query,html:el.innerHTML,at:Date.now()}
  }catch(error){
+  if(request!==atlasSourceRequest)return
   el.innerHTML=`<small class="negative">Source catalog unavailable: ${esc(error.message)}</small>`
  }
 }
