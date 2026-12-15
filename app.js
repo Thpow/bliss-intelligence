@@ -827,8 +827,11 @@ async function loadSources(query='',force=false){
   const active=new Set(data.activeIds||[])
   const profiles=(data.profileCounts||[]).map(item=>`${esc(item.profile)} ${Number(item.count||0)}`).join(' · ')
   const rows=(data.sources||[]).map(source=>`<div class="line row sourceow"><div><b>${esc(source.name)}</b><br><small>${esc(source.id)} · ${esc(source.category)} · ${esc(source.format)} · ${esc(source.profile)}</small></div>${active.has(source.id)?'<span class="tag">ACTIVE</span>':`<button class="tag" data-source-activate="${esc(source.id)}">activate</button>`}</div>`).join('')||'<small>No indexed sources matched.</small>'
+  const categories=(data.categoryCounts||[]).slice(0,12)
+  const maxCategory=Math.max(1,...categories.map(row=>row.total))
+  const coverage=categories.length?`<div class="sourcecoverage">${categories.map(row=>`<div class="coveragerow" title="${esc(row.category)}: ${row.active} active of ${row.total.toLocaleString()} indexed"><span>${esc(row.category)}</span><div><i style="transform:scaleX(${Math.max(.01,row.total/maxCategory)})"></i><em style="transform:scaleX(${Math.min(1,row.active/Math.max(1,row.total))})"></em></div><b>${row.active}/${row.total.toLocaleString()}</b></div>`).join('')}</div>`:''
   if(request!==atlasSourceRequest)return
-  el.innerHTML=`<small>${Number(data.totalDiscovered||0).toLocaleString()} indexed sources · ${Number(data.activeCount||0)} active · ${Number(data.totalMatches||0).toLocaleString()} matches${query?` for “${esc(query)}”`:''}<br>${profiles}</small>`+rows
+  el.innerHTML=`<small>${Number(data.totalDiscovered||0).toLocaleString()} indexed sources · ${Number(data.activeCount||0)} active · ${Number(data.totalMatches||0).toLocaleString()} matches${query?` for “${esc(query)}”`:''}<br>${profiles}</small>${coverage}`+rows
   atlasSourceCache={query,html:el.innerHTML,at:Date.now()}
  }catch(error){
   if(request!==atlasSourceRequest)return
