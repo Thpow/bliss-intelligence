@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import test from 'node:test'
+import {DUMMY_SLACK_TOKENS,runtimeServiceReady,slackCredentialMode} from '../infra/runtime-evidence.mjs'
 
 const read=(path)=>readFileSync(path,'utf8').replace(/\r\n/g,'\n')
 const compose=read('infra/docker-compose.yml')
@@ -57,6 +58,19 @@ test('slack bridge writes a truthful socket-state heartbeat without claiming del
  assert.match(bridge,/Slack event delivery is not proven/)
  assert.match(compose,/--require-true=socketModeConnected/)
  assert.doesNotMatch(bridge,/socketModeConnected: true/)
+})
+
+test('runtime evidence scopes dummy slack tokens to orchestration rather than socket auth',()=>{
+ const dummy=slackCredentialMode(DUMMY_SLACK_TOKENS)
+ assert.equal(dummy,'dummy-local-orchestration-only')
+ assert.equal(slackCredentialMode({SLACK_BOT_TOKEN:'xoxb-real',SLACK_APP_TOKEN:'xapp-real'}),'operator-credentials')
+ assert.equal(slackCredentialMode({}),'missing-credentials')
+ const restarting={present:true,running:false,restarting:true,restartCount:12,healthy:'unhealthy',restartPolicy:'unless-stopped'}
+ assert.equal(runtimeServiceReady('slack-bridge',restarting,dummy),true)
+ assert.equal(runtimeServiceReady('slack-bridge',restarting,'operator-credentials'),false)
+ assert.equal(runtimeServiceReady('bliss-server',restarting,dummy),false)
+ const healthy={...restarting,running:true,restarting:false,healthy:'healthy'}
+ assert.equal(runtimeServiceReady('bliss-server',healthy,dummy),true)
 })
 
 test('json and underlying-bar health probes validate freshness truthfully',()=>{

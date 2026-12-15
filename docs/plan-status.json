@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-15T19:47:15.787439Z",
+  "updated": "2026-12-15T19:51:39.997502Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -95,8 +95,8 @@
     },
     "M2.2": {
       "status": "blocked",
-      "notes": "Compose implementation and health evidence are strong: one command brings the stack up, required services have restart policies/healthchecks, exit-engine heartbeat runs inside wwv-server with no agent session, and underlying-bar/recorder evidence is mounted into Bliss. The isolated restart-evidence harness now statically verifies production restart policies and proves Docker restart-on-failure with a networkless read-only Alpine canary in a separate project, including cleanup and no secret-bearing inspect output. Formal acceptance remains blocked by M2.1 production host/secrets and real Slack credential validation, not by the local compose evidence path. The local compose runtime now also includes a continuously healthy desk-sync producer: the sas repository is mounted read-only, generated desk snapshots/orders live in a runtime volume, and Bliss consumes them read-only, so Mindstream does not depend on an agent manually refreshing source-tree artifacts.",
-      "updated": "2026-12-15T19:37:26.156520Z"
+      "notes": "Compose implementation and health evidence are strong: one command brings the stack up, required services have restart policies/healthchecks, exit-engine heartbeat runs inside wwv-server with no agent session, and underlying-bar/recorder evidence is mounted into Bliss. The isolated restart-evidence harness now statically verifies production restart policies and proves Docker restart-on-failure with a networkless read-only Alpine canary in a separate project, including cleanup and no secret-bearing inspect output. Formal acceptance remains blocked by M2.1 production host/secrets and real Slack credential validation, not by the local compose evidence path. The local compose runtime now also includes a continuously healthy desk-sync producer: the sas repository is mounted read-only, generated desk snapshots/orders live in a runtime volume, and Bliss consumes them read-only, so Mindstream does not depend on an agent manually refreshing source-tree artifacts. The runtime evidence harness now distinguishes credential-independent orchestration from Slack authentication: with documented local dummy Slack tokens it passes only container presence/restart-policy/restart-activity evidence and labels that scope explicitly, while operator credentials still require a fresh connected Socket Mode heartbeat. A 2026-12-15 local `--no-up` run passed with all required services healthy or, for dummy-token Slack only, restart-active; this strengthens local orchestration evidence without claiming end-to-end Slack auth.",
+      "updated": "2026-12-15T19:51:39.997502Z"
     },
     "M2.3": {
       "status": "blocked",

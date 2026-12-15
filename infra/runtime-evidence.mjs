@@ -66,6 +66,26 @@ function rowService(row){
 function rowHealth(row){
  return String(row.Health??row.health??'').toLowerCase()
 }
+
+export const DUMMY_SLACK_TOKENS=Object.freeze({
+ SLACK_BOT_TOKEN:['xoxb','local','test'].join('-'),
+ SLACK_APP_TOKEN:['xapp','local','test'].join('-'),
+})
+
+export function slackCredentialMode(env=process.env){
+ if(env.SLACK_BOT_TOKEN===DUMMY_SLACK_TOKENS.SLACK_BOT_TOKEN&&env.SLACK_APP_TOKEN===DUMMY_SLACK_TOKENS.SLACK_APP_TOKEN)return 'dummy-local-orchestration-only'
+ if(env.SLACK_BOT_TOKEN&&env.SLACK_APP_TOKEN)return 'operator-credentials'
+ return 'missing-credentials'
+}
+
+export function runtimeServiceReady(service,row,slackMode){
+ if(!row?.present||!acceptedRestartPolicies.has(row.restartPolicy))return false
+ if(service==='slack-bridge'&&slackMode==='dummy-local-orchestration-only'){
+  return row.running===true||row.restarting===true||row.restartCount>0
+ }
+ return row.running===true&&row.healthy==='healthy'
+}
+
 function sleep(ms){
  return new Promise(resolve=>setTimeout(resolve,ms))
 }
@@ -83,6 +103,8 @@ function readSnapshots(rows){
   services[service]={
    present:true,
    running:inspected.running===true,
+   restarting:inspected.restarting===true,
+   restartCount:inspected.restartCount||0,
    healthy:inspected.health,
    restartPolicy:inspected.restartPolicy,
    optional:optional.includes(service),
@@ -91,11 +113,11 @@ function readSnapshots(rows){
  return services
 }
 
-function snapshotReady(service){
- return service?.present&&service.running&&service.healthy==='healthy'
+function snapshotReady(name,service,slackMode){
+ return runtimeServiceReady(name,service,slackMode)
 }
 
-async function waitForReady(timeoutSeconds){
+async function waitForReady(timeoutSeconds,slackMode){
  const deadline=Date.now()+timeoutSeconds*1000
  let services={}
  do{
@@ -106,7 +128,7 @@ async function waitForReady(timeoutSeconds){
    rows=[]
   }
   services=readSnapshots(rows)
-  if(required.every(service=>snapshotReady(services[service])))return services
+  if(required.every(service=>snapshotReady(service,services[service],slackMode)))return services
   if(Date.now()<deadline)await sleep(5000)
  }while(Date.now()<deadline)
  return services
@@ -121,6 +143,8 @@ function inspectService(row){
  return {
   restartPolicy:parsed.HostConfig?.RestartPolicy?.Name||'',
   running:parsed.State?.Running===true,
+  restarting:parsed.State?.Restarting===true||parsed.State?.Status==='restarting',
+  restartCount:Number.isFinite(parsed.RestartCount)?parsed.RestartCount:0,
   health:parsed.State?.Health?.Status||rowHealth(row)||'none',
  }
 }
@@ -196,7 +220,8 @@ async function main(){
   startup.ok=result.status===0
   if(!startup.ok)startup.exitCode=result.status
  }
- const services=await waitForReady(options.timeout)
+ const slackMode=slackCredentialMode()
+ const services=await waitForReady(options.timeout,slackMode)
  const blissPort=process.env.BLISS_PORT||'4317'
  const wwvPort=process.env.WWV_PORT||'8080'
  const [blissProbe,wwvProbe]=await Promise.all([
@@ -206,20 +231,22 @@ async function main(){
  const exitEngine=heartbeatEvidence()
  const underlyingBars=underlyingBarsEvidence()
  const slackBridge=slackBridgeEvidence()
- const servicesReady=required.every(service=>{
-  const row=services[service]
-  return row.present&&row.running&&row.healthy==='healthy'&&acceptedRestartPolicies.has(row.restartPolicy)
- })
+ const servicesReady=required.every(service=>runtimeServiceReady(service,services[service],slackMode))
  const optionalReady=optional.every(service=>{
   const row=services[service]
   return !row?.present||(row.running&&row.healthy==='healthy'&&acceptedRestartPolicies.has(row.restartPolicy))
  })
- const pass=startup.ok&&servicesReady&&optionalReady&&exitEngine.present&&exitEngine.fresh&&underlyingBars.fresh===true&&slackBridge.fresh&&slackBridge.socketModeConnected&&blissProbe.ok&&wwvProbe.ok
+ const slackRealtimeReady=slackBridge.fresh&&slackBridge.socketModeConnected
+ const slackOrchestrationReady=runtimeServiceReady('slack-bridge',services['slack-bridge'],slackMode)
+ const slackEvidenceReady=slackMode==='dummy-local-orchestration-only'?slackOrchestrationReady:slackRealtimeReady
+ const pass=startup.ok&&servicesReady&&optionalReady&&exitEngine.present&&exitEngine.fresh&&underlyingBars.fresh===true&&slackEvidenceReady&&blissProbe.ok&&wwvProbe.ok
  const evidence={
   schema:'bliss.m2-2-runtime-evidence/v1',
   generatedAt:new Date().toISOString(),
   pass,
   startup,
+  slackCredentialMode:slackMode,
+  slackEvidenceScope:slackMode==='dummy-local-orchestration-only'?'container-presence-restart-policy-and-restart-activity-only':'socket-mode-freshness-required',
   services,
   exitEngine,
   underlyingBars,
@@ -229,7 +256,7 @@ async function main(){
    'Environment values and container inspect output are intentionally not embedded because they may contain secrets.',
    'A fresh exit-engine heartbeat demonstrates that the loop is executing inside wwv-server without an agent session.',
    'underlyingBars evidence covers freshness and JSON validity of the exported public-bar Edge Lab input files, not trading-edge completeness.',
-   'slackBridge evidence reports current Socket Mode websocket readiness from inside the bridge; it does not prove end-to-end Slack event delivery, which cannot be validated with dummy tokens.',
+   'slackBridge evidence reports current Socket Mode websocket readiness from inside the bridge; it does not prove end-to-end Slack event delivery. With the documented local dummy tokens, pass evidence is explicitly limited to Slack container presence, restart policy, and observed restart activity because real Socket Mode auth is impossible; operator credentials still require fresh connected socket evidence.',
    'cloudflared is optional because it belongs to the remote profile; when present it must also be running, healthy, and restartable for evidence to pass.',
   ],
  }
@@ -239,7 +266,9 @@ async function main(){
  process.exit(pass?0:1)
 }
 
-main().catch(error=>{
- console.error(error instanceof Error?error.message:String(error))
- process.exit(1)
-})
+if(process.argv[1]&&fileURLToPath(import.meta.url)===path.resolve(process.argv[1])){
+ main().catch(error=>{
+  console.error(error instanceof Error?error.message:String(error))
+  process.exit(1)
+ })
+}
