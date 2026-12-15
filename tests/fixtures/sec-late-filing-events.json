@@ -1,0 +1,44 @@
+{
+  "generatedAt": "2026-12-15T00:05:00.000Z",
+  "worldEvents": [
+    {
+      "entityId": "sec-fixture-issuer-1",
+      "pluginId": "earth.sec-current-nt10k-late-filings",
+      "label": "RAW EDGAR HEADLINE DO NOT REDISTRIBUTE",
+      "timestamp": "2026-12-15T00:00:00.000Z",
+      "facts": {
+        "formType": "NT 10-K",
+        "eventType": "late-filing-notification",
+        "accessionNumber": "0001234567-26-000001",
+        "companyName": "Fixture Example Co",
+        "cik": "0001234567",
+        "summary": "RAW NARRATIVE DO NOT COPY",
+        "url": "https://example.invalid/raw-filing"
+      }
+    },
+    {
+      "entityId": "sec-fixture-issuer-1",
+      "pluginId": "earth.sec-current-nt10q-late-filings",
+      "label": "ANOTHER RAW HEADLINE DO NOT REDISTRIBUTE",
+      "timestamp": "2026-12-15T01:00:00.000Z",
+      "formType": "NT 10-Q",
+      "eventType": "late-filing-notification",
+      "accessionNumber": "0001234567-26-000002",
+      "companyName": "Fixture Example Co",
+      "cik": "0001234567",
+      "summary": "FLATTENED RAW NARRATIVE DO NOT COPY"
+    },
+    {
+      "entityId": "sec-fixture-issuer-1",
+      "pluginId": "earth.sec-current-nt10k-late-filings",
+      "label": "MISCLASSIFIED RAW HEADLINE DO NOT REDISTRIBUTE",
+      "timestamp": "2026-12-15T02:00:00.000Z",
+      "facts": {
+        "formType": "8-K",
+        "eventType": "late-filing-notification",
+        "accessionNumber": "0001234567-26-000003",
+        "companyName": "Fixture Example Co"
+      }
+    }
+  ]
+}

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,readFileSync,rmSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {appendAlertEvents,appendAlertLabel,alertPrecision,alertType,atlasAlertsReport,authorizeApiKey,createRateLimiter,deriveAtlasAlerts,deriveProductAlerts,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,authorizeOperatorToken,readAlertEvents,webhookSignature} from '../atlas/alerts.mjs'
+import {appendAlertEvents,appendAlertLabel,alertPrecision,alertType,atlasAlertsReport,authorizeApiKey,createRateLimiter,deriveAtlasAlerts,deriveProductAlerts,deliverAlertWebhooks,ingestAtlasAlerts,normalizeSecLateFilingInput,parseApiKeys,authorizeOperatorToken,readAlertEvents,readAlertLabels,webhookSignature} from '../atlas/alerts.mjs'
+import {validateContract} from '../contracts/index.mjs'
 
 const policy={default:'deny',sources:{'earth.hormuz-crossings':{license:'CC BY 4.0',attribution:'Fixture attribution'}}}
 const allowedEvent={entityId:'entity-1',pluginId:'earth.hormuz-crossings',label:'Hormuz crossing anomaly',latitude:26,longitude:56,timestamp:'2026-12-14T12:00:00Z',kind:'conflict',severity:.91}
@@ -71,6 +72,35 @@ test('product alerts derive SEC late filings and power spikes without raw payloa
  assert.equal(unsupported.skipped.unsupported,1)
 })
 
+test('SEC late-filing detector uses canonical clean-room inputs and deterministic references',()=>{
+ const fixture=JSON.parse(readFileSync(new URL('./fixtures/sec-late-filing-events.json',import.meta.url),'utf8'))
+ const secPolicy={default:'deny',sources:{'earth.sec-current-nt10k-late-filings':{license:'SEC public filing data',attribution:'SEC attribution'},'earth.sec-current-nt10q-late-filings':{license:'SEC public filing data',attribution:'SEC attribution'}}}
+ const normalized=normalizeSecLateFilingInput(fixture.worldEvents[0])
+ assert.deepEqual(normalized,{formType:'NT 10-K',eventType:'late-filing-notification',accessionNumber:'0001234567-26-000001',companyName:'Fixture Example Co',cik:'0001234567'})
+ const result=deriveProductAlerts(fixture,{policy:secPolicy})
+ assert.equal(result.alerts.length,2)
+ assert.equal(result.skipped.unsupported,1)
+ assert.deepEqual(result.alerts.map(alert=>({severity:alert.severity,sourceRef:alert.sourceRef,message:alert.message,entityRefs:alert.entityRefs})),[
+  {
+   severity:'critical',
+   sourceRef:'atlas:product:sec-late-filing:earth.sec-current-nt10k-late-filings:sec-fixture-issuer-1:0001234567-26-000001',
+   message:'SEC late-filing alert: Fixture Example Co filed NT 10-K. This is a derived corporate-disclosure risk signal; the filing narrative, headlines, links and raw source payload are intentionally omitted. Attribution: SEC attribution',
+   entityRefs:['sec-fixture-issuer-1','earth.sec-current-nt10k-late-filings','0001234567-26-000001','0001234567']
+  },
+  {
+   severity:'warning',
+   sourceRef:'atlas:product:sec-late-filing:earth.sec-current-nt10q-late-filings:sec-fixture-issuer-1:0001234567-26-000002',
+   message:'SEC late-filing alert: Fixture Example Co filed NT 10-Q. This is a derived corporate-disclosure risk signal; the filing narrative, headlines, links and raw source payload are intentionally omitted. Attribution: SEC attribution',
+   entityRefs:['sec-fixture-issuer-1','earth.sec-current-nt10q-late-filings','0001234567-26-000002','0001234567']
+  }
+ ])
+ assert.ok(result.alerts.every(alert=>validateContract('Alert',alert).valid))
+ const legacyEntity=deriveProductAlerts({...fixture,worldEvents:[{...fixture.worldEvents[0],entityId:'0001234567-26-000001'}]},{policy:secPolicy})
+ assert.equal(legacyEntity.alerts[0].sourceRef,'atlas:product:sec-late-filing:earth.sec-current-nt10k-late-filings:0001234567-26-000001')
+ const serialized=JSON.stringify(result.alerts)
+ for(const forbidden of ['RAW EDGAR HEADLINE','ANOTHER RAW HEADLINE','RAW NARRATIVE','FLATTENED RAW NARRATIVE','example.invalid/raw-filing'])assert.ok(!serialized.includes(forbidden),forbidden)
+})
+
 test('alert append validates contracts and dedupes by sourceRef',()=>{
  const dir=tmpdirPath()
  try{
@@ -107,8 +137,11 @@ test('operator labels append safely and compute per-type precision from latest l
  assert.equal(sec.falsePositive,0)
  assert.equal(sec.precision,1)
  assert.deepEqual(alertPrecision(report.alerts,[])[0].unlabeled,1)
+ const labelRows=readAlertLabels(dir)
+ assert.equal(validateContract('AlertLabel',labelRows.at(-1)).valid,true)
  assert.throws(()=>appendAlertLabel(dir,{alertId:alerts[0].id,label:'bad'}),/label must/)
  assert.throws(()=>appendAlertLabel(dir,{alertId:'missing',label:'unclear'}),/not found/)
+ assert.throws(()=>appendAlertLabel(dir,{alertId:alerts[0].id,label:'true_positive',at:'not-a-date'}),/invalid alert label/)
 })
 
 test('atlas ingest fetches internal wwv intelligence and stores derived alerts',async()=>{

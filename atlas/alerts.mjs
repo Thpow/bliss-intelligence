@@ -50,6 +50,56 @@ function isProductAlertSource(pluginId){
   ||pluginId==='earth.hormuz-transit-crossings'
 }
 
+const secLateFilingAliases={
+ formType:['formType','form_type','form'],
+ eventType:['eventType','event_type'],
+ accessionNumber:['accessionNumber','accession_number','accession'],
+ companyName:['companyName','company_name','issuerName','issuer_name'],
+ cik:['cik','CIK'],
+ ticker:['ticker','symbol'],
+ filingDate:['filingDate','filing_date','filedAt','filed_at']
+}
+
+function cleanText(value,maxLength=160){
+ if(typeof value==='number'||typeof value==='boolean')return String(value)
+ if(typeof value!=='string')return null
+ const text=value.replace(/\s+/g,' ').trim()
+ return text?text.slice(0,maxLength):null
+}
+
+function aliasedFact(event,aliases,maxLength=160){
+ const facts=event?.facts&&typeof event.facts==='object'?event.facts:{}
+ for(const key of aliases){
+  const value=cleanText(facts[key],maxLength)
+  if(value)return value
+ }
+ for(const key of aliases){
+  const value=cleanText(event?.[key],maxLength)
+  if(value)return value
+ }
+ return null
+}
+
+export function normalizeSecLateFilingInput(event){
+ const normalized={}
+ for(const [key,aliases] of Object.entries(secLateFilingAliases)){
+  const value=aliasedFact(event,aliases,key==='companyName'?120:160)
+  if(value)normalized[key]=value
+ }
+ return normalized
+}
+
+function isCanonicalSecLateFiling(input){
+ const form=String(input.formType||'').toUpperCase().replace(/\s+/g,' ').trim()
+ if(['NT 10-K','NT 10-Q','NT 10-K/A','NT 10-Q/A'].includes(form))return true
+ const eventType=String(input.eventType||'').toLowerCase().replace(/[ _]+/g,'-')
+ return !form&&eventType==='late-filing-notification'
+}
+
+function referencePart(value,fallback='unreferenced'){
+ return String(value||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,80)||fallback
+}
+
 export function deriveAtlasAlerts(snapshot,{policy=loadSourcePolicy(),minEventSeverity=.7,minCorrelationStrength=.75}={}){
  const alerts=[]
  const skipped={notRedistributable:0,belowThreshold:0,unverifiable:0}
@@ -127,15 +177,18 @@ export function deriveProductAlerts(snapshot,{policy=loadSourcePolicy(),powerSpi
   const at=iso(event.timestamp)||iso(snapshot?.generatedAt||snapshot?.generated_at)
   const entityId=event.entityId||event.entity_id
   if(isSecLate){
-   const form=String(fact(event,'formType')||'')
-   const eventType=String(fact(event,'eventType')||'')
-   if(!form.startsWith('NT ')&&eventType!=='late-filing-notification'){skipped.unsupported++;continue}
+   const input=normalizeSecLateFilingInput(event)
+   if(!entityId||!isCanonicalSecLateFiling(input)){skipped.unsupported++;continue}
+   const form=String(input.formType||'').toUpperCase().replace(/\s+/g,' ').trim()
    const annual=form.includes('10-K')
+   const accessionRef=input.accessionNumber?referencePart(input.accessionNumber):''
+   const sourceIdentity=accessionRef&&!String(entityId).includes(accessionRef)?`${entityId}:${accessionRef}`:String(entityId)
+   const subject=input.companyName||(input.cik?`issuer CIK ${input.cik}`:input.accessionNumber?`accession ${input.accessionNumber}`:'a watched issuer')
    alerts.push(makeAlert({
-    at,centerId:'PC2',mode:'paper',sourceRef:`atlas:product:sec-late-filing:${pluginId}:${entityId}`,
+    at,centerId:'PC2',mode:'paper',sourceRef:`atlas:product:sec-late-filing:${pluginId}:${sourceIdentity}`,
     severity:annual?'critical':'warning',
-    message:`SEC late-filing alert: ${event.label||entityId} filed ${form||'a 12b-25 notification'}. This is a derived corporate-disclosure risk signal; the filing narrative and raw source payload are intentionally omitted. Attribution: ${policyEntry.attribution}`,
-    entityRefs:[entityId,pluginId,String(fact(event,'accessionNumber')||'')].filter(Boolean)
+    message:`SEC late-filing alert: ${subject} filed ${form||'a 12b-25 late-filing notification'}. This is a derived corporate-disclosure risk signal; the filing narrative, headlines, links and raw source payload are intentionally omitted. Attribution: ${policyEntry.attribution}`,
+    entityRefs:[entityId,pluginId,input.accessionNumber,input.cik,input.ticker].filter(Boolean)
    }))
    continue
   }
@@ -212,7 +265,20 @@ export function appendAlertLabel(dir,{alertId,label,operator='operator:web',at=n
  if(!alert)throw Error('atlas alert not found')
  if(!['true_positive','false_positive','unclear'].includes(label))throw Error('label must be true_positive, false_positive or unclear')
  mkdirSync(dir,{recursive:true})
- const row={schemaVersion:1,id:`label_${hash(`${alertId}:${label}:${at}`).slice(0,24)}`,at,alertId,label,operator:String(operator||'operator:web').slice(0,120)}
+ const row={
+  schemaVersion:1,
+  id:`label_${hash(`${alertId}:${label}:${at}`).slice(0,24)}`,
+  at,
+  centerId:alert.centerId,
+  mode:alert.mode,
+  source:'atlas-alert-labeler',
+  sourceRef:`atlas-alert:${alertId}`,
+  alertId,
+  label,
+  operator:String(operator||'operator:web').slice(0,120)
+ }
+ const validation=validateContract('AlertLabel',row)
+ if(!validation.valid)throw Error(`invalid alert label: ${validation.errors.join('; ')}`)
  appendFileSync(join(dir,'labels.jsonl'),`${JSON.stringify(row)}\n`)
  return row
 }
