@@ -357,18 +357,22 @@ function steer(){
     <div class="scroll">${box.map(m=>`<div class="line"><small>${m.priority?'<b class="gold">HIGH</b> ':''}${time(m.time)}</small> ${esc(m.preview)}</div>`).join('')||'<small>Inbox empty. File here, drop a .md in mailbox/inbox/, or use “@Meridian steer: …” in Slack.</small>'}</div></article>`
 }
 function workspaceNote(entry){
- if(!entry)return '<p>Select a neuron to read the sealed memory note.</p>'
+ if(!entry)return '<div class="noteempty"><b>AWAITING FIRST SEALED ENTRY</b><span>The hash chain is empty in this workspace snapshot; no synthetic memory is shown.</span><div><i>CAPTURE</i><i>SEAL</i><i>RECALL</i><i>CITE</i></div></div>'
  const body=esc(entry.body||entry.excerpt)
  const highlighted=workspaceTerms.reduce((text,term)=>text.replace(new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\b`,'gi'),match=>`<mark>${match}</mark>`),body)
  return `<div class="row"><small>ENTRY ${esc(entry.shortId)} / ${esc(entry.region)} / ${esc(entry.provenance)}</small><span class="tag">${new Date(entry.at).toLocaleDateString()}</span></div>
  <div class="page workspacetext"><p>${highlighted}</p></div><small>full entry ${esc(entry.id)}</small>`
 }
+const workspacePrompts=['What did the evidence engine reject most recently?','Summarize the newest geo-intelligence evidence.','What blocks the next master-plan gate?']
 function workspaceView(){
+ const entries=brain?.entries||[]
+ const selectedEntry=selectedBrainId?entries.find(entry=>entry.id===selectedBrainId):entries.at(-1)
  const messages=workspaceChat.map(message=>`<div class="chatmsg ${message.role}"><small>${message.role==='user'?'OPERATOR':'MERIDIAN'} · ${new Date(message.at).toLocaleTimeString()}</small><p>${esc(message.text)}</p>${message.citations?.length?`<div class="citations">${message.citations.map(id=>`<button class="citation" data-cite="${esc(id)}">entry:${esc(id.slice(0,12))}</button>`).join('')}</div>`:''}</div>`).join('')
+ const emptyChat=`<div class="chatzero"><div class="chatcore"><i></i><i></i><b>SEALED<br>MIND<br>ONLINE</b></div><p>Ask across the hash-chained corpus. Answers pack ranked evidence under a token budget and cite full entry ids — no ungrounded memory.</p><div class="chatprompts">${workspacePrompts.map((prompt,index)=>`<button type="button" data-workspace-prompt="${index}">${esc(prompt)}</button>`).join('')}</div></div>`
  return `<article class="workspaceview"><div class="row"><h2>Obsidian workspace</h2><small>BRAIN + NOTE + CORPUS-GROUNDED CHAT</small></div>
- <div class="workgrid"><section class="workbrain"><h3>Living corpus</h3><canvas id="workspacebrain"></canvas><small>pan/zoom · click a neuron</small></section>
- <section class="worknote"><h3>Sealed note</h3><div id="workspacenote">${workspaceNote(selectedBrainId?brain?.entries.find(entry=>entry.id===selectedBrainId):null)}</div></section>
- <section class="workchat"><h3>Agent chat</h3><div id="chatlog" class="chatlog">${messages||'<div class="chatmsg assistant"><small>MERIDIAN</small><p>Ask about the sealed corpus. Answers pack ranked excerpts under a token budget and cite full entry ids.</p></div>'}</div><form id="workspaceask"><input name="query" required maxlength="600" placeholder="Ask the corpus…"><button class="primary">Ask</button></form></section></div></article>`
+ <div class="workgrid"><section class="workbrain"><h3>Living corpus</h3><canvas id="workspacebrain"></canvas><small>${entries.length?`latest ${Math.min(180,entries.length).toLocaleString()} of ${entries.length.toLocaleString()} entries`:'awaiting first sealed entry'} · pan/zoom · click a neuron</small></section>
+ <section class="worknote"><h3>Sealed note</h3><div id="workspacenote">${workspaceNote(selectedEntry)}</div></section>
+ <section class="workchat"><h3>Agent chat</h3><div id="chatlog" class="chatlog">${messages||emptyChat}</div><form id="workspaceask"><input name="query" required maxlength="600" placeholder="Ask the corpus…"><button class="primary">Ask</button></form></section></div></article>`
 }function strataView(){
  const report=strataJournal||{trips:[],summary:{},coach:{}}
  const cards=report.trips.map((trip,index)=>`<button class="tradecard grade${trip.grade}" data-theory="${esc(trip.theoryId)}" data-focus-key="trade-${index}-${esc(trip.theoryId)}"><span class="grade">${trip.grade}</span><b>${esc(trip.underlying)} / ${esc(trip.strategy.replaceAll('_',' '))}</b><small>${esc(trip.theoryId)} · ${esc(trip.mode)} · ${esc(trip.outcome)} · ${trip.brokerVerified===false?'UNVERIFIED INTENT':'BROKER FILL'}</small><em>${trip.r}R · ${usd(trip.netPnlUsd)}</em><span class="tag">THEORY NOTE</span></button>`).join('')
@@ -1766,8 +1770,9 @@ function draw(){
   if($('#sources'))loadSources(atlasSourceQuery)
   if($('#mindgraph'))mindgraph($('#mindgraph'))
   if($('#workspacebrain')){
-   paintBrain($('#workspacebrain'),brain,entry=>{selectedBrainId=entry.id;$('#workspacenote').innerHTML=workspaceNote(entry)},selectedBrainId)
-   const selectedEntry=brain?.entries.find(entry=>entry.id===selectedBrainId)
+   const workspaceBrain=brain?{...brain,entries:(brain.entries||[]).slice(-180)}:brain
+   paintBrain($('#workspacebrain'),workspaceBrain,entry=>{selectedBrainId=entry.id;$('#workspacenote').innerHTML=workspaceNote(entry)},selectedBrainId)
+   const selectedEntry=brain?.entries.find(entry=>entry.id===selectedBrainId)||brain?.entries.at(-1)
    if(selectedEntry)$('#workspacenote').innerHTML=workspaceNote(selectedEntry)
   }
   if($('#nebulatorus'))paintTorus($('#nebulatorus'))
@@ -1809,6 +1814,11 @@ document.onclick=e=>{
   if(b.newMission!=null)mission()
   if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());resetViewData();load(true);scrollTo(0,0)}
   if(b.cite){selectedBrainId=b.cite;render();return}
+  if(b.workspacePrompt!=null){
+   const form=$('#workspaceask'),input=form?.querySelector('input[name="query"]')
+   if(form&&input){input.value=workspacePrompts[+b.workspacePrompt]||'';form.requestSubmit()}
+   return
+  }
   if(b.theory)openTheory(b.theory)
   if(b.atlasEntity!=null)openAtlasEntity(state.desk.events[+b.atlasEntity])
   if(b.streamId)openStreamTrace(b.streamId)
