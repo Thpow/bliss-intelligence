@@ -30,6 +30,10 @@ test('visual verification isolates workspace state and handles CLI paths robustl
  assert.ok(source.includes("process.removeListener('SIGINT',interrupt)"))
  assert.ok(source.includes('baseUrl:arg(\'url\')'))
  assert.ok(source.includes('${baseUrl||`http://127.0.0.1:${port}`}/'))
+ assert.ok(source.includes('screenshotDurationMs'))
+ assert.ok(source.includes('domDurationMs'))
+ assert.ok(source.includes('wallDurationMs'))
+ assert.ok(source.includes('Math.max(screenshotDurationMs,domDurationMs)'),'the <=5s cockpit gate must measure one page load, not two independent proof captures added together')
 })
 
 test('verification workspace fallback preserves sibling context and removes the whole sandbox',t=>{
