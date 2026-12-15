@@ -737,7 +737,8 @@ async function openAtlasEntity(entity){
  }catch(err){error(err)}
 }
 function unified(canvas){
-  const {ctx:c,w,h}=surface(canvas)
+  const denseInput=(state.desk?.events||[]).length>40
+  const {ctx:c,w,h}=surface(canvas,{maxDpr:denseInput?1:Infinity})
   const d=state.desk,m=state.market
   const proj=d3.geoNaturalEarth1().fitExtent([[10,10],[w-10,h-10]],{type:'Sphere'})
   const palette=['#87efc0','#81bdf7','#f7ba7c','#df8c88','#ece5ad','#bba1ff']
@@ -825,8 +826,9 @@ function unified(canvas){
   }
 
   const staticCanvas=document.createElement('canvas')
-  staticCanvas.width=w;staticCanvas.height=h
+  staticCanvas.width=canvas.width;staticCanvas.height=canvas.height
   const staticContext=staticCanvas.getContext('2d')
+  staticContext.scale(canvas.width/w,canvas.height/h)
   const path=d3.geoPath(proj,staticContext)
   let staticKey=''
   function paintStatic(){
@@ -889,7 +891,7 @@ function unified(canvas){
     const key=[w,h,d.date,d.geoVersion,pts.length,ring.length,layers.world,layers.mind,layers.routes,dense].join(':')
     if(key!==staticKey){paintStatic();staticKey=key}
     c.clearRect(0,0,w,h)
-    c.drawImage(staticCanvas,0,0)
+    c.drawImage(staticCanvas,0,0,w,h)
     if(layers.routes&&!dense&&!reduced){
       for(const route of routes){
         const u=(now/1600+route.i*.13)%1,v=1-u
@@ -1200,8 +1202,8 @@ function render(){
   }
   draw()
 }
-function surface(canvas){
-  const w=canvas.clientWidth,h=canvas.clientHeight,d=devicePixelRatio
+function surface(canvas,{maxDpr=Infinity}={}){
+  const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio,maxDpr)
   canvas.width=w*d;canvas.height=h*d
   const ctx=canvas.getContext('2d')
   ctx.scale(d,d)
