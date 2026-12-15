@@ -152,3 +152,9 @@ test('source constellation activation uses signed wwv service routes',()=>{
  assert.match(server,/api\/service\/data-sources\/catalog/)
  assert.match(server,/api\/service\/data-sources\/\$\{encodeURIComponent\(data\.id\)\}\/activate/)
 })
+
+test('compose enables a curated multi-domain geo fabric without activating the whole catalog',()=>{
+ const compose=readFileSync(new URL('../infra/docker-compose.yml',import.meta.url),'utf8')
+ for(const id of ['earth.polymarket-global-recession-risk','earth.kalshi-pce-inflation-markets','earth.us-import-friction-board','earth.hackernews-cyber-threats','earth.ripe-atlas-probes','earth.guardian-world-news','earth.defenseone-security-news'])assert.ok(compose.includes(id),id)
+ assert.ok(compose.includes('WWV_DATA_SOURCE_PROFILE: on-demand'))
+})
