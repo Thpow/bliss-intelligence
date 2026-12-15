@@ -514,6 +514,19 @@ function nebulaData(){
   return nebulaReport({orders,cashflows})
  }finally{db.close()}
 }
+function readSasDeskSnapshot(){
+ try{
+  const file=process.env.SAS_DESK_LATEST||'/sas-intelligence/latest.md'
+  if(!existsSync(file))return {}
+  const text=readFileSync(file,'utf8')
+  const section=text.split('## Open positions')[1]?.split(/\n##/)[0]||''
+  const rows=[...section.matchAll(/^- .*?units=([\d.]+) cost=\$([\d.]+) value=([\d.]+) pnl=(-?[\d.]+)%/gm)].map(match=>({units:+match[1],cost:+match[2],value:+match[3],pnlPct:+match[4]}))
+  const cost=rows.reduce((sum,row)=>sum+row.cost,0)
+  const value=rows.reduce((sum,row)=>sum+row.value,0)
+  return {openCount:rows.length,openCostUsd:cost,openValueUsd:value,openPnlPct:cost?(value-cost)/cost*100:0,generatedAt:text.match(/\d{4}-\d\d-\d\dT[\d:.]+Z/)?.[0]||null}
+ }catch{return {}}
+}
+
 function readJsonIfExists(file){
  try{return existsSync(file)?JSON.parse(readFileSync(file,'utf8')):{}}
  catch{return {}}
@@ -528,7 +541,7 @@ function enginesData(){
  }finally{db.close()}
  const m=market(),geo=deskData()
  const revenue=outlets({market:m,desk:geo,jobs:state.jobs})
- return engineCockpits({outlets:revenue.outlets,pnlEntries:pnl.entries,allocationRows:allocationReport().rows,pipeline,mindstream:currentMindstream(),strata:strataData(),nebula:nebulaData(),atlasAlerts:atlasAlertsReport('runtime/atlas-alerts'),recorder:readJsonIfExists(process.env.MOONEY_RECORDER_REPORT||'/mooney-recorder/gap-report.json')})
+ return engineCockpits({outlets:revenue.outlets,pnlEntries:pnl.entries,allocationRows:allocationReport().rows,pipeline,mindstream:currentMindstream(),strata:strataData(),nebula:nebulaData(),atlasAlerts:atlasAlertsReport('runtime/atlas-alerts'),recorder:readJsonIfExists(process.env.MOONEY_RECORDER_REPORT||'/mooney-recorder/gap-report.json'),deskSnapshot:readSasDeskSnapshot()})
 }
 
 async function action(path,data){

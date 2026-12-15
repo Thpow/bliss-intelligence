@@ -15,7 +15,7 @@ export function outletProgress(outlet){
  return clamp(status*.72+delivery*.28)
 }
 
-export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipeline={},mindstream={},strata={},nebula={},atlasAlerts={},recorder={},now=new Date()}={}){
+export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipeline={},mindstream={},strata={},nebula={},atlasAlerts={},recorder={},deskSnapshot={},now=new Date()}={}){
  return Object.entries(ENGINE_META).map(([centerId,meta])=>{
   const linked=outlets.filter(outlet=>meta.outlets.includes(outlet.id))
   const allocation=allocationRows.filter(row=>row.centerId===centerId)
@@ -44,10 +44,12 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
   }else if(meta.key==='desk'){
    const count=Number(strata.summary?.count||0)
    const meanR=Number(strata.summary?.meanR||0)
-   activity=clamp(count/10)
-   progress=clamp(outletGate*.55+(meanR>0?.35:meanR===0?.15:0)+activity*.1)
-   metric=`${count} round trips · mean ${meanR}R`
-   next=meanR>0?'Review scale only through expectancy approval.':'Fix negative expectancy before scaling; inspect attribution splits.'
+   const openCount=Number(deskSnapshot.openCount||0)
+   const openPnlPct=Number(deskSnapshot.openPnlPct||0)
+   activity=clamp(count/10+openCount/4)
+   progress=clamp(outletGate*.45+(meanR>0?.3:meanR===0?.12:0)+clamp(count/10)*.15+(openCount?.18:0))
+   metric=`${count} round trips · mean ${meanR}R · ${openCount} open ${openCount?`(${openPnlPct>=0?'+':''}${Math.round(openPnlPct*10)/10}% unrlzd)`:''}`
+   next=count?meanR>0?'Review scale only through expectancy approval.':'Fix negative expectancy before scaling; inspect attribution splits.':openCount?'Manage the live open book honestly; closed round trips are still required before expectancy or coach conclusions.':'Produce the first closed round trip before judging expectancy.'
   }else if(meta.key==='maker'){
    const count=Number(nebula.summary?.pointCount||0)
    const pnl=Number(nebula.summary?.realizedPnlUsd||0)
