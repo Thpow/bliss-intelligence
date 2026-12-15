@@ -43,3 +43,24 @@ test('kalshi evidence falls back to the read-only recorder mount',()=>{
  assert.ok(runner.includes('edgeDatasetFile(meta,dataDir)'))
  assert.ok(runner.includes('KALSHI_MAKER_DATA'))
 })
+
+
+test('harness methodology version invalidates unchanged data hashes exactly once',()=>{
+ const dir=tempdir()
+ try{
+  const dataDir=join(dir,'data');mkdirSync(dataDir)
+  writeFileSync(join(dataDir,'spy-rules.json'),JSON.stringify(rows()))
+  const options={dataDir,corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),stateFile:join(dir,'runner.json'),now:new Date('2026-02-01T00:00:00Z')}
+  const first=scanEdgeEvidence(options)
+  assert.equal(first.harnessVersion,'stress-gates-v1')
+  const state=JSON.parse(readFileSync(join(dir,'runner.json'),'utf8'))
+  assert.equal(state.datasets['spy-rules'].harnessVersion,'stress-gates-v1')
+  state.datasets['spy-rules'].harnessVersion='pre-stress'
+  writeFileSync(join(dir,'runner.json'),JSON.stringify(state))
+  const second=scanEdgeEvidence({...options,now:new Date('2026-02-01T01:00:00Z')})
+  assert.equal(second.ran.length,1)
+  const third=scanEdgeEvidence({...options,now:new Date('2026-02-01T02:00:00Z')})
+  assert.equal(third.ran.length,0)
+  assert.equal(third.skipped[0].reason,'unchanged')
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
