@@ -523,7 +523,7 @@ function enginesData(){
  }finally{db.close()}
  const m=market(),geo=deskData()
  const revenue=outlets({market:m,desk:geo,jobs:state.jobs})
- return engineCockpits({outlets:revenue.outlets,pnlEntries:pnl.entries,allocationRows:allocationReport().rows,pipeline,mindstream:currentMindstream(),strata:strataData(),nebula:nebulaData()})
+ return engineCockpits({outlets:revenue.outlets,pnlEntries:pnl.entries,allocationRows:allocationReport().rows,pipeline,mindstream:currentMindstream(),strata:strataData(),nebula:nebulaData(),atlasAlerts:atlasAlertsReport('runtime/atlas-alerts')})
 }
 
 async function action(path,data){
