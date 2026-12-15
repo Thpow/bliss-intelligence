@@ -5,6 +5,7 @@ import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,readdirSync,s
 import {dirname,resolve} from 'node:path'
 import {atlas,desk,deskFromIntelligence,history,replay,symbols} from './market.mjs'
 import {fetchEntitySnapshot,fetchWwvHealth,fetchWwvService} from './wwv-service.mjs'
+import {activationAdvisor} from './atlas-source-advisor.mjs'
 import {geoEntityEvidenceBody,geoEntityRef,normalizeGeoEntity} from './geo/entity-evidence.mjs'
 import {syncAtlasSourceEvidence} from './corpus/atlas-sources.mjs'
 import {notes,saveNote,recall,search} from './memory.mjs'
@@ -909,7 +910,8 @@ createServer(async(req,res)=>{
        else if(row.stale)healthCounts.stale++
        else healthCounts.flowing++
       }
-      return res.end(JSON.stringify({sources,totalMatches,limit,offset,totalDiscovered:catalog.totalDiscovered||0,activeCount:catalog.activeCount||0,inactiveCount:catalog.inactiveCount||0,activeIds:catalog.activeIds||[],profileCounts:catalog.profileCounts||[],categoryCounts,healthCounts,healthError:health?.error||null}))
+      const advisor=activationAdvisor(catalog,{limit:8})
+      return res.end(JSON.stringify({sources,totalMatches,limit,offset,totalDiscovered:catalog.totalDiscovered||0,activeCount:catalog.activeCount||0,inactiveCount:catalog.inactiveCount||0,activeIds:catalog.activeIds||[],profileCounts:catalog.profileCounts||[],categoryCounts,healthCounts,activationAdvisor:advisor,healthError:health?.error||null}))
     }
     if(req.method==='GET'&&path==='/graph') return res.end(JSON.stringify({nodes,links}))
     if(req.method==='GET'&&path==='/brain')return res.end(JSON.stringify(brainPayload('runtime/corpus')))
