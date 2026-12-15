@@ -1457,6 +1457,7 @@ function mindgraph(canvas){
   document.querySelectorAll('#mkinds [data-c]').forEach(el=>el.style.color=el.dataset.c)
   let hover=null,drag=null
   const overviewLabels=new Set([...mindnodes].sort((a,b)=>b.deg-a.deg||a.n.name.localeCompare(b.n.name)).slice(0,10))
+  const overviewLabelKinds=new Set(['Notebook','Agents','Corpus'])
   const toWorld=e=>({x:(e.offsetX-w*.06-mindcam.x)/mindcam.k,y:(e.offsetY-h*.5-mindcam.y)/mindcam.k})
   function paint(){
     c.clearRect(0,0,w,h)
@@ -1480,22 +1481,37 @@ function mindgraph(canvas){
       c.beginPath();c.arc(x.x,x.y,r,0,Math.PI*2);c.fill()
     }
     c.globalCompositeOperation='source-over'
-    const labelBoxes=[]
+    c.restore()
+    const candidates=[]
     for(const x of mindnodes){
       if(mindhidden.has(x.n.kind))continue
       const hot=mindmatches.has(x.n.name.toLowerCase()),sel=mindsel===x.n.name
       const r=Math.min(7,(1.4+Math.sqrt(x.deg)*1.2)*(hot?1.9:1)*(sel?1.7:1))
-      const structural=mindcam.k<.9?overviewLabels.has(x):x.deg>=3
-      const label=x.n.name.slice(0,38)
-      const screenX=w*.06+mindcam.x+x.x*mindcam.k,screenY=h*.5+mindcam.y+x.y*mindcam.k,width=Math.min(220,label.length*6.2)
-      const crowded=labelBoxes.some(box=>Math.abs(screenX-box.x)<(width+box.width)/2+8&&Math.abs(screenY-box.y)<11)
-      if((structural&&!crowded)||hot||sel||x===hover){
-        c.fillStyle=x===hover||sel?'#eaf6f4':kc(x.n);c.font=`${10/mindcam.k}px Consolas,monospace`
-        c.fillText(label,x.x+r+2,x.y+3)
-        labelBoxes.push({x:screenX,y:screenY,width})
-      }
+      const structural=mindcam.k<.9?overviewLabels.has(x)&&overviewLabelKinds.has(x.n.kind):x.deg>=3
+      if(!structural&&!hot&&!sel&&x!==hover)continue
+      const screenX=w*.06+mindcam.x+x.x*mindcam.k,screenY=h*.5+mindcam.y+x.y*mindcam.k
+      if(screenX<-30||screenX>w+30||screenY<-20||screenY>h+20)continue
+      candidates.push({node:x,x:screenX,y:screenY,r:r*mindcam.k,label:x.n.name.slice(0,38),color:x===hover||sel?'#eaf6f4':kc(x.n)})
     }
-    c.restore()
+    c.font='10px Consolas,monospace'
+    for(const item of candidates)item.width=Math.min(220,c.measureText(item.label).width)
+    candidates.sort((a,b)=>a.y-b.y||a.x-b.x)
+    const placed=[]
+    for(const item of candidates){
+     let x=Math.max(6,Math.min(item.x+item.r+5,w-item.width-8)),y=Math.max(12,Math.min(item.y+3,h-6))
+     for(let guard=0;guard<24;guard++){
+      const hit=placed.find(box=>x<box.x+box.width+7&&x+item.width+7>box.x&&y<box.y+11&&y+11>box.y)
+      if(!hit)break
+      y=hit.y+11
+     }
+     if(y>h-5)continue
+     if(Math.abs(y-item.y)>2||Math.abs(x-(item.x+item.r+5))>2){
+      c.strokeStyle=item.color+'44';c.lineWidth=.8;c.beginPath();c.moveTo(item.x,item.y);c.lineTo(x-2,y-3);c.stroke()
+     }
+     c.fillStyle='rgba(3,8,13,.72)';c.fillRect(x-3,y-9,item.width+6,12)
+     c.fillStyle=item.color;c.fillText(item.label,x,y)
+     placed.push({x,y,width:item.width})
+    }
   }
   paint();mindrepaint=paint
   canvas.onpointermove=e=>{
