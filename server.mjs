@@ -292,7 +292,7 @@ function launch({brief,provider,model,team,parent,eventId,outlet,secretKeys}){
   if(parent&&(!previous.length||previous.some(j=>active(j)||j.symbol!==snapshot.symbol)))throw Error('Wait for the previous team and check ticker')
   const quotaDecision=governorDecision(quotaFile,'agent-job',{manual:true})
   if(!quotaDecision.allow||!canSpendUnits(quotaDecision.status,team.length))throw Error(quotaDecision.reason==='daily agent budget exhausted'?quotaDecision.reason:'daily agent budget exhausted')
-  recordCycle(quotaFile,'agent-job',{units:team.length})
+  recordCycle(quotaFile,'agent-job',{units:team.length,manual:true})
   const handoff=previous.filter(j=>j.status==='complete').map(j=>j.id)
   for(const role of team.sort((a,b)=>Number(a==='Risk')-Number(b==='Risk'))){
     const id=randomUUID().slice(0,12),symbol=snapshot.symbol
@@ -315,7 +315,7 @@ function quotaSnapshot(now=new Date()){
 function governCycle(cycle,{manual=false}={}){
  const decision=governorDecision(quotaFile,cycle,{manual})
  if(!decision.allow)return decision
- return {...decision,status:recordCycle(quotaFile,cycle,{units:0})}
+ return {...decision,status:recordCycle(quotaFile,cycle,{units:0,manual})}
 }
 const pulseInfo={lastRun:null,topic:null,newCount:0,brief:null,error:null,batch:null}
 async function runPulse(launchJob=true,{manual=false}={}){

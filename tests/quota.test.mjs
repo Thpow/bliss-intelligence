@@ -4,6 +4,7 @@ import {mkdtempSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmp} from './helpers/tmp.mjs'
 import {canSpendUnits,governorDecision,marketMinute,offHoursWakeDue,recordCycle,recordOffHoursWake,withinMarketHours} from '../quota.mjs'
+import {quotaEvidence} from '../tools/quota-evidence.mjs'
 
 test('team spend is atomic against the daily cap',()=>{
  assert.equal(canSpendUnits({unitsUsed:39,dailyUnitCap:40},1),true)
@@ -48,4 +49,27 @@ test('quota governor restricts automatic work to market hours',()=>{
  assert.equal(off.allow,false)
  const manual=governorDecision(join(dir,'quota.json'),'heartbeat',{now:new Date('2026-12-13T15:00:00Z'),manual:true})
  assert.equal(manual.allow,true)
+})
+
+
+test('quota events prove budget-file updates and preserve manual/automatic separation',()=>{
+ const dir=mkdtempSync(join(tmp(),'quota-'))
+ const file=join(dir,'quota.json')
+ const monday=new Date('2026-12-14T14:30:00Z')
+ recordCycle(file,'pulse',{now:monday,units:0,manual:false})
+ recordCycle(file,'agent-job',{now:monday,units:2,manual:true})
+ const evidence=quotaEvidence(JSON.parse(readFileSync(file,'utf8')),{now:monday})
+ assert.equal(evidence.cycleEvents,2)
+ assert.equal(evidence.budgetFileUpdatedEveryCycle,true)
+ assert.equal(evidence.automaticMarketHoursViolations.length,0)
+ assert.equal(evidence.coverage.find(row=>row.cycle==='agent-job').events,1)
+ assert.equal(evidence.zeroQuotaExhaustionSoFar,true)
+ assert.equal(evidence.acceptance.status,'insufficient-history')
+})
+
+test('quota evidence flags automatic off-window cycles without hiding them',()=>{
+ const monday=new Date('2026-12-14T14:30:00Z')
+ const evidence=quotaEvidence({dailyUnitCap:40,days:{'2026-12-14':{units:0,cycles:{pulse:1}}},events:[{kind:'cycle',at:'2026-12-13T15:00:00Z',day:'2026-12-13',cycle:'pulse',units:0,manual:false}]},{now:monday})
+ assert.equal(evidence.automaticMarketHoursViolations[0].kind,'automatic-cycle-outside-market-hours')
+ assert.equal(evidence.budgetFileUpdatedEveryCycle,true)
 })
