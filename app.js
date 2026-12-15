@@ -97,7 +97,10 @@ async function load(force=true){
     if(view==='Strata')strataJournal=await api('strata')
     if(view==='Mindstream')[mindstreamData,mindstreamIngestData]=await Promise.all([api('mindstream'),api('mindstream-ingest')])
     if(view==='Nebula'&&!window.__nebulaBench?.active)nebulaData=await api('nebula')
-    if(view==='Engines')engineData=await api('engines')
+    if(view==='Engines'){
+      const [engines,plan]=await Promise.all([api('engines'),api('plan-status')])
+      engineData=engines;engineData.plan=plan
+    }
     if(view==='Pipeline')pipeline=await api('pipeline')
     if(view==='Budget')budgetGate=await api('budgets')
     if(view==='Overview'||view==='Pnl')pnlBoard=await api('pnl')
@@ -767,10 +770,14 @@ function paintSpiral(canvas){
 function enginesView(){
  const engines=engineData?.engines||[]
  const evidence=engineData?.evidence||{datasets:[],verdicts:[]}
+ const plan=engineData?.plan||{groups:[],tasks:[]}
+ const missionRows=(plan.groups||[]).map(group=>`<div class="missionrow"><span>${esc(group.id)}</span><div><i style="transform:scaleX(${group.total?group.completed/group.total:0})"></i></div><b>${group.completed}/${group.total}</b><small>${group.inProgress?group.inProgress+' active':group.humanRequired?group.humanRequired+' human':group.blocked?group.blocked+' blocked':'pending'}</small></div>`).join('')
+ const critical=(plan.tasks||[]).filter(task=>task.status!=='completed').sort((a,b)=>(a.pri||'P9').localeCompare(b.pri||'P9')||a.id.localeCompare(b.id)).slice(0,8).map(task=>`<div class="missiontask ${esc(task.status)}"><small>${esc(task.id)} · ${esc(task.pri)} · ${esc(task.status)}</small><b>${esc(task.title)}</b><span>${task.blockedBy?.length?`blocked by ${esc(task.blockedBy.join(', '))}`:esc(task.notes||task.accept||'')}</span></div>`).join('')
+ const missionPanel=`<section class="missionpanel"><div class="row"><h3>Mission control</h3><small>${plan.completed||0}/${plan.total||0} MASTER-PLAN GATES · GRAPH v${esc(plan.version||'?')} · NO CLAIM WITHOUT EVIDENCE</small></div><div class="missiongrid">${missionRows}</div><div class="missiontasks">${critical||'<small>Every master-plan task is marked complete.</small>'}</div></section>`
  const datasetCards=(evidence.datasets||[]).map(dataset=>`<div class="evidencecard ${dataset.missing?'missing':'ready'}"><small>${esc(dataset.center)} · ${esc(dataset.id)}</small><b>${esc(dataset.label)}</b><strong>${dataset.rows.toLocaleString()}</strong><span>${dataset.missing?'awaiting truthful rows':`${esc((dataset.start||'').slice(0,10))} → ${esc((dataset.end||'').slice(0,10))}`}</span><em>${dataset.error?esc(dataset.error):dataset.missing?'NO FABRICATED DATA':dataset.ageSeconds===null?'windowed':dataset.ageSeconds<21600?'FRESH':'ACCUMULATING'}</em></div>`).join('')
  const verdictRows=(evidence.verdicts||[]).map(entry=>`<button class="evidenceverdict" data-entry="${esc(entry.id)}"><small>${time(entry.at)} · ${esc(entry.id.slice(0,10))}</small><span>${esc(entry.body)}</span></button>`).join('')
  const evidencePanel=`<section class="evidencepanel"><div class="row"><h3>Evidence engine</h3><small>REAL DATASETS · WALK-FORWARD VERDICTS · NO SYNTHETIC FILLS</small></div><div class="evidencegrid">${datasetCards}</div><div class="evidenceverdicts">${verdictRows||'<small>No live Edge Lab verdict has been sealed yet.</small>'}</div></section>`
- return `<article class="enginesview"><div class="row"><h2>Profit-center engines</h2><small>HEALTH + GATE PROGRESS IN ONE LOOK</small></div>${evidencePanel}<div class="enginegrid">${engines.map(engine=>`<section class="enginecard ${engine.state}"><div class="enginehead"><div><small>${esc(engine.centerId)} / ${esc(engine.engine)}</small><h3>${esc(engine.name)}</h3></div><div class="engineorb">${esc(engine.state.toUpperCase())}</div></div>
+ return `<article class="enginesview"><div class="row"><h2>Profit-center engines</h2><small>HEALTH + GATE PROGRESS IN ONE LOOK</small></div>${missionPanel}${evidencePanel}<div class="enginegrid">${engines.map(engine=>`<section class="enginecard ${engine.state}"><div class="enginehead"><div><small>${esc(engine.centerId)} / ${esc(engine.engine)}</small><h3>${esc(engine.name)}</h3></div><div class="engineorb">${esc(engine.state.toUpperCase())}</div></div>
  <div class="enginemain"><div class="enginedial" style="--p:${Math.round(engine.progress*360)}deg"><b>${Math.round(engine.progress*100)}%</b><small>GATE</small></div><div class="enginecopy"><b>${esc(engine.metric)}</b><p>${esc(engine.next)}</p><div class="enginemoney">${engine.pnlBuckets?.length?engine.pnlBuckets.map(bucket=>`<span>${esc(bucket.mode.toUpperCase())} ${esc(bucket.currency)} NET <em class="${bucket.net>=0?'up':'down'}">${usd(bucket.net)}</em></span>`).join(''):`<span>NET <em>${usd(0)}</em></span>`}</div></div></div>
  <div class="enginebar"><span style="transform:scaleX(${engine.progress})"></span></div><div class="engineoutlets">${engine.outlets.map(outlet=>`<div><b>${esc(outlet.name)}</b><small>${esc(outlet.status)} · ${esc(outlet.gate)}</small></div>`).join('')||'<small>No commercial outlet attached yet.</small>'}</div></section>`).join('')}</div></article>`
 }

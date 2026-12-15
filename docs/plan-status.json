@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-14T10:34:17.383788Z",
+  "updated": "2026-12-15T08:39:06.546550Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -94,14 +94,14 @@
       "updated": "2026-12-14T03:34:22.310002Z"
     },
     "M2.2": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "blocked",
+      "notes": "Compose runtime, restart policies and one-command local startup are implemented and locally validated; formal acceptance is blocked until the operator completes M2.1 host/secrets.",
+      "updated": "2026-12-15T08:39:06.546550Z"
     },
     "M2.3": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "blocked",
+      "notes": "Heartbeat watchdog implementation is merged and tested locally; production paging acceptance is blocked by the M2.1/M2.2 host/secrets chain.",
+      "updated": "2026-12-15T08:39:06.546550Z"
     },
     "M2.4": {
       "status": "completed",
@@ -129,9 +129,9 @@
       "updated": "2026-12-14T05:52:35.364467Z"
     },
     "M2.9": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "blocked",
+      "notes": "Mindstream ingest implementation has multiple real sources and dedupe contracts; production end-to-end latency acceptance is blocked by the M2.1/M2.2 runtime chain.",
+      "updated": "2026-12-15T08:39:06.546550Z"
     },
     "M2.10": {
       "status": "in_progress",
@@ -139,24 +139,24 @@
       "updated": "2026-12-14T09:45:08.561092Z"
     },
     "M3.1": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "blocked",
+      "notes": "Continuous public recorder and live freshness/gap instrumentation are running; acceptance still requires the runtime chain plus 30 days of clean capture.",
+      "updated": "2026-12-15T08:39:06.546550Z"
     },
     "M3.2": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "blocked",
+      "notes": "Replay fitness implementation is merged, but acceptance is intentionally blocked until M3.1 accumulates sufficient real recorded books.",
+      "updated": "2026-12-15T08:39:06.546550Z"
     },
     "M3.3": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "blocked",
+      "notes": "Edge Lab adapters and sealed verdict harness are implemented; formal three-adapter acceptance is blocked by M3.2 real replay evidence.",
+      "updated": "2026-12-15T08:39:06.546550Z"
     },
     "M3.4": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "blocked",
+      "notes": "Public underlying bars are continuously collected and exported; authenticated Robinhood chain snapshots remain unavailable, so full options time-series acceptance is blocked by credentials/runtime dependencies.",
+      "updated": "2026-12-15T08:39:06.546550Z"
     },
     "M3.5": {
       "status": "completed",
@@ -169,9 +169,9 @@
       "updated": "2026-12-14T07:28:03.570331Z"
     },
     "M3.7": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "blocked",
+      "notes": "Coach proposal pipeline is implemented but currently insufficient-evidence because trustworthy closed round trips and M3.3 acceptance are missing.",
+      "updated": "2026-12-15T08:39:06.546550Z"
     },
     "M3.8": {
       "status": "completed",
@@ -184,9 +184,9 @@
       "updated": "2026-12-14T06:26:02.406574Z"
     },
     "M4.2": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "blocked",
+      "notes": "Living Earth demonstrates 20k+ stored entities, 10k rendered, click-to-corpus evidence and interactive rendering; formal acceptance remains blocked by M2.1/M2.2 and the Rust/wasm architecture requirement.",
+      "updated": "2026-12-15T08:39:06.546550Z"
     },
     "M4.3": {
       "status": "pending",
@@ -204,14 +204,14 @@
       "updated": "2026-12-14T06:55:57.449923Z"
     },
     "M4.6": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "blocked",
+      "notes": "Strata visual journal and truthful open-position orbit are implemented; coach/trade-link acceptance is blocked by M3.7 proposal evidence.",
+      "updated": "2026-12-15T08:39:06.546550Z"
     },
     "M4.7": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "blocked",
+      "notes": "Nebula is implemented with dense point batching and reduced-motion support; exact mid-laptop 60fps acceptance still needs representative hardware verification and M3.1 dependency completion.",
+      "updated": "2026-12-15T08:39:06.546550Z"
     },
     "M4.8": {
       "status": "completed",
@@ -219,9 +219,9 @@
       "updated": "2026-12-14T07:35:19.803208Z"
     },
     "M4.9": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "blocked",
+      "notes": "Per-engine cockpits, mission control and visual verification exist; final \u22645-second screenshot acceptance is blocked by dependency-chain completion and final evidence review.",
+      "updated": "2026-12-15T08:39:06.546550Z"
     },
     "M4.10": {
       "status": "completed",
@@ -244,14 +244,14 @@
       "updated": "2026-12-14T08:02:27.884221Z"
     },
     "M5.2": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "blocked",
+      "notes": "Bliss Kit repository exists and fresh-machine validation passed locally; formal acceptance is blocked by M1.5 cross-client proof.",
+      "updated": "2026-12-15T08:39:06.546550Z"
     },
     "M5.3": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "blocked",
+      "notes": "Strategy Lab repository exists and pip install/demo/tests passed locally; formal acceptance is blocked by M3.3 acceptance.",
+      "updated": "2026-12-15T08:39:06.546550Z"
     },
     "M5.4": {
       "status": "completed",
@@ -269,14 +269,14 @@
       "updated": "2026-12-14T09:45:08.561092Z"
     },
     "M6.2": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "blocked",
+      "notes": "Atlas Alerts service implementation is merged with policy/rate-limit/signing tests; formal acceptance is blocked by the M6.5 license decision.",
+      "updated": "2026-12-15T08:39:06.546550Z"
     },
     "M6.3": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "blocked",
+      "notes": "Alert-product ingestion, labeling and precision cockpit are implemented with live SEC alerts; acceptance requires two weeks of operator labels and \u226570% precision.",
+      "updated": "2026-12-15T08:39:06.546550Z"
     },
     "M6.4": {
       "status": "human_required",
@@ -309,9 +309,9 @@
       "updated": "2026-12-14T08:35:33.179277Z"
     },
     "M7.4": {
-      "status": "pending",
-      "notes": "",
-      "updated": "2026-12-14T03:34:22.310002Z"
+      "status": "blocked",
+      "notes": "Worker isolation implementation is merged with clean workspace/scoped env/teardown tests; formal acceptance is blocked by M2.2 runtime-chain completion.",
+      "updated": "2026-12-15T08:39:06.546550Z"
     }
   }
 }
