@@ -270,7 +270,9 @@ function playFlow(){
           dot(cx+x*radius,cy+y*radius,1,color+'90')
         }
       }
+      const end=w-$('#tape').offsetWidth
       const names=Object.keys(state.roles)
+      const shortRole={Research:'RESEARCH',Strategy:'STRATEGY',Editorial:'EDITORIAL',Product:'PRODUCT',Builder:'BUILDER',Distribution:'DISTRIB',Ops:'OPS',Ledger:'LEDGER',Risk:'RISK'}
       names.forEach((role,i)=>{
         const a=i/names.length*Math.PI*2-Math.PI/2+(reduced?0:now/60000)
         const orbit=r*(i%2?1.16:1.38)
@@ -280,11 +282,13 @@ function playFlow(){
         c.strokeStyle=color+'55';c.beginPath();c.moveTo(cx+Math.cos(a)*r*1.02,cy+Math.sin(a)*r*1.02);c.lineTo(x,y);c.stroke()
         c.fillStyle=c.shadowColor=color;c.shadowBlur=j&&j.status!=='complete'?12:6
         c.beginPath();c.arc(x,y,j?3.4:2.2,0,Math.PI*2);c.fill();c.shadowBlur=0
-        c.fillStyle=j?'#dcebe8':'#54646c';c.font='bold 9px Consolas,monospace';c.textAlign='center'
-        c.fillText(role.toUpperCase().slice(0,8),x,y-7)
+        const lx=Math.max(34,Math.min(end-34,cx+Math.cos(a)*(orbit+18)))
+        const ly=Math.max(16,Math.min(h-10,cy+Math.sin(a)*(orbit+18)))
+        c.fillStyle=j?'#dcebe8':'#657780';c.font='bold 8px Consolas,monospace'
+        c.textAlign=Math.cos(a)>.25?'left':Math.cos(a)<-.25?'right':'center'
+        c.fillText(shortRole[role]||role.toUpperCase(),lx,ly)
         c.textAlign='left'
       })
-      const end=w-$('#tape').offsetWidth
       recent.forEach((t,i)=>{
         const a=angle(pos.get(t.date)),x=cx+Math.cos(a)*r*.8,y=cy+Math.sin(a)*r*.8
         const ty=$('#tape').children[i].offsetTop+$('#tape').children[i].offsetHeight/2
@@ -467,11 +471,11 @@ function mindstreamView(){
  <small>${esc(event.role)} · ${esc(event.provider)}${event.worker?' · '+esc(event.worker):''} · ${time(event.created)}</small><p>${esc((event.brief||'').slice(0,220))}</p>
  <div class="streamgrade"><span>GRADE ${event.grade?`${event.grade.score}/10`:'—'}</span><span>DECISION ${esc(event.decision.toUpperCase())}</span>${event.grade?.offTask?'<span class="down">OFF TASK</span>':''}</div>${event.grade?.reasons?.length?`<small>${esc(event.grade.reasons.join(' · '))}</small>`:''}</article>`).join('')
  const ingest=mindstreamIngestData||{sources:[],totals:{}}
- const sourceRows=(ingest.sources||[]).map(source=>`<span class="sourcepill ${source.flowing?'flowing':'blocked'}" title="${esc(source.error||'flowing')}">${esc(source.name)} <b>${source.rows||0}</b>${source.quarantined?` <em>Q${source.quarantined}</em>`:''}</span>`).join('')
+ const sourceRows=(ingest.sources||[]).map(source=>`<span class="sourcepill ${source.flowing?'flowing':source.pending?'pending':'blocked'}" title="${esc(source.error||'flowing')}">${esc(source.name)} <b>${source.rows||0}</b>${source.quarantined?` <em>Q${source.quarantined}</em>`:''}</span>`).join('')
  const ingestPanel=`<div class="ingeststatus"><div><b>${ingest.sourcesFlowing||0}/${(ingest.sources||[]).length||0}</b> sources flowing</div><div class="sourcepills">${sourceRows}</div><small>${ingest.totals?`added ${ingest.totals.added||0} · deduped ${ingest.totals.deduped||0} · quarantined ${ingest.totals.quarantined||0}`:'awaiting first ingest cycle'} · M2.9 ${ingest.acceptance?.atLeastFourSources?'source-count gate green':'source-count gate open'}${ingest.error?` · ${esc(ingest.error)}`:''}</small></div>`
  return `<article class="mindstreamview"><div class="row"><h2>Mindstream</h2><small>RADIAL LIVE EVENTS · ${report.events.length||0} CARDS</small></div>
  ${ingestPanel}<div class="streamgrid"><section class="streamringpanel"><canvas id="mindstreamring" aria-label="Radial live event field"></canvas><small id="streamprobe">Hover or tap a node to inspect the linked card.</small><div class="streamcounts">${Object.entries(report.counts).map(([key,count])=>`<span><i class="${key}"></i>${esc(key.toUpperCase())} ${count}</span>`).join('')}</div></section>
- <section class="streamcards" data-preserve-scroll="mindstream-cards">${cards||'<small>No live pulse or outlet events yet.</small>'}</section></div></article>`
+ <section class="streamcards" data-preserve-scroll="mindstream-cards">${cards||'<div class="streamempty"><b>AWAITING FIRST LIVE EVENT</b><span>No pulse or outlet event has arrived; the empty ring is truthful, not missing telemetry.</span><div><i>SIGNAL</i><i>CONTRACT</i><i>GRADE</i><i>DECISION</i><i>TRACE</i></div></div>'}</section></div></article>`
 }
 function paintMindstream(canvas){
  const report=mindstreamData||{events:[]}
@@ -525,6 +529,18 @@ function paintMindstream(canvas){
   c.fillStyle='#061014';c.beginPath();c.arc(cx,cy,34,0,Math.PI*2);c.fill()
   c.strokeStyle='#56f4b788';c.stroke()
   c.fillStyle='#eaf6f4';c.textAlign='center';c.fillText('AI HUB',cx,cy-2);c.fillText(`${report.events.length} EVENTS`,cx,cy+13);c.textAlign='left'
+  if(!events.length){
+   const sources=mindstreamIngestData?.sources||[]
+   sources.forEach((source,index)=>{
+    const angle=index/Math.max(1,sources.length)*Math.PI*2-Math.PI/2+drift*.35
+    const rr=radius*(.62+(index%3)*.16)
+    const x=cx+Math.cos(angle)*rr,y=cy+Math.sin(angle)*rr
+    const color=source.flowing?'#56f4b7':source.pending?'#56c9ff':'#ffbc61'
+    c.strokeStyle=color+'55';c.setLineDash([2,5]);c.beginPath();c.moveTo(cx,cy);c.lineTo(x,y);c.stroke();c.setLineDash([])
+    c.fillStyle=color;c.globalAlpha=source.flowing?.9:.55;c.beginPath();c.arc(x,y,4,0,Math.PI*2);c.fill();c.globalAlpha=1
+    c.fillStyle='#7f9da8';c.font='8px Consolas,monospace';c.textAlign='center';c.fillText(source.name.toUpperCase(),x,y+15);c.textAlign='left';c.font='11px Consolas,monospace'
+   })
+  }
   for(const [index,event] of events.entries()){
    const color=colors[event.decision]||'#a8b6c2'
    const mx=(cx+event.x)/2,my=(cy+event.y)/2,dx=event.x-cx,dy=event.y-cy,length=Math.max(1,Math.hypot(dx,dy))
@@ -839,7 +855,7 @@ function budgetView(){
   const centers=Object.entries(budgetGate?.centers||{})
   const modeCard=(center,mode,data)=>`<section class="budgetmode"><div class="row"><h2>${esc(center)} ${esc(mode.toUpperCase())}</h2><small>${esc(data.date)} / LEDGER-MATCHED</small></div>
    <div class="caphead"><span>USED ${usd(data.used)}</span><span>REMAINING ${usd(data.remaining)}</span><span>DAY CAP ${usd(data.cap.daily)}</span><span>TRADE CAP ${usd(data.cap.perTrade)}</span></div>
-   <div class="capline" aria-label="Daily budget usage"><span class="fill" style="transform:scaleX(${Math.min(1,data.cap.daily?data.used/data.cap.daily:0)})"></span><i style="left:100%"></i></div>
+   <div class="capline" aria-label="Daily budget usage"><span class="fill" style="transform:scaleX(${Math.min(1,data.cap.daily?data.used/data.cap.daily:0)})"></span><i style="left:${Math.min(100,(data.cap.perTrade/data.cap.daily)*100)||0}%"></i></div>
    <div class="tradebars">${data.trades.map(trade=>`<div class="tradebar ${trade.overPerTrade||trade.wouldExceedDaily?'over':''}" title="${esc(trade.symbol)} · ${trade.status}"><small>${esc(trade.symbol)}</small><div><span class="fill" style="transform:scaleX(${Math.min(1,data.cap.perTrade?trade.cost/data.cap.perTrade:1)})"></span><i style="left:100%"></i></div><span>${usd(trade.cost)}</span></div>`).join('')||'<small>No cap-consuming ledger orders on this date.</small>'}</div>
    <div class="budgetcards"><article><h3>Couldn't afford</h3>${data.couldntAfford.map(trade=>`<div class="line negative"><b>${esc(trade.symbol)}</b> ${usd(trade.cost)} <small>${trade.overPerTrade?'over per-trade cap':'would cross daily cap'}</small></div>`).join('')||'<small>None in the ledger.</small>'}</article>
    <article><h3>Skipped trades <span class="tag">${data.skippedCount} / FILTER REJECTIONS ${data.filterRejectionCount}</span></h3>${data.skipped.map(trade=>`<div class="line gold"><b>${esc(trade.symbol)}</b> ${usd(trade.cost)} <small>${esc(trade.reason)}</small></div>`).join('')||'<small>No filter rejections recorded.</small>'}</article></div>

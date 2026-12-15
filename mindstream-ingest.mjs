@@ -7,6 +7,7 @@ import {fetchMarketIntelligence} from './wwv-service.mjs'
 const hash=text=>createHash('sha256').update(String(text)).digest('hex')
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
 const cleanSymbol=(value,fallback='MKT')=>String(value||fallback).toUpperCase().replace(/[^A-Z0-9._-]+/g,'').slice(0,24)||fallback
+export const MINDSTREAM_SOURCE_NAMES=['sas-desk','pulse-feed','wwv-ai','kalshi-market','polymarket-market']
 const direction=value=>['bullish','bearish','volatility','neutral'].includes(value)?value:'neutral'
 function dateIso(value,fallback){
  const parse=input=>{
