@@ -30,10 +30,21 @@ COMPOSE_PROFILES=remote ./infra/stack.sh
 
 ## Verification
 
+Executable fail-closed evidence runs locally without secrets and without activating any tunnel:
+
+```bash
+node tools/verify-remote-access.mjs
+cat runtime/m4-12-remote-access-evidence.json
+```
+
+The harness spawns the real `server.mjs` as a child process configured with a harness remote host, team domain, audience, and operator allowlist. Ephemeral RSA keys are generated per run; only the public JWK reaches the server through a test-only `--import` preload (`tools/test-access-cert-stub.mjs`) that intercepts the Access certs fetch, so positive-path JWT verification exercises the real cryptographic signature/issuer/audience/expiry checks. Real HTTP probes then prove: loopback traffic is unaffected; missing, malformed, tampered, expired, wrong-audience, wrong-issuer, unknown-key, and wrong-key tokens all fail closed with 403; a valid non-operator can read but is blocked with the read-only 403 for steering and approval mutations; an allowlisted operator passes the remote gate for approval routes (probed with a deliberately invalid payload so nothing is written) yet remains blocked for every other mutation; foreign origins and unlisted hostnames are rejected. The artifact is redacted: statuses and check results only, never tokens or key material.
+
+Deployment verification on the real path still requires:
+
 - Unauthenticated browser access must be stopped by Cloudflare Access.
 - A direct origin request for the remote hostname without a valid Access JWT returns 403.
 - A valid non-operator can read but receives 403 for mutations.
 - A valid operator can file/decide approvals, and the approval card/corpus entry records the remote email.
 - Re-run `node tools/security-checklist.mjs --output runtime/security-checklist.json` after deployment.
 
-If Cloudflare Access keys cannot be fetched or the JWT is missing/expired/wrong audience, Bliss fails closed with 403.
+If Cloudflare Access keys cannot be fetched or the JWT is missing/expired/wrong audience, Bliss fails closed with 403. The harness proves origin-server behavior only; Cloudflare edge enforcement and real tunnel connectivity are not exercised by it.
