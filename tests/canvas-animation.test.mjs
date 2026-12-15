@@ -245,3 +245,24 @@ test('mind graph labels use collision-free screen-space layout',()=>{
  assert.ok(app.includes('measureText(item.label)'))
  assert.ok(!app.includes('const crowded=labelBoxes.some'))
 })
+
+test('pipeline observatory is dense truthful interactive and free of animation loops',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const observatory=app.slice(app.indexOf('function pipelineObservatory(desks){'),app.indexOf('function pipelineStationDetail(deskId,stationKey){'))
+ const detail=app.slice(app.indexOf('function pipelineStationDetail(deskId,stationKey){'),app.indexOf('function pipelineView(){'))
+ const view=app.slice(app.indexOf('function pipelineView(){'),app.indexOf('function budgetView(){'))
+ for(const needle of ['Signal refinery lattice','TWIN DESK TOPOLOGY','Array.from({length:8}','pipeflowlink','pipesynclink','ledgerwitness','data-pipe-station','tabindex="0" role="button"','NO SIGNAL','0 ACTIVE · NO LIVE ACTIVE HEARTBEATS','Links illuminate only when both adjacent stations have fresh active evidence'])assert.ok(observatory.includes(needle),needle)
+ for(const needle of ['EXACT DERIVATION','LEDGER WITNESS','not fabricated flow','future timestamps','do not prove message contents'])assert.ok(detail.includes(needle),needle)
+ assert.ok(view.includes('button type="button" class="pipestation'),'station cards must be keyboard-focusable buttons')
+ assert.ok(app.includes('[data-pipe-station]'),'click delegation must include pipeline stations')
+ assert.ok(app.includes("e.target?.classList?.contains('pipesvgnode')"),'svg station nodes must be keyboard operable')
+ assert.equal(observatory.includes('requestAnimationFrame'),false,'pipeline observatory must not start an animation loop')
+ assert.equal(view.includes('requestAnimationFrame'),false,'pipeline view must not start an animation loop')
+})
+
+test('pipeline observatory motion is compositor-only bounded and reduced-motion safe',()=>{
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ for(const needle of ['.pipelineobservatory','.pipelinefield','.pipeflowlink.active','.pipesynclink','.pipesvgnode','.pipestationtick','.ledgerwitness','button.pipestation','@media(prefers-reduced-motion:reduce){.pipeflowlink,.pipesvgnode .pipehalo,.pipesvgnode .pipeorbitring,.pipestation:not(:last-of-type):after,.pipestation.active:before{animation:none}}'])assert.ok(css.includes(needle),needle)
+ assert.match(css,/\.pipeflowlink\.active\{[^}]*animation:pipeflowdash/,'only doubly-active adjacent topology may animate')
+ assert.match(css,/\.pipelinefield\{[^}]*min-width:680px/,'dense mobile topology must scroll instead of becoming unreadably compressed')
+})
