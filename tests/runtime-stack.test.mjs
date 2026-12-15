@@ -117,7 +117,8 @@ test('engines expose master-plan mission control status',()=>{
  const server=readFileSync('server.mjs','utf8')
  const app=readFileSync('app.js','utf8')
  for(const needle of ['readMissionStatus',"path==='/plan-status'"])assert.ok(server.includes(needle),needle)
- for(const needle of ['missionPanel','MASTER-PLAN GATES','engineData.plan'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['missionPanel','MASTER-PLAN GATES','engineData.plan','liveEvidence','data-plan-task'])assert.ok(app.includes(needle),needle)
+ assert.ok(server.includes('missionStatusWithLiveEvidence'))
 })
 
 test('engines expose truthful edge evidence coverage',()=>{
