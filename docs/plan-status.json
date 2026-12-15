@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-15T11:48:42.943951Z",
+  "updated": "2026-12-15T11:58:17.797746Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -74,9 +74,9 @@
       "updated": "2026-12-14T03:42:00.658132Z"
     },
     "M1.5": {
-      "status": "in_progress",
-      "notes": "Implementing MCP tools remember/search/read/cite/list_recent over the sealed corpus.",
-      "updated": "2026-12-14T03:42:00.658132Z"
+      "status": "blocked",
+      "notes": "MCP server/tools remember/search/read/cite/list_recent are implemented and generic cross-client proof passes: one client writes a machine-provenance memory and a second read-only client finds, reads, cites and lists it with hash-chain verification. Claude Code is not installed/authenticated in the available runtime, so the final Claude-plus-generic-client acceptance proof cannot be executed yet.",
+      "updated": "2026-12-15T11:58:17.797746Z"
     },
     "M1.6": {
       "status": "completed",
@@ -95,8 +95,8 @@
     },
     "M2.2": {
       "status": "blocked",
-      "notes": "Compose runtime, restart policies and one-command local startup are implemented and locally validated; formal acceptance is blocked until the operator completes M2.1 host/secrets.",
-      "updated": "2026-12-15T08:39:06.546550Z"
+      "notes": "Compose runtime, restart policies and one-command local startup are implemented and live locally. Verified runtime evidence includes active PC3:exit-engine and PC3:desk_loop heartbeats with no agent session, slack-bridge decoupled from the bliss-server network namespace so recreations restart cleanly, and healthy bliss/postgres/redis/wwv/recorder services. Formal acceptance remains blocked until the operator completes M2.1 host/secrets.",
+      "updated": "2026-12-15T11:58:17.797746Z"
     },
     "M2.3": {
       "status": "blocked",
@@ -130,8 +130,8 @@
     },
     "M2.9": {
       "status": "blocked",
-      "notes": "Mindstream ingest implementation has multiple real sources and dedupe contracts; production end-to-end latency acceptance is blocked by the M2.1/M2.2 runtime chain.",
-      "updated": "2026-12-15T08:39:06.546550Z"
+      "notes": "Mindstream ingest is live in the local compose runtime with 5 flowing sources (sas-desk, pulse-feed, wwv-ai, kalshi-market, polymarket-market), dedupe/quarantine accounting, and local acceptance flags for >=4 sources and <2 minute latency true. Production acceptance remains blocked by the M2.1/M2.2 runtime chain and continuous upstream freshness proof.",
+      "updated": "2026-12-15T11:58:17.797746Z"
     },
     "M2.10": {
       "status": "in_progress",
@@ -189,9 +189,9 @@
       "updated": "2026-12-15T10:45:57.644147Z"
     },
     "M4.3": {
-      "status": "pending",
-      "notes": "Mindstream implements radial live events, alert-to-grade filaments, source/grade/decision cards, curved animations, truthful configured-source zero state, desktop plus explicit 390x844 mobile visual verification (19/19 views passing). Formal acceptance remains dependency-blocked by M2.9 despite implementation evidence.",
-      "updated": "2026-12-15T11:15:52.954264+00:00"
+      "status": "blocked",
+      "notes": "Mindstream implements radial live events, alert-to-grade filaments, source/grade/decision cards, curved animations, truthful configured-source zero state, desktop plus explicit 390x844 mobile visual verification, and live signal events. Formal acceptance remains dependency-blocked by M2.9 production ingestion proof.",
+      "updated": "2026-12-15T11:58:17.797746Z"
     },
     "M4.4": {
       "status": "completed",
@@ -299,9 +299,9 @@
       "updated": "2026-12-14T08:24:47.211855Z"
     },
     "M7.2": {
-      "status": "in_progress",
-      "notes": "improvement.mjs and tools/eval-delta.mjs now compare frozen grader eval reports, fail on score/off-task/provider regressions, and emit non-auto-applied proposals; first candidate improvement raises rules mean 9.3 to 10.0 with 0% off-task. Operator merge and weekly merged-improvement observation remain open.",
-      "updated": "2026-12-14T10:34:17.383788Z"
+      "status": "completed",
+      "notes": "First merged self-improvement cycle is complete: PR #125 improved proposal generation when the frozen eval is saturated; baseline and candidate used identical frozen inputs and eval delta passed with rules median delta 0, mean delta 0, off-task delta 0, no provider dropped, and no regression merged.",
+      "updated": "2026-12-15T11:58:17.797746Z"
     },
     "M7.3": {
       "status": "completed",
