@@ -137,20 +137,19 @@ export async function verifyVisualCockpits({port=4391,outDir='runtime/visual-ver
    const screenshot=join(outDir,`${view.id}.png`)
    const started=performance.now()
    const viewport=view.viewport||{width:1440,height:1000}
-   const shotStarted=performance.now()
-   const shot=runChrome(chrome,['--headless=new','--disable-gpu','--no-sandbox',`--user-data-dir=${profile}`,`--window-size=${viewport.width},${viewport.height}`,'--virtual-time-budget=2500',`--screenshot=${screenshot}`,url],Math.max(12000,timeoutMs+12000))
-   const screenshotDurationMs=Math.round(performance.now()-shotStarted)
-   const domStarted=performance.now()
-   const dom=runChrome(chrome,['--headless=new','--disable-gpu','--no-sandbox',`--user-data-dir=${profile}`,`--window-size=${viewport.width},${viewport.height}`,'--virtual-time-budget=2500','--dump-dom',url],Math.max(12000,timeoutMs+12000))
-   const domDurationMs=Math.round(performance.now()-domStarted)
+   const captureStarted=performance.now()
+   const capture=runChrome(chrome,['--headless=new','--disable-gpu','--no-sandbox',`--user-data-dir=${profile}`,`--window-size=${viewport.width},${viewport.height}`,'--virtual-time-budget=2500',`--screenshot=${screenshot}`,'--dump-dom',url],Math.max(12000,timeoutMs+12000))
+   const captureDurationMs=Math.round(performance.now()-captureStarted)
    const wallDurationMs=Math.round(performance.now()-started)
-   const durationMs=Math.max(screenshotDurationMs,domDurationMs)
-   const text=dom.stdout||''
+   const screenshotDurationMs=captureDurationMs
+   const domDurationMs=0
+   const durationMs=captureDurationMs
+   const text=capture.stdout||''
    const htmlEscaped=needle=>needle.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
    const missing=[view.title,...view.need].filter(needle=>!text.includes(htmlEscaped(needle)))
    const screenshotBytes=existsSync(screenshot)?statSync(screenshot).size:0
-   const pass=shot.status===0&&dom.status===0&&screenshotBytes>(view.mobile?10000:20000)&&!missing.length&&durationMs<=timeoutMs
-   views.push({...view,url,durationMs,screenshotDurationMs,domDurationMs,wallDurationMs,screenshotBytes,domBytes:text.length,missing,pass,screenshot:`${view.id}.png`})
+   const pass=capture.status===0&&screenshotBytes>(view.mobile?10000:20000)&&!missing.length&&durationMs<=timeoutMs
+   views.push({...view,url,durationMs,screenshotDurationMs,domDurationMs,captureDurationMs,browserInvocations:1,captureMode:'screenshot+dom-single-page-load',wallDurationMs,screenshotBytes,domBytes:text.length,missing,pass,screenshot:`${view.id}.png`})
    writeFileSync(join(outDir,`${view.id}.dom.html`),text)
   }
   const passed=views.filter(view=>view.pass).length
