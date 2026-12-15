@@ -42,6 +42,8 @@ services:
       context: ../../sas-geo-intelligence
     environment:
       WWV_BIND: 0.0.0.0:8080
+      WWV_DISABLE_AI_INTELLIGENCE: "false"
+      WWV_DISABLE_DESK_LOOP: "false"
       WWV_ENABLE_LIVE_INGEST: "true"
       WWV_DATA_SOURCE_PROFILE: on-demand
       WWV_ENABLED_SOURCES: ${WWV_ENABLED_SOURCES:-earth.gdelt-global-news-events,earth.nasa-eonet-events,earth.nasa-eonet-wildfires,earth.nasa-eonet-severeStorms,earth.nasa-eonet-floods,earth.nasa-eonet-volcanoes,earth.nasa-eonet-drought,earth.nasa-eonet-landslides,earth.nasa-eonet-snow,earth.nasa-eonet-tempExtremes,earth.nasa-eonet-dustHaze,earth.nasa-eonet-manmade,earth.noaa-nws-active-alerts,earth.hormuz-transit-crossings,earth.faa-ground-delay-programs,earth.usgs-elevated-volcano-alerts,earth.smithsonian-volcanic-activity,earth.bbc-world-news,earth.google-news-geopolitical-risk,earth.opensky-aircraft,earth.digitraffic-live-trains,earth.noaa-aurora-ovation,earth.naturalearth-ports,earth.noaa-ndbc-buoys,earth.ourairports-airports,earth.adsb-ladd-aircraft,earth.polymarket-global-recession-risk,earth.polymarket-sp500-event-risk,earth.polymarket-macro-event-risks,earth.kalshi-pce-inflation-markets,earth.kalshi-jobless-claims-markets,earth.kalshi-naturalgas-price-markets,earth.us-import-friction-board,earth.us-ships-awaiting-berth,earth.port-la-long-beach-congestion,earth.hackernews-cyber-threats,earth.google-news-cyber-infrastructure,earth.ripe-atlas-probes,earth.guardian-world-news,earth.aljazeera-world-news,earth.defenseone-security-news,earth.scmp-china-news}
@@ -54,6 +56,7 @@ services:
       WWV_LOOP_HEARTBEAT_FILE: /app/runtime/loop-heartbeats.json
     volumes:
       - bliss-runtime:/app/runtime
+      - ./healthcheck-wwv.sh:/healthcheck-wwv.sh:ro
     ports:
       - "127.0.0.1:${WWV_PORT:-8080}:8080"
     depends_on:
@@ -61,6 +64,12 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/bin/sh", "/healthcheck-wwv.sh", "exit-engine", "180"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 360s
     restart: unless-stopped
 
 
@@ -86,9 +95,18 @@ services:
       - /seed/chain-timeseries.sqlite3
       - --loop-minutes
       - "${UNDERLYING_BARS_LOOP_MINUTES:-15}"
+    environment:
+      UNDERLYING_BARS_LOOP_MINUTES: ${UNDERLYING_BARS_LOOP_MINUTES:-15}
     volumes:
       - underlying-bars-data:/data
+      - ./healthcheck-underlying-bars.py:/healthcheck-underlying-bars.py:ro
       - ../../sas-geo-intelligence/trading-desk/intelligence/chain-timeseries.sqlite3:/seed/chain-timeseries.sqlite3:ro
+    healthcheck:
+      test: ["CMD", "python", "/healthcheck-underlying-bars.py"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 600s
     restart: unless-stopped
 
   mooney-recorder:
@@ -96,8 +114,17 @@ services:
       - runtime-internal
     build: *mooney-build
     command: ["python", "-m", "mooney", "record", "--output", "/data", "--record-interval", "${MOONEY_RECORD_INTERVAL:-30}", "--record-report-interval", "${MOONEY_RECORD_REPORT_INTERVAL:-900}"]
+    environment:
+      MOONEY_RECORD_INTERVAL: ${MOONEY_RECORD_INTERVAL:-30}
     volumes:
       - mooney-recorder-data:/data
+      - ./healthcheck-mooney.py:/healthcheck-mooney.py:ro
+    healthcheck:
+      test: ["CMD", "python", "/healthcheck-mooney.py", "recorder"]
+      interval: 30s
+      timeout: 10s
+      retries: 4
+      start_period: 90s
     restart: unless-stopped
 
   mooney-paper:
@@ -110,6 +137,13 @@ services:
       - exec python -m mooney paper --cash "${MOONEY_PAPER_CASH:-1000}" --duration 86400 --output "/data/paper-$(date -u +%Y%m%dT%H%M%SZ).jsonl"
     volumes:
       - mooney-paper-data:/data
+      - ./healthcheck-mooney.py:/healthcheck-mooney.py:ro
+    healthcheck:
+      test: ["CMD", "python", "/healthcheck-mooney.py", "paper"]
+      interval: 30s
+      timeout: 10s
+      retries: 4
+      start_period: 30s
     restart: unless-stopped
 
   bliss-server:
@@ -144,11 +178,15 @@ services:
       - ../../sas-geo-intelligence/web:/sas-web:ro
       - bliss-vault:/app/vault
       - bliss-mailbox:/app/mailbox
+    depends_on:
+      wwv-server:
+        condition: service_started
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4317/brain-summary',{headers:{'X-Meridian':'desk'}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 12
+      start_period: 30s
     restart: unless-stopped
 
   cloudflared:
@@ -157,12 +195,18 @@ services:
     image: cloudflare/cloudflared:2025.11.1
     networks:
       - bliss-net
-    command: tunnel --no-autoupdate run
+    command: tunnel --no-autoupdate --metrics 127.0.0.1:20241 run
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on:
       bliss-server:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:20241", "ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     restart: unless-stopped
 
   slack-bridge:
@@ -185,6 +229,12 @@ services:
     depends_on:
       bliss-server:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "/app/infra/healthcheck-json-freshness.mjs", "/app/runtime/slack-bridge-heartbeat.json", "90", "--require-true=socketModeConnected"]
+      interval: 30s
+      timeout: 5s
+      retries: 4
+      start_period: 60s
     restart: unless-stopped
 
 networks:

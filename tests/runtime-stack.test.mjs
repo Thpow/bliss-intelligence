@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import test from 'node:test'
 
-const compose=readFileSync('infra/docker-compose.yml','utf8')
-const dockerfile=readFileSync('Dockerfile','utf8')
-const docs=readFileSync('docs/runtime-stack.md','utf8')
-const entrypoint=readFileSync('infra/stack.sh','utf8')
-const bridge=readFileSync('slack/bridge.mjs','utf8')
+const read=(path)=>readFileSync(path,'utf8').replace(/\r\n/g,'\n')
+const compose=read('infra/docker-compose.yml')
+const dockerfile=read('Dockerfile')
+const docs=read('docs/runtime-stack.md')
+const entrypoint=read('infra/stack.sh')
+const bridge=read('slack/bridge.mjs')
 
 test('runtime stack starts every required service with restart policy',()=>{
  for(const service of ['postgres','wwv-server','underlying-bars','mooney-paper','mooney-recorder','bliss-server','slack-bridge']){
@@ -17,6 +18,51 @@ test('runtime stack starts every required service with restart policy',()=>{
  assert.match(compose,/networks:\n  runtime-internal:\n  bliss-net:\n  wwv-api:/)
 })
 
+
+
+test('required runtime services have truthful healthchecks',()=>{
+ const sections={
+  'wwv-server':compose.slice(compose.indexOf('  wwv-server:'),compose.indexOf('  underlying-bars:')),
+  'underlying-bars':compose.slice(compose.indexOf('  underlying-bars:'),compose.indexOf('  mooney-recorder:')),
+  'mooney-recorder':compose.slice(compose.indexOf('  mooney-recorder:'),compose.indexOf('  mooney-paper:')),
+  'mooney-paper':compose.slice(compose.indexOf('  mooney-paper:'),compose.indexOf('  bliss-server:')),
+  'bliss-server':compose.slice(compose.indexOf('  bliss-server:'),compose.indexOf('  cloudflared:')),
+  'cloudflared':compose.slice(compose.indexOf('  cloudflared:'),compose.indexOf('  slack-bridge:')),
+  'slack-bridge':compose.slice(compose.indexOf('  slack-bridge:'),compose.indexOf('\nnetworks:')),
+ }
+ for(const [service,section] of Object.entries(sections))assert.ok(section.includes('healthcheck:'),service)
+ assert.match(sections['wwv-server'],/\/healthcheck-wwv\.sh/)
+ assert.match(sections['underlying-bars'],/\/healthcheck-underlying-bars\.py/)
+ assert.match(sections['underlying-bars'],/start_period: 600s/)
+ assert.match(sections['mooney-recorder'],/\/healthcheck-mooney\.py/)
+ assert.match(sections['mooney-paper'],/\/healthcheck-mooney\.py/)
+ assert.match(sections['slack-bridge'],/slack-bridge-heartbeat\.json/)
+ assert.match(sections['slack-bridge'],/start_period: 60s/)
+ assert.match(sections.cloudflared,/cloudflared.*tunnel.*ready/)
+ assert.match(compose,/WWV_DISABLE_AI_INTELLIGENCE: "false"/)
+ assert.match(compose,/WWV_DISABLE_DESK_LOOP: "false"/)
+})
+
+test('slack bridge writes a truthful socket-state heartbeat without claiming delivery validation',()=>{
+ assert.match(bridge,/slack-bridge-heartbeat\.json/)
+ assert.match(bridge,/lastHeartbeatAt/)
+ assert.match(bridge,/socketModeConnected/)
+ assert.match(bridge,/writeHeartbeat/)
+ assert.match(bridge,/socket\.websocket\?\.isActive\(\)===true/)
+ assert.match(bridge,/Slack event delivery is not proven/)
+ assert.match(compose,/--require-true=socketModeConnected/)
+ assert.doesNotMatch(bridge,/socketModeConnected: true/)
+})
+
+test('json and underlying-bar health probes validate freshness truthfully',()=>{
+ const probe=read('infra/healthcheck-json-freshness.mjs')
+ assert.match(probe,/maxAgeSeconds/)
+ assert.match(probe,/--require-true/)
+ const bars=read('infra/healthcheck-underlying-bars.py')
+ for(const needle of ['underlying-bars.json','options-spread.json','spy-rules.json','validJson','UNDERLYING_BARS_LOOP_MINUTES'])assert.ok(bars.includes(needle),needle)
+ assert.match(bars,/max\(900\.0, loop_minutes \* 120\.0 \+ 300\.0\)/)
+})
+
 test('runtime stack keeps operator interfaces on host loopback',()=>{
  assert.match(compose,/127\.0\.0\.1:\$\{BLISS_PORT:-4317\}:4317/)
  assert.match(compose,/127\.0\.0\.1:\$\{WWV_PORT:-8080\}:8080/)
@@ -25,7 +71,7 @@ test('runtime stack keeps operator interfaces on host loopback',()=>{
 
 test('runtime stack shares loop heartbeats from wwv to the slack watchdog',()=>{
  assert.match(compose,/WWV_LOOP_HEARTBEAT_FILE: \/app\/runtime\/loop-heartbeats\.json/)
- assert.match(compose,/wwv-server:[\s\S]*?bliss-runtime:\/app\/runtime[\s\S]*?slack-bridge:[\s\S]*?bliss-runtime:\/app\/runtime/)
+ assert.match(compose,/wwv-server:[\s\S]*?- bliss-runtime:\/app\/runtime[\s\S]*?slack-bridge:[\s\S]*?- bliss-runtime:\/app\/runtime/)
  assert.match(docs,/Heartbeat watchdog/)
  assert.match(docs,/>5 minute stale heartbeat/)
 })

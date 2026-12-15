@@ -1,6 +1,6 @@
 # Always-on runtime stack
 
-`infra/stack.sh` is the single entrypoint for the M2.2 runtime stack. It starts PostgreSQL, Redis, the sas `wwv-server` (including its embedded broker/exit-engine runtime), the Compositum mooney paper loop, the continuous Kalshi recorder, the Bliss server, and the Slack bridge. Every service uses `restart: unless-stopped`, so critical loops do not depend on an agent session.
+`infra/stack.sh` is the single entrypoint for the M2.2 runtime stack. It starts PostgreSQL, Redis, the sas `wwv-server` (including its embedded broker/exit-engine runtime), the Compositum mooney paper loop, the continuous Kalshi recorder, the underlying-bars Edge Lab input pipeline, the Bliss server, and the Slack bridge. Every service uses `restart: unless-stopped` and has a container healthcheck, so critical loops do not depend on an agent session. The optional `remote` profile additionally starts `cloudflared` for private remote access.
 
 ## Layout
 
@@ -25,24 +25,39 @@ Inject `POSTGRES_PASSWORD`, `BETTER_AUTH_SECRET`, `CROSS_SERVICE_SECRET`, `SLACK
 ## Start and verify
 
 ```bash
-./infra/stack.sh
-docker compose --env-file infra/stack.env -f infra/docker-compose.yml ps
+./infra/evidence.sh
 ```
 
-Then verify:
+That is the one-command M2.2 evidence path: it invokes `infra/stack.sh` (`docker compose up --build -d`), waits for every required container (including `underlying-bars`) to become running and healthy, inspects only non-secret restart/health fields, checks the shared `PC3:exit-engine` heartbeat freshness, validates the underlying-bar Edge Lab export files, records the Slack bridge socket-state heartbeat, probes the two loopback HTTP health endpoints, writes `runtime/m2-2-runtime-evidence.json`, and exits nonzero if any check fails. The evidence file intentionally omits environment variables and full container inspect output because those can contain secrets.
 
+Useful focused commands while debugging:
+
+- `docker compose --env-file infra/stack.env -f infra/docker-compose.yml ps` — service state, health and uptime
 - `curl http://127.0.0.1:4317/brain-summary` — Bliss cockpit API
 - `curl http://127.0.0.1:8080/api/health` — wwv-server
 - `docker compose --env-file infra/stack.env -f infra/docker-compose.yml logs mooney-recorder` — recorder cycles and errors
 - `docker compose --env-file infra/stack.env -f infra/docker-compose.yml logs slack-bridge` — Slack connection
+- `./infra/evidence.sh --no-up` — re-check an already running stack without rebuilding/restarting it
 
-Both web ports bind only to host loopback. Remote access remains a separate private-tunnel task (M4.12); do not publish these ports publicly.
+Both web ports bind only to host loopback. The optional compose `remote` profile starts `cloudflared` with `CLOUDFLARE_TUNNEL_TOKEN` from the environment; do not publish these ports publicly outside that private tunnel path.
 
 ## Mindstream ingest
 
 The Bliss server polls Mindstream sources every 90 seconds and appends schema-validated `Signal` events to `runtime/mindstream-events/Signal.jsonl`: sas desk option signals, vault pulse-feed notes, wwv `/api/service/market-intelligence` through the signed cross-service interface, Kalshi BTC/ETH/SOL 15-minute markets, and Polymarket active markets. Rows dedupe by `sourceRef`; contract-invalid rows are written to `runtime/mindstream-events/quarantine/Signal.jsonl` instead of the event log. `GET /mindstream-ingest` reports per-source rows, dedupe/quarantine counts, freshness and errors; `GET /mindstream` merges the newest Signal cards into the radial cockpit.
 
 Compose puts only `wwv-server` and `bliss-server` on the additional internal `wwv-api` network. The wwv image carries the complete indexed catalog of tens of thousands of source packages; compose activates a selective public-data set (GDELT, NASA EONET, NOAA alerts/buoys/aurora, Hormuz, FAA, USGS/Smithsonian volcanoes, world/geopolitical news, OpenSky aircraft, Finnish trains, and world ports) through `WWV_ENABLED_SOURCES` rather than imposing thousands of upstream requests by default. The Atlas cockpit exposes searchable catalog discovery and operator-triggered per-source activation through the signed service API; a bounded signed entity firehose feeds Atlas live geo entities beyond the AI-ranked top events, and activation is intentionally per-source because `all` would mean tens of thousands of independent upstream feeds. Bliss seeds deduplicated sealed-corpus provenance notes for active Atlas source layers so entity evidence panels can cite the substrate, and converts that live signed API snapshot into the Atlas desk payload instead of treating the sas file export as the primary production path; the file-backed fixture remains a local fallback when the service secret is absent or wwv is unavailable. PostgreSQL, Redis, and the mooney services remain on `runtime-internal`; no extra host port is exposed.
+
+## Service health model
+
+- PostgreSQL and Redis use their native readiness probes.
+- `wwv-server` is healthy only when `/app/runtime/loop-heartbeats.json` contains a `PC3:exit-engine` timestamp no older than 180 seconds. Compose explicitly keeps `WWV_DISABLE_AI_INTELLIGENCE=false` and `WWV_DISABLE_DESK_LOOP=false`, so the broker exit cycle and desk loop start inside the server container rather than in any agent session.
+- `underlying-bars` is healthy only while `underlying-bars.json`, `options-spread.json`, and `spy-rules.json` exist, parse as JSON, and remain fresh relative to `UNDERLYING_BARS_LOOP_MINUTES`. This proves pipeline liveness/input freshness only, not trading-edge completeness.
+- `mooney-recorder` is healthy only while `recorder-state.json` records fresh capture cycles; `mooney-paper` is healthy only while its current paper JSONL journal is fresh. Both remain public-data paper/recording loops.
+- `bliss-server` probes its loopback cockpit API inside the container network.
+- `slack-bridge` writes `runtime/slack-bridge-heartbeat.json` every few seconds after startup, including the current `socketModeConnected` value from the Socket Mode websocket. Its healthcheck requires both a fresh heartbeat and `socketModeConnected=true`.
+- `cloudflared` uses `cloudflared tunnel ready` against its loopback-only metrics endpoint when the optional `remote` profile is enabled.
+
+Slack validation limitation: dummy or malformed Slack tokens cannot complete Slack `auth.test` or establish a real Socket Mode connection, so local validation must not claim end-to-end Slack authentication, mention delivery, or paging. The healthcheck is still truthful because an invalid token prevents the bridge from reaching `socketModeConnected=true`; evidence explicitly records that end-to-end Slack delivery was not proven.
 
 ## Heartbeat watchdog
 
@@ -52,7 +67,7 @@ For a non-compose sas runtime, set `WWV_LOOP_HEARTBEAT_FILE` to the same JSON fi
 
 ## Data and upgrades
 
-Named volumes retain the sealed corpus/runtime state, vault/mailbox writes, PostgreSQL, recorder archives, and mooney paper journals. To upgrade, pull the desired revision in each sibling repository and rerun `./infra/stack.sh`; compose rebuilds changed images and restarts only affected services.
+Named volumes retain the sealed corpus/runtime state, vault/mailbox writes, PostgreSQL, recorder archives, underlying-bar exports, and mooney paper journals. To upgrade, pull the desired revision in each sibling repository and rerun `./infra/stack.sh`; compose rebuilds changed images and restarts only affected services.
 
 The mooney services are public-data paper/recording loops only. No live trading autonomy is enabled by this stack. Slack missions default to the `omni` router: they use a local inference worker when one is installed and otherwise fall back to the deterministic rules provider, so the Linux container does not silently drop reports.
 
