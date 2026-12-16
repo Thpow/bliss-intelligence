@@ -6,7 +6,7 @@ import {basename,dirname,join} from 'node:path'
 import {tmpdir} from 'node:os'
 
 test('visual verification covers every routed cockpit exactly once',()=>{
- const expected=['overview','atlas','earth','mind','mindstream','nebula','engines','brain','workspace','strata','pipeline','budget','pnl','approvals','outlets','agents','markets','memory']
+ const expected=['overview','atlas','earth','mind','mindstream','nebula','engines','brain','workspace','strata','pipeline','budget','pnl','approvals','outlets','agents','markets','memory','evidence']
  assert.deepEqual(visualViews.map(view=>view.id),expected)
  assert.equal(new Set(visualViews.map(view=>view.hash)).size,visualViews.length)
  for(const view of visualViews){

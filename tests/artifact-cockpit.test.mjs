@@ -1,0 +1,27 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+
+test('artifact evidence cockpit is routed, loaded, and truthfully empty-state aware',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const index=readFileSync(new URL('../index.html',import.meta.url),'utf8')
+ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
+ for(const needle of ["evidence:'Evidence'",'artifactMirrorData',`api('artifact-mirror')`,'function evidenceView','function paintArtifactChain','GHOST HASH CHAIN','NO VERIFIED ARTIFACTS','no broker truth claimed'])assert.ok(app.includes(needle),needle)
+ assert.ok(index.includes('data-view="Evidence"'),'evidence nav route')
+ assert.ok(server.includes("path==='/artifact-mirror'"),'artifact mirror endpoint')
+ assert.ok(server.includes('mirrorSnapshot'),'endpoint uses verified mirror snapshot')
+})
+
+test('artifact evidence chain exposes hash lineage without payloads',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const mirror=readFileSync(new URL('../corpus/artifact-mirror.mjs',import.meta.url),'utf8')
+ for(const needle of ['canvas.artifactHits','artifact.artifactHash','artifact.prevArtifactHash','artifact payloads remain inside the verified append-only journal'])assert.ok(app.includes(needle),needle)
+ assert.ok(mirror.includes('export function mirrorSnapshot'),'snapshot export')
+ assert.ok(mirror.includes('recentArtifacts:records.slice'),'bounded recent artifact metadata')
+ assert.equal(mirror.includes('payload:artifact.payload'),false,'snapshot must not copy payloads')
+})
+
+test('artifact evidence cockpit has luminous reduced-motion-safe presentation',()=>{
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ for(const needle of ['.evidenceview','#artifactchain','evidencescan','@media(prefers-reduced-motion:reduce){.evidencehero:before{animation:none}}','.generationcard','.eventrow.divergence'])assert.ok(css.includes(needle),needle)
+})

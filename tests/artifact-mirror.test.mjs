@@ -5,7 +5,7 @@ import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {
  artifactIdentity,canonicalJson,createJsonlFixturePuller,createJsonResponsePuller,
- highWater,ingestArtifact,mirrorEvents,verifyArtifact,verifyMirror
+ highWater,ingestArtifact,mirrorEvents,mirrorSnapshot,verifyArtifact,verifyMirror
 } from '../corpus/artifact-mirror.mjs'
 import {createHash} from 'node:crypto'
 
@@ -194,6 +194,42 @@ test('an interrupted stale lock acquisition can be reclaimed',()=>{
   const stale=new Date(Date.now()-31000)
   utimesSync(lock,stale,stale)
   assert.equal(ingestArtifact(dir,makeArtifact(0)).status,'appended')
+ }finally{cleanup()}
+})
+
+
+test('mirror snapshot summarizes verified chains without exposing artifact payloads',()=>{
+ const {dir,cleanup}=tempMirror()
+ try{
+  const first=makeArtifact(0,null,{payload:{amount:'12.34',thesis:'payload-content-not-exported'}})
+  const second=next(first,{artifactType:'broker-order-transition',payload:{amount:'1.00'}})
+  ingestArtifact(dir,first)
+  ingestArtifact(dir,second)
+  const snapshot=mirrorSnapshot(dir)
+  assert.equal(snapshot.ok,true)
+  assert.equal(snapshot.artifactCount,2)
+  assert.equal(snapshot.unresolvedDivergences,0)
+  assert.equal(snapshot.highWater[0].sequence,1)
+  assert.equal(snapshot.generations[0].artifactCount,2)
+  assert.equal(snapshot.generations[0].artifactTypes['runtime-ownership-event'],1)
+  assert.equal(snapshot.generations[0].artifactTypes['broker-order-transition'],1)
+  assert.deepEqual(snapshot.recentArtifacts.map(artifact=>artifact.artifactType),['runtime-ownership-event','broker-order-transition'])
+  assert.equal(Object.hasOwn(snapshot.recentArtifacts[0],'payload'),false)
+  assert.equal(JSON.stringify(snapshot).includes('payload-content-not-exported'),false)
+  assert.equal(snapshot.recentArtifacts[1].artifactHash,verifyArtifact(second).artifactHash)
+ }finally{cleanup()}
+})
+
+test('empty mirror snapshot is truthful rather than synthetic',()=>{
+ const {dir,cleanup}=tempMirror()
+ try{
+  const snapshot=mirrorSnapshot(dir)
+  assert.equal(snapshot.ok,true)
+  assert.equal(snapshot.artifactCount,0)
+  assert.deepEqual(snapshot.highWater,[])
+  assert.deepEqual(snapshot.generations,[])
+  assert.deepEqual(snapshot.recentArtifacts,[])
+  assert.equal(snapshot.unresolvedDivergences,0)
  }finally{cleanup()}
 })
 

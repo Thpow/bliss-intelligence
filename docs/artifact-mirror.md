@@ -16,6 +16,8 @@ npm run verify:artifact-mirror
 
 The harness uses temporary files only; it has no credentials, live endpoints, or trading mutation.
 
+`GET /artifact-mirror` exposes a read-only operator snapshot for the Evidence cockpit. It is backed by `mirrorSnapshot`, which returns high-water marks, generation/type summaries, bounded envelope-only recent artifact metadata, and bounded integrity events. Artifact payloads are deliberately not copied into the cockpit response. An empty mirror renders as a truthful ghost hash-chain scaffold: no broker fact or execution evidence is claimed before verified sequence-zero input exists.
+
 ## sas integration status
 
 The mirror now accepts the sas v1 envelope shape and has been smoke-tested against a writer-generated simulated sas stream containing a `runtime-ownership-event`, `broker-order-transition`, and nullable-`sourceUpdatedAt` `broker-position-instance`. Mid-stream bootstrap still requires a trusted checkpoint or complete contiguous replay; that remains unresolved before any live connection. This module remains fixture-only and must not contact sas, brokers, or network endpoints itself.
