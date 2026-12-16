@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797428770860-8b75c33a",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "started sas-theory-registry-persistence-20261216 pid 26792\r\n",
+  "err": ""
+ }
+}
