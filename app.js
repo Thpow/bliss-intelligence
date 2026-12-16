@@ -942,7 +942,7 @@ function paintSpiral(canvas){
  paint(window.performance.now())
 }
 const artifactColors={
- 'policy-version':'#ffbc61','decision-point-snapshot':'#9d8cff','order-intent':'#56c9ff','broker-order-transition':'#56f4b7','broker-position-instance':'#7dd6a7','market-evidence-snapshot':'#f3e87d','execution-lifecycle-event':'#ff8bd1','reconciliation-event':'#ffbc61','runtime-ownership-event':'#8fe7ff','operator-control-event':'#f47d7d','exit-decision-event':'#ff7189'
+ 'policy-version':'#ffbc61','decision-point-snapshot':'#9d8cff','order-intent':'#56c9ff','broker-order-transition':'#56f4b7','broker-position-observation':'#66e6c8','broker-position-instance':'#7dd6a7','market-evidence-snapshot':'#f3e87d','execution-lifecycle-event':'#ff8bd1','reconciliation-event':'#ffbc61','runtime-ownership-event':'#8fe7ff','operator-control-event':'#f47d7d','exit-decision-event':'#ff7189'
 }
 function artifactTypeColor(type){return artifactColors[type]||'#a8c7d1'}
 function evidenceView(){
@@ -960,11 +960,19 @@ function evidenceView(){
  <section><h3>Integrity journal</h3>${events.length?`<div class="eventledger">${events.slice(-9).reverse().map(event=>`<div class="eventrow ${event.type}"><b>${esc(event.type)}</b><span>${esc(event.reason||event.method||'chain event')}</span><small>${esc(event.streamId||'mirror')} · seq ${event.sequence??'—'} · ${time(event.at)}</small></div>`).join('')}</div>`:`<div class="evidencezero small"><b>NO INTEGRITY EVENTS</b><p>No divergence, reconciliation, or generation transition has been recorded.</p></div>`}<div class="integritycounts"><span>${divergences.length} divergences observed</span><span>${reconciliations.length} verified reconciliations</span></div></section></div>
  </article>`
 }
+function sasConnectorBridge(connector){
+ const state=connector?.state||'unknown'
+ const totals=connector?.totals||{}
+ const streams=connector?.streams||[]
+ const streamText=streams.length?streams.slice(0,3).map(item=>`${esc(item.streamId)} +${item.appended||0}`).join(' · '):'no replicated stream yet'
+ const upstream=connector?.upstreamState?`upstream ${esc(connector.upstreamState)}`:'upstream state unknown'
+ return `<div class="connectorbridge ${esc(state)}" role="group" aria-label="sas evidence replication bridge"><div class="bridgenode source"><small>SAS</small><b>artifact stream</b><span>read-only projection</span></div><div class="bridgebeam" aria-hidden="true"><i></i><i></i><i></i></div><div class="bridgenode mirror"><small>BLISS</small><b>sealed mirror</b><span>hash-chain replication</span></div><div class="bridgemeta"><span>${upstream}</span><span>${totals.appended||0} appended · ${totals.duplicates||0} duplicates · ${totals.pages||0} pages</span><span>${streamText}</span></div></div>`
+}
 function shadowDataGatePanel(snapshot,connector){
  const state=snapshot?.state||'unavailable'
  const badge=state==='fixture'?'FIXTURE':state==='stale'?'STALE FIXTURE':'UNAVAILABLE'
  const data=snapshot?.data
- const connectorLine=connector?`<small class="shadowconnector ${esc(connector.state||'unknown')}">sas connector ${esc(connector.state||'unknown')}${connector.lastSuccess?` · last sync ${time(connector.lastSuccess)}`:''}${connector.totals?` · ${connector.totals.appended||0} replicated`:''}${connector.lastError?` · ${esc(connector.lastError)}`:''} · read-only evidence replication, not execution authority</small>`:''
+ const connectorLine=connector?`${sasConnectorBridge(connector)}<small class="shadowconnector ${esc(connector.state||'unknown')}">sas connector ${esc(connector.state||'unknown')}${connector.lastSuccess?` · last sync ${time(connector.lastSuccess)}`:''}${connector.totals?` · ${connector.totals.appended||0} replicated`:''}${connector.lastError?` · ${esc(connector.lastError)}`:''} · read-only evidence replication, not execution authority</small>`:''
  if(!data)return `<section class="shadowgate ${state}"><div class="row"><div><h3>sas shadow data gate</h3><small>FIXTURE ONLY · NO LIVE BROKER READINESS CLAIM</small></div><b>${badge}</b></div><p>No valid shadow data gate fixture is available. This panel is not evidence of live broker readiness.</p>${connectorLine}</section>`
  const m=data.measurement,g=data.rungOneDataGate
  const ratioText=value=>typeof value==='number'&&Number.isFinite(value)?`${(value*100).toFixed(1)}%`:'unknown'

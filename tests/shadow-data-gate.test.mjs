@@ -50,6 +50,6 @@ test('oversize fixture input is unavailable rather than read into the cockpit',t
 test('evidence cockpit renders fixture-only shadow gate truth with unavailable and stale labels',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
- for(const needle of ['shadowDataGatePanel','inputMeasurementCoverageRatio','inputCapturedCoverageRatio','sparseCoverageDates','unmeasuredDates','inputCoverage','hiddenGateReady','inputCoverageSufficient','theoryCoverageSufficient','dataLayerReady','zeroEvaluableRatio','FIXTURE ONLY','UNAVAILABLE','STALE FIXTURE','NO LIVE BROKER READINESS CLAIM'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['shadowDataGatePanel','inputMeasurementCoverageRatio','inputCapturedCoverageRatio','sparseCoverageDates','unmeasuredDates','inputCoverage','hiddenGateReady','inputCoverageSufficient','theoryCoverageSufficient','dataLayerReady','zeroEvaluableRatio','FIXTURE ONLY','UNAVAILABLE','STALE FIXTURE','NO LIVE BROKER READINESS CLAIM','sasConnectorBridge','connectorbridge','hash-chain replication','read-only projection'])assert.ok(app.includes(needle),needle)
  assert.ok(server.includes("path==='/sas-shadow-data-gate'"))
 })
