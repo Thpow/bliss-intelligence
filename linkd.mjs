@@ -143,7 +143,8 @@ let pollBusy=false
 let lastCommit=0
 async function setupWorktree(){
   if(existsSync(resolve(WT,'.git')))return true
-  const add=await sh('git',['worktree','add',WT,'-b','agent-link'],REPO)
+  let add=await sh('git',['worktree','add',WT,'agent-link'],REPO)
+  if(add.code)add=await sh('git',['worktree','add',WT,'-b','agent-link'],REPO)
   if(add.code)return false
   await sh('git',['push','-u','bliss','agent-link'],WT)
   mkdirSync(resolve(WT,'link/inbox'),{recursive:true});mkdirSync(resolve(WT,'link/outbox'),{recursive:true})
