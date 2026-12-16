@@ -972,6 +972,13 @@ function paintArtifactChain(canvas){
  const artifacts=[...(report.recentArtifacts||[])].sort((a,b)=>String(a.streamId).localeCompare(String(b.streamId))||a.runtimeGeneration-b.runtimeGeneration||a.sequence-b.sequence)
  const hits=[]
  canvas.artifactHits=hits
+ if(report.unresolvedDivergences>0){
+  c.save();c.fillStyle='rgba(255,96,126,.1)';c.strokeStyle='rgba(255,96,126,.48)';c.lineWidth=1
+  c.beginPath();c.roundRect(14,14,Math.min(260,w-28),30,8);c.fill();c.stroke()
+  c.fillStyle='#ff9aaa';c.textAlign='left';c.font='700 10px Consolas, monospace'
+  c.fillText(`${report.unresolvedDivergences} UNRESOLVED DIVERGENCE${report.unresolvedDivergences===1?'':'S'} · INSPECT JOURNAL`,24,33)
+  c.restore()
+ }
  if(!artifacts.length){
   c.save();c.setLineDash([5,8]);c.strokeStyle='rgba(143,231,255,.2)';c.lineWidth=1.2
   c.beginPath();c.moveTo(54,cy);c.lineTo(w-54,cy);c.stroke();c.restore()

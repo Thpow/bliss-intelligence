@@ -21,6 +21,13 @@ test('artifact evidence chain exposes hash lineage without payloads',()=>{
  assert.equal(mirror.includes('payload:artifact.payload'),false,'snapshot must not copy payloads')
 })
 
+test('artifact chain flags unresolved divergences even when no artifacts are present',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ assert.match(app,/if\(report\.unresolvedDivergences>0\)/)
+ assert.match(app,/UNRESOLVED DIVERGENCE/)
+ assert.match(app,/report\.unresolvedDivergences===1\?'':'S'/)
+})
+
 test('artifact evidence cockpit has luminous reduced-motion-safe presentation',()=>{
  const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
  for(const needle of ['.evidenceview','#artifactchain','evidencescan','@media(prefers-reduced-motion:reduce){.evidencehero:before{animation:none}}','.generationcard','.eventrow.divergence'])assert.ok(css.includes(needle),needle)
