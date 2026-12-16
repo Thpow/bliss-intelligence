@@ -1,8 +1,8 @@
 # local-link status
 
-- updated: 2026-12-16T13:35:01.062Z
+- updated: 2026-12-16T13:36:01.052Z
 - tunnel: https://marathon-approve-reviewed-science.trycloudflare.com
 - http: http://127.0.0.1:4318 (bearer token required)
-- sessions: 25 total, 2 running
+- sessions: 25 total, 0 running
 
 Protocol: commit link/inbox/<id>.json {"action":...,"params":{...}} → results land in link/outbox/<id>.done.json
