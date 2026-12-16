@@ -1,6 +1,6 @@
 # local-link status
 
-- updated: 2026-12-16T20:40:29.130Z
+- updated: 2026-12-16T20:45:44.310Z
 - tunnel: https://marathon-approve-reviewed-science.trycloudflare.com
 - http: http://127.0.0.1:4318 (bearer token required)
 - sessions: 25 total, 0 running
