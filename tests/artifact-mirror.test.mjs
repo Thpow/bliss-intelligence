@@ -10,11 +10,11 @@ import {
 import {createHash} from 'node:crypto'
 
 function hash(value){return createHash('sha256').update(canonicalJson(value),'utf8').digest('hex')}
-function makeArtifact(sequence,prevArtifactHash=null,{streamId='paper:acct-opaque-42:orders',runtimeGeneration='run-a',payload={amount:'12.34'},...extra}={}){
+function makeArtifact(sequence,prevArtifactHash=null,{streamId='paper:acct-opaque-42:orders',runtimeGeneration=7,payload={amount:'12.34'},...extra}={}){
  return {
-  schemaVersion:1,artifactType:'order-update',streamId,runtimeGeneration,sequence,
+  schemaVersion:1,artifactType:'runtime-ownership-event',streamId,runtimeGeneration,sequence,
   artifactId:`${runtimeGeneration}-${sequence}`,payloadHash:hash(payload),prevArtifactHash,
-  observedAt:'2026-12-15T12:00:00.000Z',sourceUpdatedAt:'2026-12-15T12:00:00.000Z',
+  observedAt:'2026-12-15T12:00:00.000Z',sourceUpdatedAt:null,
   emittedAt:'2026-12-15T12:00:01.000Z',producer:'fixture:test',payload,...extra
  }
 }
@@ -36,18 +36,18 @@ test('canonical JSON recursively sorts keys and verifies payload and chain hashe
  const first={z:{y:2,x:1},a:[{d:4,b:3}]}
  const second={a:[{b:3,d:4}],z:{x:1,y:2}}
  assert.equal(canonicalJson(first),canonicalJson(second))
- const artifact=makeArtifact(1)
+ const artifact=makeArtifact(0)
  assert.equal(verifyArtifact(artifact).artifactHash,hash(Object.fromEntries(Object.entries(artifact).filter(([key])=>key!=='prevArtifactHash'))))
 })
 
 test('exact duplicate delivery is idempotent and high-water is durable',()=>{
  const {dir,cleanup}=tempMirror()
  try{
-  const artifact=makeArtifact(1)
+  const artifact=makeArtifact(0)
   assert.equal(ingestArtifact(dir,artifact).status,'appended')
   assert.equal(ingestArtifact(dir,artifact).status,'duplicate')
   assert.equal(jsonl(join(dir,'artifacts.jsonl')).length,1)
-  assert.equal(highWater(dir)[0].sequence,1)
+  assert.equal(highWater(dir)[0].sequence,0)
   assert.deepEqual(verifyMirror(dir),{ok:true,artifactCount:1,highWater:highWater(dir),unresolvedDivergences:0})
  }finally{cleanup()}
 })
@@ -55,12 +55,12 @@ test('exact duplicate delivery is idempotent and high-water is durable',()=>{
 test('conflicting reuse of a stream-generation sequence is rejected and audited',()=>{
  const {dir,cleanup}=tempMirror()
  try{
-  const original=makeArtifact(1)
+  const original=makeArtifact(0)
   ingestArtifact(dir,original)
-  const conflict=makeArtifact(1,null,{payload:{amount:'99.00'}})
+  const conflict=makeArtifact(0,null,{payload:{amount:'99.00'}})
   assert.throws(()=>ingestArtifact(dir,conflict),error=>error.reason==='sequence-conflict')
   assert.equal(jsonl(join(dir,'artifacts.jsonl')).length,1)
-  assert.equal(highWater(dir)[0].sequence,1)
+  assert.equal(highWater(dir)[0].sequence,0)
   assert.ok(mirrorEvents(dir).some(event=>event.type==='divergence'&&event.reason==='sequence-conflict'))
   assert.equal(verifyMirror(dir).unresolvedDivergences,1)
  }finally{cleanup()}
@@ -70,7 +70,7 @@ test('fixture puller resumes strictly after persisted high-water following an ou
  const {dir,root,cleanup}=tempMirror()
  try{
   const file=join(root,'fixture.jsonl')
-  const a1=makeArtifact(1)
+  const a1=makeArtifact(0)
   const a2=next(a1)
   const a3=next(a2)
   writeFileSync(file,`${JSON.stringify(a1)}\n`)
@@ -78,9 +78,9 @@ test('fixture puller resumes strictly after persisted high-water following an ou
   for(const artifact of await puller.pull())ingestArtifact(dir,artifact)
   writeFileSync(file,[a1,a2,a3].map(JSON.stringify).join('\n')+'\n')
   const resumed=await puller.pull({highWater:highWater(dir)})
-  assert.deepEqual(resumed.map(item=>item.sequence),[2,3])
+  assert.deepEqual(resumed.map(item=>item.sequence),[1,2])
   for(const artifact of resumed)ingestArtifact(dir,artifact)
-  assert.equal(highWater(dir)[0].sequence,3)
+  assert.equal(highWater(dir)[0].sequence,2)
   assert.equal(verifyMirror(dir).artifactCount,3)
  }finally{cleanup()}
 })
@@ -88,7 +88,7 @@ test('fixture puller resumes strictly after persisted high-water following an ou
 test('sequence gaps and hash-chain breaks are explicit and repaired only by verified replay',()=>{
  const {dir,cleanup}=tempMirror()
  try{
-  const a1=makeArtifact(1)
+  const a1=makeArtifact(0)
   const a2=next(a1)
   const a3=next(a2)
   ingestArtifact(dir,a1)
@@ -108,7 +108,7 @@ test('sequence gaps and hash-chain breaks are explicit and repaired only by veri
 test('tampered payload is rejected and recorded without persisting the artifact',()=>{
  const {dir,cleanup}=tempMirror()
  try{
-  const artifact=makeArtifact(1)
+  const artifact=makeArtifact(0)
   artifact.payload.amount='999.99'
   assert.throws(()=>ingestArtifact(dir,artifact),error=>error.reason==='payload-hash-mismatch')
   assert.equal(existsSync(join(dir,'artifacts.jsonl')),false)
@@ -119,7 +119,7 @@ test('tampered payload is rejected and recorded without persisting the artifact'
 test('stored journal tampering is detected and surfaced as a divergence',()=>{
  const {dir,cleanup}=tempMirror()
  try{
-  ingestArtifact(dir,makeArtifact(1))
+  ingestArtifact(dir,makeArtifact(0))
   const file=join(dir,'artifacts.jsonl')
   const record=jsonl(file)[0]
   record.artifact.payload.amount='888.88'
@@ -132,7 +132,7 @@ test('stored journal tampering is detected and surfaced as a divergence',()=>{
 test('event journal tampering breaks its sealed event chain',()=>{
  const {dir,cleanup}=tempMirror()
  try{
-  const first=makeArtifact(1)
+  const first=makeArtifact(0)
   ingestArtifact(dir,first)
   assert.throws(()=>ingestArtifact(dir,next(next(first))),error=>error.reason==='sequence-gap')
   const file=join(dir,'events.jsonl')
@@ -146,19 +146,19 @@ test('event journal tampering breaks its sealed event chain',()=>{
 test('new runtime generation gets an independent sequence and hash-chain head',()=>{
  const {dir,cleanup}=tempMirror()
  try{
-  ingestArtifact(dir,makeArtifact(1))
-  ingestArtifact(dir,makeArtifact(1,null,{runtimeGeneration:'run-b'}))
+  ingestArtifact(dir,makeArtifact(0))
+  ingestArtifact(dir,makeArtifact(0,null,{runtimeGeneration:8}))
   const watermarks=highWater(dir)
   assert.equal(watermarks.length,2)
-  assert.deepEqual(watermarks.map(item=>item.runtimeGeneration).sort(),['run-a','run-b'])
-  assert.ok(mirrorEvents(dir).some(event=>event.type==='generation-start'&&event.runtimeGeneration==='run-b'))
+  assert.deepEqual(watermarks.map(item=>item.runtimeGeneration).sort(),[7,8])
+  assert.ok(mirrorEvents(dir).some(event=>event.type==='generation-start'&&event.runtimeGeneration===8))
  }finally{cleanup()}
 })
 
 test('HTTP JSON response adapter consumes injected data only, with mode/account namespace preserved',async()=>{
  const {dir,cleanup}=tempMirror()
  try{
-  const artifact=makeArtifact(1)
+  const artifact=makeArtifact(0)
   const puller=createJsonResponsePuller({json:async()=>({artifacts:[artifact]})})
   const [received]=await puller.pull()
   assert.equal(received.streamId,'paper:acct-opaque-42:orders')
@@ -168,17 +168,25 @@ test('HTTP JSON response adapter consumes injected data only, with mode/account 
  }finally{cleanup()}
 })
 
+test('contract v1 rejects a nonzero generation start and unknown artifact types',()=>{
+ const {dir,cleanup}=tempMirror()
+ try{
+  assert.throws(()=>ingestArtifact(dir,makeArtifact(1)),error=>error.reason==='sequence-gap')
+  assert.throws(()=>ingestArtifact(dir,makeArtifact(0,null,{artifactType:'order-update'})),error=>error.reason==='invalid-envelope')
+ }finally{cleanup()}
+})
+
 test('secret, account, and token keys are rejected and never persisted; economic decimals are strings',()=>{
  const {dir,cleanup}=tempMirror()
  try{
-  const safe=makeArtifact(1)
+  const safe=makeArtifact(0,null,{payload:{amount:'12.34',accountFingerprint:'fingerprint-allowed'}})
   ingestArtifact(dir,safe)
-  const unsafe=makeArtifact(2,verifyArtifact(safe).artifactHash,{payload:{apiKey:'do-not-store',amount:'1.00'}})
+  const unsafe=makeArtifact(1,verifyArtifact(safe).artifactHash,{payload:{apiKey:'do-not-store',amount:'1.00'}})
   assert.throws(()=>ingestArtifact(dir,unsafe),error=>error.reason==='unsafe-field')
-  const numeric=makeArtifact(2,verifyArtifact(safe).artifactHash,{payload:{amount:1.25}})
+  const numeric=makeArtifact(1,verifyArtifact(safe).artifactHash,{payload:{amount:1.25}})
   assert.throws(()=>ingestArtifact(dir,numeric),error=>error.reason==='economic-number')
   const persisted=[...jsonl(join(dir,'artifacts.jsonl')),...jsonl(join(dir,'events.jsonl'))]
-  assert.deepEqual(allKeys(persisted).filter(key=>/(?:secret|account|token|credential|password|api[_-]?key|access[_-]?key|private[_-]?key|authorization)/i.test(key)),[])
+  assert.deepEqual(allKeys(persisted).filter(key=>key!=='accountFingerprint'&&/(?:secret|account|token|credential|password|api[_-]?key|access[_-]?key|private[_-]?key|authorization)/i.test(key)),[])
   assert.equal(JSON.stringify(persisted).includes('do-not-store'),false)
   assert.equal(highWater(dir)[0].streamId,'paper:acct-opaque-42:orders')
  }finally{cleanup()}

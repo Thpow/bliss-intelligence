@@ -4,7 +4,9 @@ import {join} from 'node:path'
 
 const HASH=/^[a-f0-9]{64}$/
 const REQUIRED=['schemaVersion','artifactType','streamId','runtimeGeneration','sequence','artifactId','payloadHash','prevArtifactHash','observedAt','sourceUpdatedAt','emittedAt','producer','payload']
-const FORBIDDEN_KEY=/(?:secret|token|credential|password|account|api[_-]?key|access[_-]?key|private[_-]?key|authorization)/i
+const FORBIDDEN_KEY_PARTS=['authorization','cookie','secret','token','credential','password','accountnumber','apikey','accesskey','privatekey']
+const ALLOWED_KEY_NAMES=new Set(['accountfingerprint'])
+const ARTIFACT_TYPES=new Set(['policy-version','decision-point-snapshot','order-intent','broker-order-transition','broker-position-instance','market-evidence-snapshot','execution-lifecycle-event','reconciliation-event','runtime-ownership-event','operator-control-event','exit-decision-event'])
 const ECONOMIC_KEY=/(?:amount|price|quantity|premium|strike|pnl|profit|cost|notional|balance|fee|money|decimal)/i
 const pause=new Int32Array(new SharedArrayBuffer(4))
 
@@ -37,14 +39,16 @@ function safeInspect(value,parentKey=''){
   return
  }
  for(const [key,child] of Object.entries(value)){
-  if(FORBIDDEN_KEY.test(key))throw new ArtifactMirrorError('unsafe-field','artifact contains a forbidden secret, account, or token key')
+  if(forbiddenKey(key))throw new ArtifactMirrorError('unsafe-field','artifact contains a forbidden secret, account, or token key')
   safeInspect(child,key)
  }
 }
 
 function nonempty(value){return typeof value==='string'&&value.trim().length>0}
 function validTimestamp(value){return nonempty(value)&&!Number.isNaN(Date.parse(value))}
-function validGeneration(value){return nonempty(value)||(Number.isSafeInteger(value)&&value>=0)}
+function validGeneration(value){return Number.isSafeInteger(value)&&value>=0}
+function normalizedKey(key){return String(key).toLowerCase().replace(/[^a-z0-9]/g,'')}
+function forbiddenKey(key){const normalized=normalizedKey(key);return !ALLOWED_KEY_NAMES.has(normalized)&&FORBIDDEN_KEY_PARTS.some(part=>normalized.includes(part))}
 
 export function artifactIdentity(artifact){
  return canonicalJson([artifact.streamId,artifact.runtimeGeneration])
@@ -54,11 +58,15 @@ export function verifyArtifact(artifact){
  if(!artifact||typeof artifact!=='object'||Array.isArray(artifact))throw new ArtifactMirrorError('invalid-envelope','artifact must be a JSON object')
  for(const field of REQUIRED)if(!Object.hasOwn(artifact,field))throw new ArtifactMirrorError('invalid-envelope',`artifact is missing ${field}`)
  if(!(nonempty(artifact.schemaVersion)||(Number.isSafeInteger(artifact.schemaVersion)&&artifact.schemaVersion>0)))throw new ArtifactMirrorError('invalid-envelope','schemaVersion must be a non-empty string or positive integer')
- if(!nonempty(artifact.artifactType)||!nonempty(artifact.streamId)||!validGeneration(artifact.runtimeGeneration)||!nonempty(artifact.artifactId))throw new ArtifactMirrorError('invalid-envelope','artifact type, stream, generation, and id must be valid')
+ if(!ARTIFACT_TYPES.has(artifact.artifactType))throw new ArtifactMirrorError('invalid-envelope','artifactType is not part of trading artifact contract v1')
+ if(!nonempty(artifact.streamId)||!validGeneration(artifact.runtimeGeneration)||!nonempty(artifact.artifactId))throw new ArtifactMirrorError('invalid-envelope','artifact stream, generation, and id must be valid')
  if(!Number.isSafeInteger(artifact.sequence)||artifact.sequence<0)throw new ArtifactMirrorError('invalid-envelope','sequence must be a non-negative safe integer')
  if(!HASH.test(artifact.payloadHash))throw new ArtifactMirrorError('invalid-envelope','payloadHash must be a lowercase sha256 hash')
  if(artifact.prevArtifactHash!==null&&!HASH.test(artifact.prevArtifactHash))throw new ArtifactMirrorError('invalid-envelope','prevArtifactHash must be null or a lowercase sha256 hash')
- for(const field of ['observedAt','sourceUpdatedAt','emittedAt'])if(!validTimestamp(artifact[field]))throw new ArtifactMirrorError('invalid-envelope',`${field} must be a parseable date-time`)
+ for(const field of ['observedAt','emittedAt'])if(!validTimestamp(artifact[field]))throw new ArtifactMirrorError('invalid-envelope',`${field} must be a parseable date-time`)
+ if(artifact.sourceUpdatedAt!==null&&!validTimestamp(artifact.sourceUpdatedAt))throw new ArtifactMirrorError('invalid-envelope','sourceUpdatedAt must be null or a parseable date-time')
+ if(Date.parse(artifact.emittedAt)<Date.parse(artifact.observedAt))throw new ArtifactMirrorError('invalid-envelope','emittedAt cannot precede observedAt')
+ if(artifact.sourceUpdatedAt!==null&&Date.parse(artifact.sourceUpdatedAt)>Date.parse(artifact.observedAt))throw new ArtifactMirrorError('invalid-envelope','sourceUpdatedAt cannot follow observedAt')
  if(!(nonempty(artifact.producer)||(artifact.producer&&typeof artifact.producer==='object'&&!Array.isArray(artifact.producer))))throw new ArtifactMirrorError('invalid-envelope','producer must be a non-empty string or object')
  if(artifact.payload===undefined)throw new ArtifactMirrorError('invalid-envelope','payload must be present')
  safeInspect(artifact)
@@ -157,7 +165,7 @@ function loadArtifacts(dir){
   const existing=state.byIdentity.get(key)
   if(existing)throw new ArtifactMirrorError('stored-artifact-corruption',`artifacts.jsonl line ${line} reuses a stored sequence`)
   const head=state.heads.get(identity)
-  const expected=head?head.sequence+1:(record.artifact.sequence===0?0:1)
+  const expected=head?head.sequence+1:0
   if(record.artifact.sequence!==expected)throw new ArtifactMirrorError('stored-artifact-corruption',`artifacts.jsonl line ${line} has a sequence gap`)
   if(record.artifact.prevArtifactHash!==(head?.artifactHash??null))throw new ArtifactMirrorError('stored-artifact-corruption',`artifacts.jsonl line ${line} has a hash-chain break`)
   state.byIdentity.set(key,{artifact:record.artifact,artifactHash:record.artifactHash})
@@ -245,7 +253,7 @@ export function ingestArtifact(dir,artifact){
    throw new ArtifactMirrorError('sequence-conflict','sequence was already used by a different artifact')
   }
   const head=state.heads.get(identity)
-  const expected=head?head.sequence+1:(artifact.sequence===0?0:1)
+  const expected=head?head.sequence+1:0
   if(artifact.sequence!==expected){
    divergence(dir,artifact,'sequence-gap',{expectedSequence:expected,previousHighWater:head?.sequence??null})
    throw new ArtifactMirrorError('sequence-gap',`expected sequence ${expected}, received ${artifact.sequence}`)
