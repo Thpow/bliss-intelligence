@@ -17,6 +17,7 @@ import {relate,relateFeed} from './relate.mjs'
 import {writeCanvas} from './canvas.mjs'
 import {brainPayload,brainSummary} from './corpus/brain.mjs'
 import {mirrorSnapshot} from './corpus/artifact-mirror.mjs'
+import {shadowDataGateSnapshot} from './corpus/shadow-data-gate.mjs'
 import {openLedger} from './ledger/index.mjs'
 import {monthlyCosts} from './ledger/costs.mjs'
 import {pipelineStatus,readHeartbeats} from './pipeline/status.mjs'
@@ -936,6 +937,7 @@ createServer(async(req,res)=>{
         return res.end(JSON.stringify({ok:false,error:error.reason||'artifact-mirror-unavailable',message:error.message}))
       }
     }
+    if(req.method==='GET'&&path==='/sas-shadow-data-gate')return res.end(JSON.stringify(shadowDataGateSnapshot(process.env.SAS_SHADOW_DATA_GATE_FIXTURE||'runtime/sas-shadow-data-gate.json')))
     if(req.method==='GET'&&path==='/costs'){
       const db=openLedger('runtime/ledger.sqlite')
       const result=monthlyCosts(db)
