@@ -16,6 +16,7 @@ import {buildCorpus} from './corpus.mjs'
 import {relate,relateFeed} from './relate.mjs'
 import {writeCanvas} from './canvas.mjs'
 import {brainPayload,brainSummary} from './corpus/brain.mjs'
+import {mirrorSnapshot} from './corpus/artifact-mirror.mjs'
 import {openLedger} from './ledger/index.mjs'
 import {monthlyCosts} from './ledger/costs.mjs'
 import {pipelineStatus,readHeartbeats} from './pipeline/status.mjs'
@@ -927,6 +928,14 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/graph') return res.end(JSON.stringify({nodes,links}))
     if(req.method==='GET'&&path==='/brain')return res.end(JSON.stringify(brainPayload('runtime/corpus')))
     if(req.method==='GET'&&path==='/brain-summary')return res.end(JSON.stringify(brainSummary('runtime/corpus')))
+    if(req.method==='GET'&&path==='/artifact-mirror'){
+      try{
+        return res.end(JSON.stringify(mirrorSnapshot('runtime/artifact-mirror')))
+      }catch(error){
+        res.writeHead(503)
+        return res.end(JSON.stringify({ok:false,error:error.reason||'artifact-mirror-unavailable',message:error.message}))
+      }
+    }
     if(req.method==='GET'&&path==='/costs'){
       const db=openLedger('runtime/ledger.sqlite')
       const result=monthlyCosts(db)

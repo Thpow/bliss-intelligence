@@ -268,6 +268,51 @@ export function verifyMirror(dir){
  })
 }
 
+function artifactSummary(record){
+ const {artifact,artifactHash}=record
+ return {
+  artifactId:artifact.artifactId,
+  artifactType:artifact.artifactType,
+  streamId:artifact.streamId,
+  runtimeGeneration:artifact.runtimeGeneration,
+  sequence:artifact.sequence,
+  observedAt:artifact.observedAt,
+  sourceUpdatedAt:artifact.sourceUpdatedAt,
+  emittedAt:artifact.emittedAt,
+  payloadHash:artifact.payloadHash,
+  prevArtifactHash:artifact.prevArtifactHash,
+  artifactHash
+ }
+}
+
+export function mirrorSnapshot(dir,{artifactLimit=120,eventLimit=120}={}){
+ return withLock(dir,()=>{
+  const {state,events}=loadWithAudit(dir)
+  const records=state.records.map(artifactSummary)
+  const generations=new Map()
+  for(const artifact of records){
+   const key=artifactIdentity(artifact)
+   const generation=generations.get(key)||{streamId:artifact.streamId,runtimeGeneration:artifact.runtimeGeneration,artifactCount:0,artifactTypes:{},firstObservedAt:artifact.observedAt,lastObservedAt:artifact.observedAt,highSequence:-1}
+   generation.artifactCount++
+   generation.artifactTypes[artifact.artifactType]=(generation.artifactTypes[artifact.artifactType]||0)+1
+   generation.highSequence=Math.max(generation.highSequence,artifact.sequence)
+   if(Date.parse(artifact.observedAt)<Date.parse(generation.firstObservedAt))generation.firstObservedAt=artifact.observedAt
+   if(Date.parse(artifact.observedAt)>Date.parse(generation.lastObservedAt))generation.lastObservedAt=artifact.observedAt
+   generations.set(key,generation)
+  }
+  const high=[...state.heads.values()].sort((a,b)=>a.streamId.localeCompare(b.streamId)||canonicalJson(a.runtimeGeneration).localeCompare(canonicalJson(b.runtimeGeneration)))
+  return {
+   ok:true,
+   artifactCount:records.length,
+   unresolvedDivergences:unresolved(events).length,
+   highWater:high,
+   generations:[...generations.values()].sort((a,b)=>a.streamId.localeCompare(b.streamId)||canonicalJson(a.runtimeGeneration).localeCompare(canonicalJson(b.runtimeGeneration))),
+   recentArtifacts:records.slice(-Math.max(1,artifactLimit)),
+   recentEvents:events.slice(-Math.max(1,eventLimit)).map(({eventId,prevEventHash,...event})=>({...event,eventId,prevEventHash}))
+  }
+ })
+}
+
 export function ingestArtifact(dir,artifact){
  return withLock(dir,()=>{
   const {events,state}=loadWithAudit(dir)

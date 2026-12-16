@@ -40,9 +40,9 @@ function expandGeoPayload(desk){
   return expanded
 }
 const active=j=>['waiting','running','queued'].includes(j.status)
-const hashViews={memory:'Memory',atlas:'Atlas',earth:'Earth',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets'}
+const hashViews={memory:'Memory',atlas:'Atlas',earth:'Earth',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets',evidence:'Evidence'}
 const viewForHash=()=>hashViews[location.hash.slice(1)]||'Overview'
-let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
+let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
 function resetViewData(){
  if(view==='Brain')brain=null
  if(view==='Mindstream'){mindstreamData=null;mindstreamIngestData=null}
@@ -54,6 +54,7 @@ function resetViewData(){
  if(view==='Budget')budgetGate=null
  if(view==='Pnl')pnlBoard=null
  if(view==='Approvals')approvalInbox=null
+ if(view==='Evidence')artifactMirrorData=null
 }
 const responseCache=new Map()
 async function api(path,data){
@@ -116,8 +117,9 @@ async function load(force=true){
     if(view==='Budget')budgetGate=await api('budgets')
     if(view==='Overview'||view==='Pnl')pnlBoard=await api('pnl')
     if(view==='Approvals')approvalInbox=await api('approvals')
+    if(view==='Evidence')artifactMirrorData=await api('artifact-mirror')
     const fingerprintState=(view==='Atlas'||view==='Earth')?{desk:atlasFingerprint(next.desk),notes:next.notes,market:next.market}:next
-    const fingerprint=stableJson({view,state:fingerprintState,costs:(view==='Atlas'||view==='Earth')?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts,skipDiagnostics:atlasAlertData.ingest?.ingest?.skipped}:null,pipeline,budgetGate,pnlBoard,approvalInbox})
+    const fingerprint=stableJson({view,state:fingerprintState,costs:(view==='Atlas'||view==='Earth')?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts,skipDiagnostics:atlasAlertData.ingest?.ingest?.skipped}:null,pipeline,budgetGate,pnlBoard,approvalInbox,artifactMirror:artifactMirrorData?{artifactCount:artifactMirrorData.artifactCount,unresolvedDivergences:artifactMirrorData.unresolvedDivergences,highWater:artifactMirrorData.highWater,recentArtifacts:artifactMirrorData.recentArtifacts?.length,recentEvents:artifactMirrorData.recentEvents?.length}:null})
     const changed=!renderFingerprint||fingerprint!==renderFingerprint
     renderFingerprint=fingerprint
     state=next
@@ -939,6 +941,100 @@ function paintSpiral(canvas){
  }
  paint(window.performance.now())
 }
+const artifactColors={
+ 'policy-version':'#ffbc61','decision-point-snapshot':'#9d8cff','order-intent':'#56c9ff','broker-order-transition':'#56f4b7','broker-position-instance':'#7dd6a7','market-evidence-snapshot':'#f3e87d','execution-lifecycle-event':'#ff8bd1','reconciliation-event':'#ffbc61','runtime-ownership-event':'#8fe7ff','operator-control-event':'#f47d7d','exit-decision-event':'#ff7189'
+}
+function artifactTypeColor(type){return artifactColors[type]||'#a8c7d1'}
+function evidenceView(){
+ const report=artifactMirrorData
+ if(!report)return '<article class="evidenceview"><h2>Artifact evidence</h2><p>Loading verified mirror state…</p></article>'
+ const generations=report.generations||[]
+ const events=report.recentEvents||[]
+ const divergences=events.filter(event=>event.type==='divergence')
+ const reconciliations=events.filter(event=>event.type==='reconciliation')
+ const empty=report.artifactCount===0
+ return `<article class="evidenceview"><div class="row"><div><h2>Artifact evidence</h2><small>VERIFIED sas v1 MIRROR · HASH CHAIN · REPLAY TRUTH</small></div><div class="evidencestats"><span><b>${report.artifactCount}</b> artifacts</span><span><b>${(report.highWater||[]).length}</b> generation heads</span><span class="${report.unresolvedDivergences?'red':'mint'}"><b>${report.unresolvedDivergences}</b> unresolved divergences</span></div></div>
+ <div class="evidencehero"><canvas id="artifactchain"></canvas><div id="artifactprobe">${empty?'GHOST SCAFFOLD · NO VERIFIED ARTIFACTS':'Hover or tap an artifact node to inspect verified hash lineage.'}</div></div>
+ <div class="evidencegrid"><section><h3>Generation heads</h3>${generations.length?generations.map(gen=>`<div class="generationcard"><div><b>${esc(gen.streamId)}</b><small>generation ${esc(gen.runtimeGeneration)} · sequence ${esc(gen.highSequence)}</small></div><div class="typechips">${Object.entries(gen.artifactTypes||{}).map(([type,count])=>`<span style="--typecolor:${artifactTypeColor(type)}">${esc(type.replaceAll('-',' '))} · ${count}</span>`).join('')}</div></div>`).join(''):`<div class="evidencezero"><b>NO VERIFIED ARTIFACTS</b><p>The artifact mirror is empty. This is truthful first-run state: no sas stream, broker fact, or synthetic execution evidence is being claimed. The luminous chain above is a ghost scaffold until a verified sequence-zero artifact arrives.</p></div>`}</section>
+ <section><h3>Integrity journal</h3>${events.length?`<div class="eventledger">${events.slice(-9).reverse().map(event=>`<div class="eventrow ${event.type}"><b>${esc(event.type)}</b><span>${esc(event.reason||event.method||'chain event')}</span><small>${esc(event.streamId||'mirror')} · seq ${event.sequence??'—'} · ${time(event.at)}</small></div>`).join('')}</div>`:`<div class="evidencezero small"><b>NO INTEGRITY EVENTS</b><p>No divergence, reconciliation, or generation transition has been recorded.</p></div>`}<div class="integritycounts"><span>${divergences.length} divergences observed</span><span>${reconciliations.length} verified reconciliations</span></div></section></div>
+ </article>`
+}
+function paintArtifactChain(canvas){
+ const report=artifactMirrorData||{}
+ const {ctx:c,w,h}=surface(canvas)
+ const cx=w/2,cy=h/2
+ const bg=c.createRadialGradient(cx,cy,10,cx,cy,Math.max(w,h)*.72)
+ bg.addColorStop(0,'rgba(86,244,183,.12)');bg.addColorStop(.42,'rgba(86,201,255,.045)');bg.addColorStop(1,'rgba(0,0,0,0)')
+ c.fillStyle=bg;c.fillRect(0,0,w,h)
+ c.strokeStyle='rgba(86,201,255,.07)';c.lineWidth=1
+ for(let x=24;x<w;x+=48){c.beginPath();c.moveTo(x,16);c.lineTo(x,h-18);c.stroke()}
+ for(let y=24;y<h;y+=36){c.beginPath();c.moveTo(14,y);c.lineTo(w-14,y);c.stroke()}
+ const artifacts=[...(report.recentArtifacts||[])].sort((a,b)=>String(a.streamId).localeCompare(String(b.streamId))||a.runtimeGeneration-b.runtimeGeneration||a.sequence-b.sequence)
+ const hits=[]
+ canvas.artifactHits=hits
+ if(!artifacts.length){
+  c.save();c.setLineDash([5,8]);c.strokeStyle='rgba(143,231,255,.2)';c.lineWidth=1.2
+  c.beginPath();c.moveTo(54,cy);c.lineTo(w-54,cy);c.stroke();c.restore()
+  for(let i=0;i<11;i++){
+   const x=54+i*(w-108)/10
+   c.strokeStyle='rgba(143,231,255,.22)';c.beginPath();c.arc(x,cy,8,0,Math.PI*2);c.stroke()
+   c.fillStyle='rgba(86,201,255,.06)';c.beginPath();c.arc(x,cy,4,0,Math.PI*2);c.fill()
+  }
+  c.textAlign='center';c.fillStyle='#8fe7ff';c.font='700 12px Consolas, monospace';c.fillText('GHOST HASH CHAIN · AWAITING SEQUENCE ZERO',cx,cy-38)
+  c.fillStyle='#7895a0';c.font='11px Consolas, monospace';c.fillText('empty mirror · no broker truth claimed · no synthetic evidence',cx,cy+43)
+  return
+ }
+ const lanes=new Map()
+ for(const artifact of artifacts){
+  const key=`${artifact.streamId}:${artifact.runtimeGeneration}`
+  if(!lanes.has(key))lanes.set(key,[])
+  lanes.get(key).push(artifact)
+ }
+ const laneList=[...lanes.values()].slice(-5)
+ const top=54,bottom=h-40,laneGap=laneList.length>1?(bottom-top)/(laneList.length-1):0
+ laneList.forEach((lane,laneIndex)=>{
+  const y=laneList.length===1?cy:top+laneIndex*laneGap
+  const step=Math.min(64,(w-116)/Math.max(1,lane.length-1||1))
+  const startX=lane.length===1?cx:58
+  const points=lane.map((artifact,index)=>({artifact,x:startX+index*step,y}))
+  for(let index=1;index<points.length;index++){
+   const prev=points[index-1].artifact,current=points[index].artifact
+   const linked=current.prevArtifactHash===prev.artifactHash
+   c.strokeStyle=linked?'rgba(86,244,183,.48)':'rgba(255,96,126,.72)'
+   c.lineWidth=linked?1.5:2
+   c.shadowColor=linked?'#56f4b7':'#ff607e';c.shadowBlur=linked?7:10
+   c.beginPath();c.moveTo(points[index-1].x,y);c.lineTo(points[index].x,y);c.stroke()
+   c.shadowBlur=0
+  }
+  for(const point of points){
+   const {artifact,x}=point,color=artifactTypeColor(artifact.artifactType)
+   c.fillStyle=color+'22';c.beginPath();c.arc(x,y,10,0,Math.PI*2);c.fill()
+   c.strokeStyle=color;c.lineWidth=1.5;c.shadowColor=color;c.shadowBlur=9
+   c.beginPath();c.arc(x,y,6.2,0,Math.PI*2);c.stroke()
+   c.fillStyle=color;c.beginPath();c.arc(x,y,2.6,0,Math.PI*2);c.fill()
+   c.shadowBlur=0
+   hits.push({x,y,artifact})
+  }
+  const head=lane.at(-1)
+  c.textAlign='left';c.fillStyle='#7895a0';c.font='9px Consolas, monospace'
+  c.fillText(`${head.streamId} · gen ${head.runtimeGeneration}`,10,y-13)
+ })
+ const probe=$('#artifactprobe')
+ const nearest=(x,y)=>hits.map(hit=>({...hit,distance:Math.hypot(hit.x-x,hit.y-y)})).sort((a,b)=>a.distance-b.distance)[0]
+ const describe=hit=>hit&&hit.distance<20?`${hit.artifact.artifactType} · seq ${hit.artifact.sequence} · hash ${hit.artifact.artifactHash.slice(0,12)}… · observed ${time(hit.artifact.observedAt)}`:'Hover or tap an artifact node to inspect verified hash lineage.'
+ canvas.onpointermove=e=>{
+  const hit=nearest(e.offsetX,e.offsetY)
+  if(probe)probe.textContent=describe(hit)
+  canvas.style.cursor=hit?.distance<20?'pointer':'crosshair'
+ }
+ canvas.onclick=e=>{
+  const hit=nearest(e.offsetX,e.offsetY)
+  if(!hit||hit.distance>=20)return
+  const artifact=hit.artifact
+  modal(`<h2>${esc(artifact.artifactType)}</h2><div class="approvalmeta"><span>sequence ${artifact.sequence}</span><span>generation ${esc(artifact.runtimeGeneration)}</span><span>verified mirror copy</span></div><p><b>Stream</b> ${esc(artifact.streamId)}</p><p><b>Artifact hash</b> <code>${esc(artifact.artifactHash)}</code></p><p><b>Previous hash</b> <code>${esc(artifact.prevArtifactHash||'genesis')}</code></p><p><b>Observed</b> ${esc(artifact.observedAt)} · <b>emitted</b> ${esc(artifact.emittedAt)}</p><p>The mirror exposes envelope and hash lineage only here; artifact payloads remain inside the verified append-only journal.</p>`)
+ }
+}
+
 function enginesView(){
  const engines=engineData?.engines||[]
  const evidence=engineData?.evidence||{datasets:[],verdicts:[]}
@@ -2138,12 +2234,12 @@ function render(){
   const scrollMemory={}
   document.querySelectorAll('[data-preserve-scroll]').forEach(el=>scrollMemory[el.dataset.preserveScroll]=el.scrollTop)
   const focusKey=document.activeElement?.dataset?.focusKey
-  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Earth:'Living earth',Mind:'Mind corpus',Mindstream:'Mindstream',Nebula:'Nebula',Engines:'Profit engines',Brain:'Living mind corpus',Workspace:'Obsidian workspace',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault'})[view]
+  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Earth:'Living earth',Mind:'Mind corpus',Mindstream:'Mindstream',Nebula:'Nebula',Engines:'Profit engines',Brain:'Living mind corpus',Workspace:'Obsidian workspace',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault',Evidence:'Artifact evidence'})[view]
   $('#stamp').textContent='MERIDIAN  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
   $('#content').innerHTML=view==='Overview'?`${flow()}${operatingLoop()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
     view==='Atlas'?atlasView():view==='Earth'?earthView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Workspace'?workspaceView():view==='Mindstream'?mindstreamView():view==='Nebula'?nebulaView():view==='Engines'?enginesView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
-    view==='Agents'?jobs():view==='Markets'?markets():
+    view==='Agents'?jobs():view==='Markets'?markets():view==='Evidence'?evidenceView():
     notebook()
   Object.entries(scrollMemory).forEach(([key,top])=>{const el=document.querySelector(`[data-preserve-scroll="${key}"]`);if(el)el.scrollTop=top})
   const focusedElement=focusKey?document.querySelector(`[data-focus-key="${focusKey}"]`):null
@@ -2295,6 +2391,7 @@ function draw(){
    const day=(nebulaData?.days||[]).find(item=>item.day===el.dataset.nebuladay)
    if(day)modal(`<h2>PC4 execution day ${esc(day.day)}</h2><div class="approvalmeta"><span>${day.pointCount} fills</span><span>realized P&amp;L ${usd(day.pnlUsd)}</span></div><p>Daily loop aggregates only ledger-derived PC4 fills and realized cashflow; no live autonomy is implied.</p>`)
   })
+  if($('#artifactchain'))paintArtifactChain($('#artifactchain'))
   if($('#mindstreamring'))paintMindstream($('#mindstreamring'))
   if($('#strataorbit'))paintStrata($('#strataorbit'))
   if($('#braingraph')){
