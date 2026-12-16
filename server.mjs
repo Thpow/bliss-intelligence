@@ -18,6 +18,7 @@ import {writeCanvas} from './canvas.mjs'
 import {brainPayload,brainSummary} from './corpus/brain.mjs'
 import {mirrorSnapshot} from './corpus/artifact-mirror.mjs'
 import {shadowDataGateSnapshot} from './corpus/shadow-data-gate.mjs'
+import {sasMirrorConnectorEnabled,sasMirrorConnectorStatus,syncSasArtifactMirror} from './corpus/sas-mirror-connector.mjs'
 import {openLedger} from './ledger/index.mjs'
 import {monthlyCosts} from './ledger/costs.mjs'
 import {pipelineStatus,readHeartbeats} from './pipeline/status.mjs'
@@ -938,6 +939,7 @@ createServer(async(req,res)=>{
       }
     }
     if(req.method==='GET'&&path==='/sas-shadow-data-gate')return res.end(JSON.stringify(shadowDataGateSnapshot(process.env.SAS_SHADOW_DATA_GATE_FIXTURE||'runtime/sas-shadow-data-gate.json')))
+    if(req.method==='GET'&&path==='/sas-mirror-connector')return res.end(JSON.stringify(sasMirrorConnectorStatus()))
     if(req.method==='GET'&&path==='/costs'){
       const db=openLedger('runtime/ledger.sqlite')
       const result=monthlyCosts(db)
@@ -1034,6 +1036,12 @@ setInterval(runMindstreamIngest,mindstreamIngestMs).unref()
 setTimeout(runAtlasAlerts,25000)
 setInterval(runAtlasAlerts,120e3).unref()
 syncSasLedger({force:true})
+if(sasMirrorConnectorEnabled()){
+ const sasMirrorSyncMs=Math.min(600e3,Math.max(15e3,Number(process.env.SAS_MIRROR_SYNC_MS)||60e3))
+ const runSasMirror=()=>syncSasArtifactMirror().catch(error=>console.error(`sas mirror connector failed: ${error.message}`))
+ runSasMirror()
+ setInterval(runSasMirror,sasMirrorSyncMs).unref()
+}
 setInterval(()=>syncSasLedger(),60e3).unref()
 setTimeout(()=>runCoachCycle(),45000)
 setInterval(()=>runCoachCycle(),3600e3).unref()

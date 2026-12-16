@@ -8,10 +8,11 @@ export function serviceSignature({secret,method='GET',path,timestamp=Math.floor(
 }
 
 export async function fetchWwvService(path,{baseUrl=process.env.WWV_API_URL||'http://127.0.0.1:8080',secret=process.env.CROSS_SERVICE_SECRET||'',fetchImpl=fetch,method='GET',body=''}={}){
+ const pathname=path.split('?')[0]
  const response=await fetchImpl(`${baseUrl.replace(/\/$/,'')}${path}`,{
   method,
   signal:AbortSignal.timeout(10000),
-  headers:{'x-service-signature':serviceSignature({secret,method,path,body})},
+  headers:{'x-service-signature':serviceSignature({secret,method,path:pathname,body})},
   ...(body?{body}:{})
  })
  if(!response.ok)throw Error(`wwv service ${path} failed ${response.status}`)
