@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "bliss-agent-force/setup-entry-evaluator-lane.py"]}}
