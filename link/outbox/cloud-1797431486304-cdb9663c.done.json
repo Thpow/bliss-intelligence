@@ -1,0 +1,32 @@
+{
+ "id": "cloud-1797431486304-cdb9663c",
+ "ok": true,
+ "result": {
+  "entries": [
+   {
+    "name": "main-contract",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797431413254.7815
+   },
+   {
+    "name": "repo",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797430935719.437
+   },
+   {
+    "name": "report-20261216T141822Z.tmp",
+    "dir": false,
+    "size": 62,
+    "mtime": 1797430702282.807
+   },
+   {
+    "name": "writer-out",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797431424736.4448
+   }
+  ]
+ }
+}
