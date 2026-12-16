@@ -1,0 +1,26 @@
+{
+ "id": "cloud-1797428365588-cfc30d06",
+ "ok": true,
+ "result": {
+  "entries": [
+   {
+    "name": "crates",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797427844036.9119
+   },
+   {
+    "name": "migration-ddl.sql",
+    "dir": false,
+    "size": 1630,
+    "mtime": 1797427887371.2163
+   },
+   {
+    "name": "patch.diff",
+    "dir": false,
+    "size": 3138,
+    "mtime": 1797428033729.347
+   }
+  ]
+ }
+}
