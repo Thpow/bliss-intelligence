@@ -18,6 +18,16 @@ The harness uses temporary files only; it has no credentials, live endpoints, or
 
 `GET /artifact-mirror` exposes a read-only operator snapshot for the Evidence cockpit. It is backed by `mirrorSnapshot`, which returns high-water marks, generation/type summaries, bounded envelope-only recent artifact metadata, and bounded integrity events. Artifact payloads are deliberately not copied into the cockpit response. An empty mirror renders as a truthful ghost hash-chain scaffold: no broker fact or execution evidence is claimed before verified sequence-zero input exists.
 
+## Fixture-only shadow data gate panel
+
+`corpus/shadow-data-gate.mjs` projects a local copy of the sas `/api/ai/execution/theories/shadow-data-gate` response from `runtime/sas-shadow-data-gate.json` (or `SAS_SHADOW_DATA_GATE_FIXTURE`). It never contacts sas, a broker, or any network endpoint. `GET /sas-shadow-data-gate` returns only bounded measurement/gate fields needed by the Evidence cockpit. Missing, malformed, oversize, or schema-inconsistent fixture data is `unavailable`; files older than five minutes are `stale`. The cockpit labels both states explicitly and never treats fixture content as live broker readiness.
+
+Run the focused proof with:
+
+```sh
+npm run verify:shadow-data-gate
+```
+
 ## sas integration status
 
 The mirror now accepts the sas v1 envelope shape and has been smoke-tested against a writer-generated simulated sas stream containing a `runtime-ownership-event`, `broker-order-transition`, and nullable-`sourceUpdatedAt` `broker-position-instance`. Mid-stream bootstrap still requires a trusted checkpoint or complete contiguous replay; that remains unresolved before any live connection. This module remains fixture-only and must not contact sas, brokers, or network endpoints itself.
