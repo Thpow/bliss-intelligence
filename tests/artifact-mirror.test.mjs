@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdtempSync,mkdirSync,readFileSync,rmSync,utimesSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {
@@ -165,6 +165,34 @@ test('HTTP JSON response adapter consumes injected data only, with mode/account 
   assert.equal(artifactIdentity(received),artifactIdentity(artifact))
   ingestArtifact(dir,received)
   assert.equal(highWater(dir)[0].streamId,'paper:acct-opaque-42:orders')
+ }finally{cleanup()}
+})
+
+test('verified redelivery reconciles a prior tampered-copy divergence',()=>{
+ const {dir,cleanup}=tempMirror()
+ try{
+  const artifact=makeArtifact(0)
+  ingestArtifact(dir,artifact)
+  const tampered=JSON.parse(JSON.stringify(artifact))
+  tampered.payload.amount='999.99'
+  assert.throws(()=>ingestArtifact(dir,tampered),error=>error.reason==='payload-hash-mismatch')
+  assert.equal(verifyMirror(dir).unresolvedDivergences,1)
+  assert.equal(ingestArtifact(dir,artifact).status,'duplicate')
+  assert.equal(verifyMirror(dir).unresolvedDivergences,0)
+  assert.ok(mirrorEvents(dir).some(event=>event.type==='reconciliation'&&event.method==='verified-replay'))
+ }finally{cleanup()}
+})
+
+test('an interrupted stale lock acquisition can be reclaimed',()=>{
+ const {dir,cleanup}=tempMirror()
+ try{
+  mkdirSync(dir,{recursive:true})
+  const lock=join(dir,'.mirror-lock')
+  mkdirSync(lock)
+  writeFileSync(join(lock,'owner'),'{incomplete')
+  const stale=new Date(Date.now()-31000)
+  utimesSync(lock,stale,stale)
+  assert.equal(ingestArtifact(dir,makeArtifact(0)).status,'appended')
  }finally{cleanup()}
 })
 

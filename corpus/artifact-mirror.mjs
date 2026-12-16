@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto'
-import {closeSync,existsSync,fsyncSync,mkdirSync,openSync,readFileSync,rmSync,statSync,writeFileSync,writeSync} from 'node:fs'
+import {closeSync,existsSync,fsyncSync,mkdirSync,openSync,readFileSync,renameSync,rmSync,statSync,writeFileSync,writeSync} from 'node:fs'
 import {join} from 'node:path'
 
 const HASH=/^[a-f0-9]{64}$/
@@ -91,9 +91,22 @@ function lockIsStale(lockDir){
  try{
   const age=Date.now()-statSync(lockDir).mtimeMs
   if(age<30000)return false
-  const owner=JSON.parse(readFileSync(join(lockDir,'owner'),'utf8'))
+  let owner
+  try{owner=JSON.parse(readFileSync(join(lockDir,'owner'),'utf8'))}catch{return true}
+  if(!Number.isSafeInteger(owner?.pid))return true
   try{process.kill(owner.pid,0);return false}catch(error){return error.code==='ESRCH'}
  }catch{return false}
+}
+
+function reclaimStaleLock(lock){
+ const reclaimed=`${lock}.reclaim-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`
+ try{
+  renameSync(lock,reclaimed)
+  rmSync(reclaimed,{recursive:true,force:true})
+  return true
+ }catch{
+  return false
+ }
 }
 
 function withLock(dir,work){
@@ -107,7 +120,7 @@ function withLock(dir,work){
    break
   }catch(error){
    if(error.code!=='EEXIST')throw error
-   if(lockIsStale(lock)){rmSync(lock,{recursive:true,force:true});continue}
+   if(lockIsStale(lock)&&reclaimStaleLock(lock))continue
    if(Date.now()-started>5000)throw new ArtifactMirrorError('lock-timeout','timed out waiting for artifact mirror lock')
    Atomics.wait(pause,0,0,5)
   }
@@ -202,6 +215,14 @@ function unresolved(events){
  return events.filter(event=>event.type==='divergence'&&!resolved.has(event.eventId))
 }
 
+function ensureGenerationStartEvent(dir,state,events,artifact){
+ if(artifact.sequence!==0)return
+ if(events.some(event=>event.type==='generation-start'&&event.streamId===artifact.streamId&&canonicalJson(event.runtimeGeneration)===canonicalJson(artifact.runtimeGeneration)))return
+ const priorGeneration=[...state.heads.values()].find(item=>item.streamId===artifact.streamId&&canonicalJson(item.runtimeGeneration)!==canonicalJson(artifact.runtimeGeneration))
+ if(!priorGeneration)return
+ events.push(writeEvent(dir,eventBase('generation-start',{streamId:artifact.streamId,previousGeneration:priorGeneration.runtimeGeneration,runtimeGeneration:artifact.runtimeGeneration,sequence:artifact.sequence})))
+}
+
 function recordReconciliations(dir,events,artifact,artifactHash){
  for(const event of unresolved(events)){
   if(!['sequence-gap','payload-hash-mismatch','hash-chain-break'].includes(event.reason))continue
@@ -241,6 +262,15 @@ export function ingestArtifact(dir,artifact){
   const {events,state}=loadWithAudit(dir)
   let verified
   try{verified=verifyArtifact(artifact)}catch(error){
+   if(nonempty(artifact?.streamId)&&validGeneration(artifact?.runtimeGeneration)&&Number.isSafeInteger(artifact?.sequence)){
+    const candidateIdentity=artifactIdentity(artifact)
+    const existing=state.byIdentity.get(sequenceKey(candidateIdentity,artifact.sequence))
+    if(existing&&canonicalJson(existing.artifact)===canonicalJson(artifact)){
+     ensureGenerationStartEvent(dir,state,events,artifact)
+     recordReconciliations(dir,events,artifact,existing.artifactHash)
+     return {status:'duplicate',artifactHash:existing.artifactHash,highWater:state.heads.get(candidateIdentity)}
+    }
+   }
    divergence(dir,artifact,error.reason||'invalid-envelope')
    throw error
   }
@@ -248,7 +278,11 @@ export function ingestArtifact(dir,artifact){
   const key=sequenceKey(identity,artifact.sequence)
   const existing=state.byIdentity.get(key)
   if(existing){
-   if(canonicalJson(existing.artifact)===canonicalJson(artifact))return {status:'duplicate',artifactHash:existing.artifactHash,highWater:state.heads.get(identity)}
+   if(canonicalJson(existing.artifact)===canonicalJson(artifact)){
+    ensureGenerationStartEvent(dir,state,events,artifact)
+    recordReconciliations(dir,events,artifact,existing.artifactHash)
+    return {status:'duplicate',artifactHash:existing.artifactHash,highWater:state.heads.get(identity)}
+   }
    divergence(dir,artifact,'sequence-conflict',{storedArtifactHash:existing.artifactHash,receivedArtifactHash:verified.artifactHash})
    throw new ArtifactMirrorError('sequence-conflict','sequence was already used by a different artifact')
   }
@@ -265,10 +299,7 @@ export function ingestArtifact(dir,artifact){
   appendDurable(paths(dir).artifacts,{artifact,artifactHash:verified.artifactHash})
   state.heads.set(identity,{streamId:artifact.streamId,runtimeGeneration:artifact.runtimeGeneration,sequence:artifact.sequence,artifactHash:verified.artifactHash})
   state.byIdentity.set(key,{artifact,artifactHash:verified.artifactHash})
-  if(artifact.sequence===0||artifact.sequence===1){
-   const priorGeneration=[...state.heads.values()].find(item=>item.streamId===artifact.streamId&&canonicalJson(item.runtimeGeneration)!==canonicalJson(artifact.runtimeGeneration))
-   if(priorGeneration)events.push(writeEvent(dir,eventBase('generation-start',{streamId:artifact.streamId,previousGeneration:priorGeneration.runtimeGeneration,runtimeGeneration:artifact.runtimeGeneration,sequence:artifact.sequence})))
-  }
+  ensureGenerationStartEvent(dir,state,events,artifact)
   recordReconciliations(dir,events,artifact,verified.artifactHash)
   return {status:'appended',artifactHash:verified.artifactHash,highWater:state.heads.get(identity)}
  })
