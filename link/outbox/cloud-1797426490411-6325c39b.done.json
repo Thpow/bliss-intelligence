@@ -1,0 +1,200 @@
+{
+ "id": "cloud-1797426490411-6325c39b",
+ "ok": true,
+ "result": {
+  "entries": [
+   {
+    "name": ".devin",
+    "dir": true,
+    "size": 0,
+    "mtime": 1796856491011.18
+   },
+   {
+    "name": ".dockerignore",
+    "dir": false,
+    "size": 141,
+    "mtime": 1796003348011.6023
+   },
+   {
+    "name": ".env",
+    "dir": false,
+    "size": 2760,
+    "mtime": 1796052480831.646
+   },
+   {
+    "name": ".env.example",
+    "dir": false,
+    "size": 2291,
+    "mtime": 1796003348012.6033
+   },
+   {
+    "name": ".git",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797216116000.7024
+   },
+   {
+    "name": ".gitattributes",
+    "dir": false,
+    "size": 201,
+    "mtime": 1796003348012.6033
+   },
+   {
+    "name": ".github",
+    "dir": true,
+    "size": 0,
+    "mtime": 1796003348015.8853
+   },
+   {
+    "name": ".gitignore",
+    "dir": false,
+    "size": 358,
+    "mtime": 1796003348018.9219
+   },
+   {
+    "name": "AGENTS.md",
+    "dir": false,
+    "size": 2687,
+    "mtime": 1796006858595.3235
+   },
+   {
+    "name": "Cargo.lock",
+    "dir": false,
+    "size": 101648,
+    "mtime": 1796003348022.205
+   },
+   {
+    "name": "Cargo.toml",
+    "dir": false,
+    "size": 1977,
+    "mtime": 1796003348023.2268
+   },
+   {
+    "name": "CODE_OF_CONDUCT.md",
+    "dir": false,
+    "size": 1152,
+    "mtime": 1796003348019.9246
+   },
+   {
+    "name": "CONTRIBUTING.md",
+    "dir": false,
+    "size": 2621,
+    "mtime": 1796003348021.1914
+   },
+   {
+    "name": "crates",
+    "dir": true,
+    "size": 0,
+    "mtime": 1796003348197.1938
+   },
+   {
+    "name": "data-sources",
+    "dir": true,
+    "size": 0,
+    "mtime": 1796003370542.8513
+   },
+   {
+    "name": "deny.toml",
+    "dir": false,
+    "size": 2723,
+    "mtime": 1796003412627.8623
+   },
+   {
+    "name": "docker-compose.yml",
+    "dir": false,
+    "size": 1184,
+    "mtime": 1796003412628.3652
+   },
+   {
+    "name": "Dockerfile",
+    "dir": false,
+    "size": 417,
+    "mtime": 1796003348024.234
+   },
+   {
+    "name": "docs",
+    "dir": true,
+    "size": 0,
+    "mtime": 1796051413036.4148
+   },
+   {
+    "name": "environment.yaml",
+    "dir": false,
+    "size": 3612,
+    "mtime": 1796047453633.922
+   },
+   {
+    "name": "LICENSE",
+    "dir": false,
+    "size": 3860,
+    "mtime": 1796003348024.7373
+   },
+   {
+    "name": "NOTICE",
+    "dir": false,
+    "size": 717,
+    "mtime": 1796003348025.2402
+   },
+   {
+    "name": "packaging",
+    "dir": true,
+    "size": 0,
+    "mtime": 1796003412680.917
+   },
+   {
+    "name": "README.md",
+    "dir": false,
+    "size": 2609,
+    "mtime": 1796051413028.7046
+   },
+   {
+    "name": "SECURITY.md",
+    "dir": false,
+    "size": 1321,
+    "mtime": 1796003348027.248
+   },
+   {
+    "name": "server.err.log",
+    "dir": false,
+    "size": 0,
+    "mtime": 1796014761035.387
+   },
+   {
+    "name": "server.log",
+    "dir": false,
+    "size": 25760024,
+    "mtime": 1796045587064.068
+   },
+   {
+    "name": "target",
+    "dir": true,
+    "size": 0,
+    "mtime": 1796001642572.0874
+   },
+   {
+    "name": "THIRD_PARTY_NOTICES.md",
+    "dir": false,
+    "size": 1344,
+    "mtime": 1796003348028.7537
+   },
+   {
+    "name": "tools",
+    "dir": true,
+    "size": 0,
+    "mtime": 1796049085376.3022
+   },
+   {
+    "name": "trading-desk",
+    "dir": true,
+    "size": 0,
+    "mtime": 1796058689391.3499
+   },
+   {
+    "name": "web",
+    "dir": true,
+    "size": 0,
+    "mtime": 1796052653707.816
+   }
+  ]
+ }
+}
