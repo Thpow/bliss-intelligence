@@ -176,7 +176,8 @@ test('verified redelivery reconciles a prior tampered-copy divergence',()=>{
   const tampered=JSON.parse(JSON.stringify(artifact))
   tampered.payload.amount='999.99'
   assert.throws(()=>ingestArtifact(dir,tampered),error=>error.reason==='payload-hash-mismatch')
-  assert.equal(verifyMirror(dir).unresolvedDivergences,1)
+  assert.equal(mirrorEvents(dir).filter(event=>event.type==='divergence').length,1)
+  assert.equal(mirrorEvents(dir).some(event=>event.type==='reconciliation'),false)
   assert.equal(ingestArtifact(dir,artifact).status,'duplicate')
   assert.equal(verifyMirror(dir).unresolvedDivergences,0)
   assert.ok(mirrorEvents(dir).some(event=>event.type==='reconciliation'&&event.method==='verified-replay'))

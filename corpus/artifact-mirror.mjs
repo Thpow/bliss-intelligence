@@ -191,7 +191,11 @@ function loadArtifacts(dir){
 function sequenceKey(identity,sequence){return `${identity}\u0000${sequence}`}
 function loadWithAudit(dir){
  const events=readEvents(dir)
- try{return {events,state:loadArtifacts(dir)}}catch(error){
+ try{
+  const state=loadArtifacts(dir)
+  repairCommittedArtifactAudit(dir,events,state)
+  return {events,state}
+ }catch(error){
   if(error.reason==='stored-artifact-corruption'||error.reason==='partial-journal-line'||error.reason==='invalid-journal-json'||error.reason==='invalid-artifact-journal'){
    writeEvent(dir,eventBase('divergence',{reason:'stored-artifact-corruption',line:error.message.match(/line (\d+)/)?.[1]||null}))
   }
@@ -236,6 +240,13 @@ function recordReconciliations(dir,events,artifact,artifactHash){
    method:'verified-replay'
   }))
   events.push(reconciliation)
+ }
+}
+
+function repairCommittedArtifactAudit(dir,events,state){
+ for(const record of state.records){
+  ensureGenerationStartEvent(dir,state,events,record.artifact)
+  recordReconciliations(dir,events,record.artifact,record.artifactHash)
  }
 }
 
