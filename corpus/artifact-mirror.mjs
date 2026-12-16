@@ -1,0 +1,343 @@
+import {createHash} from 'node:crypto'
+import {closeSync,existsSync,fsyncSync,mkdirSync,openSync,readFileSync,renameSync,rmSync,statSync,writeFileSync,writeSync} from 'node:fs'
+import {join} from 'node:path'
+
+const HASH=/^[a-f0-9]{64}$/
+const REQUIRED=['schemaVersion','artifactType','streamId','runtimeGeneration','sequence','artifactId','payloadHash','prevArtifactHash','observedAt','sourceUpdatedAt','emittedAt','producer','payload']
+const FORBIDDEN_KEY_PARTS=['authorization','cookie','secret','token','credential','password','accountnumber','apikey','accesskey','privatekey']
+const ALLOWED_KEY_NAMES=new Set(['accountfingerprint'])
+const ARTIFACT_TYPES=new Set(['policy-version','decision-point-snapshot','order-intent','broker-order-transition','broker-position-instance','market-evidence-snapshot','execution-lifecycle-event','reconciliation-event','runtime-ownership-event','operator-control-event','exit-decision-event'])
+const ECONOMIC_KEY=/(?:amount|price|quantity|premium|strike|pnl|profit|cost|notional|balance|fee|money|decimal)/i
+const pause=new Int32Array(new SharedArrayBuffer(4))
+
+export class ArtifactMirrorError extends Error{
+ constructor(reason,message){super(message);this.name='ArtifactMirrorError';this.reason=reason}
+}
+
+export function canonicalJson(value){
+ if(value===null||typeof value==='string'||typeof value==='boolean')return JSON.stringify(value)
+ if(typeof value==='number'){
+  if(!Number.isFinite(value))throw new ArtifactMirrorError('invalid-json-value','artifact contains a non-finite number')
+  return JSON.stringify(value)
+ }
+ if(Array.isArray(value))return `[${value.map(canonicalJson).join(',')}]`
+ if(value&&typeof value==='object'){
+  return `{${Object.keys(value).sort().map(key=>`${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(',')}}`
+ }
+ throw new ArtifactMirrorError('invalid-json-value','artifact contains a non-JSON value')
+}
+
+function sha256(value){return createHash('sha256').update(value,'utf8').digest('hex')}
+function safeInspect(value,parentKey=''){
+ if(Array.isArray(value)){
+  for(const item of value)safeInspect(item,parentKey)
+  return
+ }
+ if(!value||typeof value!=='object'){
+  if(typeof value==='number'&&ECONOMIC_KEY.test(parentKey))throw new ArtifactMirrorError('economic-number','economic decimal values must be strings')
+  if(typeof value==='number'&&!Number.isFinite(value))throw new ArtifactMirrorError('invalid-json-value','artifact contains a non-finite number')
+  return
+ }
+ for(const [key,child] of Object.entries(value)){
+  if(forbiddenKey(key))throw new ArtifactMirrorError('unsafe-field','artifact contains a forbidden secret, account, or token key')
+  safeInspect(child,key)
+ }
+}
+
+function nonempty(value){return typeof value==='string'&&value.trim().length>0}
+function validTimestamp(value){return nonempty(value)&&!Number.isNaN(Date.parse(value))}
+function validGeneration(value){return Number.isSafeInteger(value)&&value>=0}
+function normalizedKey(key){return String(key).toLowerCase().replace(/[^a-z0-9]/g,'')}
+function forbiddenKey(key){const normalized=normalizedKey(key);return !ALLOWED_KEY_NAMES.has(normalized)&&FORBIDDEN_KEY_PARTS.some(part=>normalized.includes(part))}
+
+export function artifactIdentity(artifact){
+ return canonicalJson([artifact.streamId,artifact.runtimeGeneration])
+}
+
+export function verifyArtifact(artifact){
+ if(!artifact||typeof artifact!=='object'||Array.isArray(artifact))throw new ArtifactMirrorError('invalid-envelope','artifact must be a JSON object')
+ for(const field of REQUIRED)if(!Object.hasOwn(artifact,field))throw new ArtifactMirrorError('invalid-envelope',`artifact is missing ${field}`)
+ if(!(nonempty(artifact.schemaVersion)||(Number.isSafeInteger(artifact.schemaVersion)&&artifact.schemaVersion>0)))throw new ArtifactMirrorError('invalid-envelope','schemaVersion must be a non-empty string or positive integer')
+ if(!ARTIFACT_TYPES.has(artifact.artifactType))throw new ArtifactMirrorError('invalid-envelope','artifactType is not part of trading artifact contract v1')
+ if(!nonempty(artifact.streamId)||!validGeneration(artifact.runtimeGeneration)||!nonempty(artifact.artifactId))throw new ArtifactMirrorError('invalid-envelope','artifact stream, generation, and id must be valid')
+ if(!Number.isSafeInteger(artifact.sequence)||artifact.sequence<0)throw new ArtifactMirrorError('invalid-envelope','sequence must be a non-negative safe integer')
+ if(!HASH.test(artifact.payloadHash))throw new ArtifactMirrorError('invalid-envelope','payloadHash must be a lowercase sha256 hash')
+ if(artifact.prevArtifactHash!==null&&!HASH.test(artifact.prevArtifactHash))throw new ArtifactMirrorError('invalid-envelope','prevArtifactHash must be null or a lowercase sha256 hash')
+ for(const field of ['observedAt','emittedAt'])if(!validTimestamp(artifact[field]))throw new ArtifactMirrorError('invalid-envelope',`${field} must be a parseable date-time`)
+ if(artifact.sourceUpdatedAt!==null&&!validTimestamp(artifact.sourceUpdatedAt))throw new ArtifactMirrorError('invalid-envelope','sourceUpdatedAt must be null or a parseable date-time')
+ if(Date.parse(artifact.emittedAt)<Date.parse(artifact.observedAt))throw new ArtifactMirrorError('invalid-envelope','emittedAt cannot precede observedAt')
+ if(artifact.sourceUpdatedAt!==null&&Date.parse(artifact.sourceUpdatedAt)>Date.parse(artifact.observedAt))throw new ArtifactMirrorError('invalid-envelope','sourceUpdatedAt cannot follow observedAt')
+ if(!(nonempty(artifact.producer)||(artifact.producer&&typeof artifact.producer==='object'&&!Array.isArray(artifact.producer))))throw new ArtifactMirrorError('invalid-envelope','producer must be a non-empty string or object')
+ if(artifact.payload===undefined)throw new ArtifactMirrorError('invalid-envelope','payload must be present')
+ safeInspect(artifact)
+ const payloadHash=sha256(canonicalJson(artifact.payload))
+ if(payloadHash!==artifact.payloadHash)throw new ArtifactMirrorError('payload-hash-mismatch','payloadHash does not match canonical payload')
+ const {prevArtifactHash,...withoutPrevious}=artifact
+ return {identity:artifactIdentity(artifact),artifactHash:sha256(canonicalJson(withoutPrevious))}
+}
+
+function paths(dir){return {artifacts:join(dir,'artifacts.jsonl'),events:join(dir,'events.jsonl'),lock:join(dir,'.mirror-lock')}}
+function lineFile(file){
+ if(!existsSync(file))return []
+ const text=readFileSync(file,'utf8')
+ if(text&&!text.endsWith('\n'))throw new ArtifactMirrorError('partial-journal-line',`${file.split(/[\\/]/).pop()} has a trailing partial line`)
+ if(!text)return []
+ return text.slice(0,-1).split('\n').map((line,index)=>{
+  try{return JSON.parse(line)}catch{throw new ArtifactMirrorError('invalid-journal-json',`${file.split(/[\\/]/).pop()} line ${index+1} is invalid JSON`)}
+ })
+}
+
+function lockIsStale(lockDir){
+ try{
+  const age=Date.now()-statSync(lockDir).mtimeMs
+  if(age<30000)return false
+  let owner
+  try{owner=JSON.parse(readFileSync(join(lockDir,'owner'),'utf8'))}catch{return true}
+  if(!Number.isSafeInteger(owner?.pid))return true
+  try{process.kill(owner.pid,0);return false}catch(error){return error.code==='ESRCH'}
+ }catch{return false}
+}
+
+function reclaimStaleLock(lock){
+ const reclaimed=`${lock}.reclaim-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`
+ try{
+  renameSync(lock,reclaimed)
+  rmSync(reclaimed,{recursive:true,force:true})
+  return true
+ }catch{
+  return false
+ }
+}
+
+function withLock(dir,work){
+ mkdirSync(dir,{recursive:true})
+ const {lock}=paths(dir)
+ const started=Date.now()
+ for(;;){
+  try{
+   mkdirSync(lock)
+   writeFileSync(join(lock,'owner'),JSON.stringify({pid:process.pid,at:new Date().toISOString()}),{mode:0o600})
+   break
+  }catch(error){
+   if(error.code!=='EEXIST')throw error
+   if(lockIsStale(lock)&&reclaimStaleLock(lock))continue
+   if(Date.now()-started>5000)throw new ArtifactMirrorError('lock-timeout','timed out waiting for artifact mirror lock')
+   Atomics.wait(pause,0,0,5)
+  }
+ }
+ try{return work()}finally{rmSync(lock,{recursive:true,force:true})}
+}
+
+function appendDurable(file,value){
+ const fd=openSync(file,'a',0o600)
+ const bytes=Buffer.from(`${canonicalJson(value)}\n`,'utf8')
+ try{
+  let offset=0
+  while(offset<bytes.length)offset+=writeSync(fd,bytes,offset,bytes.length-offset)
+  fsyncSync(fd)
+ }finally{closeSync(fd)}
+}
+
+function sealEvent(fields,prevEventHash){
+ const signed={...fields,prevEventHash}
+ const eventId=sha256(canonicalJson(signed))
+ return {...signed,eventId}
+}
+function readEvents(dir){
+ const {events}=paths(dir)
+ let previous=null
+ return lineFile(events).map((event,index)=>{
+  if(!event||typeof event!=='object'||typeof event.eventId!=='string')throw new ArtifactMirrorError('invalid-event-journal',`events.jsonl line ${index+1} is invalid`)
+  const {eventId,prevEventHash,...fields}=event
+  if(prevEventHash!==previous)throw new ArtifactMirrorError('event-chain-break',`events.jsonl line ${index+1} has a chain break`)
+  if(sha256(canonicalJson({...fields,prevEventHash}))!==eventId)throw new ArtifactMirrorError('event-hash-mismatch',`events.jsonl line ${index+1} failed its hash check`)
+  previous=eventId
+  return event
+ })
+}
+function writeEvent(dir,fields){
+ const existing=readEvents(dir)
+ const event=sealEvent(fields,existing.at(-1)?.eventId??null)
+ appendDurable(paths(dir).events,event)
+ return event
+}
+function eventBase(type,fields={}){
+ return {at:new Date().toISOString(),type,...fields}
+}
+
+function loadArtifacts(dir){
+ const state={byIdentity:new Map(),heads:new Map(),records:[]}
+ for(const [index,record] of lineFile(paths(dir).artifacts).entries()){
+  const line=index+1
+  if(!record||typeof record!=='object'||!record.artifact||typeof record.artifactHash!=='string')throw new ArtifactMirrorError('invalid-artifact-journal',`artifacts.jsonl line ${line} is invalid`)
+  let verified
+  try{verified=verifyArtifact(record.artifact)}catch(error){throw new ArtifactMirrorError('stored-artifact-corruption',`artifacts.jsonl line ${line} failed ${error.reason||'verification'}`)}
+  if(verified.artifactHash!==record.artifactHash)throw new ArtifactMirrorError('stored-artifact-corruption',`artifacts.jsonl line ${line} artifact hash mismatch`)
+  const {identity}=verified
+  const key=sequenceKey(identity,record.artifact.sequence)
+  const existing=state.byIdentity.get(key)
+  if(existing)throw new ArtifactMirrorError('stored-artifact-corruption',`artifacts.jsonl line ${line} reuses a stored sequence`)
+  const head=state.heads.get(identity)
+  const expected=head?head.sequence+1:0
+  if(record.artifact.sequence!==expected)throw new ArtifactMirrorError('stored-artifact-corruption',`artifacts.jsonl line ${line} has a sequence gap`)
+  if(record.artifact.prevArtifactHash!==(head?.artifactHash??null))throw new ArtifactMirrorError('stored-artifact-corruption',`artifacts.jsonl line ${line} has a hash-chain break`)
+  state.byIdentity.set(key,{artifact:record.artifact,artifactHash:record.artifactHash})
+  state.heads.set(identity,{streamId:record.artifact.streamId,runtimeGeneration:record.artifact.runtimeGeneration,sequence:record.artifact.sequence,artifactHash:record.artifactHash})
+  state.records.push(record)
+ }
+ return state
+}
+
+function sequenceKey(identity,sequence){return `${identity}\u0000${sequence}`}
+function loadWithAudit(dir){
+ const events=readEvents(dir)
+ try{
+  const state=loadArtifacts(dir)
+  repairCommittedArtifactAudit(dir,events,state)
+  return {events,state}
+ }catch(error){
+  if(error.reason==='stored-artifact-corruption'||error.reason==='partial-journal-line'||error.reason==='invalid-journal-json'||error.reason==='invalid-artifact-journal'){
+   writeEvent(dir,eventBase('divergence',{reason:'stored-artifact-corruption',line:error.message.match(/line (\d+)/)?.[1]||null}))
+  }
+  throw error
+ }
+}
+
+function divergence(dir,artifact,reason,fields={}){
+ const event=eventBase('divergence',{
+  reason,
+  streamId:typeof artifact?.streamId==='string'?artifact.streamId:null,
+  runtimeGeneration:validGeneration(artifact?.runtimeGeneration)?artifact.runtimeGeneration:null,
+  sequence:Number.isSafeInteger(artifact?.sequence)?artifact.sequence:null,
+  ...fields
+ })
+ writeEvent(dir,event)
+}
+
+function unresolved(events){
+ const resolved=new Set(events.filter(event=>event.type==='reconciliation').map(event=>event.resolves))
+ return events.filter(event=>event.type==='divergence'&&!resolved.has(event.eventId))
+}
+
+function ensureGenerationStartEvent(dir,state,events,artifact){
+ if(artifact.sequence!==0)return
+ if(events.some(event=>event.type==='generation-start'&&event.streamId===artifact.streamId&&canonicalJson(event.runtimeGeneration)===canonicalJson(artifact.runtimeGeneration)))return
+ const priorGeneration=[...state.heads.values()].find(item=>item.streamId===artifact.streamId&&canonicalJson(item.runtimeGeneration)!==canonicalJson(artifact.runtimeGeneration))
+ if(!priorGeneration)return
+ events.push(writeEvent(dir,eventBase('generation-start',{streamId:artifact.streamId,previousGeneration:priorGeneration.runtimeGeneration,runtimeGeneration:artifact.runtimeGeneration,sequence:artifact.sequence})))
+}
+
+function recordReconciliations(dir,events,artifact,artifactHash){
+ for(const event of unresolved(events)){
+  if(!['sequence-gap','payload-hash-mismatch','hash-chain-break'].includes(event.reason))continue
+  if(event.streamId!==artifact.streamId||canonicalJson(event.runtimeGeneration)!==canonicalJson(artifact.runtimeGeneration)||event.sequence!==artifact.sequence)continue
+  const reconciliation=writeEvent(dir,eventBase('reconciliation',{
+   resolves:event.eventId,
+   streamId:artifact.streamId,
+   runtimeGeneration:artifact.runtimeGeneration,
+   sequence:artifact.sequence,
+   artifactHash,
+   method:'verified-replay'
+  }))
+  events.push(reconciliation)
+ }
+}
+
+function repairCommittedArtifactAudit(dir,events,state){
+ for(const record of state.records){
+  ensureGenerationStartEvent(dir,state,events,record.artifact)
+  recordReconciliations(dir,events,record.artifact,record.artifactHash)
+ }
+}
+
+export function highWater(dir){
+ return withLock(dir,()=>{
+  const {state}=loadWithAudit(dir)
+  return [...state.heads.values()].sort((a,b)=>a.streamId.localeCompare(b.streamId)||canonicalJson(a.runtimeGeneration).localeCompare(canonicalJson(b.runtimeGeneration)))
+ })
+}
+
+export function mirrorEvents(dir){
+ return withLock(dir,()=>readEvents(dir))
+}
+
+export function verifyMirror(dir){
+ return withLock(dir,()=>{
+  const {state,events}=loadWithAudit(dir)
+  return {ok:true,artifactCount:state.records.length,highWater:[...state.heads.values()],unresolvedDivergences:unresolved(events).length}
+ })
+}
+
+export function ingestArtifact(dir,artifact){
+ return withLock(dir,()=>{
+  const {events,state}=loadWithAudit(dir)
+  let verified
+  try{verified=verifyArtifact(artifact)}catch(error){
+   if(nonempty(artifact?.streamId)&&validGeneration(artifact?.runtimeGeneration)&&Number.isSafeInteger(artifact?.sequence)){
+    const candidateIdentity=artifactIdentity(artifact)
+    const existing=state.byIdentity.get(sequenceKey(candidateIdentity,artifact.sequence))
+    if(existing&&canonicalJson(existing.artifact)===canonicalJson(artifact)){
+     ensureGenerationStartEvent(dir,state,events,artifact)
+     recordReconciliations(dir,events,artifact,existing.artifactHash)
+     return {status:'duplicate',artifactHash:existing.artifactHash,highWater:state.heads.get(candidateIdentity)}
+    }
+   }
+   divergence(dir,artifact,error.reason||'invalid-envelope')
+   throw error
+  }
+  const identity=verified.identity
+  const key=sequenceKey(identity,artifact.sequence)
+  const existing=state.byIdentity.get(key)
+  if(existing){
+   if(canonicalJson(existing.artifact)===canonicalJson(artifact)){
+    ensureGenerationStartEvent(dir,state,events,artifact)
+    recordReconciliations(dir,events,artifact,existing.artifactHash)
+    return {status:'duplicate',artifactHash:existing.artifactHash,highWater:state.heads.get(identity)}
+   }
+   divergence(dir,artifact,'sequence-conflict',{storedArtifactHash:existing.artifactHash,receivedArtifactHash:verified.artifactHash})
+   throw new ArtifactMirrorError('sequence-conflict','sequence was already used by a different artifact')
+  }
+  const head=state.heads.get(identity)
+  const expected=head?head.sequence+1:0
+  if(artifact.sequence!==expected){
+   divergence(dir,artifact,'sequence-gap',{expectedSequence:expected,previousHighWater:head?.sequence??null})
+   throw new ArtifactMirrorError('sequence-gap',`expected sequence ${expected}, received ${artifact.sequence}`)
+  }
+  if(artifact.prevArtifactHash!==(head?.artifactHash??null)){
+   divergence(dir,artifact,'hash-chain-break',{expectedPreviousHash:head?.artifactHash??null,receivedPreviousHash:artifact.prevArtifactHash})
+   throw new ArtifactMirrorError('hash-chain-break','prevArtifactHash does not match the verified high-water artifact')
+  }
+  appendDurable(paths(dir).artifacts,{artifact,artifactHash:verified.artifactHash})
+  state.heads.set(identity,{streamId:artifact.streamId,runtimeGeneration:artifact.runtimeGeneration,sequence:artifact.sequence,artifactHash:verified.artifactHash})
+  state.byIdentity.set(key,{artifact,artifactHash:verified.artifactHash})
+  ensureGenerationStartEvent(dir,state,events,artifact)
+  recordReconciliations(dir,events,artifact,verified.artifactHash)
+  return {status:'appended',artifactHash:verified.artifactHash,highWater:state.heads.get(identity)}
+ })
+}
+
+export function createJsonlFixturePuller(file){
+ return {async pull({highWater:watermarks=[]}={}){
+  if(!Array.isArray(watermarks))throw new TypeError('highWater must be an array')
+  const text=readFileSync(file,'utf8')
+  const artifacts=text.split(/\r?\n/).filter(line=>line.trim()).map((line,index)=>{
+   try{return JSON.parse(line)}catch{throw new ArtifactMirrorError('invalid-fixture-json',`fixture line ${index+1} is invalid JSON`)}
+  })
+  const heads=new Map(watermarks.map(item=>[artifactIdentity(item),item.sequence]))
+  return artifacts.filter(artifact=>artifact.sequence>(heads.get(artifactIdentity(artifact))??-1))
+ }}
+}
+
+export function createJsonResponsePuller(response){
+ return {async pull(){
+  const body=typeof response?.json==='function'?await response.json():(typeof response==='string'?JSON.parse(response):response)
+  if(Array.isArray(body))return body
+  if(body&&Array.isArray(body.artifacts))return body.artifacts
+  if(body&&typeof body==='object')return [body]
+  throw new ArtifactMirrorError('invalid-json-response','JSON response must contain an artifact or artifact array')
+ }}
+}
+
+export function defaultMirrorDirectory(root=process.cwd()){
+ return join(root,'runtime','artifact-mirror')
+}
