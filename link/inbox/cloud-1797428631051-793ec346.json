@@ -1,0 +1,1 @@
+{"action": "write", "params": {"path": "bliss-agent-force/lane-manifest.json", "content": "{\n  \"lanes\": [\n    {\n      \"id\": \"sas-theory-registry-persistence-20261216\",\n      \"kind\": \"critical\",\n      \"priority\": 1,\n      \"repo\": \"sas-geo-intelligence\",\n      \"summary\": \"Phase-1 durable desk theory registry persistence slice\"\n    }\n  ]\n}\n"}}
