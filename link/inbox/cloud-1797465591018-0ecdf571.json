@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import shutil,os; p='C:/Users/thoma/Documents/bliss-agent-force/lanes/shadow-readonly-facade-20261216/clone'; shutil.rmtree(p); print('exists',os.path.exists(p))"]}}
