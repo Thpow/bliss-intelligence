@@ -34,6 +34,40 @@ function projectRow(row){
  }
 }
 
+export function projectShadowDataGate(raw){
+ const measurement=raw?.measurement
+ const gate=raw?.rungOneDataGate
+ const inputCoverage=measurement?.inputCoverage
+ if(!measurement||!gate
+  ||!ratio(measurement.inputMeasurementCoverageRatio)
+  ||!ratio(measurement.inputCapturedCoverageRatio)
+  ||!stringList(measurement.sparseCoverageDates)
+  ||!stringList(measurement.unmeasuredDates)
+  ||!Array.isArray(inputCoverage)
+  ||inputCoverage.length>MAX_ROWS
+  ||!inputCoverage.every(validCoverageRow)
+  ||!boolKeys(gate,['hiddenGateReady','inputCoverageSufficient','theoryCoverageSufficient','dataLayerReady'])
+  ||!ratioOrNull(gate.zeroEvaluableRatio)){
+  return null
+ }
+ return {
+  measurement:{
+   inputMeasurementCoverageRatio:measurement.inputMeasurementCoverageRatio,
+   inputCapturedCoverageRatio:measurement.inputCapturedCoverageRatio,
+   sparseCoverageDates:[...measurement.sparseCoverageDates],
+   unmeasuredDates:[...measurement.unmeasuredDates],
+   inputCoverage:inputCoverage.map(projectRow),
+  },
+  rungOneDataGate:{
+   hiddenGateReady:gate.hiddenGateReady,
+   inputCoverageSufficient:gate.inputCoverageSufficient,
+   theoryCoverageSufficient:gate.theoryCoverageSufficient,
+   dataLayerReady:gate.dataLayerReady,
+   zeroEvaluableRatio:gate.zeroEvaluableRatio,
+  },
+ }
+}
+
 export function shadowDataGateSnapshot(file='runtime/sas-shadow-data-gate.json',{now=Date.now(),maxAgeMs=MAX_AGE_MS}={}){
  if(!existsSync(file))return {state:'unavailable',source:'fixture',ageMs:null,data:null}
  try{
@@ -43,41 +77,13 @@ export function shadowDataGateSnapshot(file='runtime/sas-shadow-data-gate.json',
   if(rawAgeMs<-30000)return {state:'unavailable',source:'fixture',ageMs:null,data:null}
   const ageMs=Math.max(0,rawAgeMs)
   const raw=JSON.parse(readFileSync(file,'utf8'))
-  const measurement=raw?.measurement
-  const gate=raw?.rungOneDataGate
-  const inputCoverage=measurement?.inputCoverage
-  if(!measurement||!gate
-   ||!ratio(measurement.inputMeasurementCoverageRatio)
-   ||!ratio(measurement.inputCapturedCoverageRatio)
-   ||!stringList(measurement.sparseCoverageDates)
-   ||!stringList(measurement.unmeasuredDates)
-   ||!Array.isArray(inputCoverage)
-   ||inputCoverage.length>MAX_ROWS
-   ||!inputCoverage.every(validCoverageRow)
-   ||!boolKeys(gate,['hiddenGateReady','inputCoverageSufficient','theoryCoverageSufficient','dataLayerReady'])
-   ||!ratioOrNull(gate.zeroEvaluableRatio)){
-   return {state:'unavailable',source:'fixture',ageMs,data:null}
-  }
+  const data=projectShadowDataGate(raw)
+  if(!data)return {state:'unavailable',source:'fixture',ageMs,data:null}
   return {
    state:ageMs>maxAgeMs?'stale':'fixture',
    source:'fixture',
    ageMs,
-   data:{
-    measurement:{
-     inputMeasurementCoverageRatio:measurement.inputMeasurementCoverageRatio,
-     inputCapturedCoverageRatio:measurement.inputCapturedCoverageRatio,
-     sparseCoverageDates:[...measurement.sparseCoverageDates],
-     unmeasuredDates:[...measurement.unmeasuredDates],
-     inputCoverage:inputCoverage.map(projectRow),
-    },
-    rungOneDataGate:{
-     hiddenGateReady:gate.hiddenGateReady,
-     inputCoverageSufficient:gate.inputCoverageSufficient,
-     theoryCoverageSufficient:gate.theoryCoverageSufficient,
-     dataLayerReady:gate.dataLayerReady,
-     zeroEvaluableRatio:gate.zeroEvaluableRatio,
-    },
-   },
+   data,
   }
  }catch{
   return {state:'unavailable',source:'fixture',ageMs:null,data:null}

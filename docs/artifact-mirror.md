@@ -28,6 +28,18 @@ Run the focused proof with:
 npm run verify:shadow-data-gate
 ```
 
+## Opt-in sas read-only replication
+
+`corpus/sas-mirror-connector.mjs` is the narrow bridge from sas evidence into the local mirror. It is disabled unless `SAS_MIRROR_CONNECTOR=true` and uses the existing `WWV_API_URL` plus `CROSS_SERVICE_SECRET` service credential. The connector performs only authenticated GET requests to `/api/service/artifact/stream` and `/api/service/theories/shadow-data-gate`; it performs no trading, broker, order, cancel, or activation calls. `SAS_MIRROR_SYNC_MS` optionally changes the 60-second poll cadence within a 15-second to 10-minute bound.
+
+Replicated artifacts still pass through the local mirror's hash-chain, sequence, forbidden-key, and economic-decimal validation before being persisted. Connector state is exposed read-only at `GET /sas-mirror-connector` and rendered in Evidence as replication health only — never as live broker readiness or execution authority. The connector writes only the bounded shadow-gate projection consumed by the cockpit; it remains a local fixture projection and becomes stale/unavailable under the same rules whether it was copied manually or by the connector. Connector status never stores the service secret.
+
+Run the connector proof with:
+
+```sh
+npm run verify:sas-mirror-connector
+```
+
 ## sas integration status
 
 The mirror now accepts the sas v1 envelope shape and has been smoke-tested against a writer-generated simulated sas stream containing a `runtime-ownership-event`, `broker-order-transition`, and nullable-`sourceUpdatedAt` `broker-position-instance`. Mid-stream bootstrap still requires a trusted checkpoint or complete contiguous replay; that remains unresolved before any live connection. This module remains fixture-only and must not contact sas, brokers, or network endpoints itself.
