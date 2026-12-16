@@ -27,6 +27,7 @@ function chainHash(artifact){
 }
 const first=makeArtifact(0)
 const second=makeArtifact(1,chainHash(first),{artifactType:'broker-order-transition',payload:{state:'filled',quantity:'1'}})
+const third=makeArtifact(2,chainHash(second),{artifactType:'broker-position-observation',payload:{positions:[],complete:true}})
 const shadowFixtureBody={measurement:{inputMeasurementCoverageRatio:.95,inputCapturedCoverageRatio:.75,sparseCoverageDates:['2026-12-01'],unmeasuredDates:['2026-12-02'],inputCoverage:[{theoryId:'T1',inputKind:'market',expectedCompletedDays:20,measuredDays:19,capturedDays:15,unmeasuredDays:1,measurementCoverageRatio:.95,capturedCoverageRatio:.75,measurementSufficient:true,capturedSufficient:true}]},rungOneDataGate:{hiddenGateReady:false,inputCoverageSufficient:true,theoryCoverageSufficient:false,dataLayerReady:false,zeroEvaluableRatio:.25}}
 function workspace(t){
  const root=mkdtempSync(join(tmpdir(),'sas-mirror-connector-'))
@@ -49,7 +50,7 @@ function connectorFetch(calls){
   if(parsed.pathname==='/api/service/theories/shadow-data-gate')return ok(shadowFixtureBody)
   if(parsed.pathname!=='/api/service/artifact/stream')throw Error(`unexpected endpoint ${parsed.pathname}`)
   if(!parsed.searchParams.get('streamId'))return ok({state:'ok',streamIds:[stream],artifacts:[]})
-  if(!parsed.searchParams.has('afterGeneration'))return ok({state:'ok',streamIds:[stream],artifacts:[first,second],truncated:false})
+  if(!parsed.searchParams.has('afterGeneration'))return ok({state:'ok',streamIds:[stream],artifacts:[first,second,third],truncated:false})
   return ok({state:'ok',streamIds:[stream],artifacts:[],truncated:false})
  }
 }
@@ -58,8 +59,8 @@ test('opt-in connector replicates verified artifacts and shadow gate without exp
  const space=workspace(t),calls=[]
  const result=await syncSasArtifactMirror({baseUrl:'http://sas.local',secret,fetchImpl:connectorFetch(calls),mirrorDir:space.mirrorDir,shadowFixture:space.shadowFixture,statusFile:space.statusFile,enabled:true})
  assert.equal(result.state,'ok')
- assert.equal(result.totals.appended,2)
- assert.equal(highWater(space.mirrorDir)[0].sequence,1)
+ assert.equal(result.totals.appended,3)
+ assert.equal(highWater(space.mirrorDir)[0].sequence,2)
  assert.equal(shadowDataGateSnapshot(space.shadowFixture).state,'fixture')
  assert.equal(calls.filter(call=>call.options.method&&call.options.method!=='GET').length,0)
  verifiedServiceHeaders(calls)
@@ -68,13 +69,13 @@ test('opt-in connector replicates verified artifacts and shadow gate without exp
  assert.ok(calls.at(-1).url.includes('/api/service/theories/shadow-data-gate?days=45'))
  const statusText=readFileSync(space.statusFile,'utf8')
  assert.ok(!statusText.includes(secret))
- assert.deepEqual(JSON.parse(statusText).totals,{appended:2,duplicates:0,pages:1,streams:1})
+ assert.deepEqual(JSON.parse(statusText).totals,{appended:3,duplicates:0,pages:1,streams:1})
 
  const before=calls.length
  const secondRun=await syncSasArtifactMirror({baseUrl:'http://sas.local',secret,fetchImpl:connectorFetch(calls),mirrorDir:space.mirrorDir,shadowFixture:space.shadowFixture,statusFile:space.statusFile,enabled:true})
  assert.equal(secondRun.state,'ok')
- assert.ok(calls.slice(before).some(call=>call.url.includes('afterGeneration=0')&&call.url.includes('afterSequence=1')))
- assert.equal(highWater(space.mirrorDir)[0].sequence,1)
+ assert.ok(calls.slice(before).some(call=>call.url.includes('afterGeneration=0')&&call.url.includes('afterSequence=2')))
+ assert.equal(highWater(space.mirrorDir)[0].sequence,2)
 })
 
 test('disabled or missing-secret connector is explicit and performs no fetch',async t=>{
