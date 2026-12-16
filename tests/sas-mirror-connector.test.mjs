@@ -78,6 +78,27 @@ test('opt-in connector replicates verified artifacts and shadow gate without exp
  assert.equal(highWater(space.mirrorDir)[0].sequence,2)
 })
 
+test('artifact rejection reports partial replication progress instead of zeroing it',async t=>{
+ const space=workspace(t)
+ const invalid=makeArtifact(2,chainHash(second),{artifactType:'not-in-contract-v1',payload:{kind:'invalid'}})
+ const rejectingFetch=async(url,options={})=>{
+  const parsed=new URL(url)
+  if(parsed.pathname==='/api/service/theories/shadow-data-gate')return ok(shadowFixtureBody)
+  if(!parsed.searchParams.get('streamId'))return ok({state:'ok',streamIds:[stream],artifacts:[]})
+  return ok({state:'ok',streamIds:[stream],artifacts:[first,second,invalid],truncated:false})
+ }
+ const result=await syncSasArtifactMirror({baseUrl:'http://sas.local',secret,fetchImpl:rejectingFetch,mirrorDir:space.mirrorDir,shadowFixture:space.shadowFixture,statusFile:space.statusFile,enabled:true})
+ assert.equal(result.state,'error')
+ assert.match(result.lastError,/artifactType is not part/)
+ assert.deepEqual(result.totals,{appended:2,duplicates:0,pages:1,streams:1})
+ assert.equal(result.upstreamState,'ok')
+ assert.equal(result.streams[0].streamId,stream)
+ assert.equal(result.streams[0].appended,2)
+ assert.equal(highWater(space.mirrorDir)[0].sequence,1)
+ const stored=JSON.parse(readFileSync(space.statusFile,'utf8'))
+ assert.deepEqual(stored.totals,result.totals)
+})
+
 test('disabled or missing-secret connector is explicit and performs no fetch',async t=>{
  const space=workspace(t)
  let fetched=0

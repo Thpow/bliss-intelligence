@@ -106,17 +106,22 @@ export async function syncSasArtifactMirror({
  if(!secret)return writeConnectorStatus(statusFile,{...base,state:'error',lastError:'CROSS_SERVICE_SECRET missing; connector explicitly enabled but cannot authenticate'})
  if(running)return sasMirrorConnectorStatus({statusFile,enabled,baseUrl})
  running=true
+ const totals={appended:0,duplicates:0,pages:0,streams:0}
+ const streams=[]
+ let backlogTruncated=false
+ let streamsTruncated=false
+ let upstreamState=null
  try{
   const discovery=await fetchWwvService(`/api/service/artifact/stream?limit=1`,{baseUrl,secret,fetchImpl})
+  upstreamState=discovery.state||null
   const discovered=Array.isArray(discovery.streamIds)?discovery.streamIds.filter(value=>typeof value==='string'&&value.trim()):[]
   const uniqueStreams=[...new Set(discovered)]
   const streamIds=uniqueStreams.slice(0,maxStreams)
-  const streamsTruncated=uniqueStreams.length>streamIds.length
-  const totals={appended:0,duplicates:0,pages:0,streams:streamIds.length}
-  const streams=[]
-  let backlogTruncated=false
+  streamsTruncated=uniqueStreams.length>streamIds.length
+  totals.streams=streamIds.length
   for(const streamId of streamIds){
    const stream={streamId,appended:0,duplicates:0,pages:0,error:null}
+   streams.push(stream)
    for(let page=0;page<maxPagesPerStream;page++){
     const watermarks=highWater(mirrorDir)
     const cursor=latestHighWater(watermarks,streamId)
@@ -133,7 +138,6 @@ export async function syncSasArtifactMirror({
     if(body.truncated!==true&&artifacts.length<limit)break
     if(page===maxPagesPerStream-1)backlogTruncated=true
    }
-   streams.push(stream)
   }
   const shadowGate=await fetchWwvService('/api/service/theories/shadow-data-gate?days=45',{baseUrl,secret,fetchImpl})
   const projectedGate=projectShadowDataGate(shadowGate)
@@ -143,7 +147,7 @@ export async function syncSasArtifactMirror({
    ...base,
    state:'ok',
    lastSuccess:now().toISOString(),
-   upstreamState:discovery.state||null,
+   upstreamState,
    streams,
    totals,
    shadowGateUpdated:true,
@@ -151,6 +155,6 @@ export async function syncSasArtifactMirror({
    streamsTruncated,
   })
  }catch(error){
-  return writeConnectorStatus(statusFile,{...base,state:'error',lastError:redactedError(error,secret)})
+  return writeConnectorStatus(statusFile,{...base,state:'error',lastError:redactedError(error,secret),upstreamState,streams,totals,backlogTruncated,streamsTruncated})
  }finally{running=false}
 }
