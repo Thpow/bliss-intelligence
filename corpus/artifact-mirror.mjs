@@ -6,7 +6,7 @@ const HASH=/^[a-f0-9]{64}$/
 const REQUIRED=['schemaVersion','artifactType','streamId','runtimeGeneration','sequence','artifactId','payloadHash','prevArtifactHash','observedAt','sourceUpdatedAt','emittedAt','producer','payload']
 const FORBIDDEN_KEY_PARTS=['authorization','cookie','secret','token','credential','password','accountnumber','apikey','accesskey','privatekey']
 const ALLOWED_KEY_NAMES=new Set(['accountfingerprint'])
-const ARTIFACT_TYPES=new Set(['policy-version','decision-point-snapshot','order-intent','broker-order-transition','broker-position-instance','market-evidence-snapshot','execution-lifecycle-event','reconciliation-event','runtime-ownership-event','operator-control-event','exit-decision-event'])
+const ARTIFACT_TYPES=new Set(['policy-version','decision-point-snapshot','order-intent','broker-order-transition','broker-position-observation','broker-position-instance','market-evidence-snapshot','execution-lifecycle-event','reconciliation-event','runtime-ownership-event','operator-control-event','exit-decision-event'])
 const ECONOMIC_KEY=/(?:amount|price|quantity|premium|strike|pnl|profit|cost|notional|balance|fee|money|decimal)/i
 const pause=new Int32Array(new SharedArrayBuffer(4))
 
