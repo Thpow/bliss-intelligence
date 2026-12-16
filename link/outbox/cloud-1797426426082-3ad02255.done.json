@@ -1,0 +1,242 @@
+{
+ "id": "cloud-1797426426082-3ad02255",
+ "ok": true,
+ "result": {
+  "entries": [
+   {
+    "name": ".gitignore",
+    "dir": false,
+    "size": 85,
+    "mtime": 1794246645637.146
+   },
+   {
+    "name": "autoclicker.py",
+    "dir": false,
+    "size": 5708,
+    "mtime": 1796953944630.221
+   },
+   {
+    "name": "coverletter.html",
+    "dir": false,
+    "size": 2194,
+    "mtime": 1796786038322.483
+   },
+   {
+    "name": "desktop-preview.png",
+    "dir": false,
+    "size": 319493,
+    "mtime": 1794246591350.9094
+   },
+   {
+    "name": "dist",
+    "dir": true,
+    "size": 0,
+    "mtime": 1794253199856.53
+   },
+   {
+    "name": "index.html",
+    "dir": false,
+    "size": 638,
+    "mtime": 1794246133895.677
+   },
+   {
+    "name": "loaders.json",
+    "dir": false,
+    "size": 10085,
+    "mtime": 1795938072357.3367
+   },
+   {
+    "name": "Logs",
+    "dir": true,
+    "size": 0,
+    "mtime": 1796949049702.1345
+   },
+   {
+    "name": "meridian",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797219496126.1885
+   },
+   {
+    "name": "mobile-preview.png",
+    "dir": false,
+    "size": 225559,
+    "mtime": 1794246676953.9602
+   },
+   {
+    "name": "multibox",
+    "dir": true,
+    "size": 0,
+    "mtime": 1796872853445.1533
+   },
+   {
+    "name": "node_modules",
+    "dir": true,
+    "size": 0,
+    "mtime": 1794246570176.302
+   },
+   {
+    "name": "nul",
+    "dir": false,
+    "size": 75,
+    "mtime": 1796076715255.7456
+   },
+   {
+    "name": "package-lock.json",
+    "dir": false,
+    "size": 61998,
+    "mtime": 1794246571953.9128
+   },
+   {
+    "name": "package.json",
+    "dir": false,
+    "size": 632,
+    "mtime": 1794253171948.0269
+   },
+   {
+    "name": "perf",
+    "dir": true,
+    "size": 0,
+    "mtime": 1796006634830.542
+   },
+   {
+    "name": "pgsql",
+    "dir": true,
+    "size": 0,
+    "mtime": 1795997219442.9011
+   },
+   {
+    "name": "playwright.config.js",
+    "dir": false,
+    "size": 504,
+    "mtime": 1794246645845.624
+   },
+   {
+    "name": "plugdir.json",
+    "dir": false,
+    "size": 14702,
+    "mtime": 1795938053172.939
+   },
+   {
+    "name": "probe.json",
+    "dir": false,
+    "size": 3991,
+    "mtime": 1795938191601.5732
+   },
+   {
+    "name": "profit-finder-preview.png",
+    "dir": false,
+    "size": 351794,
+    "mtime": 1794247842543.1978
+   },
+   {
+    "name": "public",
+    "dir": true,
+    "size": 0,
+    "mtime": 1794246200398.4536
+   },
+   {
+    "name": "README.md",
+    "dir": false,
+    "size": 7352,
+    "mtime": 1794253258489.4653
+   },
+   {
+    "name": "RESEARCH.md",
+    "dir": false,
+    "size": 8810,
+    "mtime": 1794253266374.7822
+   },
+   {
+    "name": "resume.html",
+    "dir": false,
+    "size": 7659,
+    "mtime": 1796785747947.6267
+   },
+   {
+    "name": "resume_extracted.txt",
+    "dir": false,
+    "size": 6173,
+    "mtime": 1796781905277.0889
+   },
+   {
+    "name": "runtime",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797425866669.7688
+   },
+   {
+    "name": "sas-geo-intelligence",
+    "dir": true,
+    "size": 0,
+    "mtime": 1796856491011.18
+   },
+   {
+    "name": "scripts",
+    "dir": true,
+    "size": 0,
+    "mtime": 1794249317238.2744
+   },
+   {
+    "name": "sdk.json",
+    "dir": false,
+    "size": 6388,
+    "mtime": 1795938033316.0088
+   },
+   {
+    "name": "shot.mjs",
+    "dir": false,
+    "size": 1937,
+    "mtime": 1796076632114.1177
+   },
+   {
+    "name": "shots",
+    "dir": true,
+    "size": 0,
+    "mtime": 1796079125691.6104
+   },
+   {
+    "name": "src",
+    "dir": true,
+    "size": 0,
+    "mtime": 1794253135590.241
+   },
+   {
+    "name": "subagent-smoke",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797258020336.5276
+   },
+   {
+    "name": "test-results",
+    "dir": true,
+    "size": 0,
+    "mtime": 1794253251032.6174
+   },
+   {
+    "name": "vite.config.js",
+    "dir": false,
+    "size": 133,
+    "mtime": 1794246133988.0688
+   },
+   {
+    "name": "wip-backup",
+    "dir": true,
+    "size": 0,
+    "mtime": 1796077239500.5176
+   },
+   {
+    "name": "wip-site-pre-purge.bundle",
+    "dir": false,
+    "size": 105749459,
+    "mtime": 1796077240969.9707
+   },
+   {
+    "name": "_analysis",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797258261099.9275
+   }
+  ]
+ }
+}
