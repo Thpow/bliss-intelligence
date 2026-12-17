@@ -1,0 +1,109 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "reconciliation-event.schema.json",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "artifactType": {
+          "const": "reconciliation-event"
+        },
+        "payload": {
+          "$ref": "#/definitions/payload"
+        }
+      },
+      "required": [
+        "artifactType",
+        "payload"
+      ]
+    }
+  ],
+  "definitions": {
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reconciliationId",
+        "kind",
+        "severity",
+        "subjectType",
+        "subjectIds",
+        "expected",
+        "observed",
+        "resolutionState",
+        "operatorVisible",
+        "createdAt",
+        "resolvedAt"
+      ],
+      "properties": {
+        "reconciliationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "broker-order-unmatched",
+            "position-mismatch",
+            "sequence-gap",
+            "hash-mismatch",
+            "runtime-conflict",
+            "external-order-discovered",
+            "payload-missing-fields",
+            "stale-truth",
+            "control-plane-conflict",
+            "submit-outcome-unknown"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "info",
+            "warning",
+            "critical"
+          ]
+        },
+        "subjectType": {
+          "enum": [
+            "order",
+            "order-intent",
+            "position",
+            "artifact-stream",
+            "runtime",
+            "control-plane"
+          ]
+        },
+        "subjectIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "expected": {
+          "type": "object"
+        },
+        "observed": {
+          "type": "object"
+        },
+        "resolutionState": {
+          "enum": [
+            "open",
+            "resolved",
+            "acknowledged",
+            "suppressed"
+          ]
+        },
+        "operatorVisible": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "$ref": "common.schema.json#/definitions/isoTime"
+        },
+        "resolvedAt": {
+          "$ref": "common.schema.json#/definitions/nullableIsoTime"
+        }
+      }
+    }
+  }
+}

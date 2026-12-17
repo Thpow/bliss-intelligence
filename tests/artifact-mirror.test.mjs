@@ -10,12 +10,15 @@ import {
 import {createHash} from 'node:crypto'
 
 function hash(value){return createHash('sha256').update(canonicalJson(value),'utf8').digest('hex')}
-function makeArtifact(sequence,prevArtifactHash=null,{streamId='paper:acct-opaque-42:orders',runtimeGeneration=7,payload={amount:'12.34'},...extra}={}){
+const writerArtifacts=readFileSync(new URL('./fixtures/sas-writer-stream.jsonl',import.meta.url),'utf8').trim().split('\n').map(JSON.parse)
+function payloadFor(type){return structuredClone(writerArtifacts.find(artifact=>artifact.artifactType===type).payload)}
+function ownershipPayload(overrides={}){return {...payloadFor('runtime-ownership-event'),...overrides}}
+function makeArtifact(sequence,prevArtifactHash=null,{streamId='paper:acct-opaque-42:orders',runtimeGeneration=7,payload=ownershipPayload(),...extra}={}){
  return {
   schemaVersion:1,artifactType:'runtime-ownership-event',streamId,runtimeGeneration,sequence,
   artifactId:`${runtimeGeneration}-${sequence}`,payloadHash:hash(payload),prevArtifactHash,
   observedAt:'2026-12-15T12:00:00.000Z',sourceUpdatedAt:null,
-  emittedAt:'2026-12-15T12:00:01.000Z',producer:'fixture:test',payload,...extra
+  emittedAt:'2026-12-15T12:00:01.000Z',producer:{service:'fixture',build:'test',hostClass:'test'},payload,...extra
  }
 }
 function next(previous,options={}){
@@ -31,6 +34,26 @@ function allKeys(value,result=[]){
  else if(value&&typeof value==='object')for(const [key,child] of Object.entries(value)){result.push(key);allKeys(child,result)}
  return result
 }
+
+test('exact sas writer artifacts pass payload schema validation across a generation restart',()=>{
+ const {dir,cleanup}=tempMirror()
+ try{
+  for(const artifact of writerArtifacts)assert.equal(ingestArtifact(dir,artifact).status,'appended')
+  assert.equal(verifyMirror(dir).artifactCount,20)
+  assert.equal(highWater(dir).length,2)
+ }finally{cleanup()}
+})
+
+test('semantic payload violations are rejected before persistence',()=>{
+ const order=structuredClone(writerArtifacts.find(artifact=>artifact.artifactType==='order-intent'))
+ delete order.payload.closeTargets
+ order.payloadHash=hash(order.payload)
+ assert.throws(()=>verifyArtifact(order),error=>error.reason==='payload-schema-violation')
+ const ownership=structuredClone(writerArtifacts[0])
+ ownership.payload.event='invented-event'
+ ownership.payloadHash=hash(ownership.payload)
+ assert.throws(()=>verifyArtifact(ownership),error=>error.reason==='payload-schema-violation')
+})
 
 test('canonical JSON recursively sorts keys and verifies payload and chain hashes',()=>{
  const first={z:{y:2,x:1},a:[{d:4,b:3}]}
@@ -57,7 +80,7 @@ test('conflicting reuse of a stream-generation sequence is rejected and audited'
  try{
   const original=makeArtifact(0)
   ingestArtifact(dir,original)
-  const conflict=makeArtifact(0,null,{payload:{amount:'99.00'}})
+  const conflict=makeArtifact(0,null,{payload:ownershipPayload({reasonCode:'conflicting-copy'})})
   assert.throws(()=>ingestArtifact(dir,conflict),error=>error.reason==='sequence-conflict')
   assert.equal(jsonl(join(dir,'artifacts.jsonl')).length,1)
   assert.equal(highWater(dir)[0].sequence,0)
@@ -109,7 +132,7 @@ test('tampered payload is rejected and recorded without persisting the artifact'
  const {dir,cleanup}=tempMirror()
  try{
   const artifact=makeArtifact(0)
-  artifact.payload.amount='999.99'
+  artifact.payload.reasonCode='tampered-copy'
   assert.throws(()=>ingestArtifact(dir,artifact),error=>error.reason==='payload-hash-mismatch')
   assert.equal(existsSync(join(dir,'artifacts.jsonl')),false)
   assert.ok(mirrorEvents(dir).some(event=>event.type==='divergence'&&event.reason==='payload-hash-mismatch'))
@@ -122,7 +145,7 @@ test('stored journal tampering is detected and surfaced as a divergence',()=>{
   ingestArtifact(dir,makeArtifact(0))
   const file=join(dir,'artifacts.jsonl')
   const record=jsonl(file)[0]
-  record.artifact.payload.amount='888.88'
+  record.artifact.payload.reasonCode='stored-tamper'
   writeFileSync(file,JSON.stringify(record)+'\n')
   assert.throws(()=>verifyMirror(dir),error=>error.reason==='stored-artifact-corruption')
   assert.ok(mirrorEvents(dir).some(event=>event.reason==='stored-artifact-corruption'))
@@ -174,7 +197,7 @@ test('verified redelivery reconciles a prior tampered-copy divergence',()=>{
   const artifact=makeArtifact(0)
   ingestArtifact(dir,artifact)
   const tampered=JSON.parse(JSON.stringify(artifact))
-  tampered.payload.amount='999.99'
+  tampered.payload.reasonCode='tampered-copy'
   assert.throws(()=>ingestArtifact(dir,tampered),error=>error.reason==='payload-hash-mismatch')
   assert.equal(mirrorEvents(dir).filter(event=>event.type==='divergence').length,1)
   assert.equal(mirrorEvents(dir).some(event=>event.type==='reconciliation'),false)
@@ -201,8 +224,8 @@ test('an interrupted stale lock acquisition can be reclaimed',()=>{
 test('mirror snapshot summarizes verified chains without exposing artifact payloads',()=>{
  const {dir,cleanup}=tempMirror()
  try{
-  const first=makeArtifact(0,null,{payload:{amount:'12.34',thesis:'payload-content-not-exported'}})
-  const second=next(first,{artifactType:'broker-order-transition',payload:{amount:'1.00'}})
+  const first=makeArtifact(0,null,{payload:ownershipPayload({reasonCode:'payload-content-not-exported'})})
+  const second=next(first,{artifactType:'broker-order-transition',payload:payloadFor('broker-order-transition')})
   ingestArtifact(dir,first)
   ingestArtifact(dir,second)
   const snapshot=mirrorSnapshot(dir)
@@ -244,7 +267,7 @@ test('contract v1 rejects a nonzero generation start and unknown artifact types'
 test('secret, account, and token keys are rejected and never persisted; economic decimals are strings',()=>{
  const {dir,cleanup}=tempMirror()
  try{
-  const safe=makeArtifact(0,null,{payload:{amount:'12.34',accountFingerprint:'fingerprint-allowed'}})
+  const safe=makeArtifact(0,null,{payload:ownershipPayload({accountFingerprint:'fingerprint-allowed'})})
   ingestArtifact(dir,safe)
   const unsafe=makeArtifact(1,verifyArtifact(safe).artifactHash,{payload:{apiKey:'do-not-store',amount:'1.00'}})
   assert.throws(()=>ingestArtifact(dir,unsafe),error=>error.reason==='unsafe-field')

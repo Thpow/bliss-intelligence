@@ -1,0 +1,269 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "broker-order-transition.schema.json",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "artifactType": {
+          "const": "broker-order-transition"
+        },
+        "payload": {
+          "$ref": "#/definitions/payload"
+        }
+      },
+      "required": [
+        "artifactType",
+        "payload"
+      ]
+    }
+  ],
+  "definitions": {
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "broker",
+        "accountFingerprint",
+        "brokerOrderId",
+        "brokerRefId",
+        "clientOrderId",
+        "correlationKey",
+        "orderIntentId",
+        "origin",
+        "state",
+        "previousState",
+        "positionEffect",
+        "direction",
+        "brokerProvenance",
+        "orderClass",
+        "orderType",
+        "timeInForce",
+        "quantity",
+        "pendingQuantity",
+        "processedQuantity",
+        "canceledQuantity",
+        "limitPrice",
+        "processedPremium",
+        "legs",
+        "executions",
+        "rawResponseHash",
+        "transitionSource",
+        "observedSequence",
+        "unknowns",
+        "sourceFields"
+      ],
+      "properties": {
+        "broker": {
+          "const": "robinhood"
+        },
+        "accountFingerprint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "brokerOrderId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "brokerRefId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "clientOrderId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "orderIntentId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "$ref": "common.schema.json#/definitions/orderState"
+        },
+        "previousState": {
+          "$ref": "common.schema.json#/definitions/nullableOrderState"
+        },
+        "positionEffect": {
+          "enum": [
+            "open",
+            "close",
+            "unknown"
+          ]
+        },
+        "orderClass": {
+          "enum": [
+            "single",
+            "multileg",
+            "unknown"
+          ]
+        },
+        "orderType": {
+          "enum": [
+            "limit",
+            "market",
+            "other",
+            "unknown"
+          ]
+        },
+        "timeInForce": {
+          "enum": [
+            "gfd",
+            "gtc",
+            "day",
+            "ioc",
+            "other",
+            "unknown"
+          ]
+        },
+        "quantity": {
+          "$ref": "common.schema.json#/definitions/decimal"
+        },
+        "pendingQuantity": {
+          "$ref": "common.schema.json#/definitions/nullableDecimal"
+        },
+        "processedQuantity": {
+          "$ref": "common.schema.json#/definitions/nullableDecimal"
+        },
+        "canceledQuantity": {
+          "$ref": "common.schema.json#/definitions/nullableDecimal"
+        },
+        "limitPrice": {
+          "$ref": "common.schema.json#/definitions/nullableDecimal"
+        },
+        "processedPremium": {
+          "$ref": "common.schema.json#/definitions/nullableDecimal"
+        },
+        "legs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/definitions/optionLeg"
+          }
+        },
+        "executions": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/definitions/execution"
+          }
+        },
+        "rawResponseHash": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "transitionSource": {
+          "enum": [
+            "poll",
+            "submit_response",
+            "cancel_response",
+            "reconcile",
+            "manual-import",
+            "unknown"
+          ]
+        },
+        "observedSequence": {
+          "type": [
+            "string",
+            "integer",
+            "null"
+          ]
+        },
+        "unknowns": {
+          "$ref": "common.schema.json#/definitions/unknowns"
+        },
+        "direction": {
+          "enum": [
+            "debit",
+            "credit",
+            "unknown"
+          ]
+        },
+        "brokerProvenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "placedAgent",
+            "agentInitiated"
+          ],
+          "properties": {
+            "placedAgent": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "agentInitiated": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "correlationKey": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "origin": {
+          "enum": [
+            "desk",
+            "external",
+            "manual",
+            "unknown"
+          ]
+        },
+        "sourceFields": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "orderType",
+            "timeInForce",
+            "direction"
+          ],
+          "properties": {
+            "state": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "orderType": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "timeInForce": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "direction": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

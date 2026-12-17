@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "decision-point-snapshot.schema.json",
+  "allOf": [
+    {"$ref": "envelope.schema.json"},
+    {"type": "object", "properties": {"artifactType": {"const": "decision-point-snapshot"}, "payload": {"$ref": "#/definitions/payload"}}, "required": ["artifactType", "payload"]}
+  ],
+  "definitions": {
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decisionId", "candidateId", "policyId", "policyVersion", "theoryMarkdownHash", "policySchemaHash", "action", "decisionState", "reasonCodes", "marketEvidenceIds", "inputArtifactIds", "portfolioSnapshot", "memoryCitations", "override", "decidedBy", "decidedAt"],
+      "properties": {
+        "decisionId": {"type": "string", "minLength": 1},
+        "candidateId": {"type": "string", "minLength": 1},
+        "theoryId": {"type": ["string", "null"]},
+        "policyId": {"type": ["string", "null"]},
+        "policyVersion": {"type": ["integer", "null"], "minimum": 0},
+        "theoryMarkdownHash": {"type": ["string", "null"]},
+        "policySchemaHash": {"type": ["string", "null"]},
+        "action": {"enum": ["enter", "exit", "trim", "hold", "reject", "defer", "expire", "cancel", "no_action"]},
+        "decisionState": {"enum": ["accepted", "rejected", "deferred", "expired", "executed", "failed"]},
+        "reasonCodes": {"type": "array", "items": {"type": "string"}},
+        "marketEvidenceIds": {"type": "array", "items": {"type": "string"}},
+        "inputArtifactIds": {"type": "array", "items": {"type": "string"}},
+        "portfolioSnapshot": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["openFamilies", "openPremiumUsd", "dailyPremiumUsd", "positionCount", "workingOrderCount", "externalExposureUsd"],
+          "properties": {
+            "openFamilies": {"type": "array", "items": {"type": "string"}},
+            "openPremiumUsd": {"$ref": "common.schema.json#/definitions/decimal"},
+            "dailyPremiumUsd": {"$ref": "common.schema.json#/definitions/decimal"},
+            "positionCount": {"type": "integer", "minimum": 0},
+            "workingOrderCount": {"type": "integer", "minimum": 0},
+            "externalExposureUsd": {"$ref": "common.schema.json#/definitions/nullableDecimal"}
+          }
+        },
+        "memoryCitations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["artifactId", "reference", "claim"],
+            "properties": {
+              "artifactId": {"type": ["string", "null"]},
+              "reference": {"type": "string"},
+              "claim": {"type": "string"}
+            }
+          }
+        },
+        "override": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "reason"],
+          "properties": {
+            "type": {"enum": ["none", "rejection", "deferral", "operator", "policy-conflict"]},
+            "reason": {"type": ["string", "null"]}
+          }
+        },
+        "decidedBy": {"enum": ["desk-agent", "automation", "operator", "external"]},
+        "decidedAt": {"$ref": "common.schema.json#/definitions/isoTime"}
+      }
+    }
+  }
+}

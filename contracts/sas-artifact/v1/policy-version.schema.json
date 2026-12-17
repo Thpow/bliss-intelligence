@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "policy-version.schema.json",
+  "allOf": [
+    {"$ref": "envelope.schema.json"},
+    {"type": "object", "properties": {"artifactType": {"const": "policy-version"}, "payload": {"$ref": "#/definitions/payload"}}, "required": ["artifactType", "payload"]}
+  ],
+  "definitions": {
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policyVersion", "policyId", "theoryId", "instrument", "validity", "triggers", "invalidation", "chainGates", "portfolio", "lifecycle", "operator", "createdAt", "previousPolicyHash"],
+      "properties": {
+        "policyVersion": {"type": "integer", "minimum": 1},
+        "policyId": {"type": "string", "minLength": 1},
+        "theoryId": {"type": ["string", "null"]},
+        "instrument": {"type": "object"},
+        "validity": {"type": "object"},
+        "triggers": {"type": "array", "items": {"type": "object"}},
+        "invalidation": {"type": "object"},
+        "chainGates": {"type": "array", "items": {"type": "object"}},
+        "portfolio": {"type": "object"},
+        "lifecycle": {"type": "object"},
+        "operator": {"type": "object"},
+        "createdAt": {"$ref": "common.schema.json#/definitions/isoTime"},
+        "previousPolicyHash": {"type": ["string", "null"]}
+      }
+    }
+  }
+}

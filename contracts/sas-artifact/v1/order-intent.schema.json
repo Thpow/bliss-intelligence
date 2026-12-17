@@ -1,0 +1,158 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "order-intent.schema.json",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "artifactType": {
+          "const": "order-intent"
+        },
+        "payload": {
+          "$ref": "#/definitions/payload"
+        }
+      },
+      "required": [
+        "artifactType",
+        "payload"
+      ]
+    }
+  ],
+  "definitions": {
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "orderIntentId",
+        "decisionId",
+        "policyId",
+        "instrumentSpec",
+        "quantity",
+        "positionEffect",
+        "closeTargets",
+        "limitPrice",
+        "timeInForce",
+        "marketHoursOnly",
+        "notBefore",
+        "expiresAt",
+        "reasonCodes",
+        "expectedMaxLossUsd",
+        "createdAt"
+      ],
+      "properties": {
+        "orderIntentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decisionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "theoryId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "policyId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "instrumentSpec": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "underlying",
+            "structure",
+            "expiration",
+            "legs"
+          ],
+          "properties": {
+            "underlying": {
+              "type": "string",
+              "minLength": 1
+            },
+            "structure": {
+              "type": "string",
+              "minLength": 1
+            },
+            "expiration": {
+              "type": "string",
+              "format": "date"
+            },
+            "legs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "common.schema.json#/definitions/optionLeg"
+              }
+            }
+          }
+        },
+        "quantity": {
+          "$ref": "common.schema.json#/definitions/decimal"
+        },
+        "limitPrice": {
+          "$ref": "common.schema.json#/definitions/decimal"
+        },
+        "timeInForce": {
+          "type": "string",
+          "minLength": 1
+        },
+        "marketHoursOnly": {
+          "type": "boolean"
+        },
+        "notBefore": {
+          "$ref": "common.schema.json#/definitions/nullableIsoTime"
+        },
+        "expiresAt": {
+          "$ref": "common.schema.json#/definitions/isoTime"
+        },
+        "reasonCodes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "expectedMaxLossUsd": {
+          "$ref": "common.schema.json#/definitions/nullableDecimal"
+        },
+        "createdAt": {
+          "$ref": "common.schema.json#/definitions/isoTime"
+        },
+        "positionEffect": {
+          "enum": [
+            "open",
+            "close",
+            "unknown"
+          ]
+        },
+        "closeTargets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "positionInstanceId",
+              "units"
+            ],
+            "properties": {
+              "positionInstanceId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "units": {
+                "$ref": "common.schema.json#/definitions/decimal"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

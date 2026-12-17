@@ -1,0 +1,355 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "market-evidence-snapshot.schema.json",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "artifactType": {
+          "const": "market-evidence-snapshot"
+        },
+        "payload": {
+          "$ref": "#/definitions/payload"
+        }
+      },
+      "required": [
+        "artifactType",
+        "payload"
+      ]
+    }
+  ],
+  "definitions": {
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "symbol",
+        "asOf",
+        "marketHours",
+        "underlying",
+        "chain",
+        "trigger",
+        "catalyst",
+        "sources"
+      ],
+      "properties": {
+        "symbol": {
+          "type": "string",
+          "minLength": 1
+        },
+        "asOf": {
+          "$ref": "common.schema.json#/definitions/isoTime"
+        },
+        "marketHours": {
+          "enum": [
+            "pre",
+            "regular",
+            "post",
+            "closed",
+            "unknown"
+          ]
+        },
+        "underlying": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "price",
+            "bid",
+            "ask",
+            "bar",
+            "sourceTimestamp",
+            "ageSeconds"
+          ],
+          "properties": {
+            "price": {
+              "$ref": "common.schema.json#/definitions/nullableDecimal"
+            },
+            "bid": {
+              "$ref": "common.schema.json#/definitions/nullableDecimal"
+            },
+            "ask": {
+              "$ref": "common.schema.json#/definitions/nullableDecimal"
+            },
+            "bar": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "required": [
+                "intervalMinutes",
+                "open",
+                "high",
+                "low",
+                "close",
+                "startTime",
+                "endTime"
+              ],
+              "properties": {
+                "intervalMinutes": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                "open": {
+                  "$ref": "common.schema.json#/definitions/decimal"
+                },
+                "high": {
+                  "$ref": "common.schema.json#/definitions/decimal"
+                },
+                "low": {
+                  "$ref": "common.schema.json#/definitions/decimal"
+                },
+                "close": {
+                  "$ref": "common.schema.json#/definitions/decimal"
+                },
+                "startTime": {
+                  "$ref": "common.schema.json#/definitions/isoTime"
+                },
+                "endTime": {
+                  "$ref": "common.schema.json#/definitions/isoTime"
+                }
+              }
+            },
+            "sourceTimestamp": {
+              "$ref": "common.schema.json#/definitions/nullableIsoTime"
+            },
+            "ageSeconds": {
+              "$ref": "common.schema.json#/definitions/nullableDecimal"
+            }
+          }
+        },
+        "chain": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "retrievedAt",
+            "expiration",
+            "quotes",
+            "coverage"
+          ],
+          "properties": {
+            "retrievedAt": {
+              "$ref": "common.schema.json#/definitions/isoTime"
+            },
+            "expiration": {
+              "type": "string",
+              "format": "date"
+            },
+            "quotes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "optionInstrumentId",
+                  "strike",
+                  "optionType",
+                  "bid",
+                  "ask",
+                  "mark",
+                  "delta",
+                  "volume",
+                  "openInterest",
+                  "quoteTimestamp",
+                  "ageSeconds"
+                ],
+                "properties": {
+                  "optionInstrumentId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "strike": {
+                    "$ref": "common.schema.json#/definitions/decimal"
+                  },
+                  "optionType": {
+                    "enum": [
+                      "call",
+                      "put"
+                    ]
+                  },
+                  "bid": {
+                    "$ref": "common.schema.json#/definitions/nullableDecimal"
+                  },
+                  "ask": {
+                    "$ref": "common.schema.json#/definitions/nullableDecimal"
+                  },
+                  "mark": {
+                    "$ref": "common.schema.json#/definitions/nullableDecimal"
+                  },
+                  "delta": {
+                    "$ref": "common.schema.json#/definitions/nullableDecimal"
+                  },
+                  "volume": {
+                    "$ref": "common.schema.json#/definitions/nullableDecimal"
+                  },
+                  "openInterest": {
+                    "$ref": "common.schema.json#/definitions/nullableDecimal"
+                  },
+                  "quoteTimestamp": {
+                    "$ref": "common.schema.json#/definitions/nullableIsoTime"
+                  },
+                  "ageSeconds": {
+                    "$ref": "common.schema.json#/definitions/nullableDecimal"
+                  }
+                }
+              }
+            },
+            "coverage": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "state",
+                "requestedOptionCount",
+                "returnedOptionCount",
+                "truncated",
+                "unknowns"
+              ],
+              "properties": {
+                "state": {
+                  "enum": [
+                    "complete",
+                    "partial",
+                    "empty",
+                    "unavailable",
+                    "unknown"
+                  ]
+                },
+                "requestedOptionCount": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "returnedOptionCount": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "truncated": {
+                  "type": "boolean"
+                },
+                "unknowns": {
+                  "$ref": "common.schema.json#/definitions/unknowns"
+                }
+              }
+            }
+          }
+        },
+        "trigger": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ruleId",
+            "state",
+            "level",
+            "confirmations",
+            "requiredConfirmations",
+            "lastCompletedBarEnd"
+          ],
+          "properties": {
+            "ruleId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "state": {
+              "enum": [
+                "armed",
+                "confirmed",
+                "expired",
+                "invalidated",
+                "unknown"
+              ]
+            },
+            "level": {
+              "$ref": "common.schema.json#/definitions/nullableDecimal"
+            },
+            "confirmations": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "requiredConfirmations": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lastCompletedBarEnd": {
+              "$ref": "common.schema.json#/definitions/nullableIsoTime"
+            }
+          }
+        },
+        "catalyst": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "name",
+            "scheduledAt",
+            "consensus",
+            "actual",
+            "state"
+          ],
+          "properties": {
+            "id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "scheduledAt": {
+              "$ref": "common.schema.json#/definitions/nullableIsoTime"
+            },
+            "consensus": {
+              "type": "object"
+            },
+            "actual": {
+              "type": "object"
+            },
+            "state": {
+              "enum": [
+                "pending",
+                "released",
+                "digested",
+                "expired",
+                "unknown"
+              ]
+            }
+          }
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "fresh",
+              "timestamp"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fresh": {
+                "type": "boolean"
+              },
+              "timestamp": {
+                "$ref": "common.schema.json#/definitions/nullableIsoTime"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

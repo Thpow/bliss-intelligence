@@ -1,6 +1,9 @@
+import Ajv from 'ajv'
+import addFormats from 'ajv-formats'
 import {createHash} from 'node:crypto'
-import {closeSync,existsSync,fsyncSync,mkdirSync,openSync,readFileSync,renameSync,rmSync,statSync,writeFileSync,writeSync} from 'node:fs'
+import {closeSync,existsSync,fsyncSync,mkdirSync,openSync,readdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync,writeSync} from 'node:fs'
 import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
 
 const HASH=/^[a-f0-9]{64}$/
 const REQUIRED=['schemaVersion','artifactType','streamId','runtimeGeneration','sequence','artifactId','payloadHash','prevArtifactHash','observedAt','sourceUpdatedAt','emittedAt','producer','payload']
@@ -9,6 +12,29 @@ const ALLOWED_KEY_NAMES=new Set(['accountfingerprint'])
 const ARTIFACT_TYPES=new Set(['policy-version','decision-point-snapshot','order-intent','broker-order-transition','broker-position-observation','broker-position-instance','market-evidence-snapshot','execution-lifecycle-event','reconciliation-event','runtime-ownership-event','operator-control-event','exit-decision-event'])
 const ECONOMIC_KEY=/(?:amount|price|quantity|premium|strike|pnl|profit|cost|notional|balance|fee|money|decimal)/i
 const pause=new Int32Array(new SharedArrayBuffer(4))
+const schemaRoot=fileURLToPath(new URL('../contracts/sas-artifact/v1/',import.meta.url))
+
+function loadSasArtifactValidators(){
+ const ajv=new Ajv({allErrors:true,strict:false})
+ addFormats(ajv)
+ const schemas=readdirSync(schemaRoot).filter(file=>file.endsWith('.schema.json')).map(file=>JSON.parse(readFileSync(join(schemaRoot,file),'utf8')))
+ for(const schema of schemas)ajv.addSchema(schema)
+ const validators=new Map()
+ for(const type of ARTIFACT_TYPES){
+  const validate=ajv.getSchema(`${type}.schema.json`)
+  if(!validate)throw Error(`missing sas artifact schema for ${type}`)
+  validators.set(type,validate)
+ }
+ return validators
+}
+const SAS_ARTIFACT_VALIDATORS=loadSasArtifactValidators()
+function verifySasArtifactSchema(artifact){
+ const validate=SAS_ARTIFACT_VALIDATORS.get(artifact.artifactType)
+ if(!validate(artifact)){
+  const detail=(validate.errors||[]).slice(0,4).map(error=>`${error.instancePath||'/'} ${error.message}`).join('; ')
+  throw new ArtifactMirrorError('payload-schema-violation',`${artifact.artifactType} failed sas artifact contract v1 validation: ${detail}`)
+ }
+}
 
 export class ArtifactMirrorError extends Error{
  constructor(reason,message){super(message);this.name='ArtifactMirrorError';this.reason=reason}
@@ -70,6 +96,7 @@ export function verifyArtifact(artifact){
  if(!(nonempty(artifact.producer)||(artifact.producer&&typeof artifact.producer==='object'&&!Array.isArray(artifact.producer))))throw new ArtifactMirrorError('invalid-envelope','producer must be a non-empty string or object')
  if(artifact.payload===undefined)throw new ArtifactMirrorError('invalid-envelope','payload must be present')
  safeInspect(artifact)
+ verifySasArtifactSchema(artifact)
  const payloadHash=sha256(canonicalJson(artifact.payload))
  if(payloadHash!==artifact.payloadHash)throw new ArtifactMirrorError('payload-hash-mismatch','payloadHash does not match canonical payload')
  const {prevArtifactHash,...withoutPrevious}=artifact

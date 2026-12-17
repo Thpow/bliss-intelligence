@@ -1,0 +1,95 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "execution-lifecycle-event.schema.json",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "artifactType": {
+          "const": "execution-lifecycle-event"
+        },
+        "payload": {
+          "$ref": "#/definitions/payload"
+        }
+      },
+      "required": [
+        "artifactType",
+        "payload"
+      ]
+    }
+  ],
+  "definitions": {
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "orderIntentId",
+        "brokerOrderId",
+        "event",
+        "reasonCode",
+        "fromState",
+        "toState",
+        "inputArtifactIds",
+        "details",
+        "createdAt"
+      ],
+      "properties": {
+        "orderIntentId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "brokerOrderId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "event": {
+          "enum": [
+            "validate",
+            "submit",
+            "ack",
+            "rest",
+            "reprice",
+            "cancel",
+            "expire",
+            "abandon",
+            "partial_fill",
+            "fill",
+            "reject",
+            "error",
+            "operator_intervene"
+          ]
+        },
+        "reasonCode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fromState": {
+          "$ref": "common.schema.json#/definitions/nullableOrderState"
+        },
+        "toState": {
+          "$ref": "common.schema.json#/definitions/nullableOrderState"
+        },
+        "inputArtifactIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "details": {
+          "type": "object"
+        },
+        "createdAt": {
+          "$ref": "common.schema.json#/definitions/isoTime"
+        }
+      }
+    }
+  }
+}

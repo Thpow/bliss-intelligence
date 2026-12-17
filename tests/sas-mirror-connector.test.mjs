@@ -11,13 +11,15 @@ import {serviceSignature} from '../wwv-service.mjs'
 
 const secret='connector-test-secret'
 const stream='paper:acct-opaque-42:orders'
+const writerArtifacts=readFileSync(new URL('./fixtures/sas-writer-stream.jsonl',import.meta.url),'utf8').trim().split('\n').map(JSON.parse)
+function payloadFor(type){return structuredClone(writerArtifacts.find(artifact=>artifact.artifactType===type).payload)}
 function sha(value){return createHash('sha256').update(value,'utf8').digest('hex')}
-function makeArtifact(sequence,prevArtifactHash=null,{artifactType='runtime-ownership-event',payload={kind:'fixture'}}={}){
+function makeArtifact(sequence,prevArtifactHash=null,{artifactType='runtime-ownership-event',payload=payloadFor('runtime-ownership-event')}={}){
  return {
   schemaVersion:1,artifactType,streamId:stream,runtimeGeneration:0,sequence,
   artifactId:`fixture-${sequence}`,payloadHash:sha(canonicalJson(payload)),prevArtifactHash,
   observedAt:'2026-12-16T12:00:00.000Z',sourceUpdatedAt:null,
-  emittedAt:'2026-12-16T12:00:01.000Z',producer:'fixture:test',payload
+  emittedAt:'2026-12-16T12:00:01.000Z',producer:{service:'fixture',build:'test',hostClass:'test'},payload
  }
 }
 function chainHash(artifact){
@@ -26,8 +28,8 @@ function chainHash(artifact){
  return sha(canonicalJson(copy))
 }
 const first=makeArtifact(0)
-const second=makeArtifact(1,chainHash(first),{artifactType:'broker-order-transition',payload:{state:'filled',quantity:'1'}})
-const third=makeArtifact(2,chainHash(second),{artifactType:'broker-position-observation',payload:{positions:[],complete:true}})
+const second=makeArtifact(1,chainHash(first),{artifactType:'broker-order-transition',payload:payloadFor('broker-order-transition')})
+const third=makeArtifact(2,chainHash(second),{artifactType:'broker-position-observation',payload:payloadFor('broker-position-observation')})
 const shadowFixtureBody={measurement:{inputMeasurementCoverageRatio:.95,inputCapturedCoverageRatio:.75,sparseCoverageDates:['2026-12-01'],unmeasuredDates:['2026-12-02'],inputCoverage:[{theoryId:'T1',inputKind:'market',expectedCompletedDays:20,measuredDays:19,capturedDays:15,unmeasuredDays:1,measurementCoverageRatio:.95,capturedCoverageRatio:.75,measurementSufficient:true,capturedSufficient:true}]},rungOneDataGate:{hiddenGateReady:false,inputCoverageSufficient:true,theoryCoverageSufficient:false,dataLayerReady:false,zeroEvaluableRatio:.25}}
 function workspace(t){
  const root=mkdtempSync(join(tmpdir(),'sas-mirror-connector-'))

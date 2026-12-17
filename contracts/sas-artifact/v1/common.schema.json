@@ -1,0 +1,231 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "common.schema.json",
+  "definitions": {
+    "decimal": {
+      "type": "string",
+      "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+    },
+    "nullableDecimal": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/decimal"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "isoTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "nullableIsoTime": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "orderState": {
+      "enum": [
+        "queued",
+        "unconfirmed",
+        "confirmed",
+        "partially_filled",
+        "filled",
+        "cancelled",
+        "rejected",
+        "failed",
+        "voided",
+        "unknown"
+      ]
+    },
+    "nullableOrderState": {
+      "enum": [
+        "queued",
+        "unconfirmed",
+        "confirmed",
+        "partially_filled",
+        "filled",
+        "cancelled",
+        "rejected",
+        "failed",
+        "voided",
+        "unknown",
+        null
+      ]
+    },
+    "optionLeg": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "optionInstrumentId",
+        "side",
+        "strike",
+        "expiration",
+        "optionType"
+      ],
+      "properties": {
+        "brokerLegId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "optionInstrumentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side": {
+          "enum": [
+            "buy",
+            "sell"
+          ]
+        },
+        "ratio": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "strike": {
+          "$ref": "#/definitions/decimal"
+        },
+        "expiration": {
+          "type": "string",
+          "format": "date"
+        },
+        "optionType": {
+          "enum": [
+            "call",
+            "put"
+          ]
+        },
+        "quantity": {
+          "$ref": "#/definitions/nullableDecimal"
+        }
+      }
+    },
+    "positionLeg": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "optionInstrumentId",
+        "side",
+        "strike",
+        "expiration",
+        "optionType",
+        "quantity"
+      ],
+      "properties": {
+        "brokerLegId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "optionInstrumentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side": {
+          "enum": [
+            "buy",
+            "sell"
+          ]
+        },
+        "ratio": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "strike": {
+          "$ref": "#/definitions/decimal"
+        },
+        "expiration": {
+          "type": "string",
+          "format": "date"
+        },
+        "optionType": {
+          "enum": [
+            "call",
+            "put"
+          ]
+        },
+        "quantity": {
+          "$ref": "#/definitions/decimal"
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "executionId",
+        "legIndex",
+        "priceBasis",
+        "quantityBasis",
+        "quantity",
+        "price",
+        "timestamp",
+        "fees"
+      ],
+      "properties": {
+        "executionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "brokerLegId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quantity": {
+          "$ref": "#/definitions/decimal"
+        },
+        "price": {
+          "$ref": "#/definitions/decimal"
+        },
+        "timestamp": {
+          "$ref": "#/definitions/nullableIsoTime"
+        },
+        "fees": {
+          "$ref": "#/definitions/nullableDecimal"
+        },
+        "legIndex": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "priceBasis": {
+          "enum": [
+            "per-leg",
+            "net-order",
+            "unknown"
+          ]
+        },
+        "quantityBasis": {
+          "enum": [
+            "leg-contracts",
+            "order-units",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}
