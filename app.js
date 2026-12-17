@@ -955,7 +955,7 @@ function evidenceView(){
  const empty=report.artifactCount===0
  const shadow=shadowDataGatePanel(shadowDataGateData,sasMirrorConnectorData)
  return `<article class="evidenceview"><div class="row"><div><h2>Artifact evidence</h2><small>VERIFIED sas v1 MIRROR · HASH CHAIN · REPLAY TRUTH</small></div><div class="evidencestats"><span><b>${report.artifactCount}</b> artifacts</span><span><b>${(report.highWater||[]).length}</b> generation heads</span><span class="${report.unresolvedDivergences?'red':'mint'}"><b>${report.unresolvedDivergences}</b> unresolved divergences</span></div></div>${shadow}
- <div class="evidencehero"><canvas id="artifactchain"></canvas><div id="artifactprobe">${empty?'GHOST SCAFFOLD · NO VERIFIED ARTIFACTS':'Hover or tap an artifact node to inspect verified hash lineage.'}</div></div>
+ <div class="evidencehero"><canvas id="artifactchain" style="height:${Math.max(230,Math.min(380,140+(generations.length||1)*72))}px"></canvas><div id="artifactprobe">${empty?'GHOST SCAFFOLD · NO VERIFIED ARTIFACTS':'Hover or tap an artifact node to inspect verified hash lineage.'}</div></div>
  <div class="evidencegrid"><section><h3>Generation heads</h3>${generations.length?generations.map(gen=>`<div class="generationcard"><div><b>${esc(gen.streamId)}</b><small>generation ${esc(gen.runtimeGeneration)} · sequence ${esc(gen.highSequence)}</small></div><div class="typechips">${Object.entries(gen.artifactTypes||{}).map(([type,count])=>`<span style="--typecolor:${artifactTypeColor(type)}">${esc(type.replaceAll('-',' '))} · ${count}</span>`).join('')}</div></div>`).join(''):`<div class="evidencezero"><b>NO VERIFIED ARTIFACTS</b><p>The artifact mirror is empty. This is truthful first-run state: no sas stream, broker fact, or synthetic execution evidence is being claimed. The luminous chain above is a ghost scaffold until a verified sequence-zero artifact arrives.</p></div>`}</section>
  <section><h3>Integrity journal</h3>${events.length?`<div class="eventledger">${events.slice(-9).reverse().map(event=>`<div class="eventrow ${event.type}"><b>${esc(event.type)}</b><span>${esc(event.reason||event.method||'chain event')}</span><small>${esc(event.streamId||'mirror')} · seq ${event.sequence??'—'} · ${time(event.at)}</small></div>`).join('')}</div>`:`<div class="evidencezero small"><b>NO INTEGRITY EVENTS</b><p>No divergence, reconciliation, or generation transition has been recorded.</p></div>`}<div class="integritycounts"><span>${divergences.length} divergences observed</span><span>${reconciliations.length} verified reconciliations</span></div></section></div>
  </article>`
@@ -1020,9 +1020,10 @@ function paintArtifactChain(canvas){
   lanes.get(key).push(artifact)
  }
  const laneList=[...lanes.values()].slice(-5)
- const top=54,bottom=h-40,laneGap=laneList.length>1?(bottom-top)/(laneList.length-1):0
+ const top=54,bottom=h-40
+ const laneGap=laneList.length>1?Math.min(86,(bottom-top)/(laneList.length-1)):0
  laneList.forEach((lane,laneIndex)=>{
-  const y=laneList.length===1?cy:top+laneIndex*laneGap
+  const y=laneList.length===1?cy:cy+(laneIndex-(laneList.length-1)/2)*laneGap
   const step=Math.min(64,(w-116)/Math.max(1,lane.length-1||1))
   const startX=lane.length===1?cx:58
   const points=lane.map((artifact,index)=>({artifact,x:startX+index*step,y}))
