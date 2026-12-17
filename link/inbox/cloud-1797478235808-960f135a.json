@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import os,signal; os.kill(23168,signal.SIGTERM); print('terminated',23168)"]}}
