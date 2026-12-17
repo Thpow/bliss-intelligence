@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797466897112-3d5aff99",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "running False\r\nlogtail :\\Users\\thoma\\Documents\\bliss-agent-force\\lanes\\shadow-data-gate-review2\\repo\r\nremoved C:\\Users\\thoma\\Documents\\bliss-agent-force\\lanes\\shadow-data-gate-review3\\repo\r\nremoved C:\\Users\\thoma\\Documents\\bliss-agent-force\\lanes\\shadow-data-gate-review4\\repo\r\nremoved C:\\Users\\thoma\\Documents\\bliss-agent-force\\lanes\\shadow-data-research\\repo\r\nremoved C:\\Users\\thoma\\Documents\\bliss-agent-force\\lanes\\shadow-data-review\\repo\r\nremoved C:\\Users\\thoma\\Documents\\bliss-agent-force\\lanes\\shadow-data-review2\\repo\r\nremoved C:\\Users\\thoma\\Documents\\bliss-agent-force\\lanes\\shadow-promotion-audit-20261216\\repo\r\nremoved C:\\Users\\thoma\\Documents\\bliss-agent-force\\lanes\\theory-id-review\\repo\r\nremoved C:\\Users\\thoma\\Documents\\bliss-agent-force\\lanes\\theory-id-review2\\repo\r\nremoved C:\\Users\\thoma\\Documents\\bliss-agent-force\\lanes\\theory-id-trace\\repo\r\nremoved C:\\Users\\thoma\\Documents\\bliss-agent-force\\lanes\\theory-id-trace2\\repo\r\nremoved C:\\Users\\thoma\\Documents\\bliss-agent-force\\lanes\\ui-vibe\\repo\r\nerrors=0\r\nfree_gb=32.2\r\n\r\nfreegb 31.7\r\n",
+  "err": ""
+ }
+}
