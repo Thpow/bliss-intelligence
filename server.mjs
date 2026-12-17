@@ -640,7 +640,7 @@ function missionStatusWithLiveEvidence(){
  ]
  return mission
 }
-function enginesData(){
+function enginesData(allocationRows=allocationReport().rows){
  const db=openLedger('runtime/ledger.sqlite')
  let pnl={entries:[]},pipeline={desks:{}}
  try{
@@ -649,7 +649,7 @@ function enginesData(){
  }finally{db.close()}
  const m=market(),geo=deskData()
  const revenue=outlets({market:m,desk:geo,jobs:state.jobs})
- return engineCockpits({outlets:revenue.outlets,pnlEntries:pnl.entries,allocationRows:allocationReport().rows,pipeline,mindstream:currentMindstream(),strata:strataData(),nebula:nebulaData(),atlasAlerts:atlasAlertsReport('runtime/atlas-alerts'),recorder:{...readJsonIfExists(process.env.MOONEY_RECORDER_REPORT||'/mooney-recorder/gap-report.json'),liveCaptureAt:Number(readJsonIfExists(process.env.MOONEY_RECORDER_STATE||'/mooney-recorder/recorder-state.json').lastCycle?.at||0)||null},deskSnapshot:readSasDeskSnapshot()})
+ return engineCockpits({outlets:revenue.outlets,pnlEntries:pnl.entries,allocationRows:allocationRows,pipeline,mindstream:currentMindstream(),strata:strataData(),nebula:nebulaData(),atlasAlerts:atlasAlertsReport('runtime/atlas-alerts'),recorder:{...readJsonIfExists(process.env.MOONEY_RECORDER_REPORT||'/mooney-recorder/gap-report.json'),liveCaptureAt:Number(readJsonIfExists(process.env.MOONEY_RECORDER_STATE||'/mooney-recorder/recorder-state.json').lastCycle?.at||0)||null},deskSnapshot:readSasDeskSnapshot()})
 }
 
 async function action(path,data){
@@ -970,7 +970,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/atlas-alerts')return res.end(JSON.stringify({...atlasAlertsReport('runtime/atlas-alerts'),ingest:atlasAlertInfo}))
     if(req.method==='GET'&&path==='/atlas-alerts-cockpit')return res.end(JSON.stringify({...atlasAlertsReport('runtime/atlas-alerts'),ingest:atlasAlertInfo}))
     if(req.method==='GET'&&path==='/nebula')return res.end(JSON.stringify(nebulaData()))
-    if(req.method==='GET'&&path==='/engines')return res.end(JSON.stringify({engines:enginesData(),evidence:edgeEvidence(),generatedAt:new Date().toISOString()}))
+    if(req.method==='GET'&&path==='/engines'){const allocation=allocationReport();return res.end(JSON.stringify({engines:enginesData(allocation.rows),allocation,evidence:edgeEvidence(),generatedAt:new Date().toISOString()}))}
     if(req.method==='GET'&&path==='/plan-status')return res.end(JSON.stringify(missionStatusWithLiveEvidence()))
     if(req.method==='GET'&&path==='/quota')return res.end(JSON.stringify({quota:quotaSnapshot(),policy:'automatic pulse/sweep heartbeats only Mon–Fri 09:00–16:15 ET; daily unit cap with 70% alert; manual operator runs remain available within cap'}))
     if(req.method==='GET'&&path==='/strata')return res.end(JSON.stringify(strataData()))
