@@ -952,6 +952,36 @@ function artifactPrimaryFact(artifact){
  const first=artifactPreviewEntries(artifact)[0]
  return first?` · ${first[0]} ${first[1]}`:''
 }
+function artifactTypeMatrix(report){
+ const types=[
+  ['runtime-ownership-event','ownership','runtime'],
+  ['operator-control-event','control','operator'],
+  ['policy-version','policy','registry'],
+  ['market-evidence-snapshot','market','evidence'],
+  ['decision-point-snapshot','decision','lineage'],
+  ['order-intent','intent','order'],
+  ['broker-order-transition','transition','broker'],
+  ['execution-lifecycle-event','lifecycle','execution'],
+  ['broker-position-instance','instance','position'],
+  ['broker-position-observation','observation','position'],
+  ['reconciliation-event','reconcile','fault'],
+  ['exit-decision-event','exit','exit']
+ ]
+ const totals={}
+ for(const generation of report.generations||[])for(const [type,count] of Object.entries(generation.artifactTypes||{}))totals[type]=(totals[type]||0)+count
+ const latest={}
+ for(const artifact of report.recentArtifacts||[])if(!latest[artifact.artifactType]||artifact.sequence>latest[artifact.artifactType].sequence)latest[artifact.artifactType]=artifact
+ const mirrored=types.reduce((sum,[type])=>sum+(totals[type]||0),0)
+ const active=types.filter(([type])=>totals[type]).length
+ const tiles=types.map(([type,label,family])=>{
+  const count=totals[type]||0
+  const artifact=latest[type]
+  const state=count?artifact?'live':'bounded':'dormant'
+  const detail=count?artifact?`latest seq ${artifact.sequence} · gen ${artifact.runtimeGeneration}`:'outside bounded recent window':'no verified mirror evidence'
+  return `<div class="artifacttype ${family} ${state}"><small>${esc(family).toUpperCase()}</small><strong>${esc(label)}</strong><b>${count}</b><span>${esc(detail)}</span><em>${esc(type)}</em></div>`
+ }).join('')
+ return `<section class="artifacttypes ${active?'live':'dormant'}"><div class="row"><div><h3>Artifact truth constellation</h3><small>VERIFIED TYPE COVERAGE · PASSIVE MIRROR · PRESENCE NEVER PROVES COMPLETE OPERATIONAL TRUTH</small></div><b>${active}/12 types · ${mirrored} artifacts</b></div><div class="artifacttypegrid">${tiles}</div></section>`
+}
 function operatorControlPanel(report){
  const recent=[...(report.recentArtifacts||[])].filter(artifact=>artifact.artifactType==='operator-control-event').sort((a,b)=>String(a.streamId).localeCompare(String(b.streamId))||b.runtimeGeneration-a.runtimeGeneration||b.sequence-a.sequence)
  const mirroredTotal=(report.generations||[]).reduce((sum,generation)=>sum+(generation.artifactTypes?.['operator-control-event']||0),0)
@@ -1093,7 +1123,7 @@ function evidenceView(){
  const empty=report.artifactCount===0
  const shadow=shadowDataGatePanel(shadowDataGateData,sasMirrorConnectorData)
  return `<article class="evidenceview"><div class="row"><div><h2>Artifact evidence</h2><small>VERIFIED sas v1 MIRROR · HASH CHAIN · REPLAY TRUTH</small></div><div class="evidencestats"><span><b>${report.artifactCount}</b> artifacts</span><span><b>${(report.highWater||[]).length}</b> generation heads</span><span class="${report.unresolvedDivergences?'red':'mint'}"><b>${report.unresolvedDivergences}</b> unresolved divergences</span></div></div>${shadow}
- <div class="evidencehero"><canvas id="artifactchain" style="height:${Math.max(230,Math.min(380,140+(generations.length||1)*72))}px"></canvas><div id="artifactprobe">${empty?'GHOST SCAFFOLD · NO VERIFIED ARTIFACTS':'Hover or tap an artifact node to inspect verified hash lineage.'}</div></div>${operatorControlPanel(report)}${policyVersionPanel(report)}${marketEvidencePanel(report)}${decisionLineagePanel(report)}${executionOrderPanel(report)}${positionTruthPanel(report)}${reconciliationPanel(report)}${exitDecisionPanel(report)}
+ <div class="evidencehero"><canvas id="artifactchain" style="height:${Math.max(230,Math.min(380,140+(generations.length||1)*72))}px"></canvas><div id="artifactprobe">${empty?'GHOST SCAFFOLD · NO VERIFIED ARTIFACTS':'Hover or tap an artifact node to inspect verified hash lineage.'}</div></div>${artifactTypeMatrix(report)}${operatorControlPanel(report)}${policyVersionPanel(report)}${marketEvidencePanel(report)}${decisionLineagePanel(report)}${executionOrderPanel(report)}${positionTruthPanel(report)}${reconciliationPanel(report)}${exitDecisionPanel(report)}
  <div class="evidencegrid"><section><h3>Generation heads</h3>${generations.length?generations.map(gen=>`<div class="generationcard"><div><b>${esc(gen.streamId)}</b><small>generation ${esc(gen.runtimeGeneration)} · sequence ${esc(gen.highSequence)}</small></div><div class="typechips">${Object.entries(gen.artifactTypes||{}).map(([type,count])=>`<span style="--typecolor:${artifactTypeColor(type)}">${esc(type.replaceAll('-',' '))} · ${count}</span>`).join('')}</div></div>`).join(''):`<div class="evidencezero"><b>NO VERIFIED ARTIFACTS</b><p>The artifact mirror is empty. This is truthful first-run state: no sas stream, broker fact, or synthetic execution evidence is being claimed. The luminous chain above is a ghost scaffold until a verified sequence-zero artifact arrives.</p></div>`}</section>
  <section><h3>Integrity journal</h3>${events.length?`<div class="eventledger">${events.slice(-9).reverse().map(event=>`<div class="eventrow ${event.type}"><b>${esc(event.type)}</b><span>${esc(event.reason||event.method||'chain event')}</span><small>${esc(event.streamId||'mirror')} · seq ${event.sequence??'—'} · ${time(event.at)}</small></div>`).join('')}</div>`:`<div class="evidencezero small"><b>NO INTEGRITY EVENTS</b><p>No divergence, reconciliation, or generation transition has been recorded.</p></div>`}<div class="integritycounts"><span>${divergences.length} divergences observed</span><span>${reconciliations.length} verified reconciliations</span></div></section></div>
  </article>`
