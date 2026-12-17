@@ -192,7 +192,7 @@ test('desktop navigation exposes every cockpit instead of horizontal clipping',(
  const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
  const nav=css.match(/nav\{[^}]+\}/)?.[0]||''
  assert.ok(nav.includes('display:grid'))
- assert.ok(nav.includes('repeat(9,minmax(0,1fr))'))
+ assert.ok(nav.includes('repeat(10,minmax(0,1fr))'))
  assert.ok(nav.includes('overflow:visible'))
 })
 
