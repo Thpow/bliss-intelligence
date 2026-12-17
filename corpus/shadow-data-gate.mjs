@@ -9,6 +9,12 @@ const ratioOrNull=value=>value===null||ratio(value)
 const stringList=value=>Array.isArray(value)&&value.length<=MAX_DATES&&value.every(item=>typeof item==='string'&&item.length<=32)
 const boolKeys=(object,keys)=>object&&keys.every(key=>typeof object[key]==='boolean')
 const dayCount=value=>Number.isSafeInteger(value)&&value>=0&&value<10000
+const healthCount=value=>Number.isSafeInteger(value)&&value>=0&&value<=1e15
+const nullableLabel=value=>value===null||(typeof value==='string'&&value.length<=120)
+const nullableIsoTime=value=>value===null||(typeof value==='string'&&value.length<=40&&!Number.isNaN(Date.parse(value)))
+const HEALTH_COUNTERS=['cyclesStarted','cyclesCompleted','cycleFailures','cycleConsecutiveFailures','overlapSkips','decisionEventsInserted','decisionDuplicates','decisionWriteFailures','decisionWriteConsecutiveFailures','measurementObservationsEnqueued','measurementObservationsWritten','measurementObservationsDroppedFull','measurementObservationsDroppedClosed','measurementWriteFailures','measurementWriteConsecutiveFailures']
+const HEALTH_ERROR_KINDS=['lastCycleErrorKind','lastDecisionWriteErrorKind','lastMeasurementWriteErrorKind']
+const HEALTH_FAILURE_TIMES=['lastCycleFailureAt','lastDecisionWriteFailureAt','lastMeasurementWriteFailureAt']
 
 function validCoverageRow(row){
  return row&&typeof row==='object'&&!Array.isArray(row)
@@ -34,6 +40,32 @@ function projectRow(row){
  }
 }
 
+function validRuntimeHealth(health){
+ return health&&typeof health==='object'&&!Array.isArray(health)
+  &&health.schemaVersion===1
+  &&health.scope==='current-runtime'
+  &&['unknown','ok','degraded'].includes(health.status)
+  &&boolKeys(health,['currentlyDegraded','coverageLossObserved','degraded'])
+  &&HEALTH_COUNTERS.every(key=>healthCount(health[key]))
+  &&HEALTH_ERROR_KINDS.every(key=>nullableLabel(health[key]))
+  &&HEALTH_FAILURE_TIMES.every(key=>nullableIsoTime(health[key]))
+}
+
+function projectRuntimeHealth(health){
+ const projected={
+  schemaVersion:1,
+  scope:health.scope,
+  status:health.status,
+  currentlyDegraded:health.currentlyDegraded,
+  coverageLossObserved:health.coverageLossObserved,
+  degraded:health.degraded,
+ }
+ for(const key of HEALTH_COUNTERS)projected[key]=health[key]
+ for(const key of HEALTH_ERROR_KINDS)projected[key]=health[key]
+ for(const key of HEALTH_FAILURE_TIMES)projected[key]=health[key]
+ return projected
+}
+
 export function projectShadowDataGate(raw){
  const measurement=raw?.measurement
  const gate=raw?.rungOneDataGate
@@ -47,7 +79,8 @@ export function projectShadowDataGate(raw){
   ||inputCoverage.length>MAX_ROWS
   ||!inputCoverage.every(validCoverageRow)
   ||!boolKeys(gate,['hiddenGateReady','inputCoverageSufficient','theoryCoverageSufficient','dataLayerReady'])
-  ||!ratioOrNull(gate.zeroEvaluableRatio)){
+  ||!ratioOrNull(gate.zeroEvaluableRatio)
+  ||(raw.runtimeHealth!=null&&!validRuntimeHealth(raw.runtimeHealth))){
   return null
  }
  return {
@@ -65,6 +98,7 @@ export function projectShadowDataGate(raw){
    dataLayerReady:gate.dataLayerReady,
    zeroEvaluableRatio:gate.zeroEvaluableRatio,
   },
+  runtimeHealth:raw.runtimeHealth==null?null:projectRuntimeHealth(raw.runtimeHealth),
  }
 }
 
