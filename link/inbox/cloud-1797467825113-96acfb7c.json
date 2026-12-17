@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import inspect,sys; sys.path.insert(0,'bliss-agent-force'); import orchestrator as o; print('loaded'); print(open('bliss-agent-force/orchestrator.py').read()[:9000])"]}}
