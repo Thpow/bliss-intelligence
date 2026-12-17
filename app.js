@@ -428,6 +428,16 @@ function workspaceNote(entry){
  <div class="page workspacetext"><p>${highlighted}</p></div><small>full entry ${esc(entry.id)}</small>`
 }
 const workspacePrompts=['What did the evidence engine reject most recently?','Summarize the newest geo-intelligence evidence.','What blocks the next master-plan gate?']
+function memoryContinuum(active){
+ const items=[
+  ['Brain','brain','SEALED BRAIN','canonical hash-chain memory'],
+  ['Workspace','workspace','WORKSPACE','inspect · ask · cite'],
+  ['Memory','memory','VAULT','source notes + files'],
+  ['Mind','mind','LEGACY MIND','donor graph + recall']
+ ]
+ return `<nav class="memorycontinuum" aria-label="Memory continuum"><small>ONE MEMORY, FOUR LENSES</small>${items.map(([name,hash,label,detail])=>`<a class="${name===active?'active':''}" href="#${hash}"><b>${label}</b><span>${detail}</span></a>`).join('')}</nav>`
+}
+
 function workspaceView(){
  const entries=brain?.entries||[]
  const selectedEntry=selectedBrainId?entries.find(entry=>entry.id===selectedBrainId):entries.at(-1)
@@ -2676,9 +2686,9 @@ function render(){
   $('#stamp').textContent='BLISS  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
   $('#content').innerHTML=view==='Overview'?`${operatingLoop()}${flow()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
-    view==='Atlas'?atlasView():view==='Earth'?earthView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Workspace'?workspaceView():view==='Mindstream'?mindstreamView():view==='Nebula'?nebulaView():view==='Engines'?enginesView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
+    view==='Atlas'?atlasView():view==='Earth'?earthView():view==='Mind'?memoryContinuum('Mind')+mindView():view==='Brain'?memoryContinuum('Brain')+brainView(brain):view==='Workspace'?memoryContinuum('Workspace')+workspaceView():view==='Mindstream'?mindstreamView():view==='Nebula'?nebulaView():view==='Engines'?enginesView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
     view==='Agents'?jobs():view==='Markets'?markets():view==='Evidence'?evidenceView():
-    notebook()
+    memoryContinuum('Memory')+notebook()
   Object.entries(scrollMemory).forEach(([key,top])=>{const el=document.querySelector(`[data-preserve-scroll="${key}"]`);if(el)el.scrollTop=top})
   const focusedElement=focusKey?document.querySelector(`[data-focus-key="${focusKey}"]`):null
   if(focusedElement)focusedElement.focus({preventScroll:true})
