@@ -1137,7 +1137,7 @@ function artifactWriterHealthMeta(connector){
  const bad=(health.dropped||0)>0||!!health.lastError||(health.enabled&&!health.workerRunning)||integrity>0
  const worker=health.workerRunning?'worker running':health.enabled?'worker not running':'writer disabled'
  const error=health.lastError?` · error ${esc(health.lastError)}`:' · no writer error'
- return `<span class="writerhealth ${bad?'error':'ok'}" title="current-runtime writer counters; never trading proof">artifact writer ${worker} · ${health.dropped||0} dropped · ${health.written||0} written this runtime · integrity ${integrity} clean${error}</span>`
+ return `<span class="writerhealth ${bad?'error':'ok'}" title="current-runtime writer counters; never trading proof">artifact writer ${worker} · ${health.dropped||0} dropped · ${health.written||0} written this runtime · ${integrity===0?'integrity clean':`${integrity} integrity violations`}${error}</span>`
 }
 function sasConnectorBridge(connector,mirroredTotal=null){
  const state=connector?.state||'unknown'
