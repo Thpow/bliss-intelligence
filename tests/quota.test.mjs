@@ -67,6 +67,13 @@ test('quota events prove budget-file updates and preserve manual/automatic separ
  assert.equal(evidence.acceptance.status,'insufficient-history')
 })
 
+test('quota evidence accepts zero-unit off-hours wakes as designed',()=>{
+ const monday=new Date('2026-12-14T14:30:00Z')
+ const evidence=quotaEvidence({dailyUnitCap:40,days:{'2026-12-13':{units:0,cycles:{'offhours-wake':1}}},events:[{kind:'cycle',at:'2026-12-13T15:00:00Z',day:'2026-12-13',cycle:'offhours-wake',units:0,manual:false}]},{now:monday})
+ assert.equal(evidence.automaticMarketHoursViolations.length,0)
+ assert.equal(evidence.zeroQuotaExhaustionSoFar,true)
+})
+
 test('quota evidence flags automatic off-window cycles without hiding them',()=>{
  const monday=new Date('2026-12-14T14:30:00Z')
  const evidence=quotaEvidence({dailyUnitCap:40,days:{'2026-12-14':{units:0,cycles:{pulse:1}}},events:[{kind:'cycle',at:'2026-12-13T15:00:00Z',day:'2026-12-13',cycle:'pulse',units:0,manual:false}]},{now:monday})
@@ -77,7 +84,7 @@ test('quota evidence flags automatic off-window cycles without hiding them',()=>
 
 test('server refreshes machine-readable quota evidence after every recorded cycle',()=>{
  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
- assert.ok(server.includes("import {writeQuotaEvidence} from './tools/quota-evidence.mjs'"))
+ assert.ok(server.includes("import {quotaEvidence,writeQuotaEvidence} from './tools/quota-evidence.mjs'"))
  assert.ok(server.includes('function recordServerCycle'))
  assert.ok(server.includes('refreshQuotaEvidence()'))
  assert.ok(server.includes("recordServerCycle('agent-job'"))
