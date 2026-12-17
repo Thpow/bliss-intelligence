@@ -51,7 +51,7 @@ function connectorFetch(calls){
   const parsed=new URL(url)
   if(parsed.pathname==='/api/service/theories/shadow-data-gate')return ok(shadowFixtureBody)
   if(parsed.pathname!=='/api/service/artifact/stream')throw Error(`unexpected endpoint ${parsed.pathname}`)
-  if(!parsed.searchParams.get('streamId'))return ok({state:'ok',streamIds:[stream],artifacts:[]})
+  if(!parsed.searchParams.get('streamId'))return ok({state:'ok',streamIds:[stream],artifacts:[],writerEnabled:true,artifactAvailable:true,integrityViolations:0,invalidLines:0,orderingViolations:0,writerHealth:{enabled:true,workerRunning:true,dropped:0,written:2,deduped:0,lastError:null}})
   if(!parsed.searchParams.has('afterGeneration'))return ok({state:'ok',streamIds:[stream],artifacts:[first,second,third],truncated:false})
   return ok({state:'ok',streamIds:[stream],artifacts:[],truncated:false})
  }
@@ -75,6 +75,8 @@ test('opt-in connector replicates verified artifacts and shadow gate without exp
  const statusText=readFileSync(space.statusFile,'utf8')
  assert.ok(!statusText.includes(secret))
  assert.deepEqual(JSON.parse(statusText).totals,{appended:3,duplicates:0,pages:1,streams:1})
+ assert.deepEqual(JSON.parse(statusText).writerHealth,{enabled:true,workerRunning:true,dropped:0,written:2,deduped:0,lastError:null})
+ assert.deepEqual(JSON.parse(statusText).endpointHealth,{artifactAvailable:true,writerEnabled:true,integrityViolations:0,invalidLines:0,orderingViolations:0})
 
  const before=calls.length
  const secondRun=await syncSasArtifactMirror({baseUrl:'http://sas.local',secret,fetchImpl:connectorFetch(calls),mirrorDir:space.mirrorDir,shadowFixture:space.shadowFixture,statusFile:space.statusFile,enabled:true})
