@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797471465350-7c819295",
+ "ok": true,
+ "result": {
+  "code": 1,
+  "out": "",
+  "err": "Traceback (most recent call last):\r\n  File \"C:\\Users\\thoma\\Documents\\wolc\\bliss-agent-force\\run_shadow_dedupe_review.py\", line 3, in <module>\r\n    prompt=(base/'lanes/sas-hostile-rehearsal-design-20261217/review-shadow-dedupe-prompt.txt').read_text()\r\n  File \"C:\\Users\\thoma\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\pathlib\\__init__.py\", line 787, in read_text\r\n    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:\r\n         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n  File \"C:\\Users\\thoma\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\pathlib\\__init__.py\", line 771, in open\r\n    return io.open(self, mode, buffering, encoding, errors, newline)\r\n           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\nFileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\thoma\\\\Documents\\\\bliss-agent-force\\\\lanes\\\\sas-hostile-rehearsal-design-20261217\\\\review-shadow-dedupe-prompt.txt'\r\n"
+ }
+}
