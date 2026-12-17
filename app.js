@@ -42,7 +42,7 @@ function expandGeoPayload(desk){
 const active=j=>['waiting','running','queued'].includes(j.status)
 const hashViews={memory:'Memory',atlas:'Atlas',earth:'Earth',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets',evidence:'Evidence'}
 const viewForHash=()=>hashViews[location.hash.slice(1)]||'Overview'
-let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,trackRecordData,expectancyData,businessReviewData,approvalInbox,letterPreviewData,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
+let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,trackRecordData,expectancyData,businessReviewData,approvalInbox,letterPreviewData,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,missionPlanData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
 function resetViewData(){
  if(view==='Brain')brain=null
  if(view==='Mindstream'){mindstreamData=null;mindstreamIngestData=null}
@@ -105,7 +105,7 @@ async function load(force=true){
     if(view==='Mind'||view==='Memory')next.notes=(await api('notes-full')).notes
     if(view==='Brain'||view==='Workspace')brain=await api('brain')
     costs=costsResult
-    if(view==='Overview')[brainInfo,artifactMirrorData,sasMirrorConnectorData,trackRecordData,mindstreamData,mindstreamIngestData]=await Promise.all([api('brain-summary'),api('artifact-mirror'),api('sas-mirror-connector'),api('track-record'),api('mindstream'),api('mindstream-ingest')])
+    if(view==='Overview')[brainInfo,artifactMirrorData,sasMirrorConnectorData,trackRecordData,mindstreamData,mindstreamIngestData,missionPlanData]=await Promise.all([api('brain-summary'),api('artifact-mirror'),api('sas-mirror-connector'),api('track-record'),api('mindstream'),api('mindstream-ingest'),api('plan-status')])
     if(view==='Atlas')atlasAlertData=atlasAlertsResult
     if(view==='Strata')strataJournal=await api('strata')
     if(view==='Mindstream')[mindstreamData,mindstreamIngestData]=await Promise.all([api('mindstream'),api('mindstream-ingest')])
@@ -121,7 +121,7 @@ async function load(force=true){
     if(view==='Approvals')approvalInbox=await api('approvals')
     if(view==='Evidence')[artifactMirrorData,shadowDataGateData,sasMirrorConnectorData]=await Promise.all([api('artifact-mirror'),api('sas-shadow-data-gate'),api('sas-mirror-connector')])
     const fingerprintState=(view==='Atlas'||view==='Earth')?{desk:atlasFingerprint(next.desk),notes:next.notes,market:next.market}:next
-    const fingerprint=stableJson({view,state:fingerprintState,costs:(view==='Atlas'||view==='Earth')?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts,skipDiagnostics:atlasAlertData.ingest?.ingest?.skipped}:null,pipeline,budgetGate,pnlBoard,trackRecord:trackRecordData?{generatedAt:trackRecordData.generatedAt,summary:trackRecordData.attribution?.summary}:null,expectancy:expectancyData?.verdicts,businessReview:businessReviewData?{month:businessReviewData.month,recommendations:businessReviewData.recommendations}:null,letterPreview:letterPreviewData?{week:letterPreviewData.week,generatedAt:letterPreviewData.generatedAt,sources:letterPreviewData.sources}:null,approvalInbox,shadowDataGate:shadowDataGateData?{state:shadowDataGateData.state,data:shadowDataGateData.data}:null,sasMirrorConnector:sasMirrorConnectorData?{state:sasMirrorConnectorData.state,lastSuccess:sasMirrorConnectorData.lastSuccess,lastError:sasMirrorConnectorData.lastError,totals:sasMirrorConnectorData.totals}:null,artifactMirror:artifactMirrorData?{artifactCount:artifactMirrorData.artifactCount,unresolvedDivergences:artifactMirrorData.unresolvedDivergences,highWater:artifactMirrorData.highWater,recentArtifacts:artifactMirrorData.recentArtifacts?.length,recentEvents:artifactMirrorData.recentEvents?.length}:null})
+    const fingerprint=stableJson({view,state:fingerprintState,costs:(view==='Atlas'||view==='Earth')?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts,skipDiagnostics:atlasAlertData.ingest?.ingest?.skipped}:null,pipeline,budgetGate,pnlBoard,trackRecord:trackRecordData?{generatedAt:trackRecordData.generatedAt,summary:trackRecordData.attribution?.summary}:null,expectancy:expectancyData?.verdicts,businessReview:businessReviewData?{month:businessReviewData.month,recommendations:businessReviewData.recommendations}:null,letterPreview:letterPreviewData?{week:letterPreviewData.week,generatedAt:letterPreviewData.generatedAt,sources:letterPreviewData.sources}:null,approvalInbox,shadowDataGate:shadowDataGateData?{state:shadowDataGateData.state,data:shadowDataGateData.data}:null,sasMirrorConnector:sasMirrorConnectorData?{state:sasMirrorConnectorData.state,lastSuccess:sasMirrorConnectorData.lastSuccess,lastError:sasMirrorConnectorData.lastError,totals:sasMirrorConnectorData.totals}:null,missionPlan:missionPlanData?{completed:missionPlanData.completed,total:missionPlanData.total,tasks:missionPlanData.tasks?.map(task=>[task.id,task.status])}:null,artifactMirror:artifactMirrorData?{artifactCount:artifactMirrorData.artifactCount,unresolvedDivergences:artifactMirrorData.unresolvedDivergences,highWater:artifactMirrorData.highWater,recentArtifacts:artifactMirrorData.recentArtifacts?.length,recentEvents:artifactMirrorData.recentEvents?.length}:null})
     const changed=!renderFingerprint||fingerprint!==renderFingerprint
     renderFingerprint=fingerprint
     state=next
@@ -368,6 +368,19 @@ function loopConstellation(steps){
  const nodes=pts.map(p=>{const [num,verb,title,metric,detail,target,tone]=p.step;return `<g class="loopnode ${esc(tone)}" data-view="${esc(target)}" tabindex="0" role="button" aria-label="Open ${esc(target)} cockpit for ${esc(verb)} evidence"><title>${esc(num)} ${esc(verb)} · exact ${esc(metric)} · ${esc(detail)}</title><circle class="loopnodehalo" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="11.5"/><circle class="loopnodecore" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="7"/><text class="loopnum" x="${p.x.toFixed(1)}" y="${(p.y+1).toFixed(1)}">${esc(num)}</text><text class="loopverb" x="${p.x.toFixed(1)}" y="${(p.y-14).toFixed(1)}">${esc(verb)}</text><text class="loopmetric" x="${p.x.toFixed(1)}" y="${(p.y+16).toFixed(1)}">${esc(metric)}</text></g>`}).join('')
  return `<div class="loopconstellation"><div class="row"><h3>Evidence operating constellation</h3><small>EXACT METRICS · CLICK NODE FOR COCKPIT EVIDENCE</small></div><div class="loopfieldwrap"><svg class="loopfield" viewBox="0 0 440 114" role="group" aria-label="Dense operating evidence constellation">${shell}${chain}${pts.map(p=>`<path class="loopspoke ${esc(p.step[7])}" d="M${cx} ${cy} L${p.x.toFixed(1)} ${p.y.toFixed(1)}"/>`).join('')}<g class="loophub"><circle class="hubhalo" cx="${cx}" cy="${cy}" r="14"/><circle class="hubring" cx="${cx}" cy="${cy}" r="9"/><text x="${cx}" y="56">TRUTH</text><text class="hubsub" x="${cx}" y="61">FIRST</text></g>${nodes}</svg></div><small>Nodes restate exact metrics from the operating cards. Links show sequence/grouping only; sparse or zero values are truthful idle telemetry, not hidden activity or authority.</small></div>`
 }
+function missionGateStrip(plan){
+ if(!plan)return ''
+ const tasks=plan.tasks||[]
+ const count=status=>tasks.filter(task=>task.status===status).length
+ const completed=plan.completed??count('completed')
+ const total=plan.total||tasks.length||0
+ const active=count('in_progress')
+ const blocked=count('blocked')
+ const human=count('human_required')
+ const next=tasks.filter(task=>task.status!=='completed').sort((a,b)=>(a.pri||'P9').localeCompare(b.pri||'P9')||String(a.id).localeCompare(String(b.id))).slice(0,3)
+ return `<section class="missiongate"><div class="missiongatehead"><div><small>MASTER-PLAN GATES</small><b>${completed}/${total} complete</b></div><div class="missionmeter" aria-label="${completed} of ${total} master-plan gates complete"><i style="width:${total?Math.round(completed/total*100):0}%"></i></div><a href="#engines">MISSION CONTROL</a></div><div class="missiongatestats"><span>${active} active</span><span>${blocked} blocked</span><span class="${human?'gold':''}">${human} human gates</span><span>blocked means dependency/evidence, not failure</span></div><div class="nextgates">${next.map(task=>`<button class="nextgate ${esc(task.status)}" data-plan-task="${esc(task.id)}"><small>${esc(task.id)} · ${esc(task.pri)} · ${esc(task.status)}</small><b>${esc(task.title)}</b></button>`).join('')}</div></section>`
+}
+
 function operatingLoop(){
   const graded=state.jobs.filter(j=>j.grade)
   const meanGrade=graded.length?(graded.reduce((sum,j)=>sum+j.grade.score,0)/graded.length).toFixed(1):'--'
@@ -387,7 +400,7 @@ function operatingLoop(){
     ['04','PROVE','Ledger separates truth',`${usd(liveNet)} live`,liveDetail,'Pnl',liveNet<0?'negative':trackSummary?.unverifiedCount?'gold':'mint'],
     ['05','ALLOCATE','Agent time follows gates',`${state.quota?.unitsUsed??0}/${state.quota?.dailyUnitCap??40} units`,'approval-gated scale','Engines',state.quota?.alert?'gold':'mint']
   ]
-  return `<article class="systemloop"><div class="row loophead"><div><h2>Operating loop</h2><small>MEMORY BEFORE AUTOMATION · EVIDENCE BEFORE DISTRIBUTION · SAFETY BEFORE SCALE</small></div><span class="tag">END-TO-END PURPOSE</span></div>${sasTruthStrip(artifactMirrorData,sasMirrorConnectorData)}${loopConstellation(steps)}<div class="loopgrid">
+  return `<article class="systemloop"><div class="row loophead"><div><h2>Operating loop</h2><small>MEMORY BEFORE AUTOMATION · EVIDENCE BEFORE DISTRIBUTION · SAFETY BEFORE SCALE</small></div><span class="tag">END-TO-END PURPOSE</span></div>${sasTruthStrip(artifactMirrorData,sasMirrorConnectorData)}${missionGateStrip(missionPlanData)}${loopConstellation(steps)}<div class="loopgrid">
     ${steps.map(([num,verb,title,metric,detail,target,tone])=>`<button class="loopstep" data-view="${target}" data-focus-key="loop-${num}"><small>${num} · ${verb}</small><b>${title}</b><strong class="${esc(tone)}">${esc(metric)}</strong><em>${esc(detail)}</em></button>`).join('')}
   </div></article>`
 }
@@ -2928,7 +2941,7 @@ document.onclick=e=>{
    if(row)modal(`<h2>${esc(row.name)}</h2><small>${esc(row.outletId)} · ${esc(row.centerId)} · ${esc(row.status||'unknown')}</small><div class="approvalmeta"><span>${(Number(row.share||0)*100).toFixed(1)}% agent-time share</span><span>EV score ${esc(row.expectedValue)}</span><span>${esc(row.gateProgress)} gate progress</span></div><p><b>Allocation rationale</b> ${esc(row.rationale||'unavailable')}</p><p><b>Gate</b> ${esc(row.gate||'unavailable')}</p><p><b>Cost truth</b> fixed ${usd(row.fixedCost||0)} · current-month ledger ${usd(row.ledgerCost||0)} · denominator ${usd(row.costBasis||0)}</p>${row.overrideMultiplier!==1?`<p><b>Operator override</b> ×${esc(row.overrideMultiplier)} — ${esc(row.overrideReason||'no reason recorded')}</p>`:''}<p class="payloadnote">This allocates agent attention only; it does not authorize spending, publishing, live trading, or clamp changes.</p>`)
   }
   if(b.planTask){
-   const task=(engineData?.plan?.tasks||[]).find(row=>row.id===b.planTask)
+   const task=((engineData?.plan||missionPlanData)?.tasks||[]).find(row=>row.id===b.planTask)
    if(task)modal(`<h2>${esc(task.id)} — ${esc(task.title)}</h2><small>${esc(task.pri)} · ${esc(task.status)} · ${esc(task.repo)}</small><p><b>Acceptance:</b> ${esc(task.accept)}</p><p><b>Dependencies:</b> ${esc((task.deps||[]).join(', ')||'none')}${task.blockedBy?.length?` · incomplete: ${esc(task.blockedBy.join(', '))}`:''}</p><pre>${esc(task.notes||'No implementation evidence recorded yet.')}</pre>`)
   }
   if(b.reviewCite)api(`corpus-entry/${encodeURIComponent(b.reviewCite)}`).then(({entry})=>{
