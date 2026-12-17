@@ -105,7 +105,7 @@ async function load(force=true){
     if(view==='Mind'||view==='Memory')next.notes=(await api('notes-full')).notes
     if(view==='Brain'||view==='Workspace')brain=await api('brain')
     costs=costsResult
-    if(view==='Overview')[brainInfo,artifactMirrorData,sasMirrorConnectorData,trackRecordData]=await Promise.all([api('brain-summary'),api('artifact-mirror'),api('sas-mirror-connector'),api('track-record')])
+    if(view==='Overview')[brainInfo,artifactMirrorData,sasMirrorConnectorData,trackRecordData,mindstreamData,mindstreamIngestData]=await Promise.all([api('brain-summary'),api('artifact-mirror'),api('sas-mirror-connector'),api('track-record'),api('mindstream'),api('mindstream-ingest')])
     if(view==='Atlas')atlasAlertData=atlasAlertsResult
     if(view==='Strata')strataJournal=await api('strata')
     if(view==='Mindstream')[mindstreamData,mindstreamIngestData]=await Promise.all([api('mindstream'),api('mindstream-ingest')])
@@ -376,8 +376,12 @@ function operatingLoop(){
   const liveNet=trackSummary?trackSummary.netPnlUsd??0:total('live').net??0
   const liveDetail=trackSummary?`${trackSummary.unverifiedCount??0} unverified trips · mean ${trackSummary.meanR??'—'}R`:`${usd(total('paper').net??0)} paper`
   const pulseFresh=state.pulse?.lastRun&&Date.now()-new Date(state.pulse.lastRun)<4e6
+  const signalCount=(mindstreamData?.events||[]).length
+  const lanesFlowing=mindstreamIngestData?.sourcesFlowing??0
+  const laneTotal=(mindstreamIngestData?.sources||[]).length
+  const signalDetail=`${lanesFlowing}/${laneTotal||'—'} lanes flowing${state.pulse?.lastRun?' · pulse active':' · pulse idle'}`
   const steps=[
-    ['01','SENSE','Signals enter',`${state.pulse?.newCount??0} new`,state.pulse?.topic||'pulse idle','Mindstream',pulseFresh?'mint':'dim'],
+    ['01','SENSE','Signals enter',`${signalCount} signals`,signalDetail,'Mindstream',lanesFlowing>=4?'mint':lanesFlowing?'gold':'dim'],
     ['02','REMEMBER','Evidence is sealed',`${brainInfo?.count??state.notes.length} sealed`,`${graph.nodes.length} graph nodes`,'Brain','mint'],
     ['03','DECIDE','Graded agents act',`${state.jobs.filter(active).length} active`,`mean grade ${meanGrade}/10`,'Agents',state.jobs.some(active)?'mint':'dim'],
     ['04','PROVE','Ledger separates truth',`${usd(liveNet)} live`,liveDetail,'Pnl',liveNet<0?'negative':trackSummary?.unverifiedCount?'gold':'mint'],
