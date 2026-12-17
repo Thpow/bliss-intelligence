@@ -1804,6 +1804,9 @@ function alertConsole(){
  const resolutionText=unresolvedContradictions?` · ${unresolvedContradictions} need${unresolvedContradictions===1?'s':''} resolution`:''
  const contradictionText=audit.contradictionCount?` · ${contradictionExamples.length}/${audit.contradictionCount} contradictions shown${resolutionText}`:''
  const auditPanel=`<div class="row"><h3>Label audit</h3><small>CONTRADICTIONS AND UNCLEAR HISTORY · MANUAL REVIEW ONLY${contradictionText}</small></div><div class="metrics alertprecision labelaudit">${auditRows||'<small>No contradictory or unclear label history.</small>'}</div>${contradictionRows?`<div class="alertrows auditrows">${contradictionRows}</div>`:''}`
+ const delivery=report.delivery||{}
+ const deliveryState=delivery.configured?`${delivery.delivered||0} delivered · ${delivery.pending||0} pending · ${delivery.failed||0} failed`:'webhook not configured'
+ const distributionStrip=`<div class="alertdistribution"><div><small>PC2 DISTRIBUTION LOOP</small><b>${esc(deliveryState)}</b><span>publish approval → non-expired operator approval → signed webhook delivery · no raw source redistribution</span></div><button class="tag layer ${delivery.configured?'on':''}" data-alert-deliver="1" ${delivery.configured?'':'disabled'}>Deliver approved alerts</button></div>`
  const rows=displayAlerts.map(alert=>{
   const label=report.labelStates?.[alert.id]
   const type=atlasAlertType(alert.sourceRef)
@@ -1813,10 +1816,11 @@ function alertConsole(){
   const evidence=alert.sourceRef?`<small class="evidencepacket">evidence packet ${esc(alert.sourceRef)}${refs?` · refs ${esc(refs+refSuffix)}`:''}</small>`:''
   const priority=alert.priorityReason?`<small class="queuepriority">queue #${alert.queueRank} · ${esc(alert.priorityReason)}</small>`:''
   const button=(value,text)=>`<button class="labelbtn ${label===value?'active':''}" data-alert-id="${esc(alert.id)}" data-alert-label="${value}" data-focus-key="alert-label-${esc(alert.id)}-${value}" aria-label="${esc(`mark ${type} alert as ${text}`)}">${text}</button>`
-  return `<div class="alertrow ${esc(alert.severity)}" data-alert-row="${esc(alert.id)}"><div><b>${alert.queueRank?`#${alert.queueRank} `:''}${esc(type)}</b><span class="tag">${esc(alert.severity)}</span><small>${time(alert.at)} · ${esc(alert.centerId)} · ${esc(alert.mode)}</small><p>${esc(alert.message)}</p>${evidence}${priority}</div><div class="labeltools">${button('true_positive','correct')}${button('false_positive','false')}${button('unclear','unclear')}</div></div>`
+  const publishButton=`<button class="labelbtn publishbtn" data-alert-publish="${esc(alert.id)}" ${label==='true_positive'?'':'disabled'} title="${label==='true_positive'?'File an approval-only publish review for this correct alert':'Label this alert correct before filing publish review'}">publish review</button>`
+  return `<div class="alertrow ${esc(alert.severity)}" data-alert-row="${esc(alert.id)}"><div><b>${alert.queueRank?`#${alert.queueRank} `:''}${esc(type)}</b><span class="tag">${esc(alert.severity)}</span><small>${time(alert.at)} · ${esc(alert.centerId)} · ${esc(alert.mode)}</small><p>${esc(alert.message)}</p>${evidence}${priority}</div><div class="labeltools">${button('true_positive','correct')}${button('false_positive','false')}${button('unclear','unclear')}${publishButton}</div></div>`
  }).join('')
  return `<article class="stack alertconsole"><div class="row"><h2>Atlas alert console</h2><small>${report.count||0} RECENT DERIVED ALERTS · ${report.labelAcceptance?.acceptedTypes||0}/${report.labelAcceptance?.evaluatedTypes||0} TYPES AT M6.3 EVIDENCE · ${esc(queueText)} · KEYS J/K MOVE · C/F/U LABEL</small></div>
- <div class="metrics alertprecision">${precision||'<small>No alert types yet.</small>'}</div>${skips}<div class="alertrows">${rows||'<small>No derived alerts yet.</small>'}</div>${auditPanel}</article>`
+ <div class="metrics alertprecision">${precision||'<small>No alert types yet.</small>'}</div>${distributionStrip}${skips}<div class="alertrows">${rows||'<small>No derived alerts yet.</small>'}</div>${auditPanel}</article>`
 }
 function atlasView(){
   const d=state.desk
@@ -2945,6 +2949,14 @@ document.onclick=e=>{
    }
   }
   if(b.sourceActivate)action('wwv-sources/activate',{id:b.sourceActivate}).then(()=>loadSources(atlasSourceQuery,true)).catch(error)
+  if(b.alertPublish)action('atlas-alerts/publish',{alertId:b.alertPublish,requestedBy:'operator:web'}).then(result=>{
+   const approval=result.approval
+   modal(`<h2>${result.created?'Atlas publish review filed':'Atlas publish review already exists'}</h2><small>${esc(approval?.title||'Atlas alert')} · approval-gated publication boundary</small><p>${result.created?'The alert was filed into the approval inbox as a publish-review request.':'A pending publish approval for this alert already exists, so the request was deduped.'} No webhook delivery or external publication occurred.</p><div class="approvalmeta"><span>status ${esc(approval?.status||'unknown')}</span><span>kind publish</span><span>action ${esc(approval?.actionRef||'unavailable')}</span></div><p class="payloadnote">Only a non-expired approved request can later unlock signed delivery.</p>`)
+  }).catch(error)
+  if(b.alertDeliver)action('atlas-alerts/deliver',{}).then(result=>{
+   modal(`<h2>Atlas delivery ${result.skipped?'not configured':'attempted'}</h2><small>approval-gated signed webhook delivery report</small><div class="approvalmeta"><span>${result.considered||0} considered</span><span>${result.approved||0} approved candidates</span><span>${result.attempted||0} attempted</span><span>${result.delivered||0} delivered</span><span>${result.failed||0} failed</span><span>${result.deferred||0} deferred</span></div><p>${result.skipped?`Delivery was skipped: ${esc(result.reason||'webhook not configured')}.`:'The serialized delivery pass completed with the counts above.'} Unapproved alerts were not sent.</p><p class="payloadnote">Delivery uses HMAC signatures and never uses this control to bypass approval state.</p>`)
+   api('atlas-alerts-cockpit').then(data=>{atlasAlertData=data;render()}).catch(()=>{})
+  }).catch(error)
   if(b.alertLabel){
    const row=e.target.closest('.alertrow')
    const scope=row?.closest('.auditrows')?'.auditrows':'.alertrows:not(.auditrows)'

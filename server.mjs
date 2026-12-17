@@ -39,7 +39,7 @@ import {businessReview,fileBusinessReview,monthTrips,reviewMonthFor} from './bus
 import {strataReport,theoryNote} from './strata.mjs'
 import {mindstreamReport,mindstreamTrace} from './mindstream.mjs'
 import {ingestMindstream,mindstreamNextAction,MINDSTREAM_SOURCE_NAMES,readSignalEvents} from './mindstream-ingest.mjs'
-import {appendAlertLabel,atlasAlertsReport,authorizeApiKey,authorizeOperatorToken,createRateLimiter,deliverAlertWebhooks,ingestAtlasAlerts,parseApiKeys,readAlertEvents} from './atlas/alerts.mjs'
+import {appendAlertLabel,atlasAlertsReport,authorizeApiKey,authorizeOperatorToken,createRateLimiter,deliverAlertWebhooks,ingestAtlasAlerts,loadDeliveries,parseApiKeys,readAlertEvents} from './atlas/alerts.mjs'
 import {loadEdgeLabDatasets,runCoachExperiment} from './coach.mjs'
 import {edgeEvidenceSummary} from './edge-evidence.mjs'
 import {edgeRunnerState,scanEdgeEvidence} from './edge-lab/runner.mjs'
@@ -478,6 +478,27 @@ function maybeFileVigilLetter(){
   const result=fileVigilLetter(approvalStore,approvalCorpus,vigilDraft())
   if(result.created)console.log(`Vigil Letter approval requested: ${result.approval.id}`)
  }catch(error){console.error(`Vigil Letter filing skipped: ${error.message}`)}
+}
+function atlasDeliveryStatus(){
+ const file='runtime/atlas-alerts/deliveries.json'
+ let rows=[]
+ let storeState='empty'
+ try{
+  rows=Object.values(loadDeliveries(file))
+  storeState=rows.length?'available':'empty'
+ }catch(error){
+  storeState='unreadable'
+ }
+ const count=status=>rows.filter(row=>row.status===status).length
+ return {
+  configured:Boolean(process.env.ATLAS_WEBHOOK_URL&&process.env.ATLAS_WEBHOOK_SECRET),
+  storeState,
+  tracked:rows.length,
+  delivered:count('delivered'),
+  failed:count('failed'),
+  pending:count('pending'),
+  lastAttemptAt:rows.map(row=>row.lastAttemptAt||row.deliveredAt).filter(Boolean).sort().at(-1)||null
+ }
 }
 function trackRecordReport(now=new Date()){
  return trackRecordFromLedger('runtime/ledger.sqlite',{now})
@@ -975,7 +996,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/mindstream-ingest')return res.end(JSON.stringify(mindstreamIngestInfo))
     if(req.method==='GET'&&path==='/coach')return res.end(JSON.stringify(coachInfo))
     if(req.method==='GET'&&path==='/atlas-alerts')return res.end(JSON.stringify({...atlasAlertsReport('runtime/atlas-alerts'),ingest:atlasAlertInfo}))
-    if(req.method==='GET'&&path==='/atlas-alerts-cockpit')return res.end(JSON.stringify({...atlasAlertsReport('runtime/atlas-alerts'),ingest:atlasAlertInfo}))
+    if(req.method==='GET'&&path==='/atlas-alerts-cockpit')return res.end(JSON.stringify({...atlasAlertsReport('runtime/atlas-alerts'),ingest:atlasAlertInfo,delivery:atlasDeliveryStatus()}))
     if(req.method==='GET'&&path==='/nebula')return res.end(JSON.stringify(nebulaData()))
     if(req.method==='GET'&&path==='/engines'){const allocation=allocationReport();return res.end(JSON.stringify({engines:enginesData(allocation.rows),allocation,evidence:edgeEvidence(),generatedAt:new Date().toISOString()}))}
     if(req.method==='GET'&&path==='/plan-status')return res.end(JSON.stringify(missionStatusWithLiveEvidence()))
