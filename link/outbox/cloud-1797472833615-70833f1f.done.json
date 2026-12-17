@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797472833615-70833f1f",
+ "ok": true,
+ "result": {
+  "path": "bliss-agent-force/reports/sas-hostile-rehearsal-design-20261217/20261217T015909Z-followup.md",
+  "size": 275,
+  "text": "# lane sas-hostile-rehearsal-design-20261217 followup 20261217T015909Z\r\n\r\nError: Session 'subdued-cattle' is already open in another process. Close the other instance before opening it here.: {\n  \"cognition.ai/errorKind\": \"session_locked\",\n  \"cognition.ai/retryable\": true\n}\n"
+ }
+}
