@@ -398,7 +398,7 @@ function steer(){
   const box=state.mailbox||[]
   return `<article><div class="row"><h2>Steer the operator</h2><small>MAILBOX ${box.length?`/ ${box.length} PENDING`:''}</small></div>
     <form id="steer" class="row"><input name="text" required maxlength="2000" placeholder="Directive for the agent — checked before every phase" aria-label="Steering directive"><button class="primary">File</button></form>
-    <div class="scroll">${box.map(m=>`<div class="line"><small>${m.priority?'<b class="gold">HIGH</b> ':''}${time(m.time)}</small> ${esc(m.preview)}</div>`).join('')||'<small>Inbox empty. File here, drop a .md in mailbox/inbox/, or use “@Meridian steer: …” in Slack.</small>'}</div></article>`
+    <div class="scroll">${box.map(m=>`<div class="line"><small>${m.priority?'<b class="gold">HIGH</b> ':''}${time(m.time)}</small> ${esc(m.preview)}</div>`).join('')||'<small>Inbox empty. File here, drop a .md in mailbox/inbox/, or use the configured Slack steer mention.</small>'}</div></article>`
 }
 function workspaceNote(entry){
  if(!entry)return '<div class="noteempty"><b>AWAITING FIRST SEALED ENTRY</b><span>The hash chain is empty in this workspace snapshot; no synthetic memory is shown.</span><div><i>CAPTURE</i><i>SEAL</i><i>RECALL</i><i>CITE</i></div></div>'
@@ -411,7 +411,7 @@ const workspacePrompts=['What did the evidence engine reject most recently?','Su
 function workspaceView(){
  const entries=brain?.entries||[]
  const selectedEntry=selectedBrainId?entries.find(entry=>entry.id===selectedBrainId):entries.at(-1)
- const messages=workspaceChat.map(message=>`<div class="chatmsg ${message.role}"><small>${message.role==='user'?'OPERATOR':'MERIDIAN'} · ${new Date(message.at).toLocaleTimeString()}</small><p>${esc(message.text)}</p>${message.citations?.length?`<div class="citations">${message.citations.map(id=>`<button class="citation" data-cite="${esc(id)}">entry:${esc(id.slice(0,12))}</button>`).join('')}</div>`:''}</div>`).join('')
+ const messages=workspaceChat.map(message=>`<div class="chatmsg ${message.role}"><small>${message.role==='user'?'OPERATOR':'BLISS'} · ${new Date(message.at).toLocaleTimeString()}</small><p>${esc(message.text)}</p>${message.citations?.length?`<div class="citations">${message.citations.map(id=>`<button class="citation" data-cite="${esc(id)}">entry:${esc(id.slice(0,12))}</button>`).join('')}</div>`:''}</div>`).join('')
  const emptyChat=`<div class="chatzero"><div class="chatcore"><i></i><i></i><b>SEALED<br>MIND<br>ONLINE</b></div><p>Ask across the hash-chained corpus. Answers pack ranked evidence under a token budget and cite full entry ids — no ungrounded memory.</p><div class="chatprompts">${workspacePrompts.map((prompt,index)=>`<button type="button" data-workspace-prompt="${index}">${esc(prompt)}</button>`).join('')}</div></div>`
  return `<article class="workspaceview"><div class="row"><h2>Obsidian workspace</h2><small>BRAIN + NOTE + CORPUS-GROUNDED CHAT</small></div>
  <div class="workgrid"><section class="workbrain"><h3>Living corpus</h3><canvas id="workspacebrain"></canvas><small>${entries.length?`latest ${Math.min(180,entries.length).toLocaleString()} of ${entries.length.toLocaleString()} entries`:'awaiting first sealed entry'} · pan/zoom · click a neuron</small></section>
@@ -2653,7 +2653,7 @@ function render(){
   document.querySelectorAll('[data-preserve-scroll]').forEach(el=>scrollMemory[el.dataset.preserveScroll]=el.scrollTop)
   const focusKey=document.activeElement?.dataset?.focusKey
   $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Earth:'Living earth',Mind:'Mind corpus',Mindstream:'Mindstream',Nebula:'Nebula',Engines:'Profit engines',Brain:'Living mind corpus',Workspace:'Obsidian workspace',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault',Evidence:'Artifact evidence'})[view]
-  $('#stamp').textContent='MERIDIAN  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
+  $('#stamp').textContent='BLISS  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
   $('#content').innerHTML=view==='Overview'?`${flow()}${operatingLoop()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
     view==='Atlas'?atlasView():view==='Earth'?earthView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Workspace'?workspaceView():view==='Mindstream'?mindstreamView():view==='Nebula'?nebulaView():view==='Engines'?enginesView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
