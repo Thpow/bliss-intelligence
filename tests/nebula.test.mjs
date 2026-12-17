@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {nebulaReport,projectMany,spiralPoint,torusPoint} from '../nebula.mjs'
+import {nebulaReport,projectMany,spiralPoint,torusPoint,torusSurfacePoint} from '../nebula.mjs'
 
 const orders=[
  {trade_id:'a',ticker:'KXBTC15M-SIM-0',side:'yes',count:2,price_cents:'40',fee_cents:'2',timestamp:1800000000},
@@ -30,6 +30,14 @@ test('5k hand-projected points stay in animation-frame budget',()=>{
  for(let frame=0;frame<60;frame++)projectMany(many,torusPoint,{width:900,height:700,rotation:frame/60})
  const elapsed=(performance.now()-start)/60
  assert.ok(elapsed<8,`mean frame projection ${elapsed}ms`)
+})
+
+test('torus data points and wireframe use the same hand projection',()=>{
+ const point={side:'yes',index:0,at:225000}
+ const rotated={width:600,height:500,rotation:.13}
+ const data=torusPoint(point,rotated)
+ const grid=torusSurfacePoint(.25,Math.PI/2,rotated)
+ for(const key of ['x','y','z','scale','phase'])assert.ok(Math.abs(data[key]-grid[key])<1e-9,`${key}: ${data[key]} vs ${grid[key]}`)
 })
 
 

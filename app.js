@@ -1,5 +1,5 @@
 import {brainView,paintBrain,brainDetail} from './brain.js'
-import {torusPoint,spiralPoint} from './nebula.mjs'
+import {torusPoint,spiralPoint,torusSurfacePoint} from './nebula.mjs'
 import {paintEarthGl} from './globe/earthgl.js'
 import {mindlinkHits} from './atlas-mindlinks.mjs'
 const $=s=>document.querySelector(s)
@@ -656,11 +656,10 @@ function paintTorus(canvas){
  const report=nebulaData||{points:[]}
  const {ctx:c,w,h}=surface(canvas,{maxDpr:1})
  const cx=w/2,cy=h/2
+ const rotation=.13
  const projectGrid=(phase,minor)=>{
-  const R=Math.min(w,h)*.305,r=Math.min(w,h)*.128
-  const x0=(R+r*Math.cos(minor))*Math.cos(phase),y0=(R+r*Math.cos(minor))*Math.sin(phase),z=r*Math.sin(minor)
-  const scale=Math.min(w,h)*.7/(Math.min(w,h)*.7+z+R*.18)
-  return [cx+x0*scale,cy+(y0*.58+z*.72)*scale]
+  const position=torusSurfacePoint(phase/(Math.PI*2),minor,{width:w,height:h,rotation})
+  return [position.x,position.y]
  }
  const staticCanvas=document.createElement('canvas')
  staticCanvas.width=canvas.width;staticCanvas.height=canvas.height
@@ -710,7 +709,19 @@ function paintTorus(canvas){
    step?x.lineTo(px,py):x.moveTo(px,py)
   }
   x.stroke()
-  x.fillStyle='rgba(180,220,228,.9)';x.font='9px Consolas,monospace';x.fillText('PC4 EXECUTION MANIFOLD',cx-Math.min(w,h)*.52,cy-Math.min(w,h)*.31);x.fillText('15M PHASE',cx+Math.min(w,h)*.28,cy+Math.min(w,h)*.31)
+  x.font='8px Consolas,monospace';x.textAlign='center'
+  for(let minute=0;minute<15;minute++){
+   const phase=minute/15*Math.PI*2,[tx,ty]=projectGrid(phase,0)
+   const outward=Math.hypot(tx-cx,ty-cy)||1,tick=minute%5===0?7:3.5
+   x.strokeStyle=minute%5===0?'rgba(234,246,244,.34)':'rgba(134,210,255,.18)';x.lineWidth=minute%5===0?1.1:.7
+   x.beginPath();x.moveTo(tx,ty);x.lineTo(tx+(tx-cx)/outward*tick,ty+(ty-cy)/outward*tick);x.stroke()
+   if(minute%5===0){
+    const lx=tx+(tx-cx)/outward*15,ly=ty+(ty-cy)/outward*15+3
+    x.fillStyle='rgba(180,220,228,.72)';x.fillText(`${String(minute).padStart(2,'0')}M`,lx,ly)
+   }
+  }
+  x.textAlign='left';x.font='9px Consolas,monospace'
+  x.fillStyle='rgba(180,220,228,.9)';x.fillText('PC4 EXECUTION MANIFOLD',cx-Math.min(w,h)*.52,cy-Math.min(w,h)*.31);x.fillText('15M PHASE',cx+Math.min(w,h)*.28,cy+Math.min(w,h)*.31)
   x.fillStyle='#d8edf3';x.textAlign='center';x.fillText(`${report.points.length} fills · ${report.researchPoints?.length||0}/${report.summary?.researchCount||0} research observations`,cx,22)
   if(!report.points.length){
    x.fillStyle='rgba(86,244,183,.92)';x.font='bold 10px Consolas,monospace';x.fillText('STANDBY · INSTRUMENT FIELD ACTIVE',cx,cy+Math.min(w,h)*.27)
@@ -724,7 +735,6 @@ function paintTorus(canvas){
   if(cache.key!==key){
    paintStatic()
    const x=staticContext
-   const rotation=.13
    const researchProjected=(report.researchPoints||[]).map(point=>({point,position:torusPoint(point,{width:w,height:h,rotation})})).sort((a,b)=>a.position.z-b.position.z)
    if(researchProjected.length){
     const researchDots={positive:new Path2D(),negative:new Path2D()}
@@ -741,17 +751,30 @@ function paintTorus(canvas){
    x.lineWidth=1.1
    const dense=projected.length>500
    if(dense){
-    const trails={yes:new Path2D(),no:new Path2D()}
-    for(let index=1;index<chronological.length;index++){
-     const a=chronological[index-1],b=chronological[index],path=trails[a.point.side==='yes'?'yes':'no']
+    x.save();x.globalCompositeOperation='lighter'
+    const trails={yes:new Path2D(),no:new Path2D()},trailStride=Math.max(1,Math.ceil(chronological.length/260))
+    for(let index=trailStride;index<chronological.length;index+=trailStride){
+     const a=chronological[index-trailStride],b=chronological[index],path=trails[a.point.side==='yes'?'yes':'no']
      path.moveTo(a.position.x,a.position.y);path.lineTo(b.position.x,b.position.y)
     }
-    x.strokeStyle='rgba(86,244,183,.18)';x.stroke(trails.yes)
-    x.strokeStyle='rgba(255,96,126,.18)';x.stroke(trails.no)
-    const dots={yes:new Path2D(),no:new Path2D()}
-    for(const {point,position} of projected){const radius=Math.max(1.2,(2+Math.min(4,point.count*.22))*position.scale),path=dots[point.side==='yes'?'yes':'no'];path.moveTo(position.x+radius,position.y);path.arc(position.x,position.y,radius,0,Math.PI*2)}
-    x.fillStyle='#56f4b7';x.fill(dots.yes)
-    x.fillStyle='#ff607e';x.fill(dots.no)
+    x.strokeStyle='rgba(86,244,183,.13)';x.stroke(trails.yes)
+    x.strokeStyle='rgba(255,96,126,.13)';x.stroke(trails.no)
+    const minorRadius=Math.min(w,h)*.128
+    const depthBands=[
+     {match:depth=>depth<-.2,alpha:.28,boost:.72,dots:{yes:new Path2D(),no:new Path2D()}},
+     {match:depth=>depth>=-.2&&depth<.35,alpha:.62,boost:.94,dots:{yes:new Path2D(),no:new Path2D()}},
+     {match:depth=>depth>=.35,alpha:1,boost:1.16,dots:{yes:new Path2D(),no:new Path2D()}},
+    ]
+    for(const {point,position} of projected){
+     const depth=position.z/minorRadius,band=depthBands.find(item=>item.match(depth))
+     const radius=Math.max(.9,(2+Math.min(4,point.count*.22))*position.scale*band.boost),path=band.dots[point.side==='yes'?'yes':'no']
+     path.moveTo(position.x+radius,position.y);path.arc(position.x,position.y,radius,0,Math.PI*2)
+    }
+    for(const band of depthBands){
+     x.fillStyle=`rgba(86,244,183,${band.alpha})`;x.fill(band.dots.yes)
+     x.fillStyle=`rgba(255,96,126,${band.alpha})`;x.fill(band.dots.no)
+    }
+    x.restore()
    }else{
     for(let index=1;index<chronological.length;index++){
      const a=chronological[index-1],b=chronological[index]

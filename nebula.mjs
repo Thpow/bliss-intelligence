@@ -38,15 +38,19 @@ export function nebulaReport({orders=[],cashflows=[],research=[],now=new Date()}
  return {generatedAt:now.toISOString(),points,researchPoints:renderedResearch,days,summary:{pointCount:points.length,researchCount:researchTotal,researchRenderedCount:renderedResearch.length,positiveResearchEdgeCount:researchPoints.filter(point=>point.edge>=0).length,dayCount:days.length,grossNotionalUsd:money(points.reduce((sum,point)=>sum+point.notionalUsd,0)),realizedPnlUsd:money(cashflows.filter(flow=>flow.kind==='pnl').reduce((sum,flow)=>sum+Number(flow.amount||0),0))}}
 }
 
-export function torusPoint(point,{width,height,rotation=0}={}){
- const phase=(((point.at%900000)/900000)+rotation)*Math.PI*2
- const minor=(point.side==='yes'?1:-1)*Math.PI/2+point.index*.173
+export function torusSurfacePoint(phaseTurns,minor,{width,height,rotation=0}={}){
+ const phase=(phaseTurns+rotation)*Math.PI*2
  const cx=width/2,cy=height/2,R=Math.min(width,height)*.305,r=Math.min(width,height)*.128
  const x0=(R+r*Math.cos(minor))*Math.cos(phase)
  const y0=(R+r*Math.cos(minor))*Math.sin(phase)
  const z=r*Math.sin(minor)
  const scale=Math.min(width,height)*.7/(Math.min(width,height)*.7+z+R*.18)
- return {x:cx+x0*scale,y:cy+(y0*.58+z*.72)*scale,z,scale,phase}
+ return {x:cx+x0*scale,y:cy+(y0*.58+z*.72)*scale,z,scale,phase,minorRadius:r}
+}
+
+export function torusPoint(point,{width,height,rotation=0}={}){
+ const minor=(point.side==='yes'?1:-1)*Math.PI/2+point.index*.173
+ return torusSurfacePoint((point.at%900000)/900000,minor,{width,height,rotation})
 }
 
 export function spiralPoint(point,{width,height,dayIndex=0,dayCount=1}={}){
