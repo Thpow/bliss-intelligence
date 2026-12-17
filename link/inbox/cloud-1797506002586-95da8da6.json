@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["node", "C:/Users/thoma/AppData/Roaming/npm/node_modules/omniroute/bin/omniroute.mjs", "run", "codex", "--dry-run", "--json", "--", "exec", "--sandbox", "read-only", "hello"]}}
