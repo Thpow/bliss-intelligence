@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797466693360-4c4bca99",
+ "ok": true,
+ "result": {
+  "path": "bliss-agent-force/start-lane.py",
+  "size": 786,
+  "text": "import os, subprocess, sys\nfrom pathlib import Path\nroot = Path(__file__).resolve().parent\nlane = sys.argv[1]\nenv = os.environ.copy()\nenv.setdefault('BLISS_AGENT_MODEL', 'swe-2-1-low')\nenv.setdefault('BLISS_AGENT_TURN_TIMEOUT', '1500')\nlog_path = root / 'logs' / f'{lane}.log'\nlog_path.parent.mkdir(parents=True, exist_ok=True)\nlog = open(log_path, 'ab')\ncreationflags = 0\nif os.name == 'nt':\n    creationflags = getattr(subprocess, 'DETACHED_PROCESS', 0x00000008) | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0x00000200) | getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000)\nproc = subprocess.Popen([sys.executable, str(root / 'orchestrator.py'), 'start', lane], cwd=str(root), stdout=log, stderr=log, env=env, creationflags=creationflags)\nprint(f'started {lane} pid {proc.pid}')\n"
+ }
+}
