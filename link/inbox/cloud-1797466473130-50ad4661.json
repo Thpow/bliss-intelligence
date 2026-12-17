@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import os,subprocess; r=subprocess.run(['tasklist','/FI','PID eq 8492'],capture_output=True,text=True); print(r.stdout); print('freegb',__import__('shutil').disk_usage('C:/').free/1024**3)"]}}
