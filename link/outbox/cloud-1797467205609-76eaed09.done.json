@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797467205609-76eaed09",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "files ['repo', 'report-20261217T002110Z.tmp']\r\nreport_exists False\r\ntmp_size 379\r\nlog_size 0\r\n",
+  "err": ""
+ }
+}
