@@ -110,8 +110,8 @@ async function load(force=true){
     if(view==='Mindstream')[mindstreamData,mindstreamIngestData]=await Promise.all([api('mindstream'),api('mindstream-ingest')])
     if(view==='Nebula'&&!window.__nebulaBench?.active)nebulaData=await api('nebula')
     if(view==='Engines'){
-      const [engines,plan]=await Promise.all([api('engines'),api('plan-status')])
-      engineData=engines;engineData.plan=plan
+      const [engines,plan,mirror]=await Promise.all([api('engines'),api('plan-status'),api('artifact-mirror')])
+      engineData=engines;engineData.plan=plan;artifactMirrorData=mirror
     }else if(view==='Pnl')engineData=await api('engines')
     if(view==='Pipeline')pipeline=await api('pipeline')
     if(view==='Budget')budgetGate=await api('budgets')
@@ -1245,6 +1245,28 @@ function paintArtifactChain(canvas){
  }
 }
 
+
+function sasTruthStrip(report){
+ const artifacts=report?.recentArtifacts||[]
+ const totals={}
+ for(const generation of report?.generations||[])for(const [type,count] of Object.entries(generation.artifactTypes||{}))totals[type]=(totals[type]||0)+count
+ if(!Object.keys(totals).length)for(const artifact of artifacts)totals[artifact.artifactType]=(totals[artifact.artifactType]||0)+1
+ const active=Object.values(totals).filter(Boolean).length
+ const unresolved=report?.unresolvedDivergences??0
+ const mirrored=report?.artifactCount??artifacts.length
+ const generations=[...new Set(artifacts.map(artifact=>artifact.runtimeGeneration).filter(value=>value!==null&&value!==undefined))].sort((a,b)=>a-b)
+ const latestGeneration=generations.at(-1)
+ const latest=artifacts.reduce((best,artifact)=>{
+  if(!best)return artifact
+  const generationDelta=(artifact.runtimeGeneration||0)-(best.runtimeGeneration||0)
+  if(generationDelta>0||(generationDelta===0&&(artifact.sequence||0)>(best.sequence||0)))return artifact
+  return best
+ },null)
+ const health=unresolved?'fault':mirrored?'verified':'empty'
+ const typeRows=Object.entries(totals).filter(([,count])=>count).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([type,count])=>`<span><i></i>${esc(type.replace(/^broker-|artifact-/,''))} ${count}</span>`).join('')
+ return `<section class="sastruthstrip ${health}"><div><small>SAS VERIFIED TRUTH SPINE</small><b>${mirrored} artifacts · ${active}/12 types</b><span>${unresolved?`${unresolved} unresolved divergence${unresolved===1?'':'s'} · evidence degraded`:mirrored?`latest gen ${latestGeneration??'—'} seq ${latest?.sequence??'—'} · hash-chain mirror active`:'no verified artifacts mirrored yet; empty is not operational proof'}</span></div><div class="sastruthtypes">${typeRows||'<span><i></i>awaiting first artifact</span>'}</div><a href="#evidence">OPEN EVIDENCE</a></section>`
+}
+
 function enginesView(){
  const engines=engineData?.engines||[]
  const evidence=engineData?.evidence||{datasets:[],verdicts:[]}
@@ -1281,7 +1303,7 @@ function enginesView(){
  const verdictRows=(evidence.verdicts||[]).map(entry=>`<button class="evidenceverdict" data-entry="${esc(entry.id)}"><small>${time(entry.at)} · ${esc(entry.id.slice(0,10))}</small><span>${esc(entry.body)}</span></button>`).join('')
  const runner=evidence.runner||{};const runnerSummary=runner.lastScanAt?`continuous scan ${time(runner.lastScanAt)} · ${Object.keys(runner.datasets||{}).length} dataset hashes tracked`:'continuous scan armed'
  const evidencePanel=`<section class="evidencepanel"><div class="row"><h3>Evidence engine</h3><small>REAL DATASETS · WALK-FORWARD VERDICTS · NO SYNTHETIC FILLS</small></div><div class="evidencegrid">${datasetCards}</div><div class="evidenceverdicts">${verdictRows||'<small>No live Edge Lab verdict has been sealed yet.</small>'}</div><small>${esc(runnerSummary)} · unchanged datasets do not duplicate sealed verdicts</small></section>`
- return `<article class="enginesview"><div class="row"><h2>Profit-center engines</h2><small>HEALTH + GATE PROGRESS IN ONE LOOK</small></div>${missionPanel}${evidencePanel}<div class="enginegrid">${engines.map(engine=>`<section class="enginecard ${engine.state}"><div class="enginehead"><div><small>${esc(engine.centerId)} / ${esc(engine.engine)}</small><h3>${esc(engine.name)}</h3></div><div class="engineorb">${esc(engine.state.toUpperCase())}</div></div>
+ return `<article class="enginesview"><div class="row"><h2>Profit-center engines</h2><small>HEALTH + GATE PROGRESS IN ONE LOOK</small></div>${sasTruthStrip(artifactMirrorData)}${missionPanel}${evidencePanel}<div class="enginegrid">${engines.map(engine=>`<section class="enginecard ${engine.state}"><div class="enginehead"><div><small>${esc(engine.centerId)} / ${esc(engine.engine)}</small><h3>${esc(engine.name)}</h3></div><div class="engineorb">${esc(engine.state.toUpperCase())}</div></div>
  <div class="enginemain"><div class="enginedial" style="--p:${Math.round(engine.progress*360)}deg"><b>${Math.round(engine.progress*100)}%</b><small>GATE</small></div><div class="enginecopy"><b>${esc(engine.metric)}</b><p>${esc(engine.next)}</p><div class="enginemoney">${engine.pnlBuckets?.length?engine.pnlBuckets.map(bucket=>`<span>${esc(bucket.mode.toUpperCase())} ${esc(bucket.currency)} NET <em class="${bucket.net>=0?'up':'down'}">${usd(bucket.net)}</em></span>`).join(''):`<span>NET <em>${usd(0)}</em></span>`}</div></div></div>
  <div class="enginebar"><span style="transform:scaleX(${engine.progress})"></span></div><div class="engineoutlets">${engine.outlets.map(outlet=>`<div><b>${esc(outlet.name)}</b><small>${esc(outlet.status)} · ${esc(outlet.gate)}</small></div>`).join('')||'<small>No commercial outlet attached yet.</small>'}</div></section>`).join('')}</div></article>`
 }
