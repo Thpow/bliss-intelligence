@@ -135,7 +135,7 @@ export async function syncSasArtifactMirror({
      if(result.status==='duplicate'){stream.duplicates++;totals.duplicates++}
      else{stream.appended++;totals.appended++}
     }
-    if(body.truncated!==true&&artifacts.length<limit)break
+    if(body.truncated!==true)break
     if(page===maxPagesPerStream-1)backlogTruncated=true
    }
   }
