@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["node", "-e", "const fs=require('fs'); for (const p of ['C:/Users/thoma/AppData/Roaming/npm/gemini','C:/Users/thoma/AppData/Roaming/npm/gemini.cmd','C:/Users/thoma/AppData/Roaming/npm/node_modules/@google/gemini-cli/package.json']) { console.log('---'+p); console.log(fs.readFileSync(p,'utf8').slice(0,1500)) }"]}}
