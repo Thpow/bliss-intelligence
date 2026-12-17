@@ -341,10 +341,26 @@ function payloadPreview(type,payload){
    if(typeof payload.policySchemaHash==='string'&&payload.policySchemaHash)preview.policySchemaHash=payload.policySchemaHash.slice(0,14)
    break
   }
-  case 'order-intent':
-   pick('positionEffect');pick('quantity');pick('limitPrice');pick('expectedMaxLossUsd');pick('timeInForce');pick('reasonCodes');break
-  case 'broker-order-transition':
-   pick('state');pick('previousState');pick('positionEffect');pick('quantity');pick('processedQuantity');pick('limitPrice');pick('processedPremium');pick('transitionSource');break
+  case 'order-intent':{
+   pick('orderIntentId');pick('decisionId');pick('theoryId');pick('policyId');pick('positionEffect');pick('quantity');pick('limitPrice');pick('expectedMaxLossUsd');pick('timeInForce');pick('marketHoursOnly');pick('reasonCodes');pick('createdAt')
+   const instrument=payload.instrumentSpec&&typeof payload.instrumentSpec==='object'&&!Array.isArray(payload.instrumentSpec)?payload.instrumentSpec:null
+   if(instrument){
+    pickPreview(preview,'underlying',instrument.underlying)
+    pickPreview(preview,'structure',instrument.structure)
+    pickPreview(preview,'expiration',instrument.expiration)
+    if(Array.isArray(instrument.legs))preview.legCount=instrument.legs.length
+   }
+   if(Array.isArray(payload.closeTargets))preview.closeTargetCount=payload.closeTargets.length
+   break
+  }
+  case 'broker-order-transition':{
+   pick('brokerOrderId');pick('brokerRefId');pick('clientOrderId');pick('correlationKey');pick('orderIntentId');pick('state');pick('previousState');pick('positionEffect');pick('direction');pick('origin');pick('orderClass');pick('orderType');pick('quantity');pick('pendingQuantity');pick('processedQuantity');pick('canceledQuantity');pick('limitPrice');pick('processedPremium');pick('transitionSource')
+   if(Array.isArray(payload.legs))preview.legCount=payload.legs.length
+   if(Array.isArray(payload.executions))preview.executionCount=payload.executions.length
+   if(Array.isArray(payload.unknowns))preview.unknownCount=payload.unknowns.length
+   if(payload.brokerProvenance&&typeof payload.brokerProvenance==='object'&&!Array.isArray(payload.brokerProvenance))pickPreview(preview,'agentInitiated',payload.brokerProvenance.agentInitiated)
+   break
+  }
   case 'broker-position-observation':
    pickPreview(preview,'coverageState',payload.coverage?.state)
    if(Array.isArray(payload.positions))preview.positionCount=payload.positions.length
@@ -370,7 +386,10 @@ function payloadPreview(type,payload){
    break
   }
   case 'execution-lifecycle-event':
-   pick('event');pick('reasonCode');pick('fromState');pick('toState');break
+   pick('orderIntentId');pick('brokerOrderId');pick('event');pick('reasonCode');pick('fromState');pick('toState');pick('createdAt')
+   if(Array.isArray(payload.inputArtifactIds))preview.inputArtifactCount=payload.inputArtifactIds.length
+   if(payload.details&&typeof payload.details==='object'&&!Array.isArray(payload.details))preview.detailKeys=Object.keys(payload.details).slice(0,6).join(', ')
+   break
   case 'reconciliation-event':
    pick('kind');pick('severity');pick('resolutionState');pick('operatorVisible');break
   case 'operator-control-event':
