@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797469398315-55d21f92",
+ "ok": true,
+ "result": {
+  "path": "bliss-agent-force/reports/pr99-measurement-isolation-review-20261217/20261217T004254Z-followup.md",
+  "size": 1303,
+  "text": "# lane pr99-measurement-isolation-review-20261217 followup 20261217T004254Z\r\n\r\n## PR #100 post-merge verdict: APPROVE\n\nRemaining blockers: **none**.\n\nVerified merged commit `343b6e2b8`; its tree is identical to validated branch tip `ae31657a8`. The merged diff resolves the prior BLOCK:\n\n- Shadow-gate measurement reads now use `db.observability()` instead of the authoritative trading pool.\n- `ObservabilityPool` keeps its inner `PgPool` private and exposes only measurement operations.\n- No remaining production server path uses `Database::pool()` for shadow-measurement evidence reads or writes.\n- Prior validation applies directly: focused measurement tests passed 6/6.\n\nArtifacts:\n\n- [lane-report-pr100.md](file:///C:/Users/thoma/Documents/wolc/bliss-agent-force/lanes/pr99-measurement-isolation-review-20261217/lane-report-pr100.md)\n- [lane-report.md](file:///C:/Users/thoma/Documents/wolc/bliss-agent-force/lanes/pr99-measurement-isolation-review-20261217/lane-report.md)\n- [patch.diff](file:///C:/Users/thoma/Documents/wolc/bliss-agent-force/lanes/pr99-measurement-isolation-review-20261217/patch.diff)\n\nThis is correctness verification only, not authorization to enable shadow/live entries. No source code modified, nothing pushed, no live systems touched.\nConversation exported: .\\export.json\n"
+ }
+}
