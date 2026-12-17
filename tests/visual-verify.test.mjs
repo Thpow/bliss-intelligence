@@ -91,7 +91,7 @@ test('populated agent fleet keeps the mission-control lattice interactive',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  assert.ok(app.includes("const populatedLattice=view==='Agents'&&rows?agentLattice():''"))
  assert.ok(app.includes('data-job="${esc(node.job.id)}"'))
- assert.ok(app.includes('button,[data-job],[data-outlet],[data-allocation-outlet],[data-note],[data-mk],[data-stream-id]'))
+ assert.ok(app.includes('button,[data-job],[data-outlet],[data-allocation-outlet],[data-note],[data-review-cite],[data-mk],[data-stream-id]'))
  assert.ok(app.includes('e.target?.dataset?.job'))
  const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
  assert.ok(css.includes('.latticenode.clickable'))

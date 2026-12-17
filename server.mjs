@@ -963,6 +963,13 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/track-record')return res.end(JSON.stringify(trackRecordReport()))
     if(req.method==='GET'&&path==='/allocation')return res.end(JSON.stringify(allocationReport()))
     if(req.method==='GET'&&path==='/business-review')return res.end(JSON.stringify(businessReviewReport()))
+    if(req.method==='GET'&&path.startsWith('/corpus-entry/')){
+      const id=decodeURIComponent(path.slice('/corpus-entry/'.length))
+      if(!/^[a-f0-9]{64}$/.test(id)){res.writeHead(400);return res.end(JSON.stringify({ok:false,error:'invalid corpus entry id'}))}
+      const entry=readEntries('runtime/corpus').find(item=>item.id===id)
+      if(!entry){res.writeHead(404);return res.end(JSON.stringify({ok:false,error:'corpus entry not found'}))}
+      return res.end(JSON.stringify({entry}))
+    }
     if(req.method==='GET'&&path==='/expectancy')return res.end(JSON.stringify(expectancyReport()))
     if(req.method==='GET'&&path==='/mindstream')return res.end(JSON.stringify(currentMindstream()))
     if(req.method==='GET'&&path==='/mindstream-ingest')return res.end(JSON.stringify(mindstreamIngestInfo))
