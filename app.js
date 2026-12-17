@@ -42,7 +42,7 @@ function expandGeoPayload(desk){
 const active=j=>['waiting','running','queued'].includes(j.status)
 const hashViews={memory:'Memory',atlas:'Atlas',earth:'Earth',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets',evidence:'Evidence'}
 const viewForHash=()=>hashViews[location.hash.slice(1)]||'Overview'
-let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,approvalInbox,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
+let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,trackRecordData,expectancyData,approvalInbox,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
 function resetViewData(){
  if(view==='Brain')brain=null
  if(view==='Mindstream'){mindstreamData=null;mindstreamIngestData=null}
@@ -52,7 +52,7 @@ function resetViewData(){
  if(view==='Atlas')atlasAlertData=null
  if(view==='Pipeline')pipeline=null
  if(view==='Budget')budgetGate=null
- if(view==='Pnl')pnlBoard=null
+ if(view==='Pnl'){pnlBoard=null;trackRecordData=null;expectancyData=null}
  if(view==='Approvals')approvalInbox=null
  if(view==='Evidence'){artifactMirrorData=null;shadowDataGateData=null;sasMirrorConnectorData=null}
 }
@@ -112,14 +112,14 @@ async function load(force=true){
     if(view==='Engines'){
       const [engines,plan,mirror]=await Promise.all([api('engines'),api('plan-status'),api('artifact-mirror')])
       engineData=engines;engineData.plan=plan;artifactMirrorData=mirror
-    }else if(view==='Pnl')engineData=await api('engines')
+    }else if(view==='Pnl')[engineData,trackRecordData,expectancyData]=await Promise.all([api('engines'),api('track-record'),api('expectancy')])
     if(view==='Pipeline')pipeline=await api('pipeline')
     if(view==='Budget')budgetGate=await api('budgets')
     if(view==='Overview'||view==='Pnl')pnlBoard=await api('pnl')
     if(view==='Approvals')approvalInbox=await api('approvals')
     if(view==='Evidence')[artifactMirrorData,shadowDataGateData,sasMirrorConnectorData]=await Promise.all([api('artifact-mirror'),api('sas-shadow-data-gate'),api('sas-mirror-connector')])
     const fingerprintState=(view==='Atlas'||view==='Earth')?{desk:atlasFingerprint(next.desk),notes:next.notes,market:next.market}:next
-    const fingerprint=stableJson({view,state:fingerprintState,costs:(view==='Atlas'||view==='Earth')?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts,skipDiagnostics:atlasAlertData.ingest?.ingest?.skipped}:null,pipeline,budgetGate,pnlBoard,approvalInbox,shadowDataGate:shadowDataGateData?{state:shadowDataGateData.state,data:shadowDataGateData.data}:null,sasMirrorConnector:sasMirrorConnectorData?{state:sasMirrorConnectorData.state,lastSuccess:sasMirrorConnectorData.lastSuccess,lastError:sasMirrorConnectorData.lastError,totals:sasMirrorConnectorData.totals}:null,artifactMirror:artifactMirrorData?{artifactCount:artifactMirrorData.artifactCount,unresolvedDivergences:artifactMirrorData.unresolvedDivergences,highWater:artifactMirrorData.highWater,recentArtifacts:artifactMirrorData.recentArtifacts?.length,recentEvents:artifactMirrorData.recentEvents?.length}:null})
+    const fingerprint=stableJson({view,state:fingerprintState,costs:(view==='Atlas'||view==='Earth')?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts,skipDiagnostics:atlasAlertData.ingest?.ingest?.skipped}:null,pipeline,budgetGate,pnlBoard,trackRecord:trackRecordData?{generatedAt:trackRecordData.generatedAt,summary:trackRecordData.attribution?.summary}:null,expectancy:expectancyData?.verdicts,approvalInbox,shadowDataGate:shadowDataGateData?{state:shadowDataGateData.state,data:shadowDataGateData.data}:null,sasMirrorConnector:sasMirrorConnectorData?{state:sasMirrorConnectorData.state,lastSuccess:sasMirrorConnectorData.lastSuccess,lastError:sasMirrorConnectorData.lastError,totals:sasMirrorConnectorData.totals}:null,artifactMirror:artifactMirrorData?{artifactCount:artifactMirrorData.artifactCount,unresolvedDivergences:artifactMirrorData.unresolvedDivergences,highWater:artifactMirrorData.highWater,recentArtifacts:artifactMirrorData.recentArtifacts?.length,recentEvents:artifactMirrorData.recentEvents?.length}:null})
     const changed=!renderFingerprint||fingerprint!==renderFingerprint
     renderFingerprint=fingerprint
     state=next
@@ -1602,6 +1602,45 @@ function pnlReactorDetail(encoded){
  const operatingKinds=(pnlBoard?.operatingKinds||['pnl','rebate','fee']).map(esc).join(' · ')
  modal(`<h2>${esc(row.centerId)} / ${esc(row.mode.toUpperCase())} ${esc(row.currency)}</h2><small>${esc(row.centerName)} · aggregate ledger bucket · no action authority</small><div class="approvalmeta"><span class="status ${row.net<0?'blocked':'active'}">NET ${esc(usd(row.net))}</span><span>${Number(row.cashflowCount||0)} operating cashflows</span><span>capital movement ${esc(usd(row.capitalNet))} excluded</span></div><h3>EXACT RECONCILIATION</h3><p><b>${esc(usd(row.revenue))} revenue − ${esc(usd(row.cost))} cost = ${esc(usd(formulaNet))}</b>; stored net is ${esc(usd(row.net))}. ${row.reconciles?'This bucket reconciles to the cent.':'This bucket has a reconciliation error and must not be visually smoothed over.'}</p><div class="tracechain"><div class="tracechainrow"><b>INCLUDED</b><small>${operatingKinds}</small><em>positive amounts aggregate as revenue; negative amounts aggregate as cost while preserving signed net</em></div><div class="tracechainrow exactevidence"><b>EXCLUDED</b><small>deposit · withdrawal · transfer</small><em>capital movement is reported separately as ${esc(usd(row.capitalNet))} and never blended into operating P&amp;L</em></div><div class="tracechainrow"><b>ZERO TRUTH</b><small>${Number(row.cashflowCount||0)?'activity present':'no operating cashflows'}</small><em>${Number(row.cashflowCount||0)?'The visual node is illuminated because aggregate ledger rows exist.':'The visual node is dormant structure; zero is truthful ledger state, not missing telemetry.'}</em></div></div>`)
 }
+function trackRecordPanel(){
+ const track=trackRecordData||{}
+ const summary=track.attribution?.summary||{count:0,wins:0,losses:0,netPnlUsd:0,meanR:0,brokerVerifiedCount:0,unverifiedCount:0,totalInitialRiskUsd:0}
+ const audit=track.attribution?.theoryAudit||summary
+ const trips=[...(track.attribution?.trips||[])].sort((a,b)=>String(a.closedAt||'').localeCompare(String(b.closedAt||'')))
+ const width=620,height=150,pad=15
+ let cumulative=0
+ const points=trips.map((trip,index)=>{
+  cumulative+=Number(trip.netPnlUsd||0)
+  return {trip,index,cumulative}
+ })
+ const maxValue=Math.max(0,...points.map(point=>point.cumulative))
+ const minValue=Math.min(0,...points.map(point=>point.cumulative))
+ const span=Math.max(1,maxValue-minValue)
+ const x=index=>pad+(points.length<=1?0:index/(points.length-1)*(width-pad*2))
+ const y=value=>height-pad-((value-minValue)/span)*(height-pad*2)
+ const line=points.map((point,index)=>`${index?'L':'M'}${x(index).toFixed(1)},${y(point.cumulative).toFixed(1)}`).join(' ')
+ const zeroY=y(0).toFixed(1)
+ const last=points.at(-1)
+ const endClass=(last?.cumulative||0)>=0?'profit':'loss'
+ const dots=points.map((point,index)=>`<circle class="${point.cumulative>=0?'profit':'loss'}" cx="${x(index).toFixed(1)}" cy="${y(point.cumulative).toFixed(1)}" r="2.4"><title>${esc(point.trip.underlying||'unknown')} ${esc(point.trip.theoryId||'no theory')} · ${usd(point.trip.netPnlUsd||0)} · cumulative ${usd(point.cumulative)}</title></circle>`).join('')
+ const attributionTotals=(track.attribution?.trips||[]).reduce((totals,trip)=>{
+  for(const key of ['thesisUsd','timingUsd','exitUsd','haircutUsd'])totals[key]=(totals[key]||0)+Number(trip.attribution?.[key]||0)
+  return totals
+ },{})
+ const maxAttribution=Math.max(1,...Object.values(attributionTotals).map(Math.abs))
+ const attributionRows=[['thesisUsd','THESIS'],['timingUsd','TIMING'],['exitUsd','EXIT'],['haircutUsd','HAIRCUT']].map(([key,label])=>{
+  const value=attributionTotals[key]||0,positive=value>=0,widthPct=Math.min(100,Math.abs(value)/maxAttribution*100)
+  return `<div class="trackattrrow"><span>${label}</span><div><i class="${positive?'profit':'loss'}" style="width:${widthPct.toFixed(1)}%"></i></div><b class="${positive?'profit':'loss'}">${usd(value)}</b></div>`
+ }).join('')
+ const modeRows=(track.modes||[]).map(mode=>`<span class="trackmode ${mode.summary?.netPnlUsd>=0?'profit':'loss'}">${esc(mode.mode).toUpperCase()} ${usd(mode.summary?.netPnlUsd||0)} · ${mode.summary?.count||0} trips</span>`).join('')
+ const verdictRows=(expectancyData?.verdicts||[]).slice(0,4).map(verdict=>{
+  const positive=verdict.ci90R?.[0]>0,negative=verdict.ci90R?.[1]<0
+  return `<div class="trackverdict ${positive?'profit':negative?'loss':'inconclusive'}"><small>${esc(verdict.strategy)} · ${verdict.tradeCount} trades</small><b>${esc(verdict.verdict).replaceAll('-',' ')}</b><span>mean ${verdict.meanR}R · 90% CI [${(verdict.ci90R||[]).join(', ')}]</span><em>${verdict.promotionRecommended?'REVIEW SCALE — NEVER AUTO-APPLY':'NO PROMOTION'}</em></div>`
+ }).join('')
+ const empty=trips.length? '' : `<div class="trackempty"><b>NO CLOSED ROUND TRIPS</b><span>The track record remains empty rather than inferring performance from open marks or cash movement.</span></div>`
+ return `<section class="trackrecordpanel"><div class="row"><h3>Track-record truth</h3><small>THEORY-ATTRIBUTED ROUND TRIPS · LOSSES INCLUDED · NEVER BROKER-FILL CLAIMS WITHOUT PROOF</small></div><div class="tracksummary"><div><small>NET P&amp;L</small><b class="${summary.netPnlUsd>=0?'profit':'loss'}">${usd(summary.netPnlUsd||0)}</b></div><div><small>MEAN R</small><b class="${summary.meanR>=0?'profit':'loss'}">${summary.meanR||0}R</b></div><div><small>ROUND TRIPS</small><b>${summary.count||0}</b><span>${summary.wins||0}W / ${summary.losses||0}L</span></div><div><small>THEORY AUDIT</small><b>${audit.count||0}</b><span>${usd(audit.netPnlUsd||0)}</span></div><div><small>VERIFICATION</small><b>${summary.brokerVerifiedCount||0}/${summary.count||0}</b><span>${summary.unverifiedCount||0} unverified</span></div></div><div class="trackmain"><div class="trackchartwrap"><div class="trackmodes">${modeRows}</div>${trips.length?`<svg class="trackchart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Cumulative theory-attributed round-trip net profit"><path class="trackgrid" d="M${pad},${zeroY}H${width-pad}"/><path class="trackzero" d="M${pad},${zeroY}H${width-pad}"/><path class="trackline ${endClass}" d="${line}"/>${dots}<text x="${pad}" y="${pad-1}">cumulative reconstructed net</text><text class="trackend ${endClass}" x="${width-pad}" y="${Math.max(12,y(last?.cumulative||0)-5).toFixed(1)}">${usd(last?.cumulative||0)}</text></svg>`:empty}</div><div class="trackside"><h4>Attribution split</h4>${attributionRows}<h4>Expectancy gates</h4><div class="trackverdicts">${verdictRows||'<small>No expectancy verdicts yet.</small>'}</div></div></div><small>${esc(track.methodology||'Round-trip methodology unavailable.')}</small></section>`
+}
+
 function pnlView(){
   const entries=pnlBoard?.entries||[]
   const totals=pnlBoard?.totals||[]
@@ -1618,6 +1657,7 @@ function pnlView(){
   const hasOperatingCashflows=entries.some(row=>Number(row.cashflowCount||0)>0||Number(row.revenue||0)!==0||Number(row.cost||0)!==0||Number(row.net||0)!==0)
   const zeroState=hasOperatingCashflows? '' : `<section class="pnlzero"><div><h3>Ledger reactor at zero</h3><p>No operating cashflows exist yet; the zero totals are truthful ledger state, not placeholder performance. The first signed cashflow will split into revenue, cost, fees/rebates and net by center and mode.</p></div><div class="pnlanatomygrid">${anatomy}</div></section>`
   return `<article class="stack pnlview"><div class="row"><h2>Center P&amp;L</h2><small>REVENUE - COST = NET &middot; CENT-EXACT LEDGER RECONCILIATION</small></div>
+   ${trackRecordPanel()}
    <div class="pnlhero">${totals.map(totalCard).join('')}</div>
    ${zeroState}
    <div class="pnlmain"><div class="pnlgrid">${[...byCenter].map(([center,rows])=>`<section class="pnlcenter"><div class="row"><h2>${esc(center)}</h2><small>${esc(rows[0]?.centerName||'')}</small></div><div class="pnlmodes">${rows.map(modeCell).join('')}</div></section>`).join('')}</div>${pnlReactor(entries,totals)}</div>
