@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797506032485-9efe51f3",
+ "ok": true,
+ "result": {
+  "code": 1,
+  "out": "  \u001b[2m📋 Loaded env from C:\\Users\\thoma\\.omniroute\\.env\u001b[0m\n  \u001b[2m📋 Loaded env from C:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\.env\u001b[0m\n",
+  "err": "  \u001b[33m⚠ STORAGE_ENCRYPTION_KEY in C:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\.env is ignored, C:\\Users\\thoma\\.omniroute\\.env set it first\u001b[0m\n(node:25260) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.\n(Use `node --trace-deprecation ...` to show where the warning was created)\nReading additional input from stdin. Close stdin to start the turn.\n"
+ }
+}
