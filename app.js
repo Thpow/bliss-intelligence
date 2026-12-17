@@ -952,6 +952,19 @@ function artifactPrimaryFact(artifact){
  const first=artifactPreviewEntries(artifact)[0]
  return first?` · ${first[0]} ${first[1]}`:''
 }
+function exitDecisionPanel(report){
+ const recent=[...(report.recentArtifacts||[])].filter(artifact=>artifact.artifactType==='exit-decision-event').sort((a,b)=>String(a.streamId).localeCompare(String(b.streamId))||b.runtimeGeneration-a.runtimeGeneration||b.sequence-a.sequence)
+ const mirroredTotal=(report.generations||[]).reduce((sum,generation)=>sum+(generation.artifactTypes?.['exit-decision-event']||0),0)
+ const cards=recent.slice(0,6).map(artifact=>{
+  const preview=artifact.payloadPreview||{}
+  const decision=preview.decision||'unknown'
+  const reason=Array.isArray(preview.reasonCodes)?preview.reasonCodes.join(', '):preview.reasonCodes||'no reason code preview'
+  const metrics=[['symbol',preview.symbol],['P&L',preview.pnlPct],['DTE',preview.dte],['limit',preview.proposedLimit],['mode',preview.exitMode]].filter(([,value])=>value!==null&&value!==undefined&&value!=='').map(([label,value])=>`<span><small>${label}</small><b>${esc(String(value))}</b></span>`).join('')
+  return `<div class="exitdecision ${esc(decision)}"><div class="exitdecisionhead"><small>seq ${artifact.sequence} · gen ${artifact.runtimeGeneration}</small><b>${esc(decision).toUpperCase()}</b><em>${time(artifact.observedAt)}</em></div><div class="exitdecisionbody"><strong>${esc(preview.symbol||'UNKNOWN SYMBOL')}</strong><span>${esc(reason)}</span></div><div class="exitdecisionmetrics">${metrics||'<span><small>rule inputs</small><b>not previewed</b></span>'}</div><small class="exithash">verified hash ${esc(artifact.artifactHash.slice(0,14))}… · ${esc(artifact.streamId)}</small></div>`
+ }).join('')
+ const emptyText=mirroredTotal?`${mirroredTotal} verified exit decision${mirroredTotal===1?'':'s'} exist outside the bounded recent-artifact window.`:'No verified exit-decision artifacts are present in the mirror. Absence of evidence is not evidence that no exit occurred.'
+ return `<section class="exitdecisions ${recent.length?'live':'dormant'}"><div class="row"><div><h3>Exit decision stream</h3><small>VERIFIED RULE OUTCOMES · PASSIVE EVIDENCE · NEVER EXECUTION AUTHORITY</small></div><b>${mirroredTotal||0} mirrored</b></div>${cards||`<div class="exitdecisionzero"><b>NO RECENT VERIFIED EXIT DECISIONS</b><p>${emptyText}</p></div>`}</section>`
+}
 function evidenceView(){
  const report=artifactMirrorData
  if(!report)return '<article class="evidenceview"><h2>Artifact evidence</h2><p>Loading verified mirror state…</p></article>'
@@ -962,7 +975,7 @@ function evidenceView(){
  const empty=report.artifactCount===0
  const shadow=shadowDataGatePanel(shadowDataGateData,sasMirrorConnectorData)
  return `<article class="evidenceview"><div class="row"><div><h2>Artifact evidence</h2><small>VERIFIED sas v1 MIRROR · HASH CHAIN · REPLAY TRUTH</small></div><div class="evidencestats"><span><b>${report.artifactCount}</b> artifacts</span><span><b>${(report.highWater||[]).length}</b> generation heads</span><span class="${report.unresolvedDivergences?'red':'mint'}"><b>${report.unresolvedDivergences}</b> unresolved divergences</span></div></div>${shadow}
- <div class="evidencehero"><canvas id="artifactchain" style="height:${Math.max(230,Math.min(380,140+(generations.length||1)*72))}px"></canvas><div id="artifactprobe">${empty?'GHOST SCAFFOLD · NO VERIFIED ARTIFACTS':'Hover or tap an artifact node to inspect verified hash lineage.'}</div></div>
+ <div class="evidencehero"><canvas id="artifactchain" style="height:${Math.max(230,Math.min(380,140+(generations.length||1)*72))}px"></canvas><div id="artifactprobe">${empty?'GHOST SCAFFOLD · NO VERIFIED ARTIFACTS':'Hover or tap an artifact node to inspect verified hash lineage.'}</div></div>${exitDecisionPanel(report)}
  <div class="evidencegrid"><section><h3>Generation heads</h3>${generations.length?generations.map(gen=>`<div class="generationcard"><div><b>${esc(gen.streamId)}</b><small>generation ${esc(gen.runtimeGeneration)} · sequence ${esc(gen.highSequence)}</small></div><div class="typechips">${Object.entries(gen.artifactTypes||{}).map(([type,count])=>`<span style="--typecolor:${artifactTypeColor(type)}">${esc(type.replaceAll('-',' '))} · ${count}</span>`).join('')}</div></div>`).join(''):`<div class="evidencezero"><b>NO VERIFIED ARTIFACTS</b><p>The artifact mirror is empty. This is truthful first-run state: no sas stream, broker fact, or synthetic execution evidence is being claimed. The luminous chain above is a ghost scaffold until a verified sequence-zero artifact arrives.</p></div>`}</section>
  <section><h3>Integrity journal</h3>${events.length?`<div class="eventledger">${events.slice(-9).reverse().map(event=>`<div class="eventrow ${event.type}"><b>${esc(event.type)}</b><span>${esc(event.reason||event.method||'chain event')}</span><small>${esc(event.streamId||'mirror')} · seq ${event.sequence??'—'} · ${time(event.at)}</small></div>`).join('')}</div>`:`<div class="evidencezero small"><b>NO INTEGRITY EVENTS</b><p>No divergence, reconciliation, or generation transition has been recorded.</p></div>`}<div class="integritycounts"><span>${divergences.length} divergences observed</span><span>${reconciliations.length} verified reconciliations</span></div></section></div>
  </article>`
