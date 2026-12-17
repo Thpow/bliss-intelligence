@@ -111,7 +111,7 @@ form#steer .primary{width:auto;white-space:nowrap}
 .note{display:block;text-align:left;width:100%;margin-top:10px;padding:15px;overflow-wrap:anywhere}
 .note p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px}
 footer{padding:28px 0}
-dialog{color:inherit;background:var(--panel);border:1px solid #42595d;border-radius:15px;padding:30px;width:min(590px,94vw);max-height:88vh;position:relative}
+dialog{color:inherit;background:var(--panel);border:1px solid #42595d;border-radius:15px;padding:30px;width:min(590px,94vw);max-height:88vh;position:relative;overflow-x:hidden}dialog p,dialog code{overflow-wrap:anywhere}dialog code{word-break:break-all;white-space:normal}
 dialog::backdrop{background:#020809ba;backdrop-filter:blur(5px)}
 #close{position:absolute;right:15px;top:15px;z-index:2;padding:0 9px;font-size:22px}#detail h2{padding-right:38px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.7 "Segoe UI",sans-serif}
