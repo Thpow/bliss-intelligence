@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import os; os.chdir('bliss-agent-force'); print('files', os.listdir('.')[:20]); print(open('start-lanes.sh').read()[:3000] if os.path.exists('start-lanes.sh') else 'no start-lanes')"]}}
