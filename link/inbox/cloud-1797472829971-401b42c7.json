@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'subdued-cattle|devin' } | Select-Object ProcessId,Name,CommandLine | ConvertTo-Json -Depth 3"]}}
