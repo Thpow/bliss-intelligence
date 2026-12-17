@@ -1256,7 +1256,7 @@ function paintArtifactChain(canvas){
 }
 
 
-function sasTruthStrip(report){
+function sasTruthStrip(report,connector=null){
  const artifacts=report?.recentArtifacts||[]
  const totals={}
  for(const generation of report?.generations||[])for(const [type,count] of Object.entries(generation.artifactTypes||{}))totals[type]=(totals[type]||0)+count
@@ -1272,9 +1272,14 @@ function sasTruthStrip(report){
   if(generationDelta>0||(generationDelta===0&&(artifact.sequence||0)>(best.sequence||0)))return artifact
   return best
  },null)
- const health=unresolved?'fault':mirrored?'verified':'empty'
+ const writer=connector?.writerHealth
+ const endpoint=connector?.endpointHealth||{}
+ const integrityViolations=(endpoint.integrityViolations||0)+(endpoint.invalidLines||0)+(endpoint.orderingViolations||0)
+ const writerDegraded=!!writer&&((writer.dropped||0)>0||!!writer.lastError||(writer.enabled&&!writer.workerRunning)||integrityViolations>0)
+ const writerText=writer?writerDegraded?`writer degraded · ${writer.dropped||0} dropped`:`writer clean · ${writer.dropped||0} dropped`:connector?'writer health unavailable':'connector not loaded'
+ const health=unresolved||writerDegraded?'fault':mirrored?'verified':'empty'
  const typeRows=Object.entries(totals).filter(([,count])=>count).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([type,count])=>`<span><i></i>${esc(type.replace(/^broker-|artifact-/,''))} ${count}</span>`).join('')
- return `<section class="sastruthstrip ${health}"><div><small>SAS VERIFIED TRUTH SPINE</small><b>${mirrored} artifacts · ${active}/12 types</b><span>${unresolved?`${unresolved} unresolved divergence${unresolved===1?'':'s'} · evidence degraded`:mirrored?`latest gen ${latestGeneration??'—'} seq ${latest?.sequence??'—'} · hash-chain mirror active`:'no verified artifacts mirrored yet; empty is not operational proof'}</span></div><div class="sastruthtypes">${typeRows||'<span><i></i>awaiting first artifact</span>'}</div><a href="#evidence">OPEN EVIDENCE</a></section>`
+ return `<section class="sastruthstrip ${health}"><div><small>SAS VERIFIED TRUTH SPINE</small><b>${mirrored} artifacts · ${active}/12 types</b><span>${unresolved?`${unresolved} unresolved divergence${unresolved===1?'':'s'} · evidence degraded`:mirrored?`latest gen ${latestGeneration??'—'} seq ${latest?.sequence??'—'} · hash-chain mirror active · ${writerText}`:'no verified artifacts mirrored yet; empty is not operational proof'}</span></div><div class="sastruthtypes">${typeRows||'<span><i></i>awaiting first artifact</span>'}</div><a href="#evidence">OPEN EVIDENCE</a></section>`
 }
 
 function enginesView(){
@@ -1313,7 +1318,7 @@ function enginesView(){
  const verdictRows=(evidence.verdicts||[]).map(entry=>`<button class="evidenceverdict" data-entry="${esc(entry.id)}"><small>${time(entry.at)} · ${esc(entry.id.slice(0,10))}</small><span>${esc(entry.body)}</span></button>`).join('')
  const runner=evidence.runner||{};const runnerSummary=runner.lastScanAt?`continuous scan ${time(runner.lastScanAt)} · ${Object.keys(runner.datasets||{}).length} dataset hashes tracked`:'continuous scan armed'
  const evidencePanel=`<section class="evidencepanel"><div class="row"><h3>Evidence engine</h3><small>REAL DATASETS · WALK-FORWARD VERDICTS · NO SYNTHETIC FILLS</small></div><div class="evidencegrid">${datasetCards}</div><div class="evidenceverdicts">${verdictRows||'<small>No live Edge Lab verdict has been sealed yet.</small>'}</div><small>${esc(runnerSummary)} · unchanged datasets do not duplicate sealed verdicts</small></section>`
- return `<article class="enginesview"><div class="row"><h2>Profit-center engines</h2><small>HEALTH + GATE PROGRESS IN ONE LOOK</small></div>${sasTruthStrip(artifactMirrorData)}${missionPanel}${evidencePanel}<div class="enginegrid">${engines.map(engine=>`<section class="enginecard ${engine.state}"><div class="enginehead"><div><small>${esc(engine.centerId)} / ${esc(engine.engine)}</small><h3>${esc(engine.name)}</h3></div><div class="engineorb">${esc(engine.state.toUpperCase())}</div></div>
+ return `<article class="enginesview"><div class="row"><h2>Profit-center engines</h2><small>HEALTH + GATE PROGRESS IN ONE LOOK</small></div>${sasTruthStrip(artifactMirrorData,sasMirrorConnectorData)}${missionPanel}${evidencePanel}<div class="enginegrid">${engines.map(engine=>`<section class="enginecard ${engine.state}"><div class="enginehead"><div><small>${esc(engine.centerId)} / ${esc(engine.engine)}</small><h3>${esc(engine.name)}</h3></div><div class="engineorb">${esc(engine.state.toUpperCase())}</div></div>
  <div class="enginemain"><div class="enginedial" style="--p:${Math.round(engine.progress*360)}deg"><b>${Math.round(engine.progress*100)}%</b><small>GATE</small></div><div class="enginecopy"><b>${esc(engine.metric)}</b><p>${esc(engine.next)}</p><div class="enginemoney">${engine.pnlBuckets?.length?engine.pnlBuckets.map(bucket=>`<span>${esc(bucket.mode.toUpperCase())} ${esc(bucket.currency)} NET <em class="${bucket.net>=0?'up':'down'}">${usd(bucket.net)}</em></span>`).join(''):`<span>NET <em>${usd(0)}</em></span>`}</div></div></div>
  <div class="enginebar"><span style="transform:scaleX(${engine.progress})"></span></div><div class="engineoutlets">${engine.outlets.map(outlet=>`<div><b>${esc(outlet.name)}</b><small>${esc(outlet.status)} · ${esc(outlet.gate)}</small></div>`).join('')||'<small>No commercial outlet attached yet.</small>'}</div></section>`).join('')}</div></article>`
 }
