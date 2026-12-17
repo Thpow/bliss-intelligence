@@ -58,6 +58,10 @@ function save(path,data){
   writeFileSync(path+'.tmp',JSON.stringify(data))
   renameSync(path+'.tmp',path)
 }
+function runtimeJsonEvidence(path){
+ try{return {...read(path),evidenceState:'available'}}
+ catch(error){return {evidenceState:existsSync(path)?'unreadable':'missing'}}
+}
 const roles={
   Research:'Compare the archived geo catalyst with price evidence. Flag stale or missing data.',
   Strategy:'Critique trend performance, costs, benchmark and holdout evidence. Propose one next test.',
@@ -1002,6 +1006,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/plan-status')return res.end(JSON.stringify(missionStatusWithLiveEvidence()))
     if(req.method==='GET'&&path==='/quota')return res.end(JSON.stringify({quota:quotaSnapshot(),policy:'automatic pulse/sweep heartbeats only Mon–Fri 09:00–16:15 ET; daily unit cap with 70% alert; manual operator runs remain available within cap'}))
     if(req.method==='GET'&&path==='/quota-evidence')return res.end(JSON.stringify(quotaEvidence(loadQuota(quotaFile))))
+    if(req.method==='GET'&&path==='/worker-isolation-evidence')return res.end(JSON.stringify(runtimeJsonEvidence('runtime/m7-4-worker-isolation-evidence.json')))
     if(req.method==='GET'&&path==='/strata')return res.end(JSON.stringify(strataData()))
     if(req.method==='GET'&&path==='/attribution'){
       const db=openLedger('runtime/ledger.sqlite')
