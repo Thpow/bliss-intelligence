@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797551932524-ef9534c7",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "  \u001b[2m📋 Loaded env from C:\\Users\\thoma\\.omniroute\\.env\u001b[0m\n  \u001b[2m📋 Loaded env from C:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\.env\u001b[0m\n[\n  {\n    \"active\": \"●\",\n    \"name\": \"default\",\n    \"baseUrl\": \"http://localhost:20128\",\n    \"auth\": \"✗\",\n    \"scope\": \"\",\n    \"description\": \"\"\n  }\n]\n",
+  "err": "  \u001b[33m⚠ STORAGE_ENCRYPTION_KEY in C:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\.env is ignored, C:\\Users\\thoma\\.omniroute\\.env set it first\u001b[0m\n"
+ }
+}
