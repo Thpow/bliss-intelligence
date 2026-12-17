@@ -192,6 +192,7 @@ services:
       SAS_DESK_LATEST: /sas-desk-output/intelligence/latest.md
       SAS_ORDERS: /sas-desk-output/performance/orders.json
       SAS_DESK_PRODUCER_MINUTES: ${DESK_SYNC_LOOP_MINUTES:-1}
+      MINDSTREAM_INGEST_MS: ${MINDSTREAM_INGEST_MS:-30000}
       SAS_MIRROR_CONNECTOR: ${SAS_MIRROR_CONNECTOR:-0}
       SAS_MIRROR_SYNC_MS: ${SAS_MIRROR_SYNC_MS:-60000}
       PULSE_MS: ${PULSE_MS:-1800000}
