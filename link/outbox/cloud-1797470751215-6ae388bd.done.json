@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797470751215-6ae388bd",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "pr99-measurement-isolation-review-20261217\r\nsas-agentic-registry-entry-20261216\r\nsas-artifact-production-capture-plan-20261217\r\nsas-entry-rules-pure-20261216\r\nsas-entry-shadow-data-adapters-20261216\r\nsas-entry-shadow-phase3-20261216\r\nsas-hostile-rehearsal-design-20261217\r\nsas-postmerge-artifact-runtime-audit-20261216\r\nsas-pr87-fdbe-semantics-review-20261216\r\nsas-pr87-rereview-20261216\r\nsas-pr89-shadow-adapters-review-20261216\r\nsas-shadow-chain-adapter-20261216\r\nsas-shadow-input-truth-audit-20261217\r\nsas-theory-registry-persistence-20261216\r\nsas-theory-routes-cli-20261216\r\n---sizes\r\nsas-postmerge-artifact-runtime-audit-20261216 4 ['export.json', 'lane-report.md', 'patch.diff', 'repo']\r\nsas-pr87-fdbe-semantics-review-20261216 3 ['patch.diff', 'repo', 'report-20261216T151506Z.tmp']\r\nsas-pr87-rereview-20261216 5 ['export.json', 'lane-report.md', 'main-contract', 'repo', 'writer-out']\r\nsas-pr89-shadow-adapters-review-20261216 3 ['export.json', 'lane-report.md', 'repo']\r\nsas-shadow-chain-adapter-20261216 0 []\r\nsas-shadow-input-truth-audit-20261217 2 ['export.json', 'lane-report.md']\r\nsas-theory-registry-persistence-20261216 4 ['export.json', 'lane-report.md', 'patch.diff', 'repo']\r\nsas-theory-routes-cli-20261216 4 ['export.json', 'lane-report.md', 'patch.diff', 'repo']\r\n",
+  "err": ""
+ }
+}
