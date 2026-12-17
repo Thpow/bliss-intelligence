@@ -113,6 +113,47 @@ test('market evidence is curated with chain coverage and source freshness withou
  }finally{cleanup()}
 })
 
+test('policy versions are curated with registry facts and no raw payload copy',()=>{
+ const ownership=makeArtifact(0)
+ const policyPayload={
+  policyVersion:2,policyId:'desk-theory-T-FIXTURE',theoryId:'T-FIXTURE',
+  instrument:{underlying:'XLE',direction:'bearish',structure:{expiration:'2027-01-15',optionType:'put',legs:[{side:'buy',strike:'57.5'},{side:'sell',strike:'55'}]}},
+  validity:{validThrough:'2026-12-23T21:00:00Z',registryStateAtCapture:'armed',catalyst:{name:'inventory report'}},
+  triggers:[{type:'registry-trigger',rule:{kind:'level_break',level:'58.2',direction:'below',barMinutes:15,confirmations:2}}],
+  invalidation:{type:'close_above',level:'59.1'},
+  chainGates:[{field:'debit',comparator:'maximum',value:'0.8',sourceConstraint:'maxDebit'}],
+  portfolio:{constraints:{onFactorOverlap:'block'},factorTags:['energy'],confidence:'0.74',constraintCoverage:'fixture'},
+  lifecycle:{registryCreatedAt:'2026-12-16T13:00:00Z',registryVersionCreatedAt:'2026-12-16T14:30:00Z',previousPolicyHashState:'unavailableInCurrentRegistryRow'},
+  operator:{approvalRequired:null,approvedBy:'desk-operator',approvedAt:'2026-12-16T14:00:00Z',approvalSource:'fixture'},
+  createdAt:'2026-12-16T14:30:00Z',previousPolicyHash:null
+ }
+ const policyArtifact=next(ownership,{artifactType:'policy-version',payload:policyPayload})
+ policyArtifact.payloadHash=hash(policyPayload)
+ const {dir,cleanup}=tempMirror()
+ try{
+  assert.equal(ingestArtifact(dir,ownership).status,'appended')
+  assert.equal(ingestArtifact(dir,policyArtifact).status,'appended')
+  const snapshot=mirrorSnapshot(dir)
+  const preview=snapshot.recentArtifacts.find(artifact=>artifact.artifactType==='policy-version').payloadPreview
+  assert.equal(preview.policyId,'desk-theory-T-FIXTURE')
+  assert.equal(preview.policyVersion,2)
+  assert.equal(preview.underlying,'XLE')
+  assert.equal(preview.registryState,'armed')
+  assert.equal(preview.structureLegs,'buy 57.5 / sell 55')
+  assert.equal(preview.legCount,2)
+  assert.equal(preview.triggerKind,'level_break')
+  assert.equal(preview.triggerLevel,'58.2')
+  assert.equal(preview.invalidationType,'close_above')
+  assert.equal(preview.chainGateCount,1)
+  assert.equal(preview.confidence,'0.74')
+  assert.equal(preview.factorTags,'energy')
+  assert.equal(preview.approvedBy,'desk-operator')
+  assert.equal(Object.hasOwn(preview,'instrument'),false)
+  assert.equal(Object.hasOwn(preview,'payload'),false)
+  assert.equal(Object.hasOwn(snapshot.recentArtifacts[1],'payload'),false)
+ }finally{cleanup()}
+})
+
 test('semantic payload violations are rejected before persistence',()=>{
  const order=structuredClone(writerArtifacts.find(artifact=>artifact.artifactType==='order-intent'))
  delete order.payload.closeTargets
