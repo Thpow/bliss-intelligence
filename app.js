@@ -2326,7 +2326,7 @@ function letterPreviewPanel(){
   ['DRAFT SIZE',words,'words · operator review required']
  ].map(item=>`<div class="letterstat"><small>${item[0]}</small><b>${item[1]}</b><span>${item[2]}</span></div>`).join('')
  const flow=(sections.length?sections:['Evidence radar','Signal digest watch','Desk track record','Theory ledger']).slice(0,5).map((section,index)=>`<span><i>${index+1}</i>${esc(section)}</span>`).join('')
- return `<section class="letterpreviewpanel"><div class="row"><h3>Vigil Letter press proof</h3><small>${esc(letter.week||'UNTRACKED')} · DRAFT PREVIEW ONLY · PUBLICATION REQUIRES EXPLICIT OPERATOR APPROVAL</small></div><div class="letterstats">${sourceCards}</div><div class="letterflow">${flow}</div><div class="letterdraftwrap"><div class="letterdraft page">${markdown(markdownText||'*No letter preview available.*')}</div></div><div class="letterdisclaimer">${markdown(letter.disclaimer||'Draft unavailable; no publication authority is implied.')}</div></section>`
+ return `<section class="letterpreviewpanel"><div class="row"><h3>Vigil Letter press proof</h3><small>${esc(letter.week||'UNTRACKED')} · DRAFT PREVIEW ONLY · PUBLICATION REQUIRES EXPLICIT OPERATOR APPROVAL</small></div><div class="letterstats">${sourceCards}</div><div class="letteractions"><button class="tag layer on" data-letter-file="1">File publish-review request</button><span>Creates an approval-inbox item only; it never sends, publishes, spends, or trades.</span></div><div class="letterflow">${flow}</div><div class="letterdraftwrap"><div class="letterdraft page">${markdown(markdownText||'*No letter preview available.*')}</div></div><div class="letterdisclaimer">${markdown(letter.disclaimer||'Draft unavailable; no publication authority is implied.')}</div></section>`
 }
 
 function outletsView(){
@@ -2891,6 +2891,11 @@ document.onclick=e=>{
   }
   if(b.reviewCite)api(`corpus-entry/${encodeURIComponent(b.reviewCite)}`).then(({entry})=>{
    if(entry)modal(`<h2>Sealed business-review citation</h2><small>${time(entry.at)} · corpus entry ${esc(entry.id)}</small><pre>${esc(entry.body)}</pre><small>${esc((entry.sourceRefs||[]).join(' · '))}</small><p class="payloadnote">Read-only verified memory evidence. This citation does not authorize any action.</p>`)
+  }).catch(error)
+  if(b.letterFile)api('letter/file',{force:true}).then(result=>{
+   const approval=result.approval
+   modal(`<h2>${result.created?'Vigil publish review filed':'Vigil publish review already exists'}</h2><small>${esc(approval?.title||letterPreviewData?.week||'Vigil Letter')} · approval-gated publication boundary</small><p>${result.created?'The current draft was filed into the approval inbox as a publish-review request.':'A non-expired approval request for this week already exists, so the request was deduped rather than duplicated.'} No send, publication, spend, or trade occurred.</p><div class="approvalmeta"><span>status ${esc(approval?.status||'unknown')}</span><span>autoSend false</span><span>action ${esc(approval?.actionRef||'unavailable')}</span></div><p class="payloadnote">Review the exact markdown in Approvals before any publication decision.</p>`)
+   load(false)
   }).catch(error)
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
   if(b.outlet)outletMission(b.outlet)
