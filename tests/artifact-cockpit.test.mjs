@@ -6,7 +6,7 @@ test('artifact evidence cockpit is routed, loaded, and truthfully empty-state aw
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  const index=readFileSync(new URL('../index.html',import.meta.url),'utf8')
  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
- for(const needle of ["evidence:'Evidence'",'artifactMirrorData',`api('artifact-mirror')`,'function evidenceView','function paintArtifactChain','GHOST HASH CHAIN','NO VERIFIED ARTIFACTS','no broker truth claimed','Math.min(86,(bottom-top)/(laneList.length-1))'])assert.ok(app.includes(needle),needle)
+ for(const needle of ["evidence:'Evidence'",'artifactMirrorData',`api('artifact-mirror')`,'function evidenceView','function paintArtifactChain','new in last sync','mirrored total','duplicates skipped','GHOST HASH CHAIN','NO VERIFIED ARTIFACTS','no broker truth claimed','Math.min(86,(bottom-top)/(laneList.length-1))'])assert.ok(app.includes(needle),needle)
  assert.ok(index.includes('data-view="Evidence"'),'evidence nav route')
  assert.ok(server.includes("path==='/artifact-mirror'"),'artifact mirror endpoint')
  assert.ok(server.includes('mirrorSnapshot'),'endpoint uses verified mirror snapshot')
