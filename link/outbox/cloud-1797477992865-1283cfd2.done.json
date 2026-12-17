@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797477992865-1283cfd2",
+ "ok": true,
+ "result": {
+  "code": 1,
+  "out": "",
+  "err": "  File \"<string>\", line 1\r\n    import os,urllib.error,urllib.request; p='sas-geo-intelligence/server.log'; print(open(p,errors='replace').read()[-1600:] if os.path.exists(p) else 'missing');\\n\r\n                                                                                                                                                                    ^\r\nSyntaxError: unexpected character after line continuation character\r\n"
+ }
+}
