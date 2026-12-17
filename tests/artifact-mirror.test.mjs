@@ -113,6 +113,47 @@ test('market evidence is curated with chain coverage and source freshness withou
  }finally{cleanup()}
 })
 
+test('broker position artifacts are curated with coverage truth and no raw payload copy',()=>{
+ const ownership=makeArtifact(0)
+ const legs=[
+  {brokerLegId:'leg-long',expiration:'2027-01-15',optionInstrumentId:'opt-long',optionType:'put',quantity:'0',ratio:1,side:'buy',strike:'57.5'},
+  {brokerLegId:'leg-short',expiration:'2027-01-15',optionInstrumentId:'opt-short',optionType:'put',quantity:'0',ratio:1,side:'sell',strike:'55'}
+ ]
+ const instancePayload={positionInstanceId:'posinst-fixture',accountFingerprint:'fixture-account-fingerprint',status:'closed',structure:'debit_put_vertical',underlying:'XLE',groupId:null,openingOrderIds:['open-spread'],closingOrderIds:['close-spread'],legs,units:'0',costBasisPerUnit:null,costBasisTotal:'0',multiplier:100,origin:'desk',openingAttribution:'unknown',managementAttribution:'unknown',policyId:null,decisionId:null,openedAt:'2026-12-15T14:00:00Z',closedAt:'2026-12-15T15:00:00Z',disappearanceClosure:null,supersedesPositionInstanceId:null,projectionRevision:0,unknowns:['costBasisPerUnit','managementAttribution','openingAttribution']}
+ const observedPosition={optionInstrumentId:'opt-long',chainId:null,chainSymbol:'XLE',positionType:'long',quantity:'1',pendingExpirationQuantity:null,pendingAssignmentQuantity:null,pendingExerciseQuantity:null,pendingSellQuantity:null,pendingBuyQuantity:null,intradayAverageOpenPrice:null,intradayQuantity:null,averagePrice:'163',tradeValueMultiplier:100,expiration:'2027-01-15',openedAt:'2026-12-15T14:00:00Z',rawPositionHash:'e'.repeat(64),unknowns:['intradayQuantity','pendingSellQuantity']}
+ const observationPayload={broker:'robinhood',accountFingerprint:'fixture-account-fingerprint',source:'poll',retrievedAt:'2026-12-17T16:37:28Z',coverage:{state:'complete',requestedNonzero:true,returnedPositionCount:1,truncated:false,nextCursor:null,unknowns:[]},positions:[observedPosition],rawResponseHash:'f'.repeat(64),unknowns:[]}
+ const {dir,cleanup}=tempMirror()
+ try{
+  let previous=ownership
+  assert.equal(ingestArtifact(dir,previous).status,'appended')
+  for(const [artifactType,payload] of [['broker-position-instance',instancePayload],['broker-position-observation',observationPayload]]){
+   const artifact=next(previous,{artifactType,payload})
+   artifact.payloadHash=hash(payload)
+   assert.equal(ingestArtifact(dir,artifact).status,'appended')
+   previous=artifact
+  }
+  const snapshot=mirrorSnapshot(dir)
+  const instance=snapshot.recentArtifacts.find(artifact=>artifact.artifactType==='broker-position-instance').payloadPreview
+  assert.equal(instance.positionInstanceId,'posinst-fixture')
+  assert.equal(instance.status,'closed')
+  assert.equal(instance.structure,'debit_put_vertical')
+  assert.equal(instance.openingOrderCount,1)
+  assert.equal(instance.closingOrderCount,1)
+  assert.equal(instance.legCount,2)
+  assert.equal(instance.unknownCount,3)
+  const observation=snapshot.recentArtifacts.find(artifact=>artifact.artifactType==='broker-position-observation').payloadPreview
+  assert.equal(observation.coverageState,'complete')
+  assert.equal(observation.returnedPositionCount,1)
+  assert.equal(observation.positionCount,1)
+  assert.equal(observation.coverageTruncated,false)
+  assert.equal(observation.positionRows,'XLE 1 long 2027-01-15')
+  assert.equal(observation.positionUnknownCount,2)
+  assert.equal(Object.hasOwn(instance,'legs'),false)
+  assert.equal(Object.hasOwn(observation,'positions'),false)
+  assert.equal(Object.hasOwn(snapshot.recentArtifacts[1],'payload'),false)
+ }finally{cleanup()}
+})
+
 test('execution order artifacts are curated with lineage facts and no raw payload copy',()=>{
  const ownership=makeArtifact(0)
  const legs=[
