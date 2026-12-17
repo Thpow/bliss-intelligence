@@ -24,7 +24,7 @@ export const visualViews=[
  {id:'agents',hash:'agents',title:'Agent fleet',need:['Agent activity','3 slots','runs']},
  {id:'markets',hash:'markets',title:'Market lab',need:['Simulated fills','Geo Intelligence','BACKTEST']},
  {id:'memory',hash:'memory',title:'Memory vault',need:['FILE EXPLORER','LOCAL GRAPH','Backlinks']},
- {id:'evidence',hash:'evidence',title:'Artifact evidence',need:['Artifact evidence','HASH CHAIN','NO VERIFIED ARTIFACTS']}
+ {id:'evidence',hash:'evidence',title:'Artifact evidence',need:['Artifact evidence','HASH CHAIN','NO VERIFIED ARTIFACTS','NO RECENT VERIFIED EXIT DECISIONS']}
 ]
 
 
