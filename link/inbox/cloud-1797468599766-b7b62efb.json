@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "bliss-agent-force/setup_shadow_audit_lanes.py"]}}
