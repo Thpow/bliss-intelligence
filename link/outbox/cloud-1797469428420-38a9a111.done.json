@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797469428420-38a9a111",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "{\r\n  \"sas-shadow-input-truth-audit-20261217\": {\r\n    \"lastElapsedSeconds\": 510.4,\r\n    \"lastReport\": \"C:\\\\Users\\\\thoma\\\\Documents\\\\wolc\\\\bliss-agent-force\\\\reports\\\\sas-shadow-input-truth-audit-20261217\\\\20261217T005423Z-initial.md\",\r\n    \"lastStatus\": \"completed\",\r\n    \"lastTurnAt\": \"2026-12-17T01:02:53+00:00\",\r\n    \"sessionId\": \"hallowed-passbook\",\r\n    \"turns\": 1\r\n  },\r\n  \"sas-hostile-rehearsal-design-20261217\": null,\r\n  \"sas-artifact-production-capture-plan-20261217\": {\r\n    \"lastElapsedSeconds\": 337.8,\r\n    \"lastReport\": \"C:\\\\Users\\\\thoma\\\\Documents\\\\wolc\\\\bliss-agent-force\\\\reports\\\\sas-artifact-production-capture-plan-20261217\\\\20261217T005423Z-initial.md\",\r\n    \"lastStatus\": \"completed\",\r\n    \"lastTurnAt\": \"2026-12-17T01:00:01+00:00\",\r\n    \"sessionId\": \"clarity-mayflower\",\r\n    \"turns\": 1\r\n  }\r\n}\r\n",
+  "err": ""
+ }
+}
