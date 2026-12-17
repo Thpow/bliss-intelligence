@@ -105,7 +105,7 @@ async function load(force=true){
     if(view==='Mind'||view==='Memory')next.notes=(await api('notes-full')).notes
     if(view==='Brain'||view==='Workspace')brain=await api('brain')
     costs=costsResult
-    if(view==='Overview')[brainInfo,artifactMirrorData,sasMirrorConnectorData]=await Promise.all([api('brain-summary'),api('artifact-mirror'),api('sas-mirror-connector')])
+    if(view==='Overview')[brainInfo,artifactMirrorData,sasMirrorConnectorData,trackRecordData]=await Promise.all([api('brain-summary'),api('artifact-mirror'),api('sas-mirror-connector'),api('track-record')])
     if(view==='Atlas')atlasAlertData=atlasAlertsResult
     if(view==='Strata')strataJournal=await api('strata')
     if(view==='Mindstream')[mindstreamData,mindstreamIngestData]=await Promise.all([api('mindstream'),api('mindstream-ingest')])
@@ -372,12 +372,15 @@ function operatingLoop(){
   const graded=state.jobs.filter(j=>j.grade)
   const meanGrade=graded.length?(graded.reduce((sum,j)=>sum+j.grade.score,0)/graded.length).toFixed(1):'--'
   const total=mode=>pnlBoard?.totals?.find(row=>row.mode===mode&&row.currency==='USD')||{}
+  const trackSummary=trackRecordData?.attribution?.summary
+  const liveNet=trackSummary?trackSummary.netPnlUsd??0:total('live').net??0
+  const liveDetail=trackSummary?`${trackSummary.unverifiedCount??0} unverified trips · mean ${trackSummary.meanR??'—'}R`:`${usd(total('paper').net??0)} paper`
   const pulseFresh=state.pulse?.lastRun&&Date.now()-new Date(state.pulse.lastRun)<4e6
   const steps=[
     ['01','SENSE','Signals enter',`${state.pulse?.newCount??0} new`,state.pulse?.topic||'pulse idle','Mindstream',pulseFresh?'mint':'dim'],
     ['02','REMEMBER','Evidence is sealed',`${brainInfo?.count??state.notes.length} sealed`,`${graph.nodes.length} graph nodes`,'Brain','mint'],
     ['03','DECIDE','Graded agents act',`${state.jobs.filter(active).length} active`,`mean grade ${meanGrade}/10`,'Agents',state.jobs.some(active)?'mint':'dim'],
-    ['04','PROVE','Ledger separates truth',`${usd(total('live').net??0)} live`,`${usd(total('paper').net??0)} paper`,'Pnl',(total('live').net??0)<0?'negative':'mint'],
+    ['04','PROVE','Ledger separates truth',`${usd(liveNet)} live`,liveDetail,'Pnl',liveNet<0?'negative':trackSummary?.unverifiedCount?'gold':'mint'],
     ['05','ALLOCATE','Capital follows gates',`${state.quota?.unitsUsed??0}/${state.quota?.dailyUnitCap??40} units`,'approval-gated scale','Engines',state.quota?.alert?'gold':'mint']
   ]
   return `<article class="systemloop"><div class="row loophead"><div><h2>Operating loop</h2><small>MEMORY BEFORE AUTOMATION · EVIDENCE BEFORE DISTRIBUTION · SAFETY BEFORE SCALE</small></div><span class="tag">END-TO-END PURPOSE</span></div>${sasTruthStrip(artifactMirrorData,sasMirrorConnectorData)}${loopConstellation(steps)}<div class="loopgrid">
