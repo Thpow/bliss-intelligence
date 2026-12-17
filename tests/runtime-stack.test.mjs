@@ -221,6 +221,13 @@ test('source constellation activation uses signed wwv service routes',()=>{
  assert.match(server,/api\/service\/data-sources\/\$\{encodeURIComponent\(data\.id\)\}\/activate/)
 })
 
+test('compose exposes explicit local artifact evidence opt-ins disabled by default',()=>{
+ const compose=readFileSync(new URL('../infra/docker-compose.yml',import.meta.url),'utf8')
+ const example=readFileSync(new URL('../infra/stack.env.example',import.meta.url),'utf8')
+ for(const needle of ['WWV_ARTIFACT_WRITER: ${WWV_ARTIFACT_WRITER:-0}','WWV_ARTIFACT_STREAM_PATH: ${WWV_ARTIFACT_STREAM_PATH:-/app/runtime/artifact-stream.jsonl}','SAS_MIRROR_CONNECTOR: ${SAS_MIRROR_CONNECTOR:-0}','SAS_MIRROR_SYNC_MS: ${SAS_MIRROR_SYNC_MS:-60000}'])assert.ok(compose.includes(needle),needle)
+ for(const needle of ['WWV_ARTIFACT_WRITER=0','SAS_MIRROR_CONNECTOR=0','never use this','production writer capture'])assert.ok(example.includes(needle),needle)
+})
+
 test('stack launcher recovers required env from existing containers without printing secrets',()=>{
  const script=readFileSync(new URL('../infra/stack.sh',import.meta.url),'utf8')
  assert.ok(script.includes('recover_required_env'))
