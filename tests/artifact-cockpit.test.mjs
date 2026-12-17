@@ -30,5 +30,5 @@ test('artifact chain flags unresolved divergences even when no artifacts are pre
 
 test('artifact evidence cockpit has luminous reduced-motion-safe presentation',()=>{
  const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
- for(const needle of ['.evidenceview','#artifactchain','evidencescan','@media(prefers-reduced-motion:reduce){.evidencehero:before{animation:none}}','.generationcard','.eventrow.divergence'])assert.ok(css.includes(needle),needle)
+ for(const needle of ['.evidenceview','#artifactchain','evidencescan','@media(prefers-reduced-motion:reduce){.evidencehero:before{animation:none}}','.generationcard','.eventrow.divergence','dialog p,dialog code{overflow-wrap:anywhere}','dialog code{word-break:break-all'])assert.ok(css.includes(needle),needle)
 })
