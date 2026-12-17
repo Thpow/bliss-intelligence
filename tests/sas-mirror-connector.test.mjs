@@ -30,7 +30,7 @@ function chainHash(artifact){
 const first=makeArtifact(0)
 const second=makeArtifact(1,chainHash(first),{artifactType:'broker-order-transition',payload:payloadFor('broker-order-transition')})
 const third=makeArtifact(2,chainHash(second),{artifactType:'broker-position-observation',payload:payloadFor('broker-position-observation')})
-const shadowFixtureBody={measurement:{inputMeasurementCoverageRatio:.95,inputCapturedCoverageRatio:.75,sparseCoverageDates:['2026-12-01'],unmeasuredDates:['2026-12-02'],inputCoverage:[{theoryId:'T1',inputKind:'market',expectedCompletedDays:20,measuredDays:19,capturedDays:15,unmeasuredDays:1,measurementCoverageRatio:.95,capturedCoverageRatio:.75,measurementSufficient:true,capturedSufficient:true}]},rungOneDataGate:{hiddenGateReady:false,inputCoverageSufficient:true,theoryCoverageSufficient:false,dataLayerReady:false,zeroEvaluableRatio:.25}}
+const shadowFixtureBody={measurement:{inputMeasurementCoverageRatio:.95,inputCapturedCoverageRatio:.75,sparseCoverageDates:['2026-12-01'],unmeasuredDates:['2026-12-02'],inputCoverage:[{theoryId:'T1',inputKind:'market',expectedCompletedDays:20,measuredDays:19,capturedDays:15,unmeasuredDays:1,measurementCoverageRatio:.95,capturedCoverageRatio:.75,measurementSufficient:true,capturedSufficient:true}]},rungOneDataGate:{hiddenGateReady:false,inputCoverageSufficient:true,theoryCoverageSufficient:false,dataLayerReady:false,zeroEvaluableRatio:.25},runtimeHealth:{schemaVersion:1,scope:'current-runtime',status:'degraded',currentlyDegraded:false,coverageLossObserved:true,degraded:true,cyclesStarted:64,cyclesCompleted:64,cycleFailures:0,cycleConsecutiveFailures:0,lastCycleErrorKind:null,lastCycleFailureAt:null,overlapSkips:0,decisionEventsInserted:1,decisionDuplicates:63,decisionWriteFailures:0,decisionWriteConsecutiveFailures:0,lastDecisionWriteErrorKind:null,lastDecisionWriteFailureAt:null,measurementObservationsEnqueued:17,measurementObservationsWritten:17,measurementObservationsDroppedFull:47,measurementObservationsDroppedClosed:0,measurementWriteFailures:0,measurementWriteConsecutiveFailures:0,lastMeasurementWriteErrorKind:null,lastMeasurementWriteFailureAt:null}}
 function workspace(t){
  const root=mkdtempSync(join(tmpdir(),'sas-mirror-connector-'))
  t.after(()=>rmSync(root,{recursive:true,force:true}))
@@ -63,7 +63,10 @@ test('opt-in connector replicates verified artifacts and shadow gate without exp
  assert.equal(result.state,'ok')
  assert.equal(result.totals.appended,3)
  assert.equal(highWater(space.mirrorDir)[0].sequence,2)
- assert.equal(shadowDataGateSnapshot(space.shadowFixture).state,'fixture')
+ const gateSnapshot=shadowDataGateSnapshot(space.shadowFixture)
+ assert.equal(gateSnapshot.state,'fixture')
+ assert.equal(gateSnapshot.data.runtimeHealth.measurementObservationsDroppedFull,47)
+ assert.equal(gateSnapshot.data.runtimeHealth.decisionDuplicates,63)
  assert.equal(calls.filter(call=>call.options.method&&call.options.method!=='GET').length,0)
  verifiedServiceHeaders(calls)
  assert.ok(calls[0].url.includes('/api/service/artifact/stream?limit=1'))

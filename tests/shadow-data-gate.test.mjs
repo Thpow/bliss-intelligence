@@ -6,6 +6,7 @@ import {join} from 'node:path'
 import {shadowDataGateSnapshot} from '../corpus/shadow-data-gate.mjs'
 
 const coverageRow={theoryId:'T1',inputKind:'market',expectedCompletedDays:20,measuredDays:19,capturedDays:15,unmeasuredDays:1,measurementCoverageRatio:.95,capturedCoverageRatio:.75,measurementSufficient:true,capturedSufficient:true}
+const runtimeHealth={schemaVersion:1,scope:'current-runtime',status:'degraded',currentlyDegraded:false,coverageLossObserved:true,degraded:true,cyclesStarted:64,cyclesCompleted:64,cycleFailures:0,cycleConsecutiveFailures:0,lastCycleErrorKind:null,lastCycleFailureAt:null,overlapSkips:0,decisionEventsInserted:1,decisionDuplicates:63,decisionWriteFailures:0,decisionWriteConsecutiveFailures:0,lastDecisionWriteErrorKind:null,lastDecisionWriteFailureAt:null,measurementObservationsEnqueued:17,measurementObservationsWritten:17,measurementObservationsDroppedFull:47,measurementObservationsDroppedClosed:0,measurementWriteFailures:0,measurementWriteConsecutiveFailures:0,lastMeasurementWriteErrorKind:null,lastMeasurementWriteFailureAt:null}
 const fixture={measurement:{inputMeasurementCoverageRatio:.95,inputCapturedCoverageRatio:.75,sparseCoverageDates:['2026-12-01'],unmeasuredDates:['2026-12-02'],inputCoverage:[coverageRow]},rungOneDataGate:{hiddenGateReady:false,inputCoverageSufficient:true,theoryCoverageSufficient:false,dataLayerReady:false,zeroEvaluableRatio:.25}}
 function temp(t){const dir=mkdtempSync(join(tmpdir(),'shadow-gate-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));return join(dir,'fixture.json')}
 
@@ -16,6 +17,7 @@ test('shadow data gate fixture is projected, bounded, and explicitly fixture onl
  assert.equal(result.state,'fixture');assert.equal(result.source,'fixture')
  assert.deepEqual(result.data.measurement,fixture.measurement)
  assert.deepEqual(result.data.rungOneDataGate,fixture.rungOneDataGate)
+ assert.equal(result.data.runtimeHealth,null)
  writeFileSync(file,JSON.stringify({...fixture,measurement:{...fixture.measurement,inputMeasurementCoverageRatio:2}}))
  assert.equal(shadowDataGateSnapshot(file,{now}).state,'unavailable')
  writeFileSync(file,JSON.stringify({...fixture,measurement:{...fixture.measurement,inputCoverage:[{date:'wrong-shape',coverageRatio:.5}]}}))
@@ -28,6 +30,21 @@ test('null zero-evaluable ratio is truthful unknown, not malformed readiness',t=
  const result=shadowDataGateSnapshot(file,{now})
  assert.equal(result.state,'fixture')
  assert.equal(result.data.rungOneDataGate.zeroEvaluableRatio,null)
+})
+
+test('current runtime health is preserved when valid and malformed health invalidates the fixture',t=>{
+ const file=temp(t),now=Date.now()
+ writeFileSync(file,JSON.stringify({...fixture,runtimeHealth}))
+ const result=shadowDataGateSnapshot(file,{now})
+ assert.equal(result.state,'fixture')
+ assert.deepEqual(result.data.runtimeHealth,runtimeHealth)
+ assert.equal(result.data.runtimeHealth.measurementObservationsDroppedFull,47)
+ writeFileSync(file,JSON.stringify({...fixture,runtimeHealth:{...runtimeHealth,measurementObservationsDroppedFull:-1}}))
+ assert.equal(shadowDataGateSnapshot(file,{now}).state,'unavailable')
+ writeFileSync(file,JSON.stringify({...fixture,runtimeHealth:{...runtimeHealth,status:'healthy'}}))
+ assert.equal(shadowDataGateSnapshot(file,{now}).state,'unavailable')
+ writeFileSync(file,JSON.stringify({...fixture,runtimeHealth:{...runtimeHealth,lastMeasurementWriteFailureAt:'not-a-time'}}))
+ assert.equal(shadowDataGateSnapshot(file,{now}).state,'unavailable')
 })
 
 test('missing, malformed, and old fixture states are never reported as ready',t=>{
@@ -50,6 +67,6 @@ test('oversize fixture input is unavailable rather than read into the cockpit',t
 test('evidence cockpit renders fixture-only shadow gate truth with unavailable and stale labels',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
- for(const needle of ['shadowDataGatePanel','inputMeasurementCoverageRatio','inputCapturedCoverageRatio','sparseCoverageDates','unmeasuredDates','inputCoverage','hiddenGateReady','inputCoverageSufficient','theoryCoverageSufficient','dataLayerReady','zeroEvaluableRatio','FIXTURE ONLY','UNAVAILABLE','STALE FIXTURE','NO LIVE BROKER READINESS CLAIM','sasConnectorBridge','connectorbridge','hash-chain replication','read-only projection'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['shadowDataGatePanel','inputMeasurementCoverageRatio','inputCapturedCoverageRatio','sparseCoverageDates','unmeasuredDates','inputCoverage','hiddenGateReady','inputCoverageSufficient','theoryCoverageSufficient','dataLayerReady','zeroEvaluableRatio','FIXTURE ONLY','UNAVAILABLE','STALE FIXTURE','NO LIVE BROKER READINESS CLAIM','sasConnectorBridge','connectorbridge','hash-chain replication','read-only projection','shadowRuntimeHealthPanel','runtimehealth','loud queue drops','coverage loss observed','current-runtime counters'])assert.ok(app.includes(needle),needle)
  assert.ok(server.includes("path==='/sas-shadow-data-gate'"))
 })
