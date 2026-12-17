@@ -119,7 +119,7 @@ async function load(force=true){
     if(view==='Agents')workerIsolationData=await api('worker-isolation-evidence')
     if(view==='Overview'||view==='Pnl')pnlBoard=await api('pnl')
     if(view==='Outlets')letterPreviewData=await api('letter/preview')
-    if(view==='Approvals')approvalInbox=await api('approvals')
+    if(view==='Approvals')[approvalInbox,missionPlanData]=await Promise.all([api('approvals'),api('plan-status')])
     if(view==='Evidence')[artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,planEvidenceData]=await Promise.all([api('artifact-mirror'),api('sas-shadow-data-gate'),api('sas-mirror-connector'),api('plan-evidence')])
     const fingerprintState=(view==='Atlas'||view==='Earth')?{desk:atlasFingerprint(next.desk),notes:next.notes,market:next.market}:next
     const fingerprint=stableJson({view,state:fingerprintState,costs:(view==='Atlas'||view==='Earth')?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts,skipDiagnostics:atlasAlertData.ingest?.ingest?.skipped}:null,pipeline,budgetGate,pnlBoard,trackRecord:trackRecordData?{generatedAt:trackRecordData.generatedAt,summary:trackRecordData.attribution?.summary}:null,expectancy:expectancyData?.verdicts,businessReview:businessReviewData?{month:businessReviewData.month,recommendations:businessReviewData.recommendations}:null,letterPreview:letterPreviewData?{week:letterPreviewData.week,generatedAt:letterPreviewData.generatedAt,sources:letterPreviewData.sources}:null,approvalInbox,shadowDataGate:shadowDataGateData?{state:shadowDataGateData.state,data:shadowDataGateData.data}:null,sasMirrorConnector:sasMirrorConnectorData?{state:sasMirrorConnectorData.state,lastSuccess:sasMirrorConnectorData.lastSuccess,lastError:sasMirrorConnectorData.lastError,totals:sasMirrorConnectorData.totals}:null,missionPlan:missionPlanData?{completed:missionPlanData.completed,total:missionPlanData.total,tasks:missionPlanData.tasks?.map(task=>[task.id,task.status])}:null,artifactMirror:artifactMirrorData?{artifactCount:artifactMirrorData.artifactCount,unresolvedDivergences:artifactMirrorData.unresolvedDivergences,highWater:artifactMirrorData.highWater,recentArtifacts:artifactMirrorData.recentArtifacts?.length,recentEvents:artifactMirrorData.recentEvents?.length}:null})
@@ -1606,6 +1606,41 @@ function budgetView(){
    <div class="budgetgrid">${centers.map(([center,value])=>Object.entries(value.modes).map(([mode,data])=>modeCard(center,mode,data)).join('')).join('')}</div>
    <small>Usage sums same-day cap-consuming buy orders directly from the unified ledger; cancelled, failed and rejected rows do not consume budget. Skipped count is computed from filter-rejection orders.</small></article>`
 }
+function operatorDecisionPanel(){
+ const tasks=(missionPlanData?.tasks||[]).filter(task=>task.status==='human_required')
+ const guidance={
+  'M2.1':{
+   headline:'Choose the always-on host',
+   stakes:'Agents supervise; they never host critical loops. This is the root blocker for production restart, watchdog paging, Slack auth and always-on capture.',
+   actions:['Choose a small VPS or always-on VM; record only the nonsecret provider/host identifier.','Create a secrets-manager entry outside chat and files.','Load Slack, database, service-signing and any broker credentials directly into that manager.','Send the nonsecret host/secrets inventory to the mailbox so M2.2 can be validated against real production.'],
+   boundary:'Never paste secret values into chat, tickets, files or this cockpit.'
+  },
+  'M5.5':{
+   headline:'Connect revenue accounts',
+   stakes:'Revenue outlets cannot move from proof to operator-approved publication until payment, newsletter and storefront accounts exist.',
+   actions:['Create or confirm the payment, newsletter and storefront accounts you intend to use.','Store only scoped keys in the secrets manager; broad banking or account-owner credentials do not belong there.','Record nonsecret account types and key names in the mailbox.'],
+   boundary:'No account creation, paid plan, publication or spend is authorized by this panel.'
+  },
+  'M6.4':{
+   headline:'Decide desk scaling only from positive expectancy',
+   stakes:'Clamp raises and Kalshi micro-live are irreversible economic authority; current positive-expectancy candidates must exist before any raise is even reviewable.',
+   actions:['Review the P&L expectancy evidence and any approval-only scale-review recommendations.','If a candidate is genuinely positive, write the exact new cap/clamp and expiry in the mailbox.','Require a kill-switch test after the written change before any scale-up is treated as active.'],
+   boundary:'Absence of promotable candidates means no scale decision should be approved; negative or unverified evidence never justifies a clamp raise.'
+  },
+  'M6.5':{
+   headline:'Decide the ELv2 lane',
+   stakes:'wwv is Elastic License 2.0: Atlas Alerts cannot become a hosted third-party service until this decision is recorded.',
+   actions:['Choose either commercial-license outreach or strictly internal/self-hosted wwv use.','Record the decision in the corpus Decisions log before any external Atlas Alert launch.','If keeping wwv internal, keep Atlas Alerts clean-room derived-alerts only and launch first with redistributable public-domain sources.'],
+   boundary:'This panel is not legal advice and does not launch, license, redistribute or expose wwv as a managed service.'
+  }
+ }
+ if(!tasks.length)return `<section class="operatordecisions resolved"><div class="row"><h3>Operator decision rail</h3><small>NO HUMAN-REQUIRED MASTER-PLAN GATES OPEN</small></div><p>All currently loaded master-plan gates are agent-actionable or complete. This panel remains a truthful negative state, not a claim that production is finished.</p></section>`
+ const cards=tasks.map(task=>{
+  const guide=guidance[task.id]||{headline:'Operator decision required',stakes:task.title,actions:[task.accept||'Record the exact operator decision in the mailbox.'],boundary:'No agent authority is implied.'}
+  return `<details class="decisioncard" id="decision-${esc(task.id)}"><summary><span class="decisionid">${esc(task.id)}</span><b>${esc(guide.headline)}</b><small>${esc(task.title)}</small></summary><div class="decisionbody"><p>${esc(guide.stakes)}</p><ol>${guide.actions.map(action=>`<li>${esc(action)}</li>`).join('')}</ol><div class="decisionaccept"><small>ACCEPTANCE</small><span>${esc(task.accept||'Written operator decision recorded.')}</span></div><p class="decisionboundary">${esc(guide.boundary)}</p></div></details>`
+ }).join('')
+ return `<section class="operatordecisions"><div class="row"><h3>Operator decision rail</h3><small>${tasks.length} HUMAN-REQUIRED MASTER-PLAN GATES · INPUTS PREPARED · NO AUTONOMOUS AUTHORITY</small></div><div class="decisionrail">${cards}</div><small>These cards are prepared decision inputs, not legal advice, account creation, production access, spend approval, publication approval, clamp approval or trading authority.</small></section>`
+}
 function approvalView(){
   const items=[...approvalInbox?.approvals||[]].sort((a,b)=>b.requestedAt.localeCompare(a.requestedAt))
   const counts=items.reduce((out,item)=>(out[item.status]=(out[item.status]||0)+1,out),{})
@@ -1628,6 +1663,7 @@ function approvalView(){
   const gateZero=items.length?'':`<section class="approvalzero"><div class="approvalgate"><i></i><i></i><b>GATE<br>CLOSED</b><span style="--a:0">REQUEST</span><span style="--a:90deg">OPERATOR</span><span style="--a:180deg">SEAL</span><span style="--a:270deg">EXECUTE</span></div><div><h3>Protected-action gate idle</h3><p>No approval is waiting. This is a truthful closed gate, not missing telemetry: live orders, publishes and clamp changes cannot execute until a signed human decision is sealed into the corpus.</p><div class="approvalchain"><span>PROPOSE</span><i></i><span>HUMAN SIGN</span><i></i><span>SEAL PROOF</span><i></i><span>EXECUTE ONCE</span></div></div></section>`
   return `<article class="stack approvalview"><div class="row"><h2>Approval inbox</h2><small>30-MINUTE EXPIRY &middot; EVERY DECISION SEALED IN CORPUS</small></div>
    <div class="approvalsummary">${['pending','approved','rejected','expired'].map(status=>`<section><small>${status.toUpperCase()}</small><b>${counts[status]||0}</b></section>`).join('')}</div>
+   ${operatorDecisionPanel()}
    ${gateZero}
    <div class="approvallist">${items.map(card).join('')}</div>
    <form id="approvalrequest" class="approvalform"><h3>Request approval</h3><div><label>Kind<select name="kind"><option>live-order</option><option>publish</option><option>clamp-change</option></select></label><label>Action reference<input name="actionRef" maxlength="160" placeholder="order/publish/clamp id"></label></div><label>Title<input required maxlength="140" name="title" placeholder="Human approval required"></label><label>Detail<textarea name="detail" maxlength="2000" placeholder="Evidence, payload and exact protected action"></textarea></label><button class="primary">File request</button></form>
