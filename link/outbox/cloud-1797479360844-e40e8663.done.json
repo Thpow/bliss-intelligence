@@ -1,0 +1,14 @@
+{
+ "id": "cloud-1797479360844-e40e8663",
+ "ok": true,
+ "result": {
+  "id": "c8eed3d6-193",
+  "status": "complete",
+  "provider": "ollama",
+  "created": 1797478962374,
+  "started": 1797478962374,
+  "output": "<invoke name=\"todo\">add</invoke><invoke name=\"read\">path=trading-desk/tools/shadow_hostile_rehearsal.py</invoke><invoke name=\"read\">path=trading-desk/tools/shadow_hostile_input_rehearsal.py</invoke><invoke name=\"read\">path=trading-desk/tools/shadow_hostile_h2_rehearsal.py</invoke><invoke name=\"todo\">add</invoke>",
+  "error": null,
+  "finished": 1797478982971
+ }
+}
