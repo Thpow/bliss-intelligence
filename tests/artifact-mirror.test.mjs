@@ -154,6 +154,32 @@ test('broker position artifacts are curated with coverage truth and no raw paylo
  }finally{cleanup()}
 })
 
+test('reconciliation artifacts are curated with scalar difference truth and no raw payload copy',()=>{
+ const ownership=makeArtifact(0)
+ const payload=payloadFor('reconciliation-event')
+ const {dir,cleanup}=tempMirror()
+ try{
+  assert.equal(ingestArtifact(dir,ownership).status,'appended')
+  const artifact=next(ownership,{artifactType:'reconciliation-event',payload})
+  artifact.payloadHash=hash(payload)
+  assert.equal(ingestArtifact(dir,artifact).status,'appended')
+  const preview=mirrorSnapshot(dir).recentArtifacts.find(item=>item.artifactType==='reconciliation-event').payloadPreview
+  assert.equal(preview.reconciliationId,payload.reconciliationId)
+  assert.equal(preview.kind,payload.kind)
+  assert.equal(preview.severity,payload.severity)
+  assert.equal(preview.resolutionState,payload.resolutionState)
+  assert.equal(preview.subjectType,payload.subjectType)
+  assert.equal(preview.subjectCount,1)
+  assert.equal(preview.subjectRows,'client-ref-uncertain')
+  assert.ok(preview.expectedSummary.includes('blindRetry=false'))
+  assert.ok(preview.observedSummary.includes('errorClass=timeout'))
+  assert.equal(preview.expectedFieldCount,2)
+  assert.equal(preview.observedFieldCount,4)
+  assert.equal(Object.hasOwn(preview,'expected'),false)
+  assert.equal(Object.hasOwn(preview,'observed'),false)
+ }finally{cleanup()}
+})
+
 test('execution order artifacts are curated with lineage facts and no raw payload copy',()=>{
  const ownership=makeArtifact(0)
  const legs=[
