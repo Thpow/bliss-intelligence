@@ -42,7 +42,7 @@ function expandGeoPayload(desk){
 const active=j=>['waiting','running','queued'].includes(j.status)
 const hashViews={memory:'Memory',atlas:'Atlas',earth:'Earth',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets',evidence:'Evidence'}
 const viewForHash=()=>hashViews[location.hash.slice(1)]||'Overview'
-let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,trackRecordData,expectancyData,businessReviewData,approvalInbox,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
+let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,trackRecordData,expectancyData,businessReviewData,approvalInbox,letterPreviewData,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
 function resetViewData(){
  if(view==='Brain')brain=null
  if(view==='Mindstream'){mindstreamData=null;mindstreamIngestData=null}
@@ -53,6 +53,7 @@ function resetViewData(){
  if(view==='Pipeline')pipeline=null
  if(view==='Budget')budgetGate=null
  if(view==='Pnl'){pnlBoard=null;trackRecordData=null;expectancyData=null;businessReviewData=null}
+ if(view==='Outlets')letterPreviewData=null
  if(view==='Approvals')approvalInbox=null
  if(view==='Evidence'){artifactMirrorData=null;shadowDataGateData=null;sasMirrorConnectorData=null}
 }
@@ -116,10 +117,11 @@ async function load(force=true){
     if(view==='Pipeline')pipeline=await api('pipeline')
     if(view==='Budget')budgetGate=await api('budgets')
     if(view==='Overview'||view==='Pnl')pnlBoard=await api('pnl')
+    if(view==='Outlets')letterPreviewData=await api('letter/preview')
     if(view==='Approvals')approvalInbox=await api('approvals')
     if(view==='Evidence')[artifactMirrorData,shadowDataGateData,sasMirrorConnectorData]=await Promise.all([api('artifact-mirror'),api('sas-shadow-data-gate'),api('sas-mirror-connector')])
     const fingerprintState=(view==='Atlas'||view==='Earth')?{desk:atlasFingerprint(next.desk),notes:next.notes,market:next.market}:next
-    const fingerprint=stableJson({view,state:fingerprintState,costs:(view==='Atlas'||view==='Earth')?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts,skipDiagnostics:atlasAlertData.ingest?.ingest?.skipped}:null,pipeline,budgetGate,pnlBoard,trackRecord:trackRecordData?{generatedAt:trackRecordData.generatedAt,summary:trackRecordData.attribution?.summary}:null,expectancy:expectancyData?.verdicts,businessReview:businessReviewData?{month:businessReviewData.month,recommendations:businessReviewData.recommendations}:null,approvalInbox,shadowDataGate:shadowDataGateData?{state:shadowDataGateData.state,data:shadowDataGateData.data}:null,sasMirrorConnector:sasMirrorConnectorData?{state:sasMirrorConnectorData.state,lastSuccess:sasMirrorConnectorData.lastSuccess,lastError:sasMirrorConnectorData.lastError,totals:sasMirrorConnectorData.totals}:null,artifactMirror:artifactMirrorData?{artifactCount:artifactMirrorData.artifactCount,unresolvedDivergences:artifactMirrorData.unresolvedDivergences,highWater:artifactMirrorData.highWater,recentArtifacts:artifactMirrorData.recentArtifacts?.length,recentEvents:artifactMirrorData.recentEvents?.length}:null})
+    const fingerprint=stableJson({view,state:fingerprintState,costs:(view==='Atlas'||view==='Earth')?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts,skipDiagnostics:atlasAlertData.ingest?.ingest?.skipped}:null,pipeline,budgetGate,pnlBoard,trackRecord:trackRecordData?{generatedAt:trackRecordData.generatedAt,summary:trackRecordData.attribution?.summary}:null,expectancy:expectancyData?.verdicts,businessReview:businessReviewData?{month:businessReviewData.month,recommendations:businessReviewData.recommendations}:null,letterPreview:letterPreviewData?{week:letterPreviewData.week,generatedAt:letterPreviewData.generatedAt,sources:letterPreviewData.sources}:null,approvalInbox,shadowDataGate:shadowDataGateData?{state:shadowDataGateData.state,data:shadowDataGateData.data}:null,sasMirrorConnector:sasMirrorConnectorData?{state:sasMirrorConnectorData.state,lastSuccess:sasMirrorConnectorData.lastSuccess,lastError:sasMirrorConnectorData.lastError,totals:sasMirrorConnectorData.totals}:null,artifactMirror:artifactMirrorData?{artifactCount:artifactMirrorData.artifactCount,unresolvedDivergences:artifactMirrorData.unresolvedDivergences,highWater:artifactMirrorData.highWater,recentArtifacts:artifactMirrorData.recentArtifacts?.length,recentEvents:artifactMirrorData.recentEvents?.length}:null})
     const changed=!renderFingerprint||fingerprint!==renderFingerprint
     renderFingerprint=fingerprint
     state=next
@@ -2312,6 +2314,21 @@ function revenueConstellation(r){
  const targetMrr=r.outlets.reduce((sum,o)=>sum+(o.targetMrr||0),0)
  return `<div class="revenuepanel"><div class="row"><h3>Revenue constellation</h3><small>${armed}/${r.outlets.length} armed · ${usd(targetMrr)} combined target MRR · ring color shows gate status; labels show filed deliverables, not revenue</small></div><svg class="revenueorbit" viewBox="0 0 200 74" role="img" aria-label="Revenue outlet constellation"><defs><radialGradient id="revglow"><stop offset="0" stop-color="#ffd166" stop-opacity=".32"/><stop offset=".58" stop-color="#56c9ff" stop-opacity=".1"/><stop offset="1" stop-color="#071018" stop-opacity="0"/></radialGradient></defs><circle class="revaura" cx="${cx}" cy="${cy}" r="24"/><circle class="revorbitring" cx="${cx}" cy="${cy}" r="15"/>${links}<g class="revenuecore ${r.gate.paperPnl<0?'negative':'positive'}"><circle cx="${cx}" cy="${cy}" r="8.6"/><text x="${cx}" y="${cy-1.3}">${esc(usd(r.gate.paperPnl))}</text><text class="revstatus" x="${cx}" y="${cy+3.5}">PAPER P&amp;L</text></g>${points}</svg></div>`
 }
+function letterPreviewPanel(){
+ const letter=letterPreviewData||{}
+ const markdownText=letter.markdown||''
+ const words=markdownText.trim()?markdownText.trim().split(/\s+/).length:0
+ const sections=[...markdownText.matchAll(/^##\s+(.+)$/gm)].map(match=>match[1])
+ const sourceCards=[
+  ['GRADED RESEARCH',letter.sources?.gradedResearch?.length||0,'sealed research jobs'],
+  ['SIGNAL DIGEST',letter.sources?.digestBullets||0,'watch bullets'],
+  ['THEORY LEDGER',letter.sources?.theoryCount||0,'attributed theories'],
+  ['DRAFT SIZE',words,'words · operator review required']
+ ].map(item=>`<div class="letterstat"><small>${item[0]}</small><b>${item[1]}</b><span>${item[2]}</span></div>`).join('')
+ const flow=(sections.length?sections:['Evidence radar','Signal digest watch','Desk track record','Theory ledger']).slice(0,5).map((section,index)=>`<span><i>${index+1}</i>${esc(section)}</span>`).join('')
+ return `<section class="letterpreviewpanel"><div class="row"><h3>Vigil Letter press proof</h3><small>${esc(letter.week||'UNTRACKED')} · DRAFT PREVIEW ONLY · PUBLICATION REQUIRES EXPLICIT OPERATOR APPROVAL</small></div><div class="letterstats">${sourceCards}</div><div class="letterflow">${flow}</div><div class="letterdraftwrap"><div class="letterdraft page">${markdown(markdownText||'*No letter preview available.*')}</div></div><div class="letterdisclaimer">${markdown(letter.disclaimer||'Draft unavailable; no publication authority is implied.')}</div></section>`
+}
+
 function outletsView(){
   const r=state.revenue
   const sw=state.sweep
@@ -2320,6 +2337,7 @@ function outletsView(){
     <p>${esc(r.gate.policy)}</p>
     <div class="metrics">${Object.entries({'Active jobs':r.gate.active,'Queued':r.gate.queued,'Paper P&amp;L':usd(r.gate.paperPnl),'External spend':usd(r.gate.externalSpend),'Concurrent cap':r.gate.cap}).map(([k,v])=>`<small>${k}<b>${v}</b></small>`).join('')}</div>
     ${revenueConstellation(r)}
+    ${letterPreviewPanel()}
     ${r.outlets.map(o=>`<div class="line row"><div><b>${esc(o.name)}</b> <span class="status ${o.status}">${o.status}</span> <button class="tag layer on" data-outlet="${o.id}">ARM &rarr; ${o.owner.toUpperCase()}</button><br><small>${esc(o.owner)} &middot; ${esc(o.channel)} &middot; ${usd(o.price)}/mo &middot; break-even ${o.breakEven} subs &middot; target MRR ${usd(o.targetMrr)} &middot; <b>${o.deliverables||0}</b> deliverables</small><br><small class="gold">Evidence: ${esc(o.evidence)}</small><br><small>Gate: ${esc(o.gate)} &middot; source: ${esc(o.note)}</small></div></div>`).join('')}
     ${r.gate.skipped.map(s=>`<div class="line"><small class="negative">SKIPPED</small> ${esc(s)}</div>`).join('')||''}</article>`
 }
@@ -2499,16 +2517,22 @@ function ref(name,label=name){
   return n?`<button class="wikilink" data-note="${esc(name)}">${esc(label)}</button>`:`<span class="missing">${esc(label)}</span>`
 }
 function markdown(text){
+  const format=escaped=>escaped.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\*([^*]+)\*/g,'<em>$1</em>')
   const inline=line=>line.split(/(\[\[[^\]\n]+\]\])/g).map(s=>{
-    if(!s.startsWith('[[')||!s.endsWith(']]'))return esc(s)
+    if(!s.startsWith('[[')||!s.endsWith(']]'))return format(esc(s))
     const [target,label]=s.slice(2,-2).split('|')
     const name=target.split('#')[0].split('/').at(-1).replace(/\.md$/i,'')
     return ref(state.notes.find(n=>n.name.toLowerCase()===name.toLowerCase())?.name||name,label||name)
   }).join('')
   return text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/,'').split(/\r?\n/).map(line=>{
+    if(!line.trim())return ''
+    if(/^---+$/.test(line.trim()))return '<hr>'
     if(/^# /.test(line))return `<h1>${inline(line.slice(2))}</h1>`
     if(/^## /.test(line))return `<h2>${inline(line.slice(3))}</h2>`
-    return `<p>${inline(line.replace(/^- /,'• '))}</p>`
+    if(/^### /.test(line))return `<h3>${inline(line.slice(4))}</h3>`
+    if(/^> /.test(line))return `<blockquote>${inline(line.slice(2))}</blockquote>`
+    if(/^- /.test(line))return `<p class="mdbullet">${inline('• '+line.slice(2))}</p>`
+    return `<p>${inline(line)}</p>`
   }).join('')
 }
 function refsGrouped(names,{visible=8}={}){
