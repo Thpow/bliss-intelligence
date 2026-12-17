@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["node", "C:/Users/thoma/AppData/Roaming/npm/node_modules/omniroute/bin/omniroute.mjs", "run", "codex", "--", "exec", "--sandbox", "read-only", "Read analysis/pr125-review-v2.txt and perform exactly the read-only review requested there. Do not modify any file or run mutating commands. Output only the requested verdict and evidence."]}}
