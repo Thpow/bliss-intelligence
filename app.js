@@ -908,12 +908,18 @@ function paintSpiral(canvas){
    x.fillStyle='#ff607e';x.fill(densePaths.no)
   }
   if(dayLabels.length){
-   const labelX=w-9,startY=cy+size*.08,step=Math.min(15,size*.24/Math.max(1,dayLabels.length-1))
+   const labelX=w-8,laneTop=cy+size*.02,laneBottom=cy+size*.42,gap=14
    x.textAlign='right';x.font='10px Consolas,monospace'
-   dayLabels.sort((a,b)=>a.index-b.index).forEach((label,slot)=>{
-    const y=startY+slot*step,bendX=labelX-68
+   const lanes=dayLabels.sort((a,b)=>a.index-b.index).map(label=>({...label,targetY:Math.max(laneTop,Math.min(label.y,laneBottom))}))
+   let cursor=laneTop
+   for(const label of lanes){label.laneY=Math.max(label.targetY,cursor);cursor=label.laneY+gap}
+   const overflow=Math.max(0,cursor-gap-laneBottom)
+   for(const label of lanes)label.laneY-=overflow
+   lanes.forEach(label=>{
+    const y=label.laneY,bendX=labelX-76
     x.strokeStyle=label.color+'44';x.lineWidth=.8;x.beginPath();x.moveTo(label.x+3,label.y);x.lineTo(bendX,y-3);x.lineTo(labelX-5,y-3);x.stroke()
-    x.fillStyle=label.color;x.fillText(`${label.day.day.slice(5)} ${usd(label.day.pnlUsd)}`,labelX,y)
+    x.fillStyle='rgba(3,8,13,.78)';x.fillRect(labelX-122,y-10,116,13)
+    x.fillStyle=label.color;x.fillText(`${label.day.day.slice(5)} ${usd(label.day.pnlUsd)}`,labelX-8,y)
    })
    x.textAlign='left';x.font='11px Consolas,monospace'
   }
