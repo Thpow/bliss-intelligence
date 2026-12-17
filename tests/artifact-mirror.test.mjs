@@ -113,6 +113,50 @@ test('market evidence is curated with chain coverage and source freshness withou
  }finally{cleanup()}
 })
 
+test('execution order artifacts are curated with lineage facts and no raw payload copy',()=>{
+ const ownership=makeArtifact(0)
+ const legs=[
+  {brokerLegId:null,expiration:'2027-01-15',optionInstrumentId:'opt-long',optionType:'put',quantity:'1',ratio:1,side:'buy',strike:'57.5'},
+  {brokerLegId:null,expiration:'2027-01-15',optionInstrumentId:'opt-short',optionType:'put',quantity:'1',ratio:1,side:'sell',strike:'55'}
+ ]
+ const intentPayload={orderIntentId:'client-ref-spread',decisionId:'fixture-decision-open-spread',theoryId:'T-FIXTURE',policyId:null,instrumentSpec:{underlying:'XLE',structure:'debit_put_vertical',expiration:'2027-01-15',legs},quantity:'1',limitPrice:'0.89',timeInForce:'gfd',marketHoursOnly:true,notBefore:null,expiresAt:'2026-12-15T22:00:01Z',reasonCodes:['fixture-open-validation'],expectedMaxLossUsd:'89',createdAt:'2026-12-15T14:00:00Z',positionEffect:'open',closeTargets:[]}
+ const transitionPayload={broker:'robinhood',accountFingerprint:'fixture-account-fingerprint',brokerOrderId:null,brokerRefId:'client-ref-spread',clientOrderId:'client-ref-spread',correlationKey:'client-ref-spread',orderIntentId:'client-ref-spread',origin:'desk',state:'queued',previousState:null,positionEffect:'open',direction:'debit',brokerProvenance:{placedAgent:null,agentInitiated:null},orderClass:'multileg',orderType:'limit',timeInForce:'gfd',quantity:'1',pendingQuantity:'1',processedQuantity:'0',canceledQuantity:'0',limitPrice:'0.89',processedPremium:'89',legs,executions:[],rawResponseHash:'d'.repeat(64),transitionSource:'submit_response',observedSequence:null,unknowns:['brokerOrderId','observedSequence'],sourceFields:{state:'queued',orderType:'limit',timeInForce:'gfd',direction:'debit'}}
+ const lifecyclePayload={orderIntentId:'client-ref-uncertain',brokerOrderId:null,event:'error',reasonCode:'submit-outcome-unknown',fromState:null,toState:'unknown',inputArtifactIds:['input-artifact-1'],details:{errorClass:'timeout',submissionUncertainty:true},createdAt:'2026-12-15T14:00:02Z'}
+ const {dir,cleanup}=tempMirror()
+ try{
+  let previous=ownership
+  assert.equal(ingestArtifact(dir,previous).status,'appended')
+  for(const [artifactType,payload] of [['order-intent',intentPayload],['broker-order-transition',transitionPayload],['execution-lifecycle-event',lifecyclePayload]]){
+   const artifact=next(previous,{artifactType,payload})
+   artifact.payloadHash=hash(payload)
+   assert.equal(ingestArtifact(dir,artifact).status,'appended')
+   previous=artifact
+  }
+  const snapshot=mirrorSnapshot(dir)
+  const intent=snapshot.recentArtifacts.find(artifact=>artifact.artifactType==='order-intent').payloadPreview
+  assert.equal(intent.orderIntentId,'client-ref-spread')
+  assert.equal(intent.underlying,'XLE')
+  assert.equal(intent.structure,'debit_put_vertical')
+  assert.equal(intent.legCount,2)
+  assert.equal(intent.marketHoursOnly,true)
+  const transition=snapshot.recentArtifacts.find(artifact=>artifact.artifactType==='broker-order-transition').payloadPreview
+  assert.equal(transition.correlationKey,'client-ref-spread')
+  assert.equal(transition.state,'queued')
+  assert.equal(transition.processedQuantity,'0')
+  assert.equal(transition.legCount,2)
+  assert.equal(transition.unknownCount,2)
+  const lifecycle=snapshot.recentArtifacts.find(artifact=>artifact.artifactType==='execution-lifecycle-event').payloadPreview
+  assert.equal(lifecycle.orderIntentId,'client-ref-uncertain')
+  assert.equal(lifecycle.event,'error')
+  assert.equal(lifecycle.inputArtifactCount,1)
+  assert.equal(lifecycle.detailKeys,'errorClass, submissionUncertainty')
+  assert.equal(Object.hasOwn(intent,'instrumentSpec'),false)
+  assert.equal(Object.hasOwn(transition,'legs'),false)
+  assert.equal(Object.hasOwn(lifecycle,'details'),false)
+  assert.equal(Object.hasOwn(snapshot.recentArtifacts[1],'payload'),false)
+ }finally{cleanup()}
+})
+
 test('decision snapshots are curated with lineage facts and no raw payload copy',()=>{
  const ownership=makeArtifact(0)
  const decisionPayload={
