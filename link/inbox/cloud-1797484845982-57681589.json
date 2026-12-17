@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["command -v gemini || where.exe gemini 2>/dev/null || ls /c/Users/thoma/AppData/Roaming/npm/gemini* 2>/dev/null || echo no-gemini; ls /c/Users/thoma/Documents/wolc/omni* 2>/dev/null || true"]}}
