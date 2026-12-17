@@ -39,6 +39,7 @@ import {businessReview,fileBusinessReview,monthTrips,reviewMonthFor} from './bus
 import {strataReport,theoryNote} from './strata.mjs'
 import {mindstreamReport,mindstreamTrace} from './mindstream.mjs'
 import {ingestMindstream,mindstreamNextAction,MINDSTREAM_SOURCE_NAMES,readSignalEvents} from './mindstream-ingest.mjs'
+import {writeMindstreamEvidenceVerification} from './tools/mindstream-evidence.mjs'
 import {appendAlertLabel,atlasAlertsReport,authorizeApiKey,authorizeOperatorToken,createRateLimiter,deliverAlertWebhooks,ingestAtlasAlerts,loadDeliveries,parseApiKeys,readAlertEvents} from './atlas/alerts.mjs'
 import {loadEdgeLabDatasets,runCoachExperiment} from './coach.mjs'
 import {edgeEvidenceSummary} from './edge-evidence.mjs'
@@ -73,7 +74,8 @@ function planEvidenceReport(){
    const passed=checks.length?checks.filter(check=>check.pass).length:objectChecks.length?objectChecks.filter(([,pass])=>pass===true).length:data.passed
    const total=checks.length||objectChecks.length||data.total
    const acceptance=data.acceptance||null
-   const status=data.pass===true?'passing':data.pass===false?'failing':acceptance?.status||(data.pass===undefined?'observed':'unknown')
+   const machinePass=data.pass===true||data.continuousGreen===true?true:data.pass===false||data.continuousGreen===false?false:undefined
+   const status=machinePass===true?'passing':machinePass===false?'failing':acceptance?.status||(machinePass===undefined?'observed':'unknown')
    const highlights=[]
    if(passed!==undefined&&total!==undefined)highlights.push(`${passed}/${total} checks`)
    if(data.observedDays!==undefined)highlights.push(`${data.observedDays} budget days`)
@@ -439,6 +441,10 @@ function writeMindstreamEvidence(result){
  const temporary=`${file}.tmp`
  writeFileSync(temporary,JSON.stringify({...result,ingestPollIntervalMs:mindstreamIngestMs,semantics:{flowing:'schema-valid evidence inside the explicit source freshness window',latencyAcceptance:'every flowing source has first-seen pipeline latency under two minutes',freshness:'source age, pipeline latency, dedupe state, model and window are reported separately',latencyMeasurement:'measured-this-cycle means first-seen proof was newly established in the current ingest; first-seen-carryover is stable historical proof; unknown-provenance is never fabricated',latencyGap:'newestPipelineLatencyMs is production-to-first-seen; newestSinceFirstSeenMs is first-seen-to-now; newestFirstObservedSourceAgeMs is their first-observed timeline sum and can differ from current source-data age for reobserved snapshots',productionEvidence:'fresh counts flowing evidence produced within two minutes; validityCarryover counts flowing evidence older than two minutes but still inside its explicit freshness model',freshProductionAcceptance:'freshProductionUnder2Min is green only when at least four flowing sources have production age and first-seen pipeline latency under two minutes; declared-validity carryover never substitutes, and sas/wwv exact semantic-content carryover reissued with a fresh timestamp never substitutes for fresh generated production',continuousEvidence:'the artifact is rewritten every ingest poll; consumers must treat artifacts older than two poll intervals plus thirty seconds as stale rather than continuously green',producerCadence:'producerCadenceMs is the consumer-visible configured producer or collection cadence when known; observation snapshots use Mindstream collection cadence rather than upstream publisher cadence, pulse cadence is polling rather than guaranteed publication, and unknown cadence remains null rather than fabricated',semanticProduction:'semantic fingerprints cover exact source/symbol/direction/confidence/thesis content while excluding timestamp, expiry, id and sourceRef; they prove overlapping-validity exact carryover, not semantic similarity',nextAction:'operator diagnosis derived from evidence state; it is the next inspection/action hint, not proof of root cause'}},null,2))
  renameSync(temporary,file)
+ try{
+  writeMindstreamEvidenceVerification(file,process.env.MINDSTREAM_VERIFICATION_FILE||'runtime/m2-9-mindstream-verification.json')
+  mindstreamIngestInfo.verificationError=null
+ }catch(error){mindstreamIngestInfo.verificationError=error.message}
 }
 async function runMindstreamIngest(){
  if(mindstreamIngestInfo.running)return mindstreamIngestInfo
