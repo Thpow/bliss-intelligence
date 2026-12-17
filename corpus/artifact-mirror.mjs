@@ -354,7 +354,9 @@ function payloadPreview(type,payload){
   case 'reconciliation-event':
    pick('kind');pick('severity');pick('resolutionState');pick('operatorVisible');break
   case 'operator-control-event':
-   pick('actor');pick('action');pick('fromMode');pick('toMode');pick('entriesPaused');pick('automationPaused');pick('reasonCode');break
+   pick('controlId');pick('actor');pick('action');pick('fromMode');pick('toMode');pick('entriesPaused');pick('automationPaused');pick('reasonCode');pick('createdAt')
+   if(typeof payload.controlConfigHash==='string'&&payload.controlConfigHash)preview.controlConfigHash=payload.controlConfigHash.slice(0,14)
+   break
   case 'exit-decision-event':{
    pick('decision');pick('decidedBy');pick('reasonCodes')
    const plan=payload.counterfactualPlan
