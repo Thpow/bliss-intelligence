@@ -42,7 +42,7 @@ function expandGeoPayload(desk){
 const active=j=>['waiting','running','queued'].includes(j.status)
 const hashViews={memory:'Memory',atlas:'Atlas',earth:'Earth',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets',evidence:'Evidence'}
 const viewForHash=()=>hashViews[location.hash.slice(1)]||'Overview'
-let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,trackRecordData,expectancyData,businessReviewData,approvalInbox,letterPreviewData,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,missionPlanData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
+let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,trackRecordData,expectancyData,businessReviewData,approvalInbox,letterPreviewData,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,missionPlanData,quotaEvidenceData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
 function resetViewData(){
  if(view==='Brain')brain=null
  if(view==='Mindstream'){mindstreamData=null;mindstreamIngestData=null}
@@ -115,7 +115,7 @@ async function load(force=true){
       engineData=engines;engineData.plan=plan;artifactMirrorData=mirror
     }else if(view==='Pnl')[engineData,trackRecordData,expectancyData,businessReviewData]=await Promise.all([api('engines'),api('track-record'),api('expectancy'),api('business-review')])
     if(view==='Pipeline')pipeline=await api('pipeline')
-    if(view==='Budget')budgetGate=await api('budgets')
+    if(view==='Budget')[budgetGate,quotaEvidenceData]=await Promise.all([api('budgets'),api('quota-evidence')])
     if(view==='Overview'||view==='Pnl')pnlBoard=await api('pnl')
     if(view==='Outlets')letterPreviewData=await api('letter/preview')
     if(view==='Approvals')approvalInbox=await api('approvals')
@@ -1545,6 +1545,19 @@ function budgetModeDetail(encoded){
  const skipped=(cell.skipped||[]).slice(0,5).map(trade=>`<div class="tracechainrow exactevidence"><b>SKIP · ${esc(trade.symbol)}</b><small>${esc(trade.reason)} · ${trade.placedAt?esc(new Date(trade.placedAt).toLocaleString()):'no placed timestamp'}</small><em>rejected filters never consume budget · reference cost ${esc(usd(trade.cost))}</em></div>`).join('')
  modal(`<h2>${esc(center)} / ${esc(mode.toUpperCase())} budget gate</h2><small>${esc(cell.date)} · ledger-matched derivation · usage same-day · no action authority</small><div class="approvalmeta"><span class="status ${cell.used>cell.cap.daily?'blocked':'active'}">USED ${esc(usd(cell.used))}</span><span>remaining ${esc(usd(cell.remaining))}</span><span>daily cap ${esc(usd(cell.cap.daily))}</span><span>per-trade cap ${esc(usd(cell.cap.perTrade))}</span></div><h3>EXACT DERIVATION</h3><p>Usage sums same-day cap-consuming buy orders directly from unified-ledger rows. Only active statuses consume: staged · queued · unconfirmed · confirmed · partially filled · filled. Cancelled, failed and rejected rows do not consume budget.</p><div class="tracechain">${trades||'<div class="tracechainrow"><b>NO CAP-CONSUMING ORDERS</b><small>zero is truthful ledger state</small><em>the dormant orbit is structural, not missing telemetry</em></div>'}${skipped||'<div class="tracechainrow exactevidence"><b>NO FILTER REJECTIONS</b><small>skipped count zero</small><em>no rejected order evidence is hidden inside usage</em></div>'}</div><p>${cell.skippedCount||0} skipped / filter-rejection rows are evidence only and are excluded from usage. The per-trade tick marks ${esc(usd(cell.cap.perTrade))} inside the ${esc(usd(cell.cap.daily))} daily orbit.</p>`)
 }
+function quotaGovernanceStrip(evidence){
+ if(!evidence)return ''
+ const observed=Number(evidence.observedDays||0)
+ const total=30
+ const pct=Math.min(100,Math.round(observed/total*100))
+ const violations=(evidence.automaticMarketHoursViolations||[]).length
+ const reached=(evidence.capReachedDays||[]).length
+ const exceeded=(evidence.exceededDays||[]).length
+ const status=evidence.acceptance?.zeroExhaustion30d?'COMPLETE':violations||exceeded?'ATTENTION':'OBSERVING'
+ const tone=violations||exceeded?'negative':reached?'gold':'mint'
+ return `<section class="quotastrip ${tone}"><div><small>M2.10 QUOTA GOVERNOR · MACHINE EVIDENCE</small><b>${observed}/${total} budget days observed</b><span>${evidence.cycleEvents||0} cycle events · zero-exhaustion window ${evidence.zeroQuotaExhaustionSoFar?'clean so far':'not clean'}</span></div><div class="quotawindow" aria-label="${observed} of ${total} required budget days observed"><i style="width:${pct}%"></i></div><div class="quotastats"><span>${violations} market-hour violations</span><span>${reached} cap-reached days</span><span>${exceeded} cap-exceeded days</span><b>${status}</b></div></section>`
+}
+
 function budgetView(){
   const centers=Object.entries(budgetGate?.centers||{})
   const modeCard=(center,mode,data)=>`<section class="budgetmode"><div class="row"><h2>${esc(center)} ${esc(mode.toUpperCase())}</h2><small>${esc(data.date)} / LEDGER-MATCHED</small></div>
@@ -1555,6 +1568,7 @@ function budgetView(){
    <article><h3>Skipped trades <span class="tag">${data.skippedCount} / FILTER REJECTIONS ${data.filterRejectionCount}</span></h3>${data.skipped.map(trade=>`<div class="line gold"><b>${esc(trade.symbol)}</b> ${usd(trade.cost)} <small>${esc(trade.reason)}</small></div>`).join('')||'<small>No filter rejections recorded.</small>'}</article></div>
   </section>`
   return `<article class="stack budgetview"><div class="row"><h2>Budget gates</h2><small>PAPER/LIVE SEPARATED &middot; LEDGER-DERIVED</small></div>
+   ${quotaGovernanceStrip(quotaEvidenceData)}
    ${budgetObservatory(centers)}
    <div class="budgetgrid">${centers.map(([center,value])=>Object.entries(value.modes).map(([mode,data])=>modeCard(center,mode,data)).join('')).join('')}</div>
    <small>Usage sums same-day cap-consuming buy orders directly from the unified ledger; cancelled, failed and rejected rows do not consume budget. Skipped count is computed from filter-rejection orders.</small></article>`

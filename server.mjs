@@ -47,7 +47,7 @@ import {readMissionStatus} from './plan-status.mjs'
 import {nebulaReport} from './nebula.mjs'
 import {engineCockpits} from './engines.mjs'
 import {canSpendUnits,governorDecision,loadQuota,quotaStatus,recordCycle,recordOffHoursWake} from './quota.mjs'
-import {writeQuotaEvidence} from './tools/quota-evidence.mjs'
+import {quotaEvidence,writeQuotaEvidence} from './tools/quota-evidence.mjs'
 import {prepareWorkerWorkspace,scopedWorkerEnvironment,teardownWorkerWorkspace,validateScopedSecretKeys} from './worker-isolation.mjs'
 import {parseRemoteOperators,validRemoteHost,verifyCloudflareAccess} from './remote-access.mjs'
 
@@ -1001,6 +1001,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/engines'){const allocation=allocationReport();return res.end(JSON.stringify({engines:enginesData(allocation.rows),allocation,evidence:edgeEvidence(),generatedAt:new Date().toISOString()}))}
     if(req.method==='GET'&&path==='/plan-status')return res.end(JSON.stringify(missionStatusWithLiveEvidence()))
     if(req.method==='GET'&&path==='/quota')return res.end(JSON.stringify({quota:quotaSnapshot(),policy:'automatic pulse/sweep heartbeats only Mon–Fri 09:00–16:15 ET; daily unit cap with 70% alert; manual operator runs remain available within cap'}))
+    if(req.method==='GET'&&path==='/quota-evidence')return res.end(JSON.stringify(quotaEvidence(loadQuota(quotaFile))))
     if(req.method==='GET'&&path==='/strata')return res.end(JSON.stringify(strataData()))
     if(req.method==='GET'&&path==='/attribution'){
       const db=openLedger('runtime/ledger.sqlite')

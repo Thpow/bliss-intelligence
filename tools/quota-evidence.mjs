@@ -13,7 +13,7 @@ export function quotaEvidence(quota,{now=new Date(),timeZone='America/New_York'}
  for(const event of events){
   const at=new Date(event.at)
   if(Number.isNaN(+at))violations.push({kind:'invalid-event-time',event})
-  else if(!event.manual&&!withinMarketHours(at,timeZone))violations.push({kind:'automatic-cycle-outside-market-hours',cycle:event.cycle,at:event.at,day:event.day})
+  else if(event.cycle!=='offhours-wake'&&!event.manual&&!withinMarketHours(at,timeZone))violations.push({kind:'automatic-cycle-outside-market-hours',cycle:event.cycle,at:event.at,day:event.day})
   if(!Number.isFinite(Number(event.units))||Number(event.units)<0)violations.push({kind:'invalid-cycle-units',cycle:event.cycle,at:event.at,day:event.day})
   if(event.cycle==='offhours-wake'&&Number(event.units)!==0)violations.push({kind:'offhours-wake-spent-units',at:event.at,day:event.day,units:event.units})
   if(event.cycle==='offhours-wake'&&!Number.isNaN(+at)&&withinMarketHours(at,timeZone))violations.push({kind:'offhours-wake-inside-market-hours',at:event.at,day:event.day})
