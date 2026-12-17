@@ -101,6 +101,43 @@ test('artifact rejection reports partial replication progress instead of zeroing
  assert.deepEqual(stored.totals,result.totals)
 })
 
+test('pagination cap truth distinguishes exact-full completion from a truncated backlog',async t=>{
+ const exact=workspace(t)
+ const exactFullFetch=async(url)=>{
+  const parsed=new URL(url)
+  if(parsed.pathname==='/api/service/theories/shadow-data-gate')return ok(shadowFixtureBody)
+  if(!parsed.searchParams.get('streamId'))return ok({state:'ok',streamIds:[stream],artifacts:[]})
+  return ok({state:'ok',streamIds:[stream],artifacts:[first],truncated:false})
+ }
+ const exactResult=await syncSasArtifactMirror({baseUrl:'http://sas.local',secret,fetchImpl:exactFullFetch,mirrorDir:exact.mirrorDir,shadowFixture:exact.shadowFixture,statusFile:exact.statusFile,enabled:true,limit:1,maxPagesPerStream:1})
+ assert.equal(exactResult.state,'ok')
+ assert.equal(exactResult.backlogTruncated,false)
+ assert.equal(exactResult.totals.appended,1)
+
+ const capped=workspace(t)
+ const truncatedFetch=async(url)=>{
+  const parsed=new URL(url)
+  if(parsed.pathname==='/api/service/theories/shadow-data-gate')return ok(shadowFixtureBody)
+  if(!parsed.searchParams.get('streamId'))return ok({state:'ok',streamIds:[stream],artifacts:[]})
+  if(!parsed.searchParams.has('afterGeneration'))return ok({state:'ok',streamIds:[stream],artifacts:[first],truncated:true})
+  return ok({state:'ok',streamIds:[stream],artifacts:[second],truncated:false})
+ }
+ const cappedResult=await syncSasArtifactMirror({baseUrl:'http://sas.local',secret,fetchImpl:truncatedFetch,mirrorDir:capped.mirrorDir,shadowFixture:capped.shadowFixture,statusFile:capped.statusFile,enabled:true,limit:1,maxPagesPerStream:1})
+ assert.equal(cappedResult.state,'ok')
+ assert.equal(cappedResult.backlogTruncated,true)
+ assert.equal(cappedResult.totals.appended,1)
+ assert.equal(highWater(capped.mirrorDir)[0].sequence,0)
+ const stored=JSON.parse(readFileSync(capped.statusFile,'utf8'))
+ assert.equal(stored.backlogTruncated,true)
+
+ const completed=workspace(t)
+ const completedResult=await syncSasArtifactMirror({baseUrl:'http://sas.local',secret,fetchImpl:truncatedFetch,mirrorDir:completed.mirrorDir,shadowFixture:completed.shadowFixture,statusFile:completed.statusFile,enabled:true,limit:1,maxPagesPerStream:2})
+ assert.equal(completedResult.state,'ok')
+ assert.equal(completedResult.backlogTruncated,false)
+ assert.equal(completedResult.totals.appended,2)
+ assert.equal(highWater(completed.mirrorDir)[0].sequence,1)
+})
+
 test('disabled or missing-secret connector is explicit and performs no fetch',async t=>{
  const space=workspace(t)
  let fetched=0
@@ -131,5 +168,5 @@ test('server wires connector status and explicit opt-in scheduler without implic
  for(const needle of ['sasMirrorConnectorEnabled','syncSasArtifactMirror','sasMirrorConnectorStatus',"path==='/sas-mirror-connector'",'SAS_MIRROR_SYNC_MS'])assert.ok(server.includes(needle),needle)
  assert.ok(server.includes('if(sasMirrorConnectorEnabled()){'),'scheduler must be explicitly opt-in')
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
- for(const needle of ['sasMirrorConnectorData','read-only evidence replication','not execution authority'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['sasMirrorConnectorData','read-only evidence replication','not execution authority','backlog capped, replication incomplete','replication bounds respected'])assert.ok(app.includes(needle),needle)
 })
