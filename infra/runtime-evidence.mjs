@@ -31,6 +31,29 @@ function parseArgs(argv){
  return options
 }
 
+const requiredEnv=['POSTGRES_PASSWORD','BETTER_AUTH_SECRET','CROSS_SERVICE_SECRET','WWV_ADMIN_PASSWORD','SLACK_CHANNEL','SLACK_OPERATOR','SLACK_BOT_TOKEN','SLACK_APP_TOKEN']
+function containerEnvValue(container,key){
+ const result=run('docker',['inspect',container,'--format','{{range .Config.Env}}{{println .}}{{end}}'],{allowFail:true})
+ if(result.status!==0)return ''
+ for(const line of result.stdout.split(/\r?\n/)){
+  if(line.startsWith(`${key}=`))return line.slice(key.length+1)
+ }
+ return ''
+}
+function recoverRequiredRuntimeEnv(){
+ for(const name of requiredEnv){
+  if(process.env[name])continue
+  let container='bliss-runtime-bliss-server-1'
+  let key=name
+  if(name==='POSTGRES_PASSWORD')container='bliss-runtime-postgres-1'
+  if(name==='WWV_ADMIN_PASSWORD'){container='bliss-runtime-desk-sync-1';key='WWV_PASSWORD'}
+  if(name.startsWith('SLACK_'))container='bliss-runtime-slack-bridge-1'
+  if(name==='BETTER_AUTH_SECRET')container='bliss-runtime-wwv-server-1'
+  const value=containerEnvValue(container,key)
+  if(value)process.env[name]=value
+ }
+}
+
 function composeArgs(){
  const args=['compose']
  if(existsSync(envFile))args.push('--env-file',envFile)
@@ -76,6 +99,24 @@ export function slackCredentialMode(env=process.env){
  if(env.SLACK_BOT_TOKEN===DUMMY_SLACK_TOKENS.SLACK_BOT_TOKEN&&env.SLACK_APP_TOKEN===DUMMY_SLACK_TOKENS.SLACK_APP_TOKEN)return 'dummy-local-orchestration-only'
  if(env.SLACK_BOT_TOKEN&&env.SLACK_APP_TOKEN)return 'operator-credentials'
  return 'missing-credentials'
+}
+
+export function slackCredentialModeWithContainerFallback(hostEnv=process.env,containerEnv={}){
+ const direct=slackCredentialMode(hostEnv)
+ return direct==='missing-credentials'?slackCredentialMode(containerEnv):direct
+}
+
+function slackBridgeContainerEnv(){
+ const result=run('docker',['inspect','bliss-runtime-slack-bridge-1','--format','{{range .Config.Env}}{{println .}}{{end}}'],{allowFail:true})
+ if(result.status!==0)return {}
+ const env={}
+ for(const line of result.stdout.split(/\r?\n/)){
+  const index=line.indexOf('=')
+  if(index<0)continue
+  const key=line.slice(0,index)
+  if(key==='SLACK_BOT_TOKEN'||key==='SLACK_APP_TOKEN')env[key]=line.slice(index+1)
+ }
+ return env
 }
 
 export function runtimeServiceReady(service,row,slackMode){
@@ -214,13 +255,14 @@ function heartbeatEvidence(){
 
 async function main(){
  const options=parseArgs(process.argv.slice(2))
+ recoverRequiredRuntimeEnv()
  const startup={attempted:options.up,ok:true}
  if(options.up){
   const result=run('bash',[path.join(root,'infra','stack.sh')],{inherit:true,allowFail:true})
   startup.ok=result.status===0
   if(!startup.ok)startup.exitCode=result.status
  }
- const slackMode=slackCredentialMode()
+ const slackMode=slackCredentialModeWithContainerFallback(process.env,slackBridgeContainerEnv())
  const services=await waitForReady(options.timeout,slackMode)
  const blissPort=process.env.BLISS_PORT||'4317'
  const wwvPort=process.env.WWV_PORT||'8080'
@@ -253,7 +295,7 @@ async function main(){
   slackBridge,
   probes:{blissBrainSummary:blissProbe,wwvHealth:wwvProbe},
   notes:[
-   'Environment values and container inspect output are intentionally not embedded because they may contain secrets.',
+   'Environment values and container inspect output are intentionally not embedded because they may contain secrets. Required compose variables are recovered in-process from existing containers when absent, without persisting or printing them.',
    'A fresh exit-engine heartbeat demonstrates that the loop is executing inside wwv-server without an agent session.',
    'underlyingBars evidence covers freshness and JSON validity of the exported public-bar Edge Lab input files, not trading-edge completeness.',
    'slackBridge evidence reports current Socket Mode websocket readiness from inside the bridge; it does not prove end-to-end Slack event delivery. With the documented local dummy tokens, pass evidence is explicitly limited to Slack container presence, restart policy, and observed restart activity because real Socket Mode auth is impossible; operator credentials still require fresh connected socket evidence.',
