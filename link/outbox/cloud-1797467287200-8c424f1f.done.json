@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797467287200-8c424f1f",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "['export.json', 'lane-report.md', 'repo']\r\n[('export.json', 247267), ('lane-report.md', 7327), ('repo', 8192)]\r\nprocs\r\nevin.exe                    16380 Console                    1    251,448 K\r\nDevin.exe                     6748 Console                    1     36,220 K\r\nDevin.exe                    15752 Console                    1    302,700 K\r\nDevin.exe                     4068 Console                    1     61,204 K\r\nDevin.exe                    16436 Console                    1  1,176,968 K\r\nDevin.exe                    16640 Console                    1    134,096 K\r\nDevin.exe                    16664 Console                    1    116,988 K\r\nDevin.exe                    16924 Console                    1    251,292 K\r\ndevin.exe                     5964 Console                    1    120,092 K\r\ndevin.exe                    16276 Console                    1     91,888 K\r\ndevin.exe                    17140 Console                    1     85,220 K\r\nDevin.exe                    12932 Console                    1    121,360 K\r\nDevin.exe                    14216 Console                    1    126,144 K\r\n\r\n",
+  "err": ""
+ }
+}
