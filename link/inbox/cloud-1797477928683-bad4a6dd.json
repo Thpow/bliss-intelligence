@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import socket,os; s=socket.socket(); s.settimeout(2); print('wwv8080_connect_ex',s.connect_ex(('127.0.0.1',8080))); p='sas-geo-intelligence/server.err.log'; print('err_tail',open(p,errors='replace').read()[-500:] if os.path.exists(p) else 'missing')"]}}
