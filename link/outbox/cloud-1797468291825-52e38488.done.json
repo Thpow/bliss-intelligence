@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797468291825-52e38488",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "files ['evidence', 'followup-pr100.txt', 'lane-manifest.json', 'lanes', 'logs', 'message-lane.sh', 'orchestrator.py', 'pr100-followup.err.log', 'pr100-followup.out.log', 'pr100-followup.spawn.log', 'prompts', 'reports', 'runners', 'run_pr100_followup.py', 'setup-agentic-registry-entry-lane.py', 'setup-entry-evaluator-lane.py', 'setup-pr87-review-lane.py', 'setup-pr89-review-lane.py', 'setup-shadow-chain-adapter-lane.py', 'setup-theory-routes-lane.py']\r\n#!/usr/bin/env bash\r\nset -euo pipefail\r\ncd \"$(dirname \"$0\")\"\r\nmkdir -p logs\r\nmapfile -t lanes < <(python orchestrator.py due | tr -d \"\\r\" | head -n \"${BLISS_AGENT_PARALLEL:-6}\")\r\nfor lane in \"${lanes[@]}\"; do\r\n  if [ -z \"$lane\" ]; then continue; fi\r\n  log=\"logs/${lane}-$(date -u +%Y%m%dT%H%M%SZ).log\"\r\n  echo \"starting $lane -> $log\"\r\n  (python orchestrator.py start \"$lane\" >\"$log\" 2>&1) &\r\n  echo $! >\"state/${lane}.starter.pid\"\r\ndone\r\nwait || true\r\npython orchestrator.py status\r\n\r\n",
+  "err": ""
+ }
+}
