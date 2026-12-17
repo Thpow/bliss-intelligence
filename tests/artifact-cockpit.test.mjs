@@ -26,6 +26,11 @@ test('exit decision stream renders verified rule evidence without claiming absen
  for(const needle of ['function exitDecisionPanel','${exitDecisionPanel(report)}','VERIFIED RULE OUTCOMES','PASSIVE EVIDENCE','NEVER EXECUTION AUTHORITY','Absence of evidence is not evidence that no exit occurred','outside the bounded recent-artifact window','verified hash ${esc(artifact.artifactHash.slice(0,14))}'])assert.ok(app.includes(needle),needle)
 })
 
+test('position truth panel renders verified coverage facts without claiming flatness or exposure proof',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ for(const needle of ['function positionTruthPanel','${positionTruthPanel(report)}','VERIFIED POSITION EVIDENCE','PASSIVE CAPTURE','NEVER FLATNESS OR EXPOSURE PROOF','Absence of evidence is not evidence that the account is flat','broker-position-instance','broker-position-observation','coverageTruncated','positionUnknownCount','openingOrderCount','closingOrderCount'])assert.ok(app.includes(needle),needle)
+})
+
 test('execution order lattice renders verified order facts without claiming completeness or profit',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  for(const needle of ['function executionOrderPanel','${executionOrderPanel(report)}','VERIFIED EXECUTION TRUTH','PASSIVE CAPTURE','NEVER FILL COMPLETENESS OR PROFIT PROOF','Absence of evidence is not evidence that no order existed','order-intent','broker-order-transition','execution-lifecycle-event','correlationKey','unknownCount','inputArtifactCount'])assert.ok(app.includes(needle),needle)
@@ -60,5 +65,5 @@ test('artifact chain flags unresolved divergences even when no artifacts are pre
 
 test('artifact evidence cockpit has luminous reduced-motion-safe presentation',()=>{
  const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
- for(const needle of ['.evidenceview','#artifactchain','evidencescan','@media(prefers-reduced-motion:reduce){.evidencehero:before{animation:none}}','.generationcard','.eventrow.divergence','.exitdecisions','.exitdecisionmetrics','.exitdecisionzero','.executionorders','.executionorder.lifecycle:before','.executionordermetrics','.executionorderzero','.decisionlineages','.decisionlineage.accepted:before','.decisionlineagemetrics','.decisionlineagezero','.operatorcontrols','.operatorcontrol.pause_entries:before','.operatorcontrolmetrics','.operatorcontrolzero','.policyversions','.policyversion.armed:before','.policyversionmetrics','.policyversionzero','.marketevidences','.marketevidence.complete:before','.marketevidencemetrics','.marketevidencezero','dialog p,dialog code{overflow-wrap:anywhere}','dialog code{word-break:break-all'])assert.ok(css.includes(needle),needle)
+ for(const needle of ['.evidenceview','#artifactchain','evidencescan','@media(prefers-reduced-motion:reduce){.evidencehero:before{animation:none}}','.generationcard','.eventrow.divergence','.exitdecisions','.exitdecisionmetrics','.exitdecisionzero','.positiontruths','.positiontruth.observation:before','.positiontruthmetrics','.positiontruthzero','.executionorders','.executionorder.lifecycle:before','.executionordermetrics','.executionorderzero','.decisionlineages','.decisionlineage.accepted:before','.decisionlineagemetrics','.decisionlineagezero','.operatorcontrols','.operatorcontrol.pause_entries:before','.operatorcontrolmetrics','.operatorcontrolzero','.policyversions','.policyversion.armed:before','.policyversionmetrics','.policyversionzero','.marketevidences','.marketevidence.complete:before','.marketevidencemetrics','.marketevidencezero','dialog p,dialog code{overflow-wrap:anywhere}','dialog code{word-break:break-all'])assert.ok(css.includes(needle),needle)
 })

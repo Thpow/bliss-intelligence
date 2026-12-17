@@ -361,12 +361,41 @@ function payloadPreview(type,payload){
    if(payload.brokerProvenance&&typeof payload.brokerProvenance==='object'&&!Array.isArray(payload.brokerProvenance))pickPreview(preview,'agentInitiated',payload.brokerProvenance.agentInitiated)
    break
   }
-  case 'broker-position-observation':
-   pickPreview(preview,'coverageState',payload.coverage?.state)
-   if(Array.isArray(payload.positions))preview.positionCount=payload.positions.length
-   pick('retrievedAt');break
-  case 'broker-position-instance':
-   pick('status');pick('structure');pick('underlying');pick('units');pick('costBasisTotal');pick('origin');pick('openingAttribution');pick('managementAttribution');break
+  case 'broker-position-observation':{
+   pick('source');pick('retrievedAt')
+   const coverage=payload.coverage&&typeof payload.coverage==='object'&&!Array.isArray(payload.coverage)?payload.coverage:null
+   if(coverage){
+    pickPreview(preview,'coverageState',coverage.state)
+    pickPreview(preview,'requestedNonzero',coverage.requestedNonzero)
+    pickPreview(preview,'returnedPositionCount',coverage.returnedPositionCount)
+    pickPreview(preview,'coverageTruncated',coverage.truncated)
+    if(coverage.nextCursor)preview.nextCursor='present'
+    if(Array.isArray(coverage.unknowns))preview.coverageUnknownCount=coverage.unknowns.length
+   }
+   if(Array.isArray(payload.positions)){
+    preview.positionCount=payload.positions.length
+    const rows=payload.positions.slice(0,3).map(position=>[position.chainSymbol,position.quantity,position.positionType,position.expiration].filter(value=>value!==null&&value!==undefined&&value!=='').join(' ')).filter(Boolean)
+    if(rows.length)preview.positionRows=rows.join(' / ')
+    const unknownCount=payload.positions.reduce((sum,position)=>sum+(Array.isArray(position?.unknowns)?position.unknowns.length:0),0)
+    if(unknownCount)preview.positionUnknownCount=unknownCount
+   }
+   if(Array.isArray(payload.unknowns))preview.unknownCount=payload.unknowns.length
+   break
+  }
+  case 'broker-position-instance':{
+   pick('positionInstanceId');pick('status');pick('structure');pick('underlying');pick('groupId');pick('units');pick('costBasisPerUnit');pick('costBasisTotal');pick('multiplier');pick('origin');pick('openingAttribution');pick('managementAttribution');pick('policyId');pick('decisionId');pick('openedAt');pick('closedAt');pick('projectionRevision')
+   if(Array.isArray(payload.openingOrderIds))preview.openingOrderCount=payload.openingOrderIds.length
+   if(Array.isArray(payload.closingOrderIds))preview.closingOrderCount=payload.closingOrderIds.length
+   if(Array.isArray(payload.legs))preview.legCount=payload.legs.length
+   if(Array.isArray(payload.unknowns))preview.unknownCount=payload.unknowns.length
+   const closure=payload.disappearanceClosure&&typeof payload.disappearanceClosure==='object'&&!Array.isArray(payload.disappearanceClosure)?payload.disappearanceClosure:null
+   if(closure){
+    pickPreview(preview,'closureCause',closure.cause)
+    pickPreview(preview,'closureCoverage',closure.coverageState)
+    if(Array.isArray(closure.evidenceArtifactIds))preview.closureEvidenceCount=closure.evidenceArtifactIds.length
+   }
+   break
+  }
   case 'market-evidence-snapshot':{
    pick('symbol');pick('marketHours');pickPreview(preview,'triggerState',payload.trigger?.state);pickPreview(preview,'catalystState',payload.catalyst?.state)
    pickPreview(preview,'underlyingPrice',payload.underlying?.price)
