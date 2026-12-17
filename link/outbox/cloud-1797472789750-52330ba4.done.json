@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797472789750-52330ba4",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "[\r\n  {\r\n    \"id\": \"pr99-measurement-isolation-review-20261217\",\r\n    \"kind\": \"review\",\r\n    \"continuous\": false,\r\n    \"sessionId\": \"basalt-mare\",\r\n    \"turns\": 2,\r\n    \"lastStatus\": \"completed\",\r\n    \"lastReport\": \"C:\\\\Users\\\\thoma\\\\Documents\\\\wolc\\\\bliss-agent-force\\\\reports\\\\pr99-measurement-isolation-review-20261217\\\\20261217T004254Z-followup.md\"\r\n  },\r\n  {\r\n    \"id\": \"sas-shadow-input-truth-audit-20261217\",\r\n    \"kind\": \"audit\",\r\n    \"continuous\": false,\r\n    \"sessionId\": \"hallowed-passbook\",\r\n    \"turns\": 1,\r\n    \"lastStatus\": \"completed\",\r\n    \"lastReport\": \"C:\\\\Users\\\\thoma\\\\Documents\\\\wolc\\\\bliss-agent-force\\\\reports\\\\sas-shadow-input-truth-audit-20261217\\\\20261217T005423Z-initial.md\"\r\n  },\r\n  {\r\n    \"id\": \"sas-hostile-rehearsal-design-20261217\",\r\n    \"kind\": \"audit\",\r\n    \"continuous\": false,\r\n    \"sessionId\": \"subdued-cattle\",\r\n    \"turns\": 4,\r\n    \"lastStatus\": \"exit-1\",\r\n    \"lastReport\": \"C:\\\\Users\\\\thoma\\\\Documents\\\\wolc\\\\bliss-agent-force\\\\reports\\\\sas-hostile-rehearsal-design-20261217\\\\20261217T015909Z-followup.md\"\r\n  },\r\n  {\r\n    \"id\": \"sas-artifact-production-capture-plan-20261217\",\r\n    \"kind\": \"audit\",\r\n    \"continuous\": false,\r\n    \"sessionId\": \"clarity-mayflower\",\r\n    \"turns\": 1,\r\n    \"lastStatus\": \"completed\",\r\n    \"lastReport\": \"C:\\\\Users\\\\thoma\\\\Documents\\\\wolc\\\\bliss-agent-force\\\\reports\\\\sas-artifact-production-capture-plan-20261217\\\\20261217T005423Z-initial.md\"\r\n  }\r\n]\r\n",
+  "err": ""
+ }
+}
