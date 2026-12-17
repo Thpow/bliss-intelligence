@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["node", "C:/Users/thoma/AppData/Roaming/npm/node_modules/omniroute/bin/omniroute.mjs", "chat", "--file", "C:/Users/thoma/Documents/wolc/analysis/desk-plan-review.txt", "--max-tokens", "900", "--reasoning-effort", "medium", "--no-history"]}}
