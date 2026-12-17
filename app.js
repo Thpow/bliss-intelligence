@@ -105,14 +105,14 @@ async function load(force=true){
     if(view==='Mind'||view==='Memory')next.notes=(await api('notes-full')).notes
     if(view==='Brain'||view==='Workspace')brain=await api('brain')
     costs=costsResult
-    if(view==='Overview')[brainInfo,artifactMirrorData,sasMirrorConnectorData,trackRecordData,mindstreamData,mindstreamIngestData,missionPlanData]=await Promise.all([api('brain-summary'),api('artifact-mirror'),api('sas-mirror-connector'),api('track-record'),api('mindstream'),api('mindstream-ingest'),api('plan-status')])
+    if(view==='Overview')[brainInfo,artifactMirrorData,sasMirrorConnectorData,trackRecordData,mindstreamData,mindstreamIngestData,missionPlanData,planEvidenceData]=await Promise.all([api('brain-summary'),api('artifact-mirror'),api('sas-mirror-connector'),api('track-record'),api('mindstream'),api('mindstream-ingest'),api('plan-status'),api('plan-evidence')])
     if(view==='Atlas')atlasAlertData=atlasAlertsResult
     if(view==='Strata')strataJournal=await api('strata')
     if(view==='Mindstream')[mindstreamData,mindstreamIngestData]=await Promise.all([api('mindstream'),api('mindstream-ingest')])
     if(view==='Nebula'&&!window.__nebulaBench?.active)nebulaData=await api('nebula')
     if(view==='Engines'){
-      const [engines,plan,mirror]=await Promise.all([api('engines'),api('plan-status'),api('artifact-mirror')])
-      engineData=engines;engineData.plan=plan;artifactMirrorData=mirror
+      const [engines,plan,mirror,proofs]=await Promise.all([api('engines'),api('plan-status'),api('artifact-mirror'),api('plan-evidence')])
+      engineData=engines;engineData.plan=plan;artifactMirrorData=mirror;planEvidenceData=proofs
     }else if(view==='Pnl')[engineData,trackRecordData,expectancyData,businessReviewData]=await Promise.all([api('engines'),api('track-record'),api('expectancy'),api('business-review')])
     if(view==='Pipeline')pipeline=await api('pipeline')
     if(view==='Budget')[budgetGate,quotaEvidenceData]=await Promise.all([api('budgets'),api('quota-evidence')])
@@ -3062,7 +3062,11 @@ document.onclick=e=>{
   if(b.planProof!==undefined)planProofDetail(+b.planProof)
   if(b.planTask){
   const task=((engineData?.plan||missionPlanData)?.tasks||[]).find(row=>row.id===b.planTask)
-   if(task)modal(`<h2>${esc(task.id)} — ${esc(task.title)}</h2><small>${esc(task.pri)} · ${esc(task.status)} · ${esc(task.repo)}</small><p><b>Acceptance:</b> ${esc(task.accept)}</p><p><b>Dependencies:</b> ${esc((task.deps||[]).join(', ')||'none')}${task.blockedBy?.length?` · incomplete: ${esc(task.blockedBy.join(', '))}`:''}</p><pre>${esc(task.notes||'No implementation evidence recorded yet.')}</pre>`)
+   if(task){
+    const proofs=(planEvidenceData?.artifacts||[]).filter(artifact=>artifact.id===task.id)
+    const proofHtml=proofs.length?`<h3>MACHINE PROOF ARTIFACTS</h3><div class="tracechain">${proofs.map(artifact=>`<div class="tracechainrow ${artifact.status==='passing'?'exactevidence':''}"><b>${esc(artifact.file)} · ${esc(artifact.status)}</b><small>${artifact.generatedAt?esc(new Date(artifact.generatedAt).toLocaleString()):'no timestamp'}${artifact.passed!==undefined?` · ${artifact.passed}/${artifact.total??'—'} checks`:''}</small><em>${(artifact.highlights||[]).map(esc).join(' · ')||'summary only'}</em></div>`).join('')}</div>`:'<h3>MACHINE PROOF ARTIFACTS</h3><p class="payloadnote">No machine evidence artifact is currently linked to this gate in the local runtime proof vault.</p>'
+    modal(`<h2>${esc(task.id)} — ${esc(task.title)}</h2><small>${esc(task.pri)} · ${esc(task.status)} · ${esc(task.repo)}</small><p><b>Acceptance:</b> ${esc(task.accept)}</p><p><b>Dependencies:</b> ${esc((task.deps||[]).join(', ')||'none')}${task.blockedBy?.length?` · incomplete: ${esc(task.blockedBy.join(', '))}`:''}</p>${proofHtml}<pre>${esc(task.notes||'No implementation evidence recorded yet.')}</pre>`)
+   }
   }
   if(b.reviewCite)api(`corpus-entry/${encodeURIComponent(b.reviewCite)}`).then(({entry})=>{
    if(entry)modal(`<h2>Sealed business-review citation</h2><small>${time(entry.at)} · corpus entry ${esc(entry.id)}</small><pre>${esc(entry.body)}</pre><small>${esc((entry.sourceRefs||[]).join(' · '))}</small><p class="payloadnote">Read-only verified memory evidence. This citation does not authorize any action.</p>`)
