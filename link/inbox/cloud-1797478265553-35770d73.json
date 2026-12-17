@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "sas-geo-intelligence/trading-desk/tools/local_backup_stack.py"]}}
