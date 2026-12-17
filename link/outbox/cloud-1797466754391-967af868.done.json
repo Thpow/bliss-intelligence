@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797466754391-967af868",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "2: \"\"\"Persistent local Devin lane runner.\r\n12: import subprocess\r\n19: DEVIN = os.environ.get(\"DEVIN_CLI\", str(Path.home() / \"AppData/Local/devin/cli/bin/devin\"))\r\n101:     # `devin list` can block while the shared daemon warms up and session ids are\r\n110:     root = Path(os.environ.get(\"APPDATA\", str(Path.home() / \"AppData/Roaming\"))) / \"devin\" / \"cli\" / \"session_locks\"\r\n119:         result = subprocess.run([\"tasklist\", \"/FI\", f\"PID eq {pid}\"], capture_output=True, text=True, timeout=5)\r\n132: def command_for(prompt, session_id=None):\r\n133:     cmd = [DEVIN, \"-p\", prompt, \"--model\", MODEL, \"--respect-workspace-trust\", \"false\", \"--permission-mode\", \"dangerous\", \"--export\", \"export.json\"]\r\n139: def run_turn(lane, prompt, kind=\"initial\"):\r\n151:     cmd = command_for(prompt, session_id)\r\n157:             proc = subprocess.Popen(cmd, cwd=work, stdout=handle, stderr=subprocess.STDOUT, text=True)\r\n161:             except subprocess.TimeoutExpired:\r\n201: def initial_prompt(lane):\r\n202:     template = (ROOT / \"prompts\" / f\"{lane['id']}.txt\").read_text(encoding=\"utf-8\")\r\n208:     return run_turn(lane, initial_prompt(lane), \"initial\")\r\n216:     prompt = message + \"\\n\\nContinue the same lane. Preserve prior context, inspect your previous report/patch if present, and write the next concise report plus patch.diff when implementation is ready. Do not push.\"\r\n217:     return run_turn(lane, prompt, \"followup\")\r\n",
+  "err": ""
+ }
+}
