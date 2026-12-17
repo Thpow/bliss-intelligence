@@ -48,6 +48,32 @@ function artifactStreamPath({streamId,cursor,limit}){
  }
  return `/api/service/artifact/stream?${params}`
 }
+function safeCount(value){
+ return Number.isSafeInteger(value)&&value>=0?Math.min(value,1e12):0
+}
+function sanitizeWriterHealth(value,secret){
+ if(!value||typeof value!=='object')return null
+ const lastError=value.lastError?redactedError(value.lastError,secret):null
+ return {
+  enabled:!!value.enabled,
+  workerRunning:!!value.workerRunning,
+  dropped:safeCount(value.dropped),
+  written:safeCount(value.written),
+  deduped:safeCount(value.deduped),
+  lastError,
+ }
+}
+function sanitizeEndpointHealth(value){
+ if(!value||typeof value!=='object')return null
+ return {
+  artifactAvailable:value.state==='ok'||!!value.artifactAvailable,
+  writerEnabled:!!value.writerEnabled,
+  integrityViolations:safeCount(value.integrityViolations),
+  invalidLines:safeCount(value.invalidLines),
+  orderingViolations:safeCount(value.orderingViolations),
+ }
+}
+
 function writeConnectorStatus(file,status){
  const safe={
   ok:status.state!=='error',
@@ -64,6 +90,8 @@ function writeConnectorStatus(file,status){
   shadowGateUpdated:!!status.shadowGateUpdated,
   backlogTruncated:!!status.backlogTruncated,
   streamsTruncated:!!status.streamsTruncated,
+  writerHealth:status.writerHealth||null,
+  endpointHealth:status.endpointHealth||null,
  }
  atomicWrite(file,JSON.stringify(safe,null,2))
  return safe
@@ -85,6 +113,8 @@ export function sasMirrorConnectorStatus({statusFile='runtime/sas-mirror-connect
   shadowGateUpdated:!!stored.shadowGateUpdated,
   backlogTruncated:!!stored.backlogTruncated,
   streamsTruncated:!!stored.streamsTruncated,
+  writerHealth:stored.writerHealth||null,
+  endpointHealth:stored.endpointHealth||null,
   truth:'read-only sas evidence replication; not live broker readiness or execution authority',
  }
 }
@@ -114,6 +144,8 @@ export async function syncSasArtifactMirror({
  try{
   const discovery=await fetchWwvService(`/api/service/artifact/stream?limit=1`,{baseUrl,secret,fetchImpl})
   upstreamState=discovery.state||null
+  var writerHealth=sanitizeWriterHealth(discovery.writerHealth,secret)
+  var endpointHealth=sanitizeEndpointHealth(discovery)
   const discovered=Array.isArray(discovery.streamIds)?discovery.streamIds.filter(value=>typeof value==='string'&&value.trim()):[]
   const uniqueStreams=[...new Set(discovered)]
   const streamIds=uniqueStreams.slice(0,maxStreams)
@@ -153,8 +185,10 @@ export async function syncSasArtifactMirror({
    shadowGateUpdated:true,
    backlogTruncated,
    streamsTruncated,
+   writerHealth,
+   endpointHealth,
   })
  }catch(error){
-  return writeConnectorStatus(statusFile,{...base,state:'error',lastError:redactedError(error,secret),upstreamState,streams,totals,backlogTruncated,streamsTruncated})
+  return writeConnectorStatus(statusFile,{...base,state:'error',lastError:redactedError(error,secret),upstreamState,streams,totals,backlogTruncated,streamsTruncated,writerHealth:typeof writerHealth==='undefined'?null:writerHealth,endpointHealth:typeof endpointHealth==='undefined'?null:endpointHealth})
  }finally{running=false}
 }

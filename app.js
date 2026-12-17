@@ -1129,6 +1129,16 @@ function evidenceView(){
  <section><h3>Integrity journal</h3>${events.length?`<div class="eventledger">${events.slice(-9).reverse().map(event=>`<div class="eventrow ${event.type}"><b>${esc(event.type)}</b><span>${esc(event.reason||event.method||'chain event')}</span><small>${esc(event.streamId||'mirror')} · seq ${event.sequence??'—'} · ${time(event.at)}</small></div>`).join('')}</div>`:`<div class="evidencezero small"><b>NO INTEGRITY EVENTS</b><p>No divergence, reconciliation, or generation transition has been recorded.</p></div>`}<div class="integritycounts"><span>${divergences.length} divergences observed</span><span>${reconciliations.length} verified reconciliations</span></div></section></div>
  </article>`
 }
+function artifactWriterHealthMeta(connector){
+ const health=connector?.writerHealth
+ if(!health)return '<span class="writerhealth unknown">artifact writer health unavailable</span>'
+ const endpoint=connector?.endpointHealth||{}
+ const integrity=(endpoint.integrityViolations||0)+(endpoint.invalidLines||0)+(endpoint.orderingViolations||0)
+ const bad=(health.dropped||0)>0||!!health.lastError||(health.enabled&&!health.workerRunning)||integrity>0
+ const worker=health.workerRunning?'worker running':health.enabled?'worker not running':'writer disabled'
+ const error=health.lastError?` · error ${esc(health.lastError)}`:' · no writer error'
+ return `<span class="writerhealth ${bad?'error':'ok'}" title="current-runtime writer counters; never trading proof">artifact writer ${worker} · ${health.dropped||0} dropped · ${health.written||0} written this runtime · integrity ${integrity} clean${error}</span>`
+}
 function sasConnectorBridge(connector,mirroredTotal=null){
  const state=connector?.state||'unknown'
  const totals=connector?.totals||{}
@@ -1136,7 +1146,7 @@ function sasConnectorBridge(connector,mirroredTotal=null){
  const streamText=streams.length?streams.slice(0,3).map(item=>`${esc(item.streamId)} +${item.appended||0} new`).join(' · '):'no replicated stream yet'
  const upstream=connector?.upstreamState?`upstream ${esc(connector.upstreamState)}`:'upstream state unknown'
  const truncation=connector?.backlogTruncated?'backlog capped · replication incomplete':connector?.streamsTruncated?'stream discovery capped · replication incomplete':'replication bounds respected'
- return `<div class="connectorbridge ${esc(state)}" role="group" aria-label="sas evidence replication bridge"><div class="bridgenode source"><small>SAS</small><b>artifact stream</b><span>read-only projection</span></div><div class="bridgebeam" aria-hidden="true"><i></i><i></i><i></i></div><div class="bridgenode mirror"><small>BLISS</small><b>sealed mirror</b><span>hash-chain replication</span></div><div class="bridgemeta"><span>${upstream}</span><span>${totals.appended||0} new in last sync · ${totals.duplicates||0} duplicates skipped · ${totals.pages||0} pages${typeof mirroredTotal==='number'?` · ${mirroredTotal} mirrored total`:''}</span><span>${streamText}</span><span class="${connector?.backlogTruncated||connector?.streamsTruncated?'truncated':''}">${truncation}</span></div></div>`
+ return `<div class="connectorbridge ${esc(state)}" role="group" aria-label="sas evidence replication bridge"><div class="bridgenode source"><small>SAS</small><b>artifact stream</b><span>read-only projection</span></div><div class="bridgebeam" aria-hidden="true"><i></i><i></i><i></i></div><div class="bridgenode mirror"><small>BLISS</small><b>sealed mirror</b><span>hash-chain replication</span></div><div class="bridgemeta"><span>${upstream}</span><span>${totals.appended||0} new in last sync · ${totals.duplicates||0} duplicates skipped · ${totals.pages||0} pages${typeof mirroredTotal==='number'?` · ${mirroredTotal} mirrored total`:''}</span><span>${streamText}</span>${artifactWriterHealthMeta(connector)}<span class="${connector?.backlogTruncated||connector?.streamsTruncated?'truncated':''}">${truncation}</span></div></div>`
 }
 function shadowRuntimeHealthPanel(health){
  if(!health)return `<div class="runtimehealth unknown"><div class="rhtitle"><small>SHADOW RUNTIME</small><b>UNKNOWN</b></div><p>No bounded current-runtime health projection is present. Runtime persistence health is unknown rather than assumed healthy.</p></div>`
