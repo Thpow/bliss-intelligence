@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797465591018-0ecdf571",
+ "ok": true,
+ "result": {
+  "code": 1,
+  "out": "",
+  "err": "Traceback (most recent call last):\r\n  File \"<string>\", line 1, in <module>\r\n    import shutil,os; p='C:/Users/thoma/Documents/bliss-agent-force/lanes/shadow-readonly-facade-20261216/clone'; shutil.rmtree(p); print('exists',os.path.exists(p))\r\n                                                                                                                  ~~~~~~~~~~~~~^^^\r\n  File \"C:\\Users\\thoma\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\shutil.py\", line 852, in rmtree\r\n    _rmtree_impl(path, dir_fd, onexc)\r\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^\r\n  File \"C:\\Users\\thoma\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\shutil.py\", line 705, in _rmtree_unsafe\r\n    onexc(os.unlink, fullname, err)\r\n    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n  File \"C:\\Users\\thoma\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\shutil.py\", line 701, in _rmtree_unsafe\r\n    os.unlink(fullname)\r\n    ~~~~~~~~~^^^^^^^^^^\r\nPermissionError: [WinError 5] Access is denied: 'C:/Users/thoma/Documents/bliss-agent-force/lanes/shadow-readonly-facade-20261216/clone\\\\.git\\\\objects\\\\88\\\\tmp_obj_jneDVX'\r\n"
+ }
+}
