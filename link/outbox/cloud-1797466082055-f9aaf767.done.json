@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797466082055-f9aaf767",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "import os\r\nimport shutil\r\nfrom pathlib import Path\r\n\r\nbase = Path('C:/Users/thoma/Documents/bliss-agent-force/lanes')\r\nremoved = []\r\nerrors = []\r\n\r\ndef onexc(func, path, exc):\r\n    try:\r\n        os.chmod(path, 0o666)\r\n        func(path)\r\n    except Exception as retry_error:\r\n        errors.append(f'{path}: {retr\r\n",
+  "err": ""
+ }
+}
