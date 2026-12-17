@@ -70,4 +70,12 @@ compose=(docker compose -f "$COMPOSE_FILE")
 if [[ -f "$ENV_FILE" ]]; then
   compose=(docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE")
 fi
+if (($#==1)); then
+  # A service-targeted refresh should not rebuild every dependency in its
+  # compose chain. Build only the requested image, then start dependency
+  # containers from their existing images. This keeps routine Bliss UI
+  # deploys from being blocked by an unrelated sas/mooney base-image pull.
+  "${compose[@]}" build "$1"
+  exec "${compose[@]}" up --no-build -d "$1"
+fi
 exec "${compose[@]}" up --build -d "$@"
