@@ -295,6 +295,49 @@ export function verifyMirror(dir){
  })
 }
 
+function previewScalar(value){
+ if(value===null||['string','number','boolean'].includes(typeof value))return value
+ if(Array.isArray(value)&&value.length<=6&&value.every(item=>item===null||['string','number','boolean'].includes(typeof item)))return value.join(', ')
+ return undefined
+}
+function pickPreview(target,key,value){
+ const scalar=previewScalar(value)
+ if(scalar!==undefined&&scalar!=='')target[key]=scalar
+}
+function payloadPreview(type,payload){
+ if(!payload||typeof payload!=='object'||Array.isArray(payload))return {}
+ const preview={}
+ const pick=(key,alias=key)=>pickPreview(preview,alias,payload[key])
+ switch(type){
+  case 'runtime-ownership-event':
+   pick('event');pick('reasonCode');pick('brokerTruthHealth');break
+  case 'decision-point-snapshot':
+   pick('action');pick('decisionState');pick('decidedBy');pick('theoryId');pick('reasonCodes');break
+  case 'order-intent':
+   pick('positionEffect');pick('quantity');pick('limitPrice');pick('expectedMaxLossUsd');pick('timeInForce');pick('reasonCodes');break
+  case 'broker-order-transition':
+   pick('state');pick('previousState');pick('positionEffect');pick('quantity');pick('processedQuantity');pick('limitPrice');pick('processedPremium');pick('transitionSource');break
+  case 'broker-position-observation':
+   pickPreview(preview,'coverageState',payload.coverage?.state)
+   if(Array.isArray(payload.positions))preview.positionCount=payload.positions.length
+   pick('retrievedAt');break
+  case 'broker-position-instance':
+   pick('status');pick('structure');pick('underlying');pick('units');pick('costBasisTotal');pick('origin');pick('openingAttribution');pick('managementAttribution');break
+  case 'market-evidence-snapshot':
+   pick('symbol');pick('marketHours');pickPreview(preview,'triggerState',payload.trigger?.state);pickPreview(preview,'catalystState',payload.catalyst?.state);break
+  case 'execution-lifecycle-event':
+   pick('event');pick('reasonCode');pick('fromState');pick('toState');break
+  case 'reconciliation-event':
+   pick('kind');pick('severity');pick('resolutionState');pick('operatorVisible');break
+  case 'operator-control-event':
+   pick('actor');pick('action');pick('fromMode');pick('toMode');pick('entriesPaused');pick('automationPaused');pick('reasonCode');break
+  case 'exit-decision-event':
+   pick('decision');pick('decidedBy');pick('reasonCodes');break
+  case 'policy-version':
+   pick('policyId');pick('policyVersion');pick('theoryId');break
+ }
+ return preview
+}
 function artifactSummary(record){
  const {artifact,artifactHash}=record
  return {
@@ -308,6 +351,7 @@ function artifactSummary(record){
   emittedAt:artifact.emittedAt,
   payloadHash:artifact.payloadHash,
   prevArtifactHash:artifact.prevArtifactHash,
+  payloadPreview:payloadPreview(artifact.artifactType,artifact.payload),
   artifactHash
  }
 }
