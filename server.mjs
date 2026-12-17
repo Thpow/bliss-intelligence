@@ -63,6 +63,33 @@ function runtimeJsonEvidence(path){
  try{return {...read(path),evidenceState:'available'}}
  catch(error){return {evidenceState:existsSync(path)?'unreadable':'missing'}}
 }
+function mooneyRecorderProofRow(){
+ const file=process.env.MOONEY_RECORDER_ACCEPTANCE||'/mooney-recorder/m31-acceptance.json'
+ if(!existsSync(file))return null
+ try{
+  const data=read(file)
+  const checks=data.checks&&typeof data.checks==='object'?Object.values(data.checks):[]
+  const checkable=checks.filter(value=>typeof value==='boolean')
+  const passed=checkable.filter(Boolean).length
+  const total=checkable.length
+  const continuousSeconds=data.continuousCapture?.seconds
+  const continuousDays=continuousSeconds===null||continuousSeconds===undefined?null:Math.round(continuousSeconds/8640)/10
+  const continuousHours=continuousSeconds===null||continuousSeconds===undefined?null:Math.round(continuousSeconds/360)/10
+  const archiveIssues=data.checks?.noArchiveIssues===false?1:0
+  const highlights=[]
+  if(data.status)highlights.push(`M3.1 ${data.status}`)
+  if(continuousDays!==null)highlights.push(continuousDays>=2?`${continuousDays}/30 clean-capture days`:`${continuousHours}/720h clean capture`)
+  if(data.latestCapture?.ageSeconds!==undefined)highlights.push(`capture ${data.latestCapture.ageSeconds}s old`)
+  if(data.edgeExport?.ageSeconds!==undefined)highlights.push(`edge export ${data.edgeExport.ageSeconds}s old · ${data.edgeExport.rows??0} rows`)
+  if(data.checks?.noArchiveIssues===false)highlights.push('archive truncation present')
+  if(data.storage?.projectedBytesPerMonth!==undefined&&data.storage?.budgetBytesPerMonth!==undefined)highlights.push(`storage ${(data.storage.projectedBytesPerMonth/1e9).toFixed(2)}/${(data.storage.budgetBytesPerMonth/1e9).toFixed(1)} GB projected`)
+  const generatedAt=typeof data.generatedAt==='number'?new Date(data.generatedAt*1000).toISOString():data.generatedAt||null
+  const status=data.accepted===true?'passing':data.status==='not-accepted'?'failing':'observed'
+  return {id:'M3.1',file,schema:'m31-recorder-acceptance/v1',generatedAt,pass:data.accepted,passed,total,status,highlights:highlights.slice(0,6),noteCount:Array.isArray(data.notes)?data.notes.length:0,limitationCount:archiveIssues+(Array.isArray(data.reasons)?data.reasons.length:0)}
+ }catch(error){
+  return {id:'M3.1',file,schema:'m31-recorder-acceptance/v1',generatedAt:null,status:'unreadable',highlights:['artifact unreadable'],noteCount:0,limitationCount:0}
+ }
+}
 function edgeLabProofRows(){
  const latest=new Map()
  for(const entry of readEntries('runtime/corpus')){
@@ -122,6 +149,8 @@ function planEvidenceReport(){
    rows.push({id:file,file,status:'unreadable',highlights:['artifact unreadable'],generatedAt:null})
   }
  }
+ const recorderProof=mooneyRecorderProofRow()
+ if(recorderProof)rows.push(recorderProof)
  rows.push(...edgeLabProofRows())
  const schemaGroups=new Map()
  for(const row of rows){
