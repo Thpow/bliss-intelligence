@@ -12,10 +12,10 @@ test('artifact evidence cockpit is routed, loaded, and truthfully empty-state aw
  assert.ok(server.includes('mirrorSnapshot'),'endpoint uses verified mirror snapshot')
 })
 
-test('artifact evidence chain exposes hash lineage without payloads',()=>{
+test('artifact evidence chain exposes curated previews without copying raw payloads',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  const mirror=readFileSync(new URL('../corpus/artifact-mirror.mjs',import.meta.url),'utf8')
- for(const needle of ['canvas.artifactHits','artifact.artifactHash','artifact.prevArtifactHash','artifact payloads remain inside the verified append-only journal'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['canvas.artifactHits','artifact.artifactHash','artifact.prevArtifactHash','payloadpreview','complete payload remains inside the verified append-only journal'])assert.ok(app.includes(needle),needle)
  assert.ok(mirror.includes('export function mirrorSnapshot'),'snapshot export')
  assert.ok(mirror.includes('recentArtifacts:records.slice'),'bounded recent artifact metadata')
  assert.equal(mirror.includes('payload:artifact.payload'),false,'snapshot must not copy payloads')

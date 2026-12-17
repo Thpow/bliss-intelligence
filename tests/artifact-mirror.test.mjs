@@ -224,7 +224,7 @@ test('an interrupted stale lock acquisition can be reclaimed',()=>{
 test('mirror snapshot summarizes verified chains without exposing artifact payloads',()=>{
  const {dir,cleanup}=tempMirror()
  try{
-  const first=makeArtifact(0,null,{payload:ownershipPayload({reasonCode:'payload-content-not-exported'})})
+  const first=makeArtifact(0,null,{payload:ownershipPayload({runtimeId:'payload-content-not-exported'})})
   const second=next(first,{artifactType:'broker-order-transition',payload:payloadFor('broker-order-transition')})
   ingestArtifact(dir,first)
   ingestArtifact(dir,second)
@@ -239,6 +239,10 @@ test('mirror snapshot summarizes verified chains without exposing artifact paylo
   assert.deepEqual(snapshot.recentArtifacts.map(artifact=>artifact.artifactType),['runtime-ownership-event','broker-order-transition'])
   assert.equal(Object.hasOwn(snapshot.recentArtifacts[0],'payload'),false)
   assert.equal(JSON.stringify(snapshot).includes('payload-content-not-exported'),false)
+  assert.equal(snapshot.recentArtifacts[0].payloadPreview.event,'start')
+  assert.equal(Object.hasOwn(snapshot.recentArtifacts[0].payloadPreview,'runtimeId'),false)
+  assert.equal(Object.hasOwn(snapshot.recentArtifacts[0].payloadPreview,'accountFingerprint'),false)
+  assert.equal(snapshot.recentArtifacts[1].payloadPreview.state,'queued')
   assert.equal(snapshot.recentArtifacts[1].artifactHash,verifyArtifact(second).artifactHash)
  }finally{cleanup()}
 })

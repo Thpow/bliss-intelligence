@@ -945,6 +945,13 @@ const artifactColors={
  'policy-version':'#ffbc61','decision-point-snapshot':'#9d8cff','order-intent':'#56c9ff','broker-order-transition':'#56f4b7','broker-position-observation':'#66e6c8','broker-position-instance':'#7dd6a7','market-evidence-snapshot':'#f3e87d','execution-lifecycle-event':'#ff8bd1','reconciliation-event':'#ffbc61','runtime-ownership-event':'#8fe7ff','operator-control-event':'#f47d7d','exit-decision-event':'#ff7189'
 }
 function artifactTypeColor(type){return artifactColors[type]||'#a8c7d1'}
+function artifactPreviewEntries(artifact){
+ return Object.entries(artifact?.payloadPreview||{}).filter(([,value])=>value!==null&&value!==undefined&&value!=='').slice(0,8)
+}
+function artifactPrimaryFact(artifact){
+ const first=artifactPreviewEntries(artifact)[0]
+ return first?` · ${first[0]} ${first[1]}`:''
+}
 function evidenceView(){
  const report=artifactMirrorData
  if(!report)return '<article class="evidenceview"><h2>Artifact evidence</h2><p>Loading verified mirror state…</p></article>'
@@ -1051,7 +1058,7 @@ function paintArtifactChain(canvas){
  })
  const probe=$('#artifactprobe')
  const nearest=(x,y)=>hits.map(hit=>({...hit,distance:Math.hypot(hit.x-x,hit.y-y)})).sort((a,b)=>a.distance-b.distance)[0]
- const describe=hit=>hit&&hit.distance<20?`${hit.artifact.artifactType} · seq ${hit.artifact.sequence} · hash ${hit.artifact.artifactHash.slice(0,12)}… · observed ${time(hit.artifact.observedAt)}`:'Hover or tap an artifact node to inspect verified hash lineage.'
+ const describe=hit=>hit&&hit.distance<20?`${hit.artifact.artifactType} · seq ${hit.artifact.sequence}${artifactPrimaryFact(hit.artifact)} · hash ${hit.artifact.artifactHash.slice(0,12)}… · observed ${time(hit.artifact.observedAt)}`:'Hover or tap an artifact node to inspect verified hash lineage.'
  canvas.onpointermove=e=>{
   const hit=nearest(e.offsetX,e.offsetY)
   if(probe)probe.textContent=describe(hit)
@@ -1061,7 +1068,8 @@ function paintArtifactChain(canvas){
   const hit=nearest(e.offsetX,e.offsetY)
   if(!hit||hit.distance>=20)return
   const artifact=hit.artifact
-  modal(`<h2>${esc(artifact.artifactType)}</h2><div class="approvalmeta"><span>sequence ${artifact.sequence}</span><span>generation ${esc(artifact.runtimeGeneration)}</span><span>verified mirror copy</span></div><p><b>Stream</b> ${esc(artifact.streamId)}</p><p><b>Artifact hash</b> <code>${esc(artifact.artifactHash)}</code></p><p><b>Previous hash</b> <code>${esc(artifact.prevArtifactHash||'genesis')}</code></p><p><b>Observed</b> ${esc(artifact.observedAt)} · <b>emitted</b> ${esc(artifact.emittedAt)}</p><p>The mirror exposes envelope and hash lineage only here; artifact payloads remain inside the verified append-only journal.</p>`)
+  const previewRows=artifactPreviewEntries(artifact).map(([key,value])=>`<div><small>${esc(key.replace(/([a-z0-9])([A-Z])/g,'$1 $2'))}</small><b>${esc(String(value))}</b></div>`).join('')
+  modal(`<h2>${esc(artifact.artifactType)}</h2><div class="approvalmeta"><span>sequence ${artifact.sequence}</span><span>generation ${esc(artifact.runtimeGeneration)}</span><span>verified mirror copy</span></div><p><b>Stream</b> ${esc(artifact.streamId)}</p><p><b>Artifact hash</b> <code>${esc(artifact.artifactHash)}</code></p><p><b>Previous hash</b> <code>${esc(artifact.prevArtifactHash||'genesis')}</code></p><p><b>Observed</b> ${esc(artifact.observedAt)} · <b>emitted</b> ${esc(artifact.emittedAt)}</p>${previewRows?`<div class="payloadpreview">${previewRows}</div>`:''}<p class="payloadnote">Preview fields are curated from the schema-validated payload; the complete payload remains inside the verified append-only journal.</p>`)
  }
 }
 
