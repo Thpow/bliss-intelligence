@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import os,glob; base='C:/Users/thoma/AppData/Local/devin/cli/bin'; print(os.path.exists(base)); print(os.listdir(base)[:20] if os.path.exists(base) else [])"]}}
