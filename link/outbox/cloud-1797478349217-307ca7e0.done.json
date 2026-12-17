@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797478349217-307ca7e0",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "-12-17T03:31:41.587256Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2msqlx::postgres::notice\u001b[0m\u001b[2m:\u001b[0m relation \"desk_shadow_input_observations_day_theory_idx\" already exists, skipping\r\n\u001b[2m2026-12-17T03:31:41.587543Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2msqlx::postgres::notice\u001b[0m\u001b[2m:\u001b[0m relation \"desk_shadow_input_observations_observation_idx\" already exists, skipping\r\n\u001b[2m2026-12-17T03:31:41.587759Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2msqlx::postgres::notice\u001b[0m\u001b[2m:\u001b[0m relation \"cross_service_nonces\" already exists, skipping\r\n\u001b[2m2026-12-17T03:31:41.588002Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2msqlx::postgres::notice\u001b[0m\u001b[2m:\u001b[0m relation \"cross_service_nonces_expiry_idx\" already exists, skipping\r\n\u001b[2m2026-12-17T03:31:41.597122Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mwwv_server\u001b[0m\u001b[2m:\u001b[0m PostgreSQL persistence and auth enabled\r\n\u001b[2m2026-12-17T03:31:41.597159Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mwwv_server\u001b[0m\u001b[2m:\u001b[0m AI-first market intelligence enabled\r\n\u001b[2m2026-12-17T03:31:41.597179Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mwwv_server\u001b[0m\u001b[2m:\u001b[0m live ingestion disabled; set WWV_ENABLE_LIVE_INGEST=true to enable public feed polling\r\n\u001b[2m2026-12-17T03:31:41.597361Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mwwv_server\u001b[0m\u001b[2m:\u001b[0m BLS Geo Intelligence server listening \u001b[3mbind\u001b[0m\u001b[2m=\u001b[0m127.0.0.1:8080\r\n\r\n",
+  "err": ""
+ }
+}
