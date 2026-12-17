@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import json,os,signal; p='backups/wwv-launch.json'; d=json.load(open(p)); pid=int(d['pid']); os.kill(pid,signal.SIGTERM); print('terminated',pid)"]}}
