@@ -419,8 +419,28 @@ function payloadPreview(type,payload){
    if(Array.isArray(payload.inputArtifactIds))preview.inputArtifactCount=payload.inputArtifactIds.length
    if(payload.details&&typeof payload.details==='object'&&!Array.isArray(payload.details))preview.detailKeys=Object.keys(payload.details).slice(0,6).join(', ')
    break
-  case 'reconciliation-event':
-   pick('kind');pick('severity');pick('resolutionState');pick('operatorVisible');break
+  case 'reconciliation-event':{
+   pick('reconciliationId');pick('kind');pick('severity');pick('resolutionState');pick('operatorVisible');pick('subjectType');pick('createdAt');pick('resolvedAt')
+   if(Array.isArray(payload.subjectIds)){
+    preview.subjectCount=payload.subjectIds.length
+    if(payload.subjectIds.length)preview.subjectRows=payload.subjectIds.slice(0,3).join(' / ')
+   }
+   const summarizeDiff=(value)=>{
+    if(!value||typeof value!=='object'||Array.isArray(value))return null
+    const rows=[]
+    for(const [key,inner] of Object.entries(value)){
+     if(/authorization|cookie|token|secret|password|apikey|privatekey/i.test(key))continue
+     if(['string','number','boolean'].includes(typeof inner)||inner===null)rows.push(`${key}=${inner}`)
+     if(rows.length>=4)break
+    }
+    return rows.join(' / ')||null
+   }
+   pickPreview(preview,'expectedSummary',summarizeDiff(payload.expected))
+   pickPreview(preview,'observedSummary',summarizeDiff(payload.observed))
+   if(payload.expected&&typeof payload.expected==='object'&&!Array.isArray(payload.expected))preview.expectedFieldCount=Object.keys(payload.expected).length
+   if(payload.observed&&typeof payload.observed==='object'&&!Array.isArray(payload.observed))preview.observedFieldCount=Object.keys(payload.observed).length
+   break
+  }
   case 'operator-control-event':
    pick('controlId');pick('actor');pick('action');pick('fromMode');pick('toMode');pick('entriesPaused');pick('automationPaused');pick('reasonCode');pick('createdAt')
    if(typeof payload.controlConfigHash==='string'&&payload.controlConfigHash)preview.controlConfigHash=payload.controlConfigHash.slice(0,14)
