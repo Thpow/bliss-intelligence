@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-15T23:19:27.211341Z",
+  "updated": "2026-12-17T23:55:03Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -140,13 +140,13 @@
     },
     "M3.1": {
       "status": "blocked",
-      "notes": "Continuous public recorder and live freshness/gap instrumentation are running. Compositum PR #16 is merged and deployed: new paper journals explicitly omit raw input observations by default because recorder archives are authoritative, while simulate/replay-output/live preserve input fidelity; the live paper journal header now carries journal_inputs=omitted-recorder-authoritative. Acceptance still requires the runtime chain plus 30 days of clean capture.",
-      "updated": "2026-12-15T18:25:06.444999Z"
+      "notes": "Continuous public recorder and live freshness/gap instrumentation are running. Compositum PR #16 is merged and deployed: new paper journals explicitly omit raw input observations by default because recorder archives are authoritative, while simulate/replay-output/live preserve input fidelity; the live paper journal header now carries journal_inputs=omitted-recorder-authoritative. Compositum PR #24 is merged and deployed in the nonproduction runtime: a crash-truncated gzip tail no longer crashes report/export cycles, and at 2026-12-17T23:51Z the runtime had fresh capture and fresh edge export with storage projection within budget. Acceptance still requires the runtime chain plus 30 days of clean capture; the existing 20261216 archive truncation is explicitly surfaced as unclean evidence rather than hidden.",
+      "updated": "2026-12-17T23:55:03Z"
     },
     "M3.2": {
       "status": "blocked",
-      "notes": "Replay fitness now includes deterministic stress regimes, epsilon-safe incumbent comparison, finite metric validation, explicit train/OOS windows and an idempotent run manifest/outbox after PR #135. Continuous scans key dataset hashes and harness versions, persist per-dataset timestamp integrity and adapter decision/realized-outcome field coverage, and retain bounded transition-only quality history with factual deltas and exact before/after explanations for regression review; /engines exposes the same facts while keeping producer-specific export quality separate as report-only evidence. Full acceptance still requires trustworthy real strategy replay evidence rather than only truthful rejection evidence.",
-      "updated": "2026-12-15T19:41:06.918160Z"
+      "notes": "Replay fitness includes deterministic stress regimes, epsilon-safe incumbent comparison, finite metric validation, explicit train/OOS windows and an idempotent run manifest/outbox after PR #135. Continuous scans key dataset hashes and harness versions, persist per-dataset timestamp integrity and adapter decision/realized-outcome field coverage, and retain bounded transition-only quality history with factual deltas and exact before/after explanations for regression review; /engines exposes the same facts while keeping producer-specific export quality separate as report-only evidence. At 2026-12-17T23:53Z the continuous nonproduction runner produced a research-accepted kalshi-maker verdict on real recorded public books: 1,328 OOS trades, positive OOS net/expectancy, and double-cost, adverse-fill and sparse-liquidity stress all surviving across explicit train/OOS windows. This is real recorded-book replay evidence rather than only truthful rejection evidence. Full acceptance remains blocked by M3.1 because the recorded-book gate requires 30 days of clean continuous capture; this evidence is not live trading authority or scale approval.",
+      "updated": "2026-12-17T23:55:03Z"
     },
     "M3.3": {
       "status": "blocked",
@@ -160,7 +160,7 @@
     },
     "M3.5": {
       "status": "completed",
-      "notes": "ledger/attribution.mjs reconstructs closed round trips from sas order records, links terminal contracts, extracts explicit T-YYYY-NNN ids or deterministic LEGACY ids, computes initial-risk R and cent-reconciling thesis/timing/haircut/exit attribution. Frozen fixture evidence: 10 theory-attributed terminal round trips reproduce 3W/7L with net -$41.84 \u2248 -$43; complete reconstruction covers 12/12 closed positions with theory ids. /attribution exposes the runtime PC3 audit; docs/attribution-audit.md/json preserve the report. Caveat documented: historical closes are mostly unconfirmed order intents, not broker fill truth.",
+      "notes": "ledger/attribution.mjs reconstructs closed round trips from sas order records, links terminal contracts, extracts explicit T-YYYY-NNN ids or deterministic LEGACY ids, computes initial-risk R and cent-reconciling thesis/timing/haircut/exit attribution. Frozen fixture evidence: 10 theory-attributed terminal round trips reproduce 3W/7L with net -$41.84 ≈ -$43; complete reconstruction covers 12/12 closed positions with theory ids. /attribution exposes the runtime PC3 audit; docs/attribution-audit.md/json preserve the report. Caveat documented: historical closes are mostly unconfirmed order intents, not broker fill truth.",
       "updated": "2026-12-14T07:51:24.205136Z"
     },
     "M3.6": {
@@ -215,7 +215,7 @@
     },
     "M4.8": {
       "status": "completed",
-      "notes": "Workspace cockpit places the living brain, sealed-note reader and agent chat side by side. Neuron click-to-read works in the embedded brain; chat uses workspaceAnswer/packRecall over the sealed corpus under a 900-token budget, deduplicates repeated excerpts, explicitly reports no-evidence cases and cites full entry:<sha256> ids as clickable citation chips. Latest query terms are highlighted in the note. Browser-verified end-to-end: asked \u201cHow are live orders approved?\u201d, received cited corpus answers, clicked a neuron and a citation chip, and the note updated with highlighted key terms.",
+      "notes": "Workspace cockpit places the living brain, sealed-note reader and agent chat side by side. Neuron click-to-read works in the embedded brain; chat uses workspaceAnswer/packRecall over the sealed corpus under a 900-token budget, deduplicates repeated excerpts, explicitly reports no-evidence cases and cites full entry:<sha256> ids as clickable citation chips. Latest query terms are highlighted in the note. Browser-verified end-to-end: asked “How are live orders approved?”, received cited corpus answers, clicked a neuron and a citation chip, and the note updated with highlighted key terms.",
       "updated": "2026-12-14T07:35:19.803208Z"
     },
     "M4.9": {
@@ -295,7 +295,7 @@
     },
     "M7.1": {
       "status": "completed",
-      "notes": "allocation.mjs implements share proportional to (target monthly revenue \u00d7 gate progress) \u00f7 cost basis, where cost basis is outlet fixed cost plus current-month ledger cost and a $1 denominator floor. outlets.mjs now maps products to profit centers. server.mjs exposes /allocation and POST /allocation/write, writes vault/Allocation.md once per ISO week, checks every six hours, and sweepOutlets selects armed work with chooseOutlet instead of least-deliverables-first. Operator overrides are mailbox lines `allocator-override: <outlet-or-center-id> <0-10 multiplier> [reason]`; later notes win. Runtime verification for 2026-W51 produced signal-brief 28.5%, atlas-api 21.0%, risk-memo 20.9%, shuffle-calc 13.9%, replay-pro 11.4%, desk-kit 4.3%, with rationale in vault/Allocation.md.",
+      "notes": "allocation.mjs implements share proportional to (target monthly revenue × gate progress) ÷ cost basis, where cost basis is outlet fixed cost plus current-month ledger cost and a $1 denominator floor. outlets.mjs now maps products to profit centers. server.mjs exposes /allocation and POST /allocation/write, writes vault/Allocation.md once per ISO week, checks every six hours, and sweepOutlets selects armed work with chooseOutlet instead of least-deliverables-first. Operator overrides are mailbox lines `allocator-override: <outlet-or-center-id> <0-10 multiplier> [reason]`; later notes win. Runtime verification for 2026-W51 produced signal-brief 28.5%, atlas-api 21.0%, risk-memo 20.9%, shuffle-calc 13.9%, replay-pro 11.4%, desk-kit 4.3%, with rationale in vault/Allocation.md.",
       "updated": "2026-12-14T08:24:47.211855Z"
     },
     "M7.2": {
