@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import psutil; print('\\n'.join(str((p.pid,p.name(),' '.join(p.cmdline())[-500:])) for p in psutil.process_iter() if 'devin' in ' '.join(p.cmdline()).lower() or 'subdued-cattle' in ' '.join(p.cmdline()).lower()))"]}}
