@@ -1533,20 +1533,27 @@ function approvalView(){
   const items=[...approvalInbox?.approvals||[]].sort((a,b)=>b.requestedAt.localeCompare(a.requestedAt))
   const counts=items.reduce((out,item)=>(out[item.status]=(out[item.status]||0)+1,out),{})
   const minutes=item=>Math.max(0,Math.ceil((new Date(item.expiresAt)-Date.now())/60000))
-  const card=item=>`<section class="approval ${esc(item.status)}"><div class="row"><h2>${esc(item.title)}</h2><span class="tag">${esc(item.status.toUpperCase())}</span></div>
+  const card=item=>{
+   const payload=item.payload||{}
+   const {markdown:draftMarkdown,disclaimer:draftDisclaimer,...payloadRest}=payload
+   const publishDraft=item.kind==='publish'&&typeof draftMarkdown==='string'&&draftMarkdown
+   const payloadEvidence=publishDraft?payloadRest:payload
+   return `<section class="approval ${esc(item.status)}"><div class="row"><h2>${esc(item.title)}</h2><span class="tag">${esc(item.status.toUpperCase())}</span></div>
    <div class="approvalmeta"><span>${esc(item.id)}</span><span>${esc(item.kind)}</span><span>${esc(item.actionRef||'no action ref')}</span><span>expires ${time(item.expiresAt)} / ${minutes(item)}m left</span></div>
    ${item.detail?`<p>${esc(item.detail)}</p>`:''}
-   ${Object.keys(item.payload||{}).length?`<pre>${esc(JSON.stringify(item.payload,null,2))}</pre>`:''}
+   ${publishDraft?`<details class="approvaldraft"><summary>Review exact formatted draft before deciding</summary><div class="letterdraft page">${markdown(draftMarkdown)}</div>${draftDisclaimer?`<div class="letterdisclaimer">${markdown(draftDisclaimer)}</div>`:''}</details>`:''}
+   ${Object.keys(payloadEvidence).length?`<pre>${esc(JSON.stringify(payloadEvidence,null,2))}</pre>`:''}
    <small>requested by ${esc(item.requestedBy)} at ${new Date(item.requestedAt).toLocaleString()}</small>
    ${item.decision?`<small class="mint">${esc(item.decision.decision)} by ${esc(item.decision.operator)} · sealed entry ${esc(item.decision.corpusEntryId?.slice(0,12)||'')}</small>`:''}
    ${item.status==='pending'?`<div class="approvalactions"><button class="primary" data-approve="${esc(item.id)}">Approve</button><button class="danger" data-reject="${esc(item.id)}">Reject</button></div>`:''}
   </section>`
+  }
   const gateZero=items.length?'':`<section class="approvalzero"><div class="approvalgate"><i></i><i></i><b>GATE<br>CLOSED</b><span style="--a:0">REQUEST</span><span style="--a:90deg">OPERATOR</span><span style="--a:180deg">SEAL</span><span style="--a:270deg">EXECUTE</span></div><div><h3>Protected-action gate idle</h3><p>No approval is waiting. This is a truthful closed gate, not missing telemetry: live orders, publishes and clamp changes cannot execute until a signed human decision is sealed into the corpus.</p><div class="approvalchain"><span>PROPOSE</span><i></i><span>HUMAN SIGN</span><i></i><span>SEAL PROOF</span><i></i><span>EXECUTE ONCE</span></div></div></section>`
   return `<article class="stack approvalview"><div class="row"><h2>Approval inbox</h2><small>30-MINUTE EXPIRY &middot; EVERY DECISION SEALED IN CORPUS</small></div>
    <div class="approvalsummary">${['pending','approved','rejected','expired'].map(status=>`<section><small>${status.toUpperCase()}</small><b>${counts[status]||0}</b></section>`).join('')}</div>
    ${gateZero}
-   <form id="approvalrequest" class="approvalform"><h3>Request approval</h3><div><label>Kind<select name="kind"><option>live-order</option><option>publish</option><option>clamp-change</option></select></label><label>Action reference<input name="actionRef" maxlength="160" placeholder="order/publish/clamp id"></label></div><label>Title<input required maxlength="140" name="title" placeholder="Human approval required"></label><label>Detail<textarea name="detail" maxlength="2000" placeholder="Evidence, payload and exact protected action"></textarea></label><button class="primary">File request</button></form>
    <div class="approvallist">${items.map(card).join('')}</div>
+   <form id="approvalrequest" class="approvalform"><h3>Request approval</h3><div><label>Kind<select name="kind"><option>live-order</option><option>publish</option><option>clamp-change</option></select></label><label>Action reference<input name="actionRef" maxlength="160" placeholder="order/publish/clamp id"></label></div><label>Title<input required maxlength="140" name="title" placeholder="Human approval required"></label><label>Detail<textarea name="detail" maxlength="2000" placeholder="Evidence, payload and exact protected action"></textarea></label><button class="primary">File request</button></form>
    <small>Protected live-order, publish and clamp-change executors must call /approvals/check with the matching approval id before acting. Pending approvals older than 30 minutes cannot execute.</small></article>`
 }
 function pnlReactorCellId(row){
