@@ -2544,6 +2544,8 @@ function markdown(text){
     if(/^### /.test(line))return `<h3>${inline(line.slice(4))}</h3>`
     if(/^> /.test(line))return `<blockquote>${inline(line.slice(2))}</blockquote>`
     if(/^- /.test(line))return `<p class="mdbullet">${inline('• '+line.slice(2))}</p>`
+    const ordered=line.match(/^(\d{1,3})\.\s+(.*)$/)
+    if(ordered)return `<p class="mdbullet mdnum"><b>${ordered[1]}.</b><span>${inline(ordered[2])}</span></p>`
     return `<p>${inline(line)}</p>`
   }).join('')
 }
