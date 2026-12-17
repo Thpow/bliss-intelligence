@@ -44,6 +44,21 @@ test('exact sas writer artifacts pass payload schema validation across a generat
  }finally{cleanup()}
 })
 
+test('schema-valid runtime recovery evidence is accepted and curated without copying the payload',()=>{
+ const recoveryEvent={truncatedBytes:13,tailHash:'536ae2a8cfc0a23b5cbbd6bc2bfeee92c8ebd46ae930987c9673e2cb0e6d6d22'}
+ const artifact=makeArtifact(0)
+ artifact.payload=ownershipPayload({event:'restart',previousGeneration:0,newGeneration:7,recovery:{event:'torn-tail-truncated',truncatedBytes:13,eventCount:1,events:[recoveryEvent]}})
+ artifact.payloadHash=hash(artifact.payload)
+ assert.match(verifyArtifact(artifact).artifactHash,/^[a-f0-9]{64}$/)
+ const {dir,cleanup}=tempMirror()
+ try{
+  assert.equal(ingestArtifact(dir,artifact).status,'appended')
+  const snapshot=mirrorSnapshot(dir)
+  assert.equal(snapshot.recentArtifacts[0].payloadPreview.recovery,'torn-tail-truncated · 13 bytes')
+  assert.equal(Object.hasOwn(snapshot.recentArtifacts[0],'payload'),false)
+ }finally{cleanup()}
+})
+
 test('semantic payload violations are rejected before persistence',()=>{
  const order=structuredClone(writerArtifacts.find(artifact=>artifact.artifactType==='order-intent'))
  delete order.payload.closeTargets
