@@ -113,6 +113,32 @@ test('market evidence is curated with chain coverage and source freshness withou
  }finally{cleanup()}
 })
 
+test('operator controls are curated with control-plane facts and no raw payload copy',()=>{
+ const ownership=makeArtifact(0)
+ const controlPayload={
+  controlId:'control-fixture-1',actor:'operator',action:'pause_entries',fromMode:null,toMode:null,
+  entriesPaused:true,automationPaused:false,controlConfigHash:'a'.repeat(64),reasonCode:'autonomy_disabled',createdAt:'2026-12-17T15:00:00Z'
+ }
+ const controlArtifact=next(ownership,{artifactType:'operator-control-event',payload:controlPayload})
+ controlArtifact.payloadHash=hash(controlPayload)
+ const {dir,cleanup}=tempMirror()
+ try{
+  assert.equal(ingestArtifact(dir,ownership).status,'appended')
+  assert.equal(ingestArtifact(dir,controlArtifact).status,'appended')
+  const snapshot=mirrorSnapshot(dir)
+  const preview=snapshot.recentArtifacts.find(artifact=>artifact.artifactType==='operator-control-event').payloadPreview
+  assert.equal(preview.controlId,'control-fixture-1')
+  assert.equal(preview.actor,'operator')
+  assert.equal(preview.action,'pause_entries')
+  assert.equal(preview.entriesPaused,true)
+  assert.equal(preview.automationPaused,false)
+  assert.equal(preview.controlConfigHash,'aaaaaaaaaaaaaa')
+  assert.equal(preview.reasonCode,'autonomy_disabled')
+  assert.equal(Object.hasOwn(preview,'payload'),false)
+  assert.equal(Object.hasOwn(snapshot.recentArtifacts[1],'payload'),false)
+ }finally{cleanup()}
+})
+
 test('policy versions are curated with registry facts and no raw payload copy',()=>{
  const ownership=makeArtifact(0)
  const policyPayload={
