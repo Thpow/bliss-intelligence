@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797478572663-accfd479",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "removed duplicate untracked helper\r\n",
+  "err": ""
+ }
+}
