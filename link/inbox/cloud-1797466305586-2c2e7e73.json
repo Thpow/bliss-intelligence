@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import os; p='link-maintenance/clean.log'; print(open(p).read()[-4000:] if os.path.exists(p) else 'no log')"]}}
