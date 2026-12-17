@@ -101,7 +101,25 @@ function planEvidenceReport(){
    rows.push({id:file,file,status:'unreadable',highlights:['artifact unreadable'],generatedAt:null})
   }
  }
- return {generatedAt:new Date().toISOString(),count:rows.length,passing:rows.filter(row=>row.status==='passing').length,failing:rows.filter(row=>row.status==='failing').length,observing:rows.filter(row=>!['passing','failing','unreadable'].includes(row.status)).length,artifacts:rows}
+ const schemaGroups=new Map()
+ for(const row of rows){
+  if(!row.schema||row.schema==='unschemaed local evidence'||!row.generatedAt)continue
+  const key=`${row.id}|${row.schema}`
+  if(!schemaGroups.has(key))schemaGroups.set(key,[])
+  schemaGroups.get(key).push(row)
+ }
+ for(const group of schemaGroups.values()){
+  if(group.length<2)continue
+  group.sort((a,b)=>(+new Date(b.generatedAt||0))-(+new Date(a.generatedAt||0))||a.file.localeCompare(b.file))
+  const latest=group[0]
+  for(const row of group.slice(1)){
+   row.status='superseded'
+   row.supersededBy=latest.file
+   row.highlights=[`superseded by ${latest.file}`,...(row.highlights||[])].slice(0,6)
+  }
+ }
+ rows.sort((a,b)=>a.id.localeCompare(b.id)||(+new Date(b.generatedAt||0))-(+new Date(a.generatedAt||0))||a.file.localeCompare(b.file))
+ return {generatedAt:new Date().toISOString(),count:rows.length,passing:rows.filter(row=>row.status==='passing').length,failing:rows.filter(row=>row.status==='failing').length,observing:rows.filter(row=>!['passing','failing','unreadable','superseded'].includes(row.status)).length,superseded:rows.filter(row=>row.status==='superseded').length,artifacts:rows}
 }
 const roles={
   Research:'Compare the archived geo catalyst with price evidence. Flag stale or missing data.',
