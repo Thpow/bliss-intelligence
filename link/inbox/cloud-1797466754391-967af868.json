@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "s=open('bliss-agent-force/orchestrator.py').read(); import re; print('\\n'.join(f'{i+1}: {l}' for i,l in enumerate(s.splitlines()) if 'prompt' in l.lower() or 'devin' in l.lower() or 'subprocess' in l.lower()))"]}}
