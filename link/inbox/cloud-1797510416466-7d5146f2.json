@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["node", "-e", "fetch('http://127.0.0.1:8080/api/health').then(r=>r.text().then(t=>console.log(r.status,t.slice(0,300)))).catch(e=>{console.error(String(e));process.exit(1)})"]}}
