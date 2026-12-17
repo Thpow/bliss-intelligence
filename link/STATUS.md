@@ -1,7 +1,7 @@
 # local-link status
 
-- updated: 2026-12-17T05:30:12.502Z
-- tunnel: (down — use git-poll)
+- updated: 2026-12-17T05:31:54.623Z
+- tunnel: https://went-saying-silver-appreciate.trycloudflare.com
 - http: http://127.0.0.1:4318 (bearer token required)
 - sessions: 32 total, 0 running
 
