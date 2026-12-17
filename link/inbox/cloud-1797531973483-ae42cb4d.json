@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "backup_transfer.py", "init"]}}
