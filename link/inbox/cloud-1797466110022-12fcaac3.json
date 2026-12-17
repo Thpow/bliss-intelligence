@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import subprocess,os; out=open('link-maintenance/clean.log','w'); p=subprocess.Popen(['python','link-maintenance/clean_lanes.py'],stdout=out,stderr=subprocess.STDOUT,cwd=os.getcwd(),creationflags=0x00000008); print('pid',p.pid)"]}}
