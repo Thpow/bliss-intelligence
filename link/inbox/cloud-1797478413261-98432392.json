@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import urllib.request; r=urllib.request.urlopen('http://127.0.0.1:8080/api/health',timeout=4); print(r.status,r.read(220).decode(errors='replace'))"]}}
