@@ -2850,6 +2850,38 @@ function draw(){
 }
 window.onresize=draw
 if(new URLSearchParams(location.search).has('bench'))window.__nebulaBench={active:false,set(report){this.active=true;nebulaData=report;render()}}
+let commandIndex=0
+function commandItems(){
+ const destinations=[...document.querySelectorAll('nav button')].map(button=>({label:button.textContent.trim(),view:button.dataset.view,hint:'cockpit'}))
+ return [...destinations,{label:'New mission',action:'mission',hint:'bounded agent work'}]
+}
+function closeCommandPalette(){
+ $('#commandpalette').hidden=true
+}
+function renderCommandPalette(){
+ const query=($('#commandinput')?.value||'').trim().toLowerCase()
+ const items=commandItems().filter(item=>!query||`${item.label} ${item.view||''} ${item.hint}`.toLowerCase().includes(query))
+ commandIndex=Math.min(commandIndex,Math.max(0,items.length-1))
+ $('#commandlist').innerHTML=items.map((item,index)=>`<button class="commanditem ${index===commandIndex?'active':''}" data-command-index="${index}" role="option" aria-selected="${index===commandIndex}"><b>${esc(item.label)}</b><small>${esc(item.hint)}${item.view?` · #${esc(item.view.toLowerCase())}`:''}</small></button>`).join('')||'<div class="commandempty">No cockpit or action matches.</div>'
+ return items
+}
+function openCommandPalette(){
+ commandIndex=0
+ $('#commandpalette').hidden=false
+ $('#commandinput').value=''
+ renderCommandPalette()
+ setTimeout(()=>$('#commandinput').focus(),0)
+}
+function runCommand(item){
+ closeCommandPalette()
+ if(item?.action==='mission'){mission();return}
+ if(item?.view){
+  const hash=item.view==='Overview'?'':`#${item.view.toLowerCase()}`
+  if(location.hash===hash){resetViewData();load(true)}
+  else location.hash=hash
+ }
+}
+
 window.onhashchange=()=>{
  const next=viewForHash()
  if(next===view)return
@@ -2862,6 +2894,27 @@ $('#close').onclick=()=>$('#modal').close()
 $('#new').onclick=()=>mission()
 document.onkeydown=e=>{
  const editable=e.target?.closest?.('input,textarea,select,[contenteditable]')
+ const paletteOpen=!$('#commandpalette').hidden
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
+  e.preventDefault()
+  paletteOpen?closeCommandPalette():openCommandPalette()
+  return
+ }
+ if(paletteOpen){
+  const items=renderCommandPalette()
+  if(e.key==='Escape'){e.preventDefault();closeCommandPalette();return}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   e.preventDefault()
+   commandIndex=items.length?(commandIndex+(e.key==='ArrowDown'?1:-1)+items.length)%items.length:0
+   renderCommandPalette()
+   return
+  }
+  if(e.key==='Enter'&&items[commandIndex]){
+   e.preventDefault()
+   runCommand(items[commandIndex])
+   return
+  }
+ }
  const alertRow=!editable?e.target?.closest?.('.alertrow'):null
  if(alertRow&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
   const key=e.key.length===1?e.key.toLowerCase():e.key
@@ -2910,6 +2963,15 @@ document.onkeydown=e=>{
  if((e.key==='Enter'||e.key===' ')&&e.target?.classList?.contains('loopnode')){
   e.preventDefault()
   e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))
+ }
+}
+document.querySelector('#commandinput').oninput=()=>{commandIndex=0;renderCommandPalette()}
+document.querySelector('#commandpalette').onclick=e=>{
+ if(e.target.id==='commandpalette')closeCommandPalette()
+ const button=e.target.closest('[data-command-index]')
+ if(button){
+  const items=renderCommandPalette()
+  runCommand(items[+button.dataset.commandIndex])
  }
 }
 document.onclick=e=>{
