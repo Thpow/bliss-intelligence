@@ -331,8 +331,24 @@ function payloadPreview(type,payload){
    pick('retrievedAt');break
   case 'broker-position-instance':
    pick('status');pick('structure');pick('underlying');pick('units');pick('costBasisTotal');pick('origin');pick('openingAttribution');pick('managementAttribution');break
-  case 'market-evidence-snapshot':
-   pick('symbol');pick('marketHours');pickPreview(preview,'triggerState',payload.trigger?.state);pickPreview(preview,'catalystState',payload.catalyst?.state);break
+  case 'market-evidence-snapshot':{
+   pick('symbol');pick('marketHours');pickPreview(preview,'triggerState',payload.trigger?.state);pickPreview(preview,'catalystState',payload.catalyst?.state)
+   pickPreview(preview,'underlyingPrice',payload.underlying?.price)
+   const chain=payload.chain&&typeof payload.chain==='object'&&!Array.isArray(payload.chain)?payload.chain:null
+   if(chain){
+    pickPreview(preview,'expiration',chain.expiration)
+    pickPreview(preview,'chainCoverage',chain.coverage?.state)
+    pickPreview(preview,'chainRequested',chain.coverage?.requestedOptionCount)
+    pickPreview(preview,'chainReturned',chain.coverage?.returnedOptionCount)
+    pickPreview(preview,'chainUnknowns',chain.coverage?.unknowns)
+    if(Array.isArray(chain.quotes))preview.quoteCount=chain.quotes.length
+   }
+   if(Array.isArray(payload.sources)&&payload.sources.length){
+    const stale=payload.sources.filter(source=>source?.fresh===false).length
+    preview.sourceFreshness=stale?`${payload.sources.length-stale}/${payload.sources.length} fresh`:`${payload.sources.length}/${payload.sources.length} fresh`
+   }
+   break
+  }
   case 'execution-lifecycle-event':
    pick('event');pick('reasonCode');pick('fromState');pick('toState');break
   case 'reconciliation-event':
