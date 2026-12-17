@@ -1,0 +1,320 @@
+{
+ "id": "cloud-1797531243115-c1df4dd7",
+ "ok": true,
+ "result": {
+  "entries": [
+   {
+    "name": ".devin",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797202937974.3213
+   },
+   {
+    "name": ".git",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797531258111.922
+   },
+   {
+    "name": ".gitattributes",
+    "dir": false,
+    "size": 12,
+    "mtime": 1797211104345.486
+   },
+   {
+    "name": ".gitignore",
+    "dir": false,
+    "size": 50,
+    "mtime": 1797205060125.5933
+   },
+   {
+    "name": ".venv",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797199379781.0898
+   },
+   {
+    "name": "388.jpg",
+    "dir": false,
+    "size": 43141,
+    "mtime": 1797199369843.2192
+   },
+   {
+    "name": "AGENTS.md",
+    "dir": false,
+    "size": 2712,
+    "mtime": 1797219821293.938
+   },
+   {
+    "name": "analyst.mjs",
+    "dir": false,
+    "size": 2020,
+    "mtime": 1797199498632.0637
+   },
+   {
+    "name": "app.js",
+    "dir": false,
+    "size": 40725,
+    "mtime": 1797208541622.2163
+   },
+   {
+    "name": "canvas.mjs",
+    "dir": false,
+    "size": 1062,
+    "mtime": 1797211331078.953
+   },
+   {
+    "name": "Connect Slack.cmd",
+    "dir": false,
+    "size": 84,
+    "mtime": 1797200193115.183
+   },
+   {
+    "name": "corpus.mjs",
+    "dir": false,
+    "size": 8012,
+    "mtime": 1797212040352.9678
+   },
+   {
+    "name": "docs",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797219815682.1497
+   },
+   {
+    "name": "e44.jpg",
+    "dir": false,
+    "size": 52182,
+    "mtime": 1797199370064.6824
+   },
+   {
+    "name": "eb3.jpg",
+    "dir": false,
+    "size": 45970,
+    "mtime": 1797199370329.8967
+   },
+   {
+    "name": "f16.jpg",
+    "dir": false,
+    "size": 54830,
+    "mtime": 1797199370602.0908
+   },
+   {
+    "name": "flow1380.jpg",
+    "dir": false,
+    "size": 139792,
+    "mtime": 1797199807597.9602
+   },
+   {
+    "name": "flow390.jpg",
+    "dir": false,
+    "size": 63806,
+    "mtime": 1797199807838.7163
+   },
+   {
+    "name": "graphify-out",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797200036108.032
+   },
+   {
+    "name": "index.html",
+    "dir": false,
+    "size": 1496,
+    "mtime": 1797205412476.8198
+   },
+   {
+    "name": "jcode.exe",
+    "dir": false,
+    "size": 168004096,
+    "mtime": 1797199395597.8374
+   },
+   {
+    "name": "Launch Meridian.cmd",
+    "dir": false,
+    "size": 395,
+    "mtime": 1797199929753.0886
+   },
+   {
+    "name": "linkd.mjs",
+    "dir": false,
+    "size": 10846,
+    "mtime": 1797426013476.5637
+   },
+   {
+    "name": "mailbox",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797203454293.5005
+   },
+   {
+    "name": "market.mjs",
+    "dir": false,
+    "size": 7492,
+    "mtime": 1797203271833.2627
+   },
+   {
+    "name": "memory.mjs",
+    "dir": false,
+    "size": 4234,
+    "mtime": 1797207945677.575
+   },
+   {
+    "name": "node_modules",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797201098171.699
+   },
+   {
+    "name": "notebook.jpg",
+    "dir": false,
+    "size": 102796,
+    "mtime": 1797200011748.8403
+   },
+   {
+    "name": "notemobile.jpg",
+    "dir": false,
+    "size": 41248,
+    "mtime": 1797200012275.401
+   },
+   {
+    "name": "Open Vault.cmd",
+    "dir": false,
+    "size": 203,
+    "mtime": 1797199929710.0657
+   },
+   {
+    "name": "outlets.mjs",
+    "dir": false,
+    "size": 3858,
+    "mtime": 1797211049873.36
+   },
+   {
+    "name": "package-lock.json",
+    "dir": false,
+    "size": 1355,
+    "mtime": 1797201098169.5203
+   },
+   {
+    "name": "package.json",
+    "dir": false,
+    "size": 239,
+    "mtime": 1797201089545.1914
+   },
+   {
+    "name": "pulse.mjs",
+    "dir": false,
+    "size": 7281,
+    "mtime": 1797211225384.5256
+   },
+   {
+    "name": "README.md",
+    "dir": false,
+    "size": 4606,
+    "mtime": 1797200211304.8071
+   },
+   {
+    "name": "ref0.jpg",
+    "dir": false,
+    "size": 63105,
+    "mtime": 1797199718901.0073
+   },
+   {
+    "name": "ref1.jpg",
+    "dir": false,
+    "size": 30480,
+    "mtime": 1797199718978.3079
+   },
+   {
+    "name": "ref2.jpg",
+    "dir": false,
+    "size": 44707,
+    "mtime": 1797199719078.5056
+   },
+   {
+    "name": "ref3.jpg",
+    "dir": false,
+    "size": 44845,
+    "mtime": 1797199719159.6086
+   },
+   {
+    "name": "Refresh Graph.cmd",
+    "dir": false,
+    "size": 335,
+    "mtime": 1797199929737.5947
+   },
+   {
+    "name": "register-vault.mjs",
+    "dir": false,
+    "size": 486,
+    "mtime": 1797199929720.1638
+   },
+   {
+    "name": "relate.mjs",
+    "dir": false,
+    "size": 3572,
+    "mtime": 1797211135831.639
+   },
+   {
+    "name": "router.mjs",
+    "dir": false,
+    "size": 1880,
+    "mtime": 1797485385336.2668
+   },
+   {
+    "name": "runtime",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797426208907.4463
+   },
+   {
+    "name": "server.mjs",
+    "dir": false,
+    "size": 18401,
+    "mtime": 1797211158101.9165
+   },
+   {
+    "name": "shots",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797208282509.4639
+   },
+   {
+    "name": "shots.mjs",
+    "dir": false,
+    "size": 1218,
+    "mtime": 1797204961406.1345
+   },
+   {
+    "name": "slack",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797207234824.9026
+   },
+   {
+    "name": "style.css",
+    "dir": false,
+    "size": 12194,
+    "mtime": 1797208444881.2634
+   },
+   {
+    "name": "ui1380.jpg",
+    "dir": false,
+    "size": 109125,
+    "mtime": 1797199667157.485
+   },
+   {
+    "name": "ui390.jpg",
+    "dir": false,
+    "size": 53106,
+    "mtime": 1797199667344.0095
+   },
+   {
+    "name": "vault",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797238285552.8157
+   }
+  ]
+ }
+}
