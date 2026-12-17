@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797545713021-86f0eca9",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "{\r\n  \"ok\": true,\r\n  \"snapshot\": \"C:\\\\Users\\\\thoma\\\\Documents\\\\wolc\\\\backups\\\\20261217T221434Z\",\r\n  \"postgres\": \"already-running\",\r\n  \"database\": \"wwv\",\r\n  \"counts\": {\r\n    \"desk_theories\": 20,\r\n    \"desk_theory_events\": 42,\r\n    \"broker_orders\": 8,\r\n    \"broker_audit_events\": 47,\r\n    \"desk_journal\": 311,\r\n    \"session\": 26382,\r\n    \"user\": 1\r\n  },\r\n  \"artifactExtractDir\": \"C:\\\\Users\\\\thoma\\\\Documents\\\\wolc\\\\backups\\\\20261217T221434Z\\\\trading-desk-artifacts\",\r\n  \"artifactMembers\": 502,\r\n  \"gitHead\": \"3e2570cb8ef0fe3b48d16d1e52fd3fd02a762478\"\r\n}\r\n",
+  "err": ""
+ }
+}
