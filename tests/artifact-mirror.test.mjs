@@ -59,6 +59,31 @@ test('schema-valid runtime recovery evidence is accepted and curated without cop
  }finally{cleanup()}
 })
 
+test('exit decision evidence is curated with bounded rule inputs and no raw payload copy',()=>{
+ const ownership=makeArtifact(0)
+ const exitPayload={
+  exitDecisionId:'exit-decision-fixture',positionInstanceId:'posinst-fixture',policyId:null,
+  decision:'exit',reasonCodes:['stop_loss'],inputArtifactIds:[],marketEvidenceIds:[],
+  counterfactualPlan:{type:'rule-evaluation',exitMode:'dry_run',evaluationInputs:{symbol:'XLE',pnlPct:'-51.2',dte:12,proposedLimit:'0.44'}},
+  decidedBy:'automation',decidedAt:'2026-12-15T15:00:00Z'
+ }
+ const exitArtifact=next(ownership,{artifactType:'exit-decision-event',payload:exitPayload})
+ exitArtifact.payloadHash=hash(exitPayload)
+ const {dir,cleanup}=tempMirror()
+ try{
+  assert.equal(ingestArtifact(dir,ownership).status,'appended')
+  assert.equal(ingestArtifact(dir,exitArtifact).status,'appended')
+  const preview=mirrorSnapshot(dir).recentArtifacts.find(artifact=>artifact.artifactType==='exit-decision-event').payloadPreview
+  assert.equal(preview.decision,'exit')
+  assert.equal(preview.exitMode,'dry_run')
+  assert.equal(preview.symbol,'XLE')
+  assert.equal(preview.pnlPct,'-51.2')
+  assert.equal(preview.proposedLimit,'0.44')
+  assert.equal(Object.hasOwn(preview,'counterfactualPlan'),false)
+  assert.equal(Object.hasOwn(mirrorSnapshot(dir).recentArtifacts[1],'payload'),false)
+ }finally{cleanup()}
+})
+
 test('semantic payload violations are rejected before persistence',()=>{
  const order=structuredClone(writerArtifacts.find(artifact=>artifact.artifactType==='order-intent'))
  delete order.payload.closeTargets

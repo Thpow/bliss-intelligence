@@ -339,8 +339,19 @@ function payloadPreview(type,payload){
    pick('kind');pick('severity');pick('resolutionState');pick('operatorVisible');break
   case 'operator-control-event':
    pick('actor');pick('action');pick('fromMode');pick('toMode');pick('entriesPaused');pick('automationPaused');pick('reasonCode');break
-  case 'exit-decision-event':
-   pick('decision');pick('decidedBy');pick('reasonCodes');break
+  case 'exit-decision-event':{
+   pick('decision');pick('decidedBy');pick('reasonCodes')
+   const plan=payload.counterfactualPlan
+   const inputs=plan&&typeof plan==='object'&&!Array.isArray(plan)?plan.evaluationInputs:null
+   if(plan&&typeof plan==='object'&&!Array.isArray(plan))pickPreview(preview,'exitMode',plan.exitMode)
+   if(inputs&&typeof inputs==='object'&&!Array.isArray(inputs)){
+    pickPreview(preview,'symbol',inputs.symbol)
+    pickPreview(preview,'pnlPct',inputs.pnlPct)
+    pickPreview(preview,'dte',inputs.dte)
+    pickPreview(preview,'proposedLimit',inputs.proposedLimit)
+   }
+   break
+  }
   case 'policy-version':
    pick('policyId');pick('policyVersion');pick('theoryId');break
  }
