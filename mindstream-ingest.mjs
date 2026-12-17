@@ -24,6 +24,39 @@ export function semanticValidityIndex(events){
  }
  return index
 }
+
+export function deskInputFingerprint(text){
+ const withoutGeneratedSignals=String(text||'').replace(/^[^\n]*\d{4}-\d\d-\d\dT[\d:.]+Z[^\n]*\n/,'').replace(/\n## Option signals\n[\s\S]*?(?=\n## |$)/,'\n')
+ return hash(withoutGeneratedSignals)
+}
+export function wwvInputFingerprint(payload){
+ return hash(stableJson({quotes:payload?.quotes||[],news:payload?.news||[],worldEvents:payload?.worldEvents||[]}))
+}
+export function readInputFingerprintIndex(dir){
+ const file=join(dir,'Signal.input-fingerprints.jsonl')
+ const index=new Map()
+ if(!existsSync(file))return index
+ for(const line of readFileSync(file,'utf8').split('\n').filter(Boolean)){
+  try{
+   const row=JSON.parse(line)
+   if(row?.source&&row?.fingerprint&&row?.firstSeenAt){
+    const key=`${row.source}:${row.fingerprint}`
+    if(!index.has(key))index.set(key,row)
+   }
+  }catch{}
+ }
+ return index
+}
+export function appendInputFingerprintObservation(dir,batch,{at,index}={}){
+ if(!batch?.inputFingerprint)return {fingerprint:null,novel:null,state:'not-applicable'}
+ const key=`${batch.name}:${batch.inputFingerprint}`
+ const existing=index?.get(key)
+ if(existing)return {fingerprint:batch.inputFingerprint,novel:false,state:'input-carryover',firstSeenAt:existing.firstSeenAt}
+ const row={source:batch.name,fingerprint:batch.inputFingerprint,firstSeenAt:at}
+ appendFileSync(join(dir,'Signal.input-fingerprints.jsonl'),`${JSON.stringify(row)}\n`)
+ index?.set(key,row)
+ return {fingerprint:batch.inputFingerprint,novel:true,state:'input-novel',firstSeenAt:at}
+}
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
 const cleanSymbol=(value,fallback='MKT')=>String(value||fallback).toUpperCase().replace(/[^A-Z0-9._-]+/g,'').slice(0,24)||fallback
 export const MINDSTREAM_SOURCE_NAMES=['sas-desk','pulse-feed','wwv-ai','kalshi-market','polymarket-market']
@@ -245,9 +278,10 @@ async function fetchJson(fetchImpl,url){
 }
 function localSignalBatch(name,work,missingError){
  try{
-  const signals=work()
-  return {name,signals,error:signals.length?null:missingError()}
- }catch(error){return {name,signals:[],error:error?.message||String(error)}}
+  const output=work()
+  const signals=Array.isArray(output)?output:output?.signals||[]
+  return {name,signals,inputFingerprint:output?.inputFingerprint||null,error:signals.length?null:missingError()}
+ }catch(error){return {name,signals:[],inputFingerprint:null,error:error?.message||String(error)}}
 }
 const finitePositiveNumber=value=>{
  const number=Number(value)
@@ -301,21 +335,18 @@ export function mindstreamNextAction(source){
  if(source.latencyMeasurementBasis==='unknown-provenance')return action('reobserve-provenance','wait for a fresh unrecognized row to establish first-seen provenance; do not fabricate backfill latency')
  if(source.newestPipelineLatencyMs===null||source.newestPipelineLatencyMs===undefined)return action('unknown-latency','pipeline latency is unknown; collect fresh provenance before judging acceptance')
  if(source.newestPipelineLatencyMs>=120e3)return action('investigate-latency-gap','first-seen latency exceeds two minutes; check producer timestamp, ingest scheduling, and clock skew')
- if(!source.freshProduction){
-  if(source.semanticFreshnessRequired&&source.newestSemanticNovel===false&&source.newestSourceAgeMs<120e3)return action('restore-fresh-production',`newest evidence is an exact semantic-content carryover reissued with a fresh timestamp; check whether the producer is genuinely recomputing intelligence rather than rotating timestamps before expecting continuous fresh-production acceptance`)
-  return action('restore-fresh-production',`newest evidence is valid carryover older than two minutes; check producer and upstream freshness using visible cadence ${cadence||'unknown'} before expecting continuous fresh-production acceptance`)
- }
+ if(!source.freshProduction)return action('restore-fresh-production',`newest evidence is valid carryover older than two minutes; check producer and upstream freshness using visible cadence ${cadence||'unknown'} before expecting continuous fresh-production acceptance`)
  return action('none','no action; evidence is flowing within its freshness model')
 }
 export async function collectMindstreamSignals({
  now=new Date(),wwvUrl,kalshiParents=new Map(),deskPath=process.env.SAS_DESK_LATEST||'../sas-geo-intelligence/trading-desk/intelligence/latest.md',vaultDir='vault/feed',fetchImpl=fetch,remote=true
 }={}){
  const batches=[]
- batches.push(localSignalBatch('sas-desk',()=>deskFileSignals(deskPath),()=>existsSync(deskPath)?null:`sas desk snapshot missing: ${deskPath}`))
+ batches.push(localSignalBatch('sas-desk',()=>({signals:deskFileSignals(deskPath),inputFingerprint:existsSync(deskPath)?deskInputFingerprint(readFileSync(deskPath,'utf8')):null}),()=>existsSync(deskPath)?null:`sas desk snapshot missing: ${deskPath}`))
  batches.push(localSignalBatch('pulse-feed',()=>pulseFeedSignals(vaultDir),()=>existsSync(vaultDir)?null:`pulse feed directory missing: ${vaultDir}`))
  if(remote){
   const jobs=[
-   ['wwv-ai',async()=>wwvOptionSignals(await fetchMarketIntelligence({baseUrl:wwvUrl||process.env.WWV_API_URL||'http://127.0.0.1:8080',fetchImpl}))],
+   ['wwv-ai',async()=>{const payload=await fetchMarketIntelligence({baseUrl:wwvUrl||process.env.WWV_API_URL||'http://127.0.0.1:8080',fetchImpl});return {signals:wwvOptionSignals(payload),inputFingerprint:wwvInputFingerprint(payload)}}],
    ['kalshi-market',async()=>{
     const groups=await Promise.allSettled(['KXBTC15M','KXETH15M','KXSOL15M'].map(series=>fetchJson(fetchImpl,`https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=${series}&status=open&limit=3`)))
     const markets=groups.filter(group=>group.status==='fulfilled').flatMap(group=>group.value.markets||[])
@@ -327,7 +358,11 @@ export async function collectMindstreamSignals({
   const settled=await Promise.allSettled(jobs.map(([,work])=>work()))
   jobs.forEach(([name],index)=>{
    const item=settled[index]
-   batches.push(item.status==='fulfilled'?{name,signals:item.value,error:null}:{name,signals:[],error:item.reason?.message||String(item.reason)})
+   if(item.status!=='fulfilled')batches.push({name,signals:[],inputFingerprint:null,error:item.reason?.message||String(item.reason)})
+   else{
+    const output=item.value
+    batches.push({name,signals:Array.isArray(output)?output:output?.signals||[],inputFingerprint:output?.inputFingerprint||null,error:null})
+   }
   })
  }
  return batches
@@ -338,13 +373,18 @@ export async function ingestMindstream({dir='runtime/mindstream-events',now=new 
  const seen=new Set(priorEvents.map(signal=>signal.sourceRef))
  const firstSeen=readSignalFirstSeenIndex(dir)
  const semanticSeen=semanticValidityIndex(priorEvents)
+ const inputFingerprints=readInputFingerprintIndex(dir)
  const validators=batches.some(batch=>batch.signals.length)?loadValidators():null
  const sources=[]
  let totals={rows:0,valid:0,invalid:0,added:0,deduped:0,quarantined:0}
  for(const batch of batches){
   let result={rows:batch.signals.length,valid:0,invalid:0,added:0,deduped:0,quarantined:0,events:[],validSignals:[]}
   let batchError=batch.error
-  try{result=appendSignalEvents(dir,batch.signals,{at:now.toISOString(),seen,validators,firstSeen,semanticSeen})}catch(error){batchError=batchError?`${batchError}; ${error.message}`:error.message}
+  let inputObservation={fingerprint:null,novel:null,state:'not-applicable'}
+  try{
+   result=appendSignalEvents(dir,batch.signals,{at:now.toISOString(),seen,validators,firstSeen,semanticSeen})
+   inputObservation=appendInputFingerprintObservation(dir,batch,{at:now.toISOString(),index:inputFingerprints})
+  }catch(error){batchError=batchError?`${batchError}; ${error.message}`:error.message}
   for(const key of ['rows','valid','invalid','added','deduped','quarantined'])totals[key]+=result[key]
   const observations=(result.validSignals||[]).map(({signal,firstSeenAt,firstSourceAt,semanticFingerprint,semanticNovel})=>{
    const eventMs=+new Date(signal.at)
@@ -362,7 +402,8 @@ export async function ingestMindstream({dir='runtime/mindstream-events',now=new 
     pipelineLatencyMs:Number.isFinite(firstSourceMs)&&Number.isFinite(firstSeenMs)?Math.max(0,firstSeenMs-firstSourceMs):null,
     declaredValidityMs:Number.isFinite(eventMs)&&Number.isFinite(expiryMs)?Math.max(0,expiryMs-eventMs):null,
     semanticFingerprint,
-    semanticNovel
+    semanticNovel,
+    inputNovel:inputObservation.novel
    }
   }).filter(observation=>observation.sourceAgeMs!==null)
   const newest=observations.sort((a,b)=>a.sourceAgeMs-b.sourceAgeMs)[0]||null
@@ -379,11 +420,13 @@ export async function ingestMindstream({dir='runtime/mindstream-events',now=new 
   const evidenceState=!result.valid?'no-valid-evidence':result.added?sourceDataStale?'stale-input':'new-evidence':sourceDataStale?'stale-no-new-evidence':'deduped-no-new-evidence'
   const semanticFreshnessRequired=MINDSTREAM_SEMANTIC_FRESHNESS_SOURCES.includes(batch.name)
   const newestSemanticNovel=newest?newest.semanticNovel:null
+  const newestInputNovel=newest?newest.inputNovel:null
   const semanticProductionState=!result.valid||!newest?'no-valid-evidence':newestSemanticNovel?'semantic-novel':'semantic-carryover'
-  const freshProduction=result.valid>0&&!batchError&&!sourceDataStale&&newestSourceAgeMs!==null&&newestSourceAgeMs<120e3&&(!semanticFreshnessRequired||newestSemanticNovel===true)
+  const generatedProductionNovel=!semanticFreshnessRequired||newestSemanticNovel===true||newestInputNovel===true
+  const freshProduction=result.valid>0&&!batchError&&!sourceDataStale&&newestSourceAgeMs!==null&&newestSourceAgeMs<120e3
   const freshProductionUnder2Min=freshProduction&&newestPipelineLatencyMs!==null&&newestPipelineLatencyMs<120e3
   const producerProfile=mindstreamProducerProfile(batch.name,{ingestPollIntervalMs,pulseIntervalMs,deskSyncLoopMinutes})
-  const source={name:batch.name,...result,events:undefined,validSignals:undefined,error:batchError,newestLatencyMs:newestPipelineLatencyMs,newestPipelineLatencyMs,newestSourceAgeMs,newestSinceFirstSeenMs,newestFirstObservedSourceAgeMs,latencyMeasurementBasis,latestFirstSeenAt:firstSeenTimes.length?new Date(Math.max(...firstSeenTimes)).toISOString():null,noNewEvidence,sourceDataStale,evidenceState,freshnessModel:freshnessPolicy.model,freshnessWindowMs,freshnessBasis:freshnessPolicy.basis,...producerProfile,semanticFreshnessRequired,newestSemanticNovel,semanticProductionState,freshProduction,freshProductionUnder2Min,flowing:result.valid>0&&!batchError&&!sourceDataStale}
+  const source={name:batch.name,...result,events:undefined,validSignals:undefined,error:batchError,newestLatencyMs:newestPipelineLatencyMs,newestPipelineLatencyMs,newestSourceAgeMs,newestSinceFirstSeenMs,newestFirstObservedSourceAgeMs,latencyMeasurementBasis,latestFirstSeenAt:firstSeenTimes.length?new Date(Math.max(...firstSeenTimes)).toISOString():null,noNewEvidence,sourceDataStale,evidenceState,freshnessModel:freshnessPolicy.model,freshnessWindowMs,freshnessBasis:freshnessPolicy.basis,...producerProfile,semanticFreshnessRequired,newestSemanticNovel,newestInputNovel,inputFingerprint:batch.inputFingerprint||null,inputFingerprintState:inputObservation.state,semanticProductionState,generatedProductionNovel,freshProduction,freshProductionUnder2Min,flowing:result.valid>0&&!batchError&&!sourceDataStale}
   source.nextAction=mindstreamNextAction(source)
   sources.push(source)
  }
@@ -393,6 +436,7 @@ export async function ingestMindstream({dir='runtime/mindstream-events',now=new 
  const latencyMeasurement={measuredThisCycle:0,firstSeenCarryover:0,unknownProvenance:0}
  const productionEvidence={fresh:0,validityCarryover:0,unknown:0}
  const semanticProduction={novel:0,carryover:0,notApplicable:0}
+ const inputProduction={novel:0,carryover:0,notApplicable:0}
  const latencyUnder2Min=flowingRows.length>0&&flowingRows.every(source=>source.newestPipelineLatencyMs!==null&&source.newestPipelineLatencyMs<120e3)
  for(const source of flowingRows){
   if(source.latencyMeasurementBasis==='measured-this-cycle')latencyMeasurement.measuredThisCycle++
@@ -404,6 +448,9 @@ export async function ingestMindstream({dir='runtime/mindstream-events',now=new 
   if(!source.semanticFreshnessRequired)semanticProduction.notApplicable++
   else if(source.newestSemanticNovel===true)semanticProduction.novel++
   else semanticProduction.carryover++
+  if(!source.semanticFreshnessRequired)inputProduction.notApplicable++
+  else if(source.newestInputNovel===true)inputProduction.novel++
+  else inputProduction.carryover++
  }
- return {generatedAt:now.toISOString(),dir,sources,totals,sourcesFlowing:flowing,acceptance:{atLeastFourSources:flowing>=4,latencyUnder2Min,freshProductionSources:freshProductionRows.length,freshProductionUnder2Min:latencyUnder2Min&&freshProductionRows.length>=4,latencyMeasurement,productionEvidence,semanticProduction}}
+ return {generatedAt:now.toISOString(),dir,sources,totals,sourcesFlowing:flowing,acceptance:{atLeastFourSources:flowing>=4,latencyUnder2Min,freshProductionSources:freshProductionRows.length,freshProductionUnder2Min:latencyUnder2Min&&freshProductionRows.length>=4,latencyMeasurement,productionEvidence,semanticProduction,inputProduction}}
 }

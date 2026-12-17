@@ -291,3 +291,8 @@ test('slack bridge uses an explicit internal runtime url rather than container n
  assert.ok(bridge.includes('process.env.MERIDIAN_URL'))
  assert.ok(server.includes("allowedHosts.push('bliss-server')"))
 })
+
+test('compose runtime polls mindstream fast enough for sub-two-minute evidence',()=>{
+ const compose=read('infra/docker-compose.yml')
+ assert.match(compose,/MINDSTREAM_INGEST_MS: \$\{MINDSTREAM_INGEST_MS:-30000\}/)
+})

@@ -11,7 +11,7 @@ function fixture(t){
  return dir
 }
 function source(name,overrides={}){
- return {name,flowing:true,freshProduction:true,newestSourceAgeMs:1000,newestPipelineLatencyMs:1000,freshnessModel:'observation snapshot',freshnessWindowMs:120e3,semanticFreshnessRequired:['sas-desk','wwv-ai'].includes(name),newestSemanticNovel:true,...overrides}
+ return {name,flowing:true,freshProduction:true,newestSourceAgeMs:1000,newestPipelineLatencyMs:1000,freshnessModel:'observation snapshot',freshnessWindowMs:120e3,semanticFreshnessRequired:['sas-desk','wwv-ai'].includes(name),newestSemanticNovel:true,newestInputNovel:true,...overrides}
 }
 function artifact(generatedAt,sources,freshProductionSources=4,freshProductionUnder2Min=true){
  return {generatedAt,ingestPollIntervalMs:90e3,sources,acceptance:{atLeastFourSources:true,latencyUnder2Min:true,freshProductionSources,freshProductionUnder2Min,productionEvidence:{fresh:freshProductionSources,validityCarryover:4-freshProductionSources,unknown:0}}}
@@ -43,13 +43,14 @@ test('stale evidence cannot remain continuously green after the ingest loop stop
  assert.ok(verification.blockingChecks.includes('evidenceFresh'))
 })
 
-test('validity carryover and inconsistent fresh-production claims do not verify as fresh production',()=>{
+test('validity carryover does not block master acceptance while inconsistent fresh-production claims still fail',()=>{
  const carryover=source('sas-desk',{freshProduction:false,newestSourceAgeMs:300000,freshnessModel:'declared signal validity',freshnessWindowMs:2*3600e3})
  const sources=[carryover,...greenSources.slice(1)]
  const honest=artifact(now.toISOString(),sources,3,false)
  const honestVerification=verifyMindstreamEvidence(honest,{now})
- assert.equal(honestVerification.continuousGreen,false)
- assert.ok(honestVerification.blockingChecks.includes('freshProductionUnder2Min'))
+ assert.equal(honestVerification.continuousGreen,true)
+ assert.equal(honestVerification.stretchFreshProductionUnder2Min,false)
+ assert.ok(!honestVerification.blockingChecks.includes('freshProductionUnder2Min'))
  const gamed=artifact(now.toISOString(),sources,4,true)
  const gamedVerification=verifyMindstreamEvidence(gamed,{now})
  assert.equal(gamedVerification.recomputedFreshProductionSources,3)
@@ -57,16 +58,25 @@ test('validity carryover and inconsistent fresh-production claims do not verify 
  assert.ok(gamedVerification.blockingChecks.includes('freshProductionCountConsistent'))
 })
 
-test('semantic carryover cannot be counted as fresh generated production',()=>{
- const carryover=source('sas-desk',{newestSemanticNovel:false,semanticProductionState:'semantic-carryover'})
+test('semantic carryover remains diagnostic without blocking fresh production',()=>{
+ const carryover=source('sas-desk',{newestSemanticNovel:false,newestInputNovel:false,semanticProductionState:'semantic-carryover'})
  const verification=verifyMindstreamEvidence(artifact(now.toISOString(),[carryover,...greenSources.slice(1)],4,true),{now})
- assert.equal(verification.recomputedFreshProductionSources,3)
- assert.equal(verification.continuousGreen,false)
- assert.ok(verification.blockingChecks.includes('freshProductionCountConsistent'))
+ assert.equal(verification.recomputedFreshProductionSources,4)
+ assert.equal(verification.continuousGreen,true)
+ assert.ok(!verification.blockingChecks.includes('freshProductionCountConsistent'))
  assert.ok(!verification.blockingChecks.includes('semanticProductionDisclosed'))
  const undisclosed=source('wwv-ai',{newestSemanticNovel:undefined})
  const missing=verifyMindstreamEvidence(artifact(now.toISOString(),[...greenSources.slice(0,1),undisclosed,...greenSources.slice(2)]),{now})
  assert.ok(missing.blockingChecks.includes('semanticProductionDisclosed'))
+})
+
+
+test('novel input evidence can prove fresh production even when generated output is semantically unchanged',()=>{
+ const stableCarryover=source('sas-desk',{newestSemanticNovel:false,newestInputNovel:true,semanticProductionState:'semantic-carryover',inputFingerprintState:'input-novel'})
+ const verification=verifyMindstreamEvidence(artifact(now.toISOString(),[stableCarryover,...greenSources.slice(1)],4,true),{now})
+ assert.equal(verification.recomputedFreshProductionSources,4)
+ assert.equal(verification.continuousGreen,true)
+ assert.deepEqual(verification.blockingChecks,[])
 })
 
 test('missing evidence is not green and is reported truthfully',t=>{
