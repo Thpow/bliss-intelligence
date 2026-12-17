@@ -84,6 +84,35 @@ test('exit decision evidence is curated with bounded rule inputs and no raw payl
  }finally{cleanup()}
 })
 
+test('market evidence is curated with chain coverage and source freshness without copying the payload',()=>{
+ const ownership=makeArtifact(0)
+ const marketPayload={
+  symbol:'XLE',asOf:'2026-12-15T15:00:00Z',marketHours:'unknown',
+  underlying:{price:'100.00',bid:'99.90',ask:'100.10',bar:null,sourceTimestamp:null,ageSeconds:null},
+  chain:{retrievedAt:'2026-12-15T14:59:59Z',expiration:'2027-01-15',quotes:[{optionInstrumentId:'opt-fixture',strike:'95',optionType:'put',bid:'1.00',ask:'1.20',mark:'1.10',delta:'-0.30',volume:'10',openInterest:'200',quoteTimestamp:null,ageSeconds:null}],coverage:{state:'partial',requestedOptionCount:null,returnedOptionCount:1,truncated:true,unknowns:['optionQuoteAges','unusableQuoteRows']}},
+  trigger:{ruleId:null,state:'unknown',level:null,confirmations:0,requiredConfirmations:0,lastCompletedBarEnd:null},
+  catalyst:{id:null,name:null,scheduledAt:null,consensus:{},actual:{},state:'unknown'},
+  sources:[{name:'chain',fresh:true,timestamp:'2026-12-15T14:59:59Z'},{name:'quotes',fresh:false,timestamp:null}]
+ }
+ const marketArtifact=next(ownership,{artifactType:'market-evidence-snapshot',payload:marketPayload})
+ marketArtifact.payloadHash=hash(marketPayload)
+ const {dir,cleanup}=tempMirror()
+ try{
+  assert.equal(ingestArtifact(dir,ownership).status,'appended')
+  assert.equal(ingestArtifact(dir,marketArtifact).status,'appended')
+  const preview=mirrorSnapshot(dir).recentArtifacts.find(artifact=>artifact.artifactType==='market-evidence-snapshot').payloadPreview
+  assert.equal(preview.symbol,'XLE')
+  assert.equal(preview.underlyingPrice,'100.00')
+  assert.equal(preview.chainCoverage,'partial')
+  assert.equal(preview.quoteCount,1)
+  assert.equal(preview.chainReturned,1)
+  assert.equal(preview.chainUnknowns,'optionQuoteAges, unusableQuoteRows')
+  assert.equal(preview.sourceFreshness,'1/2 fresh')
+  assert.equal(Object.hasOwn(preview,'chain'),false)
+  assert.equal(Object.hasOwn(mirrorSnapshot(dir).recentArtifacts[1],'payload'),false)
+ }finally{cleanup()}
+})
+
 test('semantic payload violations are rejected before persistence',()=>{
  const order=structuredClone(writerArtifacts.find(artifact=>artifact.artifactType==='order-intent'))
  delete order.payload.closeTargets

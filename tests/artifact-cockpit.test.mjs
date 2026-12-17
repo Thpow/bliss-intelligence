@@ -26,6 +26,11 @@ test('exit decision stream renders verified rule evidence without claiming absen
  for(const needle of ['function exitDecisionPanel','${exitDecisionPanel(report)}','VERIFIED RULE OUTCOMES','PASSIVE EVIDENCE','NEVER EXECUTION AUTHORITY','Absence of evidence is not evidence that no exit occurred','outside the bounded recent-artifact window','verified hash ${esc(artifact.artifactHash.slice(0,14))}'])assert.ok(app.includes(needle),needle)
 })
 
+test('market evidence stream renders verified input provenance without claiming decision authority',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ for(const needle of ['function marketEvidencePanel','${marketEvidencePanel(report)}','VERIFIED INPUT PROVENANCE','PASSIVE CAPTURE','NEVER DECISION AUTHORITY','Absence of evidence is not evidence that market data was unavailable','sourceFreshness','chainCoverage','quoteCount'])assert.ok(app.includes(needle),needle)
+})
+
 test('artifact chain flags unresolved divergences even when no artifacts are present',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  assert.match(app,/if\(report\.unresolvedDivergences>0\)/)
@@ -35,5 +40,5 @@ test('artifact chain flags unresolved divergences even when no artifacts are pre
 
 test('artifact evidence cockpit has luminous reduced-motion-safe presentation',()=>{
  const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
- for(const needle of ['.evidenceview','#artifactchain','evidencescan','@media(prefers-reduced-motion:reduce){.evidencehero:before{animation:none}}','.generationcard','.eventrow.divergence','.exitdecisions','.exitdecisionmetrics','.exitdecisionzero','dialog p,dialog code{overflow-wrap:anywhere}','dialog code{word-break:break-all'])assert.ok(css.includes(needle),needle)
+ for(const needle of ['.evidenceview','#artifactchain','evidencescan','@media(prefers-reduced-motion:reduce){.evidencehero:before{animation:none}}','.generationcard','.eventrow.divergence','.exitdecisions','.exitdecisionmetrics','.exitdecisionzero','.marketevidences','.marketevidence.complete:before','.marketevidencemetrics','.marketevidencezero','dialog p,dialog code{overflow-wrap:anywhere}','dialog code{word-break:break-all'])assert.ok(css.includes(needle),needle)
 })
