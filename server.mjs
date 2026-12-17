@@ -85,7 +85,8 @@ function planEvidenceReport(){
     highlights.push(`${required.length-unhealthy.length}/${required.length} required services healthy`)
    }
    if(data.exitEngine?.fresh!==undefined)highlights.push(`exit heartbeat ${data.exitEngine.fresh?'fresh':'stale'}`)
-   if(data.slackBridge?.validationScope)highlights.push(`slack ${data.slackBridge.validationScope}`)
+   if(data.slackCredentialMode)highlights.push(`slack ${data.slackCredentialMode}`)
+   else if(data.slackBridge?.validationScope)highlights.push(`slack ${data.slackBridge.validationScope}`)
    if(data.isolation?.networkMode)highlights.push(`network ${data.isolation.networkMode}`)
    if(data.isolation?.productionServicesTargeted===false)highlights.push('production untouched')
    if(data.canary?.restartCount!==undefined)highlights.push(`${data.canary.restartCount} restart observed`)

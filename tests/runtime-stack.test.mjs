@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import test from 'node:test'
-import {DUMMY_SLACK_TOKENS,runtimeServiceReady,slackCredentialMode} from '../infra/runtime-evidence.mjs'
+import {DUMMY_SLACK_TOKENS,runtimeServiceReady,slackCredentialMode,slackCredentialModeWithContainerFallback} from '../infra/runtime-evidence.mjs'
 
 const read=(path)=>readFileSync(path,'utf8').replace(/\r\n/g,'\n')
 const compose=read('infra/docker-compose.yml')
@@ -60,6 +60,24 @@ test('slack bridge writes a truthful socket-state heartbeat without claiming del
  assert.match(bridge,/Slack event delivery is not proven/)
  assert.match(compose,/--require-true=socketModeConnected/)
  assert.doesNotMatch(bridge,/socketModeConnected: true/)
+})
+
+test('runtime evidence recovers required compose env in process without persisting secrets',()=>{
+ const evidence=read('infra/runtime-evidence.mjs')
+ for(const needle of ['recoverRequiredRuntimeEnv','containerEnvValue','bliss-runtime-slack-bridge-1','WWV_PASSWORD','process.env[name]=value'])assert.ok(evidence.includes(needle),needle)
+ assert.ok(evidence.includes('without persisting or printing them'))
+ assert.ok(!evidence.includes('console.log(process.env)'))
+})
+
+test('runtime evidence recovers slack credential mode from the running container without exposing values',()=>{
+ assert.equal(slackCredentialModeWithContainerFallback({},DUMMY_SLACK_TOKENS),'dummy-local-orchestration-only')
+ assert.equal(slackCredentialModeWithContainerFallback({},{SLACK_BOT_TOKEN:'xoxb-real',SLACK_APP_TOKEN:'xapp-real'}),'operator-credentials')
+ assert.equal(slackCredentialModeWithContainerFallback({},{}),'missing-credentials')
+ assert.equal(slackCredentialModeWithContainerFallback(DUMMY_SLACK_TOKENS,{}),'dummy-local-orchestration-only')
+ const evidence=read('infra/runtime-evidence.mjs')
+ assert.match(evidence,/slackBridgeContainerEnv/)
+ assert.match(evidence,/slackCredentialModeWithContainerFallback\(process\.env,slackBridgeContainerEnv\(\)\)/)
+ assert.doesNotMatch(evidence,/slackBridgeContainerEnv\(\)[\s\S]{0,120}console\.log/)
 })
 
 test('runtime evidence scopes dummy slack tokens to orchestration rather than socket auth',()=>{
