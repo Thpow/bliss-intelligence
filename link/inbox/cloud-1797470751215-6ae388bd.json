@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import os; base='bliss-agent-force/lanes'; print('\\n'.join(sorted(os.listdir(base))[-30:])); print('---sizes');\nimport subprocess\nfor x in sorted(os.listdir(base))[-8:]:\n p=os.path.join(base,x)\n try: print(x, len(os.listdir(p)), os.listdir(p)[:8])\n except Exception as e: print(x,e)"]}}
