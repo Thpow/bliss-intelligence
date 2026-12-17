@@ -1,0 +1,111 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "envelope.schema.json",
+  "title": "Artifact envelope v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "artifactType",
+    "streamId",
+    "runtimeGeneration",
+    "sequence",
+    "artifactId",
+    "payloadHash",
+    "prevArtifactHash",
+    "observedAt",
+    "sourceUpdatedAt",
+    "emittedAt",
+    "producer",
+    "payload"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "artifactType": {
+      "enum": [
+        "policy-version",
+        "decision-point-snapshot",
+        "order-intent",
+        "broker-order-transition",
+        "broker-position-observation",
+        "broker-position-instance",
+        "market-evidence-snapshot",
+        "execution-lifecycle-event",
+        "reconciliation-event",
+        "runtime-ownership-event",
+        "operator-control-event",
+        "exit-decision-event"
+      ]
+    },
+    "streamId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "runtimeGeneration": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "artifactId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "payloadHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "prevArtifactHash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "observedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sourceUpdatedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "emittedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "service",
+        "build",
+        "hostClass"
+      ],
+      "properties": {
+        "service": {
+          "type": "string",
+          "minLength": 1
+        },
+        "build": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hostClass": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "payload": {
+      "type": "object"
+    }
+  }
+}

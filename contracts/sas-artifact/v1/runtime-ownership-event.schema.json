@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "runtime-ownership-event.schema.json",
+  "allOf": [
+    {"$ref": "envelope.schema.json"},
+    {"type": "object", "properties": {"artifactType": {"const": "runtime-ownership-event"}, "payload": {"$ref": "#/definitions/payload"}}, "required": ["artifactType", "payload"]}
+  ],
+  "definitions": {
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runtimeId", "ownerSessionId", "hostClass", "accountFingerprint", "previousGeneration", "newGeneration", "event", "reasonCode", "brokerTruthHealth", "createdAt"],
+      "properties": {
+        "runtimeId": {"type": "string", "minLength": 1},
+        "ownerSessionId": {"type": ["string", "null"]},
+        "hostClass": {"type": "string", "minLength": 1},
+        "accountFingerprint": {"type": ["string", "null"]},
+        "previousGeneration": {"type": ["integer", "null"], "minimum": 0},
+        "newGeneration": {"type": "integer", "minimum": 0},
+        "event": {"enum": ["start", "takeover", "restart", "shutdown", "fence", "generation_increment"]},
+        "reasonCode": {"type": "string"},
+        "brokerTruthHealth": {"enum": ["fresh", "stale", "unknown", "degraded"]},
+        "createdAt": {"$ref": "common.schema.json#/definitions/isoTime"}
+      }
+    }
+  }
+}

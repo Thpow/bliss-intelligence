@@ -1,0 +1,224 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "broker-position-instance.schema.json",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "artifactType": {
+          "const": "broker-position-instance"
+        },
+        "payload": {
+          "$ref": "#/definitions/payload"
+        }
+      },
+      "required": [
+        "artifactType",
+        "payload"
+      ]
+    }
+  ],
+  "definitions": {
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "positionInstanceId",
+        "accountFingerprint",
+        "status",
+        "structure",
+        "underlying",
+        "groupId",
+        "openingOrderIds",
+        "closingOrderIds",
+        "legs",
+        "units",
+        "costBasisPerUnit",
+        "costBasisTotal",
+        "multiplier",
+        "origin",
+        "openingAttribution",
+        "managementAttribution",
+        "policyId",
+        "decisionId",
+        "openedAt",
+        "closedAt",
+        "disappearanceClosure",
+        "supersedesPositionInstanceId",
+        "projectionRevision",
+        "unknowns"
+      ],
+      "properties": {
+        "positionInstanceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "open",
+            "closed",
+            "unknown"
+          ]
+        },
+        "structure": {
+          "enum": [
+            "single",
+            "debit_call_vertical",
+            "debit_put_vertical",
+            "credit_call_vertical",
+            "credit_put_vertical",
+            "other",
+            "unknown"
+          ]
+        },
+        "underlying": {
+          "type": "string",
+          "minLength": 1
+        },
+        "groupId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "openingOrderIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "closingOrderIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "legs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/definitions/positionLeg"
+          }
+        },
+        "units": {
+          "$ref": "common.schema.json#/definitions/nullableDecimal"
+        },
+        "costBasisPerUnit": {
+          "$ref": "common.schema.json#/definitions/nullableDecimal"
+        },
+        "costBasisTotal": {
+          "$ref": "common.schema.json#/definitions/nullableDecimal"
+        },
+        "multiplier": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "origin": {
+          "enum": [
+            "desk",
+            "external",
+            "unknown"
+          ]
+        },
+        "openingAttribution": {
+          "enum": [
+            "desk-policy",
+            "external-manual",
+            "unknown"
+          ]
+        },
+        "managementAttribution": {
+          "enum": [
+            "desk-policy",
+            "operator-manual",
+            "shared",
+            "unknown"
+          ]
+        },
+        "policyId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decisionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "openedAt": {
+          "$ref": "common.schema.json#/definitions/nullableIsoTime"
+        },
+        "closedAt": {
+          "$ref": "common.schema.json#/definitions/nullableIsoTime"
+        },
+        "disappearanceClosure": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "inferredAt",
+            "coverageState",
+            "cause",
+            "evidenceArtifactIds"
+          ],
+          "properties": {
+            "inferredAt": {
+              "$ref": "common.schema.json#/definitions/isoTime"
+            },
+            "coverageState": {
+              "enum": [
+                "complete",
+                "partial",
+                "empty",
+                "unavailable",
+                "unknown"
+              ]
+            },
+            "cause": {
+              "enum": [
+                "manual-close",
+                "expiry",
+                "assignment",
+                "unknown"
+              ]
+            },
+            "evidenceArtifactIds": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "unknowns": {
+          "$ref": "common.schema.json#/definitions/unknowns"
+        },
+        "supersedesPositionInstanceId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "projectionRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "accountFingerprint": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

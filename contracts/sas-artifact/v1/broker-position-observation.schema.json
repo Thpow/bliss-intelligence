@@ -1,0 +1,223 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "broker-position-observation.schema.json",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "artifactType": {
+          "const": "broker-position-observation"
+        },
+        "payload": {
+          "$ref": "#/definitions/payload"
+        }
+      },
+      "required": [
+        "artifactType",
+        "payload"
+      ]
+    }
+  ],
+  "definitions": {
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "requestedNonzero",
+        "returnedPositionCount",
+        "truncated",
+        "nextCursor",
+        "unknowns"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "complete",
+            "partial",
+            "empty",
+            "unavailable",
+            "unknown"
+          ]
+        },
+        "requestedNonzero": {
+          "type": "boolean"
+        },
+        "returnedPositionCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unknowns": {
+          "$ref": "common.schema.json#/definitions/unknowns"
+        }
+      }
+    },
+    "observedPosition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "optionInstrumentId",
+        "chainId",
+        "chainSymbol",
+        "positionType",
+        "quantity",
+        "pendingExpirationQuantity",
+        "pendingAssignmentQuantity",
+        "pendingExerciseQuantity",
+        "pendingSellQuantity",
+        "pendingBuyQuantity",
+        "intradayAverageOpenPrice",
+        "intradayQuantity",
+        "averagePrice",
+        "tradeValueMultiplier",
+        "expiration",
+        "openedAt",
+        "rawPositionHash",
+        "unknowns"
+      ],
+      "properties": {
+        "optionInstrumentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "chainSymbol": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "positionType": {
+          "enum": [
+            "long",
+            "short",
+            "unknown"
+          ]
+        },
+        "quantity": {
+          "$ref": "common.schema.json#/definitions/nullableDecimal"
+        },
+        "averagePrice": {
+          "$ref": "common.schema.json#/definitions/nullableDecimal"
+        },
+        "tradeValueMultiplier": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "expiration": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "openedAt": {
+          "$ref": "common.schema.json#/definitions/nullableIsoTime"
+        },
+        "rawPositionHash": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "unknowns": {
+          "$ref": "common.schema.json#/definitions/unknowns"
+        },
+        "chainId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "intradayQuantity": {
+          "$ref": "common.schema.json#/definitions/nullableDecimal"
+        },
+        "pendingBuyQuantity": {
+          "$ref": "common.schema.json#/definitions/nullableDecimal"
+        },
+        "pendingSellQuantity": {
+          "$ref": "common.schema.json#/definitions/nullableDecimal"
+        },
+        "pendingExerciseQuantity": {
+          "$ref": "common.schema.json#/definitions/nullableDecimal"
+        },
+        "pendingAssignmentQuantity": {
+          "$ref": "common.schema.json#/definitions/nullableDecimal"
+        },
+        "pendingExpirationQuantity": {
+          "$ref": "common.schema.json#/definitions/nullableDecimal"
+        },
+        "intradayAverageOpenPrice": {
+          "$ref": "common.schema.json#/definitions/nullableDecimal"
+        }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "broker",
+        "accountFingerprint",
+        "source",
+        "retrievedAt",
+        "coverage",
+        "positions",
+        "rawResponseHash",
+        "unknowns"
+      ],
+      "properties": {
+        "broker": {
+          "const": "robinhood"
+        },
+        "accountFingerprint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "enum": [
+            "poll",
+            "manual-import",
+            "unknown"
+          ]
+        },
+        "retrievedAt": {
+          "$ref": "common.schema.json#/definitions/isoTime"
+        },
+        "coverage": {
+          "$ref": "#/definitions/coverage"
+        },
+        "positions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/observedPosition"
+          }
+        },
+        "rawResponseHash": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "unknowns": {
+          "$ref": "common.schema.json#/definitions/unknowns"
+        }
+      }
+    }
+  }
+}

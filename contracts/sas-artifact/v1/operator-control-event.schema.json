@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "operator-control-event.schema.json",
+  "allOf": [
+    {"$ref": "envelope.schema.json"},
+    {"type": "object", "properties": {"artifactType": {"const": "operator-control-event"}, "payload": {"$ref": "#/definitions/payload"}}, "required": ["artifactType", "payload"]}
+  ],
+  "definitions": {
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["controlId", "actor", "action", "fromMode", "toMode", "entriesPaused", "automationPaused", "controlConfigHash", "reasonCode", "createdAt"],
+      "properties": {
+        "controlId": {"type": "string", "minLength": 1},
+        "actor": {"enum": ["operator", "desk-agent", "automation", "system", "external"]},
+        "action": {"enum": ["set_mode", "pause_entries", "pause_all", "resume", "revoke", "allowlist_update", "caps_update", "config_drift_detected"]},
+        "fromMode": {"type": ["string", "null"]},
+        "toMode": {"type": ["string", "null"]},
+        "entriesPaused": {"type": "boolean"},
+        "automationPaused": {"type": "boolean"},
+        "controlConfigHash": {"type": ["string", "null"]},
+        "reasonCode": {"type": "string"},
+        "createdAt": {"$ref": "common.schema.json#/definitions/isoTime"}
+      }
+    }
+  }
+}
