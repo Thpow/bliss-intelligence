@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797477795922-1c33c5b8",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "log_exists True size 11522\r\nkey_usage(\r\n     |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n\r\nwarning: function `auth_secret` is never used\r\n    --> crates\\wwv-server\\src\\auth_routes.rs:6853:4\r\n     |\r\n6853 | fn auth_secret() -> String {\r\n     |    ^^^^^^^^^^^\r\n\r\nwarning: function `signed_cookie_value` is never used\r\n    --> crates\\wwv-server\\src\\auth_routes.rs:6857:4\r\n     |\r\n6857 | fn signed_cookie_value(value: &str) -> String {\r\n     |    ^^^^^^^^^^^^^^^^^^^\r\n\r\nwarning: function `verify_signed_cookie_value` is never used\r\n    --> crates\\wwv-server\\src\\auth_routes.rs:6866:4\r\n     |\r\n6866 | fn verify_signed_cookie_value(value: &str) -> Option<String> {\r\n     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n\r\nwarning: variant `AnyString` is never constructed\r\n   --> crates\\wwv-server\\src\\mcp_routes.rs:588:5\r\n    |\r\n572 | enum ZodField {\r\n    |      -------- variant in this enum\r\n...\r\n588 |     AnyString,\r\n    |     ^^^^^^^^^\r\n\r\nwarning: `wwv-broker` (lib) generated 5 warnings\r\nwarning: `wwv-ingest` (lib) generated 15 warnings (run `cargo fix --lib -p wwv-ingest` to apply 14 suggestions)\r\nwarning: `wwv-server` (lib) generated 21 warnings (run `cargo fix --lib -p wwv-server` to apply 8 suggestions)\r\n    Finished `release` profile [optimized] target(s) in 3m 35s\r\n\r\n",
+  "err": ""
+ }
+}
