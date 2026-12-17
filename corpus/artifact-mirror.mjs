@@ -368,8 +368,55 @@ function payloadPreview(type,payload){
    }
    break
   }
-  case 'policy-version':
-   pick('policyId');pick('policyVersion');pick('theoryId');break
+  case 'policy-version':{
+   pick('policyId');pick('policyVersion');pick('theoryId');pick('createdAt')
+   const instrument=payload.instrument&&typeof payload.instrument==='object'&&!Array.isArray(payload.instrument)?payload.instrument:null
+   const structure=instrument?.structure&&typeof instrument.structure==='object'&&!Array.isArray(instrument.structure)?instrument.structure:null
+   if(instrument){
+    pickPreview(preview,'underlying',instrument.underlying)
+    pickPreview(preview,'direction',instrument.direction)
+   }
+   if(structure){
+    pickPreview(preview,'expiration',structure.expiration)
+    pickPreview(preview,'optionType',structure.optionType)
+    if(Array.isArray(structure.legs)){
+     preview.legCount=structure.legs.length
+     const legs=structure.legs.slice(0,4).map(leg=>[leg?.side,leg?.strike].filter(value=>value!==null&&value!==undefined&&value!=='').join(' ')).filter(Boolean)
+     if(legs.length)preview.structureLegs=legs.join(' / ')
+    }
+   }
+   const validity=payload.validity&&typeof payload.validity==='object'&&!Array.isArray(payload.validity)?payload.validity:null
+   if(validity){
+    pickPreview(preview,'validThrough',validity.validThrough)
+    pickPreview(preview,'registryState',validity.registryStateAtCapture)
+    pickPreview(preview,'catalystName',validity.catalyst?.name)
+   }
+   const trigger=Array.isArray(payload.triggers)?payload.triggers[0]:null
+   const rule=trigger?.rule&&typeof trigger.rule==='object'&&!Array.isArray(trigger.rule)?trigger.rule:null
+   if(rule){
+    pickPreview(preview,'triggerKind',rule.kind??rule.type)
+    pickPreview(preview,'triggerLevel',rule.level)
+    pickPreview(preview,'triggerDirection',rule.direction)
+   }
+   const invalidation=payload.invalidation&&typeof payload.invalidation==='object'&&!Array.isArray(payload.invalidation)?payload.invalidation:null
+   if(invalidation){
+    pickPreview(preview,'invalidationType',invalidation.type)
+    pickPreview(preview,'invalidationLevel',invalidation.level)
+   }
+   if(Array.isArray(payload.chainGates))preview.chainGateCount=payload.chainGates.length
+   const portfolio=payload.portfolio&&typeof payload.portfolio==='object'&&!Array.isArray(payload.portfolio)?payload.portfolio:null
+   if(portfolio){
+    pickPreview(preview,'confidence',portfolio.confidence)
+    pickPreview(preview,'factorTags',portfolio.factorTags)
+   }
+   const operator=payload.operator&&typeof payload.operator==='object'&&!Array.isArray(payload.operator)?payload.operator:null
+   if(operator){
+    pickPreview(preview,'approvedBy',operator.approvedBy)
+    pickPreview(preview,'approvedAt',operator.approvedAt)
+   }
+   pickPreview(preview,'previousPolicyHashState',payload.lifecycle?.previousPolicyHashState)
+   break
+  }
  }
  return preview
 }
