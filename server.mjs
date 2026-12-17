@@ -62,6 +62,46 @@ function runtimeJsonEvidence(path){
  try{return {...read(path),evidenceState:'available'}}
  catch(error){return {evidenceState:existsSync(path)?'unreadable':'missing'}}
 }
+function planEvidenceReport(){
+ const rows=[]
+ for(const file of readdirSync('runtime').filter(name=>/^m\d+-.*\.json$/.test(name)).sort()){
+  try{
+   const data=read(`runtime/${file}`)
+   const task=(file.match(/^m(\d+)-?(\d+)?/i)||[])[0]?.replace(/^m/i,'M').replace(/(\d+)-(\d+)/,'$1.$2')||file
+   const checks=Array.isArray(data.checks)?data.checks:[]
+   const objectChecks=data.checks&&!Array.isArray(data.checks)&&typeof data.checks==='object'?Object.entries(data.checks):[]
+   const passed=checks.length?checks.filter(check=>check.pass).length:objectChecks.length?objectChecks.filter(([,pass])=>pass===true).length:data.passed
+   const total=checks.length||objectChecks.length||data.total
+   const acceptance=data.acceptance||null
+   const status=data.pass===true?'passing':data.pass===false?'failing':acceptance?.status||(data.pass===undefined?'observed':'unknown')
+   const highlights=[]
+   if(passed!==undefined&&total!==undefined)highlights.push(`${passed}/${total} checks`)
+   if(data.observedDays!==undefined)highlights.push(`${data.observedDays} budget days`)
+   if(data.sourcesFlowing!==undefined)highlights.push(`${data.sourcesFlowing} sources flowing`)
+   if(data.scale?.renderedEvents)highlights.push(`${data.scale.renderedEvents} entities rendered`)
+   if(data.services){
+    const required=Object.entries(data.services).filter(([,service])=>!service.optional)
+    const unhealthy=required.filter(([,service])=>!service.running||!['healthy','none',null,undefined].includes(service.healthy))
+    highlights.push(`${required.length-unhealthy.length}/${required.length} required services healthy`)
+   }
+   if(data.exitEngine?.fresh!==undefined)highlights.push(`exit heartbeat ${data.exitEngine.fresh?'fresh':'stale'}`)
+   if(data.slackBridge?.validationScope)highlights.push(`slack ${data.slackBridge.validationScope}`)
+   if(data.isolation?.networkMode)highlights.push(`network ${data.isolation.networkMode}`)
+   if(data.isolation?.productionServicesTargeted===false)highlights.push('production untouched')
+   if(data.canary?.restartCount!==undefined)highlights.push(`${data.canary.restartCount} restart observed`)
+   if(data.counts?.capturedPosts!==undefined)highlights.push(`${data.counts.capturedPosts} watchdog posts captured`)
+   if(data.totals?.rows!==undefined)highlights.push(`${data.totals.rows} rows · ${data.totals.valid??0} valid`)
+   if(data.scope?.realServerProcess)highlights.push('real server process')
+   if(data.scope?.realSecretsUsed===false)highlights.push('no real secrets')
+   if(data.scope?.productionTunnelActivated===false)highlights.push('no production tunnel')
+   if(acceptance?.latencyUnder2Min===false)highlights.push('latency gate unmet')
+   rows.push({id:task.toUpperCase(),file,schema:data.schema||'unschemaed local evidence',generatedAt:data.generatedAt||null,pass:data.pass,passed,total,status,highlights:highlights.slice(0,6),noteCount:Array.isArray(data.notes)?data.notes.length:0,limitationCount:Array.isArray(data.limitations)?data.limitations.length:0})
+  }catch(error){
+   rows.push({id:file,file,status:'unreadable',highlights:['artifact unreadable'],generatedAt:null})
+  }
+ }
+ return {generatedAt:new Date().toISOString(),count:rows.length,passing:rows.filter(row=>row.status==='passing').length,failing:rows.filter(row=>row.status==='failing').length,observing:rows.filter(row=>!['passing','failing','unreadable'].includes(row.status)).length,artifacts:rows}
+}
 const roles={
   Research:'Compare the archived geo catalyst with price evidence. Flag stale or missing data.',
   Strategy:'Critique trend performance, costs, benchmark and holdout evidence. Propose one next test.',
@@ -1007,6 +1047,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/quota')return res.end(JSON.stringify({quota:quotaSnapshot(),policy:'automatic pulse/sweep heartbeats only Mon–Fri 09:00–16:15 ET; daily unit cap with 70% alert; manual operator runs remain available within cap'}))
     if(req.method==='GET'&&path==='/quota-evidence')return res.end(JSON.stringify(quotaEvidence(loadQuota(quotaFile))))
     if(req.method==='GET'&&path==='/worker-isolation-evidence')return res.end(JSON.stringify(runtimeJsonEvidence('runtime/m7-4-worker-isolation-evidence.json')))
+    if(req.method==='GET'&&path==='/plan-evidence')return res.end(JSON.stringify(planEvidenceReport()))
     if(req.method==='GET'&&path==='/strata')return res.end(JSON.stringify(strataData()))
     if(req.method==='GET'&&path==='/attribution'){
       const db=openLedger('runtime/ledger.sqlite')

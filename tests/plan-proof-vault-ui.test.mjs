@@ -1,0 +1,14 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+
+test('evidence cockpit exposes bounded master-plan machine proof vault',()=>{
+ const server=readFileSync('server.mjs','utf8')
+ for(const needle of ['planEvidenceReport',"path==='/plan-evidence'",'readdirSync(\'runtime\')','highlights'])assert.ok(server.includes(needle),needle)
+ const app=readFileSync('app.js','utf8')
+ for(const needle of ['planEvidenceData','planProofVault','MASTER-PLAN PROOF VAULT','machine evidence artifacts','planProofDetail','hosted CI remains separate',"api('plan-evidence')"])assert.ok(app.includes(needle),needle)
+ assert.ok(app.indexOf('if(b.planProof!==undefined)')<app.indexOf('if(b.planTask)'),'proof cards are clickable independently of plan tasks')
+ assert.ok(app.indexOf('${planProofVault(planEvidenceData)}${shadow}')>=0,'proof vault leads evidence before the large shadow panel')
+ const css=readFileSync('style.css','utf8')
+ for(const needle of ['.proofvault','.proofgrid','.proofcard.pass'])assert.ok(css.includes(needle),needle)
+})
