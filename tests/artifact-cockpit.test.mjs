@@ -6,7 +6,7 @@ test('artifact evidence cockpit is routed, loaded, and truthfully empty-state aw
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  const index=readFileSync(new URL('../index.html',import.meta.url),'utf8')
  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
- for(const needle of ["evidence:'Evidence'",'artifactMirrorData',`api('artifact-mirror')`,'function evidenceView','function paintArtifactChain','new in last sync','mirrored total','duplicates skipped','artifact writer','dropped','written this runtime','writer clean','integrity clean','GHOST HASH CHAIN','NO VERIFIED ARTIFACTS','no broker truth claimed','Math.min(86,(bottom-top)/(laneList.length-1))'])assert.ok(app.includes(needle),needle)
+ for(const needle of ["evidence:'Evidence'",'artifactMirrorData',`api('artifact-mirror')`,'function evidenceView','function paintArtifactChain','function runtimeOwnershipPanel','VERIFIED START/RESTART LINEAGE','NEVER ACCOUNT OR BROKER PROOF','new in last sync','mirrored total','duplicates skipped','artifact writer','dropped','written this runtime','writer clean','integrity clean','GHOST HASH CHAIN','NO VERIFIED ARTIFACTS','no broker truth claimed','Math.min(86,(bottom-top)/(laneList.length-1))'])assert.ok(app.includes(needle),needle)
  assert.ok(index.includes('data-view="Evidence"'),'evidence nav route')
  assert.ok(server.includes("path==='/artifact-mirror'"),'artifact mirror endpoint')
  assert.ok(server.includes('mirrorSnapshot'),'endpoint uses verified mirror snapshot')
@@ -56,6 +56,14 @@ test('engines mission control exposes sas verified truth without claiming operat
  const style=readFileSync(new URL('../style.css',import.meta.url),'utf8')
  assert.ok(style.includes('.sastruthstrip'))
  assert.ok(style.includes('.sastruthtypes'))
+})
+
+test('runtime ownership stream renders verified start and restart lineage without claiming broker truth',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ for(const needle of ['runtimeOwnershipPanel(report)','Runtime ownership stream','No verified runtime-ownership artifacts','Absence of evidence is not evidence that the writer or trading runtime never started','passive writer capture'])assert.ok(app.includes(needle),needle)
+ const style=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ assert.ok(style.includes('.operatorcontrol.ownership-start:before'))
+ assert.ok(style.includes('.operatorcontrol.ownership-restart:before'))
 })
 
 test('artifact truth constellation renders verified type coverage without claiming operational completeness',()=>{
