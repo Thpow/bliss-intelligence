@@ -60,7 +60,7 @@ test('engines mission control exposes sas verified truth without claiming operat
 
 test('runtime ownership stream renders verified start and restart lineage without claiming broker truth',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
- for(const needle of ['runtimeOwnershipPanel(report)','Runtime ownership stream','No verified runtime-ownership artifacts','Absence of evidence is not evidence that the writer or trading runtime never started','passive writer capture'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['runtimeOwnershipPanel(report)','Runtime ownership stream','No verified runtime-ownership artifacts','Absence of evidence is not evidence that the writer or trading runtime never started','passive writer capture','count-${Math.min(recent.length,3)}'])assert.ok(app.includes(needle),needle)
  const style=readFileSync(new URL('../style.css',import.meta.url),'utf8')
  assert.ok(style.includes('.operatorcontrol.ownership-start:before'))
  assert.ok(style.includes('.operatorcontrol.ownership-restart:before'))
