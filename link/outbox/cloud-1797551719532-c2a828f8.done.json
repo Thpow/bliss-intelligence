@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797551719532-c2a828f8",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "  \u001b[2m📋 Loaded env from C:\\Users\\thoma\\.omniroute\\.env\u001b[0m\n  \u001b[2m📋 Loaded env from C:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\.env\u001b[0m\n{\n  \"version\": \"3.8.55\",\n  \"dataDir\": \"C:\\\\Users\\\\thoma\\\\.omniroute\",\n  \"database\": {\n    \"exists\": true,\n    \"path\": \"C:\\\\Users\\\\thoma\\\\.omniroute\\\\storage.sqlite\",\n    \"size\": \"38.3 MB\"\n  },\n  \"configDir\": \"C:\\\\Users\\\\thoma\\\\.omniroute\\\\config\",\n  \"configExists\": false\n}\n",
+  "err": "  \u001b[33m⚠ STORAGE_ENCRYPTION_KEY in C:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\.env is ignored, C:\\Users\\thoma\\.omniroute\\.env set it first\u001b[0m\n"
+ }
+}
