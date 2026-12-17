@@ -309,8 +309,16 @@ function payloadPreview(type,payload){
  const preview={}
  const pick=(key,alias=key)=>pickPreview(preview,alias,payload[key])
  switch(type){
-  case 'runtime-ownership-event':
-   pick('event');pick('reasonCode');pick('brokerTruthHealth');break
+  case 'runtime-ownership-event':{
+   pick('event');pick('reasonCode');pick('brokerTruthHealth')
+   const recovery=payload.recovery
+   if(recovery&&typeof recovery==='object'&&!Array.isArray(recovery)){
+    const count=typeof recovery.eventCount==='number'?recovery.eventCount:1
+    const bytes=typeof recovery.truncatedBytes==='number'?`${recovery.truncatedBytes} bytes`:'unknown bytes'
+    if(typeof recovery.event==='string')preview.recovery=`${recovery.event} · ${bytes}${count>1?` · ${count} events`:''}`
+   }
+   break
+  }
   case 'decision-point-snapshot':
    pick('action');pick('decisionState');pick('decidedBy');pick('theoryId');pick('reasonCodes');break
   case 'order-intent':
