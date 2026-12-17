@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797470210872-6653a747",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "{\r\n  \"lastElapsedSeconds\": 726.4,\r\n  \"lastReport\": \"C:\\\\Users\\\\thoma\\\\Documents\\\\wolc\\\\bliss-agent-force\\\\reports\\\\sas-hostile-rehearsal-design-20261217\\\\20261217T005423Z-initial.md\",\r\n  \"lastStatus\": \"completed\",\r\n  \"lastTurnAt\": \"2026-12-17T01:06:29+00:00\",\r\n  \"sessionId\": \"subdued-cattle\",\r\n  \"turns\": 1\r\n}\r\n",
+  "err": ""
+ }
+}
