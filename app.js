@@ -42,7 +42,7 @@ function expandGeoPayload(desk){
 const active=j=>['waiting','running','queued'].includes(j.status)
 const hashViews={memory:'Memory',atlas:'Atlas',earth:'Earth',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets',evidence:'Evidence'}
 const viewForHash=()=>hashViews[location.hash.slice(1)]||'Overview'
-let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,trackRecordData,expectancyData,approvalInbox,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
+let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,trackRecordData,expectancyData,businessReviewData,approvalInbox,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
 function resetViewData(){
  if(view==='Brain')brain=null
  if(view==='Mindstream'){mindstreamData=null;mindstreamIngestData=null}
@@ -52,7 +52,7 @@ function resetViewData(){
  if(view==='Atlas')atlasAlertData=null
  if(view==='Pipeline')pipeline=null
  if(view==='Budget')budgetGate=null
- if(view==='Pnl'){pnlBoard=null;trackRecordData=null;expectancyData=null}
+ if(view==='Pnl'){pnlBoard=null;trackRecordData=null;expectancyData=null;businessReviewData=null}
  if(view==='Approvals')approvalInbox=null
  if(view==='Evidence'){artifactMirrorData=null;shadowDataGateData=null;sasMirrorConnectorData=null}
 }
@@ -112,14 +112,14 @@ async function load(force=true){
     if(view==='Engines'){
       const [engines,plan,mirror]=await Promise.all([api('engines'),api('plan-status'),api('artifact-mirror')])
       engineData=engines;engineData.plan=plan;artifactMirrorData=mirror
-    }else if(view==='Pnl')[engineData,trackRecordData,expectancyData]=await Promise.all([api('engines'),api('track-record'),api('expectancy')])
+    }else if(view==='Pnl')[engineData,trackRecordData,expectancyData,businessReviewData]=await Promise.all([api('engines'),api('track-record'),api('expectancy'),api('business-review')])
     if(view==='Pipeline')pipeline=await api('pipeline')
     if(view==='Budget')budgetGate=await api('budgets')
     if(view==='Overview'||view==='Pnl')pnlBoard=await api('pnl')
     if(view==='Approvals')approvalInbox=await api('approvals')
     if(view==='Evidence')[artifactMirrorData,shadowDataGateData,sasMirrorConnectorData]=await Promise.all([api('artifact-mirror'),api('sas-shadow-data-gate'),api('sas-mirror-connector')])
     const fingerprintState=(view==='Atlas'||view==='Earth')?{desk:atlasFingerprint(next.desk),notes:next.notes,market:next.market}:next
-    const fingerprint=stableJson({view,state:fingerprintState,costs:(view==='Atlas'||view==='Earth')?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts,skipDiagnostics:atlasAlertData.ingest?.ingest?.skipped}:null,pipeline,budgetGate,pnlBoard,trackRecord:trackRecordData?{generatedAt:trackRecordData.generatedAt,summary:trackRecordData.attribution?.summary}:null,expectancy:expectancyData?.verdicts,approvalInbox,shadowDataGate:shadowDataGateData?{state:shadowDataGateData.state,data:shadowDataGateData.data}:null,sasMirrorConnector:sasMirrorConnectorData?{state:sasMirrorConnectorData.state,lastSuccess:sasMirrorConnectorData.lastSuccess,lastError:sasMirrorConnectorData.lastError,totals:sasMirrorConnectorData.totals}:null,artifactMirror:artifactMirrorData?{artifactCount:artifactMirrorData.artifactCount,unresolvedDivergences:artifactMirrorData.unresolvedDivergences,highWater:artifactMirrorData.highWater,recentArtifacts:artifactMirrorData.recentArtifacts?.length,recentEvents:artifactMirrorData.recentEvents?.length}:null})
+    const fingerprint=stableJson({view,state:fingerprintState,costs:(view==='Atlas'||view==='Earth')?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts,skipDiagnostics:atlasAlertData.ingest?.ingest?.skipped}:null,pipeline,budgetGate,pnlBoard,trackRecord:trackRecordData?{generatedAt:trackRecordData.generatedAt,summary:trackRecordData.attribution?.summary}:null,expectancy:expectancyData?.verdicts,businessReview:businessReviewData?{month:businessReviewData.month,recommendations:businessReviewData.recommendations}:null,approvalInbox,shadowDataGate:shadowDataGateData?{state:shadowDataGateData.state,data:shadowDataGateData.data}:null,sasMirrorConnector:sasMirrorConnectorData?{state:sasMirrorConnectorData.state,lastSuccess:sasMirrorConnectorData.lastSuccess,lastError:sasMirrorConnectorData.lastError,totals:sasMirrorConnectorData.totals}:null,artifactMirror:artifactMirrorData?{artifactCount:artifactMirrorData.artifactCount,unresolvedDivergences:artifactMirrorData.unresolvedDivergences,highWater:artifactMirrorData.highWater,recentArtifacts:artifactMirrorData.recentArtifacts?.length,recentEvents:artifactMirrorData.recentEvents?.length}:null})
     const changed=!renderFingerprint||fingerprint!==renderFingerprint
     renderFingerprint=fingerprint
     state=next
@@ -1641,6 +1641,28 @@ function trackRecordPanel(){
  return `<section class="trackrecordpanel"><div class="row"><h3>Track-record truth</h3><small>THEORY-ATTRIBUTED ROUND TRIPS · LOSSES INCLUDED · NEVER BROKER-FILL CLAIMS WITHOUT PROOF</small></div><div class="tracksummary"><div><small>NET P&amp;L</small><b class="${summary.netPnlUsd>=0?'profit':'loss'}">${usd(summary.netPnlUsd||0)}</b></div><div><small>MEAN R</small><b class="${summary.meanR>=0?'profit':'loss'}">${summary.meanR||0}R</b></div><div><small>ROUND TRIPS</small><b>${summary.count||0}</b><span>${summary.wins||0}W / ${summary.losses||0}L</span></div><div><small>THEORY AUDIT</small><b>${audit.count||0}</b><span>${usd(audit.netPnlUsd||0)}</span></div><div><small>VERIFICATION</small><b>${summary.brokerVerifiedCount||0}/${summary.count||0}</b><span>${summary.unverifiedCount||0} unverified</span></div></div><div class="trackmain"><div class="trackchartwrap"><div class="trackmodes">${modeRows}</div>${trips.length?`<svg class="trackchart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Cumulative theory-attributed round-trip net profit"><path class="trackgrid" d="M${pad},${zeroY}H${width-pad}"/><path class="trackzero" d="M${pad},${zeroY}H${width-pad}"/><path class="trackline ${endClass}" d="${line}"/>${dots}<text x="${pad}" y="${pad-1}">cumulative reconstructed net</text><text class="trackend ${endClass}" x="${width-pad}" y="${Math.max(12,y(last?.cumulative||0)-5).toFixed(1)}">${usd(last?.cumulative||0)}</text></svg>`:empty}</div><div class="trackside"><h4>Attribution split</h4>${attributionRows}<h4>Expectancy gates</h4><div class="trackverdicts">${verdictRows||'<small>No expectancy verdicts yet.</small>'}</div></div></div><small>${esc(track.methodology||'Round-trip methodology unavailable.')}</small></section>`
 }
 
+function businessReviewPanel(){
+ const review=businessReviewData||{}
+ const centers=review.centers||[]
+ const allocationRows=review.allocation?.rows||[]
+ const summary=review.attribution?.summary||{}
+ const verdicts=review.expectancy?.verdicts||[]
+ const recommendations=review.recommendations||[]
+ const reconciled=centers.filter(center=>center.reconciles).length
+ const operating=centers.filter(center=>center.cashflowCount>0).length
+ const monthlyTrips=(review.attribution?.trips||[]).filter(trip=>String(trip.closedAt||'').startsWith(review.month||''))
+ const chain=[
+  ['LEDGER',`${reconciled}/${centers.length||0} reconciled`,`${operating} operating buckets`],
+  ['ALLOCATION',`${allocationRows.length} outlets`,review.allocation?.formula||'no formula'],
+  ['ATTRIBUTION',`${monthlyTrips.length||summary.count||0} trips`,`${usd(monthlyTrips.reduce((sum,trip)=>sum+Number(trip.netPnlUsd||0),0))} reconstructed`],
+  ['EXPECTANCY',`${verdicts.length} verdicts`,`${verdicts.filter(row=>row.promotionRecommended).length} scale-review candidates`],
+  ['RECALL',`${(review.citations||[]).length} citations`,(review.citations||[]).length?'sealed memory evidence':'no citations available']
+ ].map((node,index)=>`<div class="reviewnode"><i>${index+1}</i><small>${node[0]}</small><b>${esc(node[1])}</b><span title="${esc(node[2])}">${esc(node[2])}</span></div>${index<4?'<em class="reviewlink"></em>':''}`).join('')
+ const recRows=recommendations.length?recommendations.map(rec=>`<div class="reviewrec ${rec.action==='kill-review'?'loss':'profit'}"><small>${esc(rec.action).replaceAll('-',' ')} · ${esc(rec.centerId)}</small><b>${esc(rec.title)}</b><span>${esc(rec.reason)}</span><em>APPROVAL-GATED · AUTO-APPLY FALSE</em></div>`).join(''):`<div class="reviewempty"><b>NO KILL / SCALE THRESHOLD CROSSED</b><span>Deterministic review gates found no automatic recommendation. This is not proof of health; it only means the configured kill/scale prompts did not trigger for ${esc(review.month||'the review month')}.</span></div>`
+ const citationRow=(review.citations||[]).map(id=>`<button class="reviewcite" data-review-cite="${esc(id)}" title="Open sealed memory citation">${esc(String(id).slice(0,10))}</button>`).join('')
+ return `<section class="businessreviewpanel"><div class="row"><h3>Monthly business review</h3><small>${esc(review.month||'UNTRACKED')} · EVIDENCE-CITED OPERATOR REVIEW · NO AUTOMATIC SPEND, PUBLISH, TRADE, CLAMP, OR STOP AUTHORITY</small></div><div class="reviewchain">${chain}</div><div class="reviewbody"><div class="reviewrecs">${recRows}</div><div class="reviewcites"><small>SEALED CITATIONS</small><div>${citationRow||'<span>No corpus citations available for this review.</span>'}</div><p>Recommendations are review prompts only. They never spend, publish, trade, raise clamps or stop a desk without an operator approval decision.</p></div></div></section>`
+}
+
 function pnlView(){
   const entries=pnlBoard?.entries||[]
   const totals=pnlBoard?.totals||[]
@@ -1660,6 +1682,7 @@ function pnlView(){
    ${trackRecordPanel()}
    <div class="pnlhero">${totals.map(totalCard).join('')}</div>
    ${zeroState}
+   ${businessReviewPanel()}
    <div class="pnlmain"><div class="pnlgrid">${[...byCenter].map(([center,rows])=>`<section class="pnlcenter"><div class="row"><h2>${esc(center)}</h2><small>${esc(rows[0]?.centerName||'')}</small></div><div class="pnlmodes">${rows.map(modeCell).join('')}</div></section>`).join('')}</div>${pnlReactor(entries,totals)}</div>
    <small>Operating revenue/cost uses signed ledger cashflows of kind pnl, rebate and fee. Deposits, withdrawals and transfers are capital movement, not operating P&amp;L.</small></article>`
 }
@@ -2816,7 +2839,7 @@ document.onkeydown=e=>{
  }
 }
 document.onclick=e=>{
-  const b=e.target.closest('button,[data-job],[data-outlet],[data-allocation-outlet],[data-note],[data-mk],[data-stream-id],[data-pipe-station],[data-pnl-cell],[data-budget-cell],[data-view]')?.dataset
+  const b=e.target.closest('button,[data-job],[data-outlet],[data-allocation-outlet],[data-note],[data-review-cite],[data-mk],[data-stream-id],[data-pipe-station],[data-pnl-cell],[data-budget-cell],[data-view]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);$('#unified')?.repaint?.();return}
   if(b.newMission!=null)mission()
@@ -2842,6 +2865,9 @@ document.onclick=e=>{
    const task=(engineData?.plan?.tasks||[]).find(row=>row.id===b.planTask)
    if(task)modal(`<h2>${esc(task.id)} — ${esc(task.title)}</h2><small>${esc(task.pri)} · ${esc(task.status)} · ${esc(task.repo)}</small><p><b>Acceptance:</b> ${esc(task.accept)}</p><p><b>Dependencies:</b> ${esc((task.deps||[]).join(', ')||'none')}${task.blockedBy?.length?` · incomplete: ${esc(task.blockedBy.join(', '))}`:''}</p><pre>${esc(task.notes||'No implementation evidence recorded yet.')}</pre>`)
   }
+  if(b.reviewCite)api(`corpus-entry/${encodeURIComponent(b.reviewCite)}`).then(({entry})=>{
+   if(entry)modal(`<h2>Sealed business-review citation</h2><small>${time(entry.at)} · corpus entry ${esc(entry.id)}</small><pre>${esc(entry.body)}</pre><small>${esc((entry.sourceRefs||[]).join(' · '))}</small><p class="payloadnote">Read-only verified memory evidence. This citation does not authorize any action.</p>`)
+  }).catch(error)
   if(b.job)jobDetail(state.jobs.find(j=>j.id===b.job))
   if(b.outlet)outletMission(b.outlet)
   if(b.pipeStation){const [desk,station]=b.pipeStation.split(':');pipelineStationDetail(desk,station);return}
