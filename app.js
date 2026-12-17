@@ -1561,6 +1561,12 @@ async function loadSources(query='',force=false){
  else el.innerHTML='<small>Scanning the indexed source constellation…</small>'
  try{
   const data=await api('wwv-sources?limit=60'+(query?`&q=${encodeURIComponent(query)}`:''))
+  if(data.configured===false){
+   if(request!==atlasSourceRequest)return
+   el.innerHTML=`<small class="negative">Source catalog unavailable: ${esc(data.catalogError||'catalog service unconfigured')}</small>`
+   atlasSourceCache={query,html:el.innerHTML,at:Date.now()}
+   return
+  }
   const active=new Set(data.activeIds||[])
   const profiles=(data.profileCounts||[]).map(item=>`${esc(item.profile)} ${Number(item.count||0)}`).join(' · ')
   const advisorCandidates=data.activationAdvisor?.candidates||[]
