@@ -892,6 +892,7 @@ createServer(async(req,res)=>{
     }
     if(req.headers['x-meridian']!=='desk') return res.writeHead(403).end()
     if(req.method==='GET'&&path==='/wwv-sources'){
+      if(!process.env.CROSS_SERVICE_SECRET)return res.end(JSON.stringify({sources:[],totalMatches:0,limit:0,offset:0,totalDiscovered:0,activeCount:0,inactiveCount:0,activeIds:[],profileCounts:[],categoryCounts:[],healthCounts:{flowing:0,stale:0,error:0,unknown:0},activationAdvisor:{candidates:[],evaluatedInactive:0},configured:false,catalogError:'cross-service secret required',healthError:'cross-service secret required'}))
       const catalog=await wwvCatalog()
       const query=(url.searchParams.get('q')||'').trim().toLowerCase()
       const profile=(url.searchParams.get('profile')||'').trim()
