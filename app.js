@@ -970,7 +970,8 @@ function artifactTypeMatrix(report){
  const totals={}
  for(const generation of report.generations||[])for(const [type,count] of Object.entries(generation.artifactTypes||{}))totals[type]=(totals[type]||0)+count
  const latest={}
- for(const artifact of report.recentArtifacts||[])if(!latest[artifact.artifactType]||artifact.sequence>latest[artifact.artifactType].sequence)latest[artifact.artifactType]=artifact
+ const artifactNewer=(candidate,current)=>(candidate.runtimeGeneration||0)!==(current.runtimeGeneration||0)?(candidate.runtimeGeneration||0)>(current.runtimeGeneration||0):(candidate.sequence||0)>(current.sequence||0)
+ for(const artifact of report.recentArtifacts||[])if(!latest[artifact.artifactType]||artifactNewer(artifact,latest[artifact.artifactType]))latest[artifact.artifactType]=artifact
  const mirrored=types.reduce((sum,[type])=>sum+(totals[type]||0),0)
  const active=types.filter(([type])=>totals[type]).length
  const tiles=types.map(([type,label,family])=>{
