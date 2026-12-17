@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797532744540-fad80f87",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "{\"status\":\"degraded\",\"checks\":{\"redis\":false,\"db\":true,\"engine\":true,\"config\":true},\"edition\":\"local\",\"timestamp\":\"2026-12-17T18:39:19.000Z\",\"version\":\"1.1.0\",\"seederHealth\":{}}\n",
+  "err": ""
+ }
+}
