@@ -1333,6 +1333,21 @@ function enginesView(){
  const critical=(plan.tasks||[]).filter(task=>task.status!=='completed').sort((a,b)=>(a.pri||'P9').localeCompare(b.pri||'P9')||a.id.localeCompare(b.id)).slice(0,8).map(task=>`<button class="missiontask ${esc(task.status)}" data-plan-task="${esc(task.id)}"><small>${esc(task.id)} · ${esc(task.pri)} · ${esc(task.status)}</small><b>${esc(task.title)}</b><span>${task.blockedBy?.length?`blocked by ${esc(task.blockedBy.join(', '))}`:esc(task.notes||task.accept||'')}</span></button>`).join('')
  const liveEvidence=(plan.liveEvidence||[]).map(item=>`<div class="liveevidence ${item.observed?'observed':'waiting'}"><small>${esc(item.label)}</small><b>${esc(item.value)}</b><span>${item.observed?'OBSERVED':'WAITING'}</span></div>`).join('')
  const missionPanel=`<section class="missionpanel"><div class="row"><h3>Mission control</h3><small>${plan.completed||0}/${plan.total||0} MASTER-PLAN GATES · GRAPH v${esc(plan.version||'?')} · NO CLAIM WITHOUT EVIDENCE</small></div><div class="liveevidencegrid">${liveEvidence}</div><div class="missiongrid">${missionRows}</div><div class="missiontasks">${critical||'<small>Every master-plan task is marked complete.</small>'}</div></section>`
+ const allocation=engineData?.allocation||{rows:[],week:'untracked',formula:''}
+ const centerColors={PC1:'#56f4b7',PC2:'#56c9ff',PC3:'#ffbc61',PC4:'#c39bff',PC5:'#ff8ed4'}
+ const centerShares=new Map()
+ for(const row of allocation.rows||[])centerShares.set(row.centerId,(centerShares.get(row.centerId)||0)+Number(row.share||0))
+ let allocationCursor=0
+ const allocationSegments=[...centerShares.entries()].map(([center,share])=>{
+  const start=allocationCursor*360;allocationCursor+=Math.max(0,share)
+  const end=Math.min(360,allocationCursor*360)
+  return `${centerColors[center]||'#7895a0'} ${start.toFixed(2)}deg ${end.toFixed(2)}deg`
+ })
+ const topAllocation=(allocation.rows||[])[0]
+ const allocationGradient=allocationSegments.length?`conic-gradient(${allocationSegments.join(',')})`:'conic-gradient(#263943 0deg 360deg)'
+ const allocationLegend=[...centerShares.entries()].map(([center,share])=>`<span><i style="background:${centerColors[center]||'#7895a0'}"></i>${esc(center)} ${(share*100).toFixed(1)}%</span>`).join('')
+ const allocationRowsHtml=(allocation.rows||[]).slice(0,6).map(row=>`<button class="allocationrow" data-allocation-outlet="${esc(row.outletId)}" title="${esc(row.rationale||'allocation rationale unavailable')}"><small>${esc(row.centerId)} · ${esc(row.status||'unknown')}${row.overrideMultiplier!==1?` · override ×${row.overrideMultiplier}`:''}</small><b>${esc(row.name)}</b><span><em>${(Number(row.share||0)*100).toFixed(1)}% time</em><em>EV ${esc(row.expectedValue)}</em><em>${usd(row.targetMrr||0)} target</em><em>${usd(row.costBasis||0)} cost</em></span><var>${esc(row.gate||'gate unavailable')}</var></button>`).join('')
+ const allocationPanel=`<section class="allocationpanel"><div class="row"><h3>Allocation loop</h3><small>${esc(allocation.week||'weekly')} AGENT-TIME APPORTIONING · EVIDENCE/COST, NOT SPEND AUTHORITY</small></div><div class="allocationloopgrid"><div class="allocationorbit"><div class="allocationring" style="background:${allocationGradient}"><div><b>${topAllocation?`${(Number(topAllocation.share||0)*100).toFixed(1)}%`:'0%'}</b><small>${topAllocation?esc(topAllocation.centerId)+' lead':'awaiting outlets'}</small></div></div><div class="allocationlegend">${allocationLegend||'<span>No allocation rows yet.</span>'}</div></div><div class="allocationrows">${allocationRowsHtml||'<div class="allocationempty"><b>NO COMMERCIAL OUTLETS SCORED</b><span>Agent time remains unallocated until truthful outlet evidence exists.</span></div>'}</div></div><small>${esc(allocation.formula||'allocation formula unavailable')} · operator mailbox multipliers are visible before use</small></section>`
  const qualityLabel=quality=>{if(!quality)return '';const flags=Object.entries(quality.flags||{}).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([flag,count])=>`${flag} ${count}`).join(' · ');return `Q PASS ${quality.severities.pass||0} · WARN ${quality.severities.warning||0} · HIGH ${quality.severities.high||0} · CRIT ${quality.severities.critical||0}${quality.rowsWithoutQuality?` · LEGACY ${quality.rowsWithoutQuality}`:''} · REPORT-ONLY${flags?` · ${flags}`:''}`}
  const gapLabel=seconds=>seconds===null||seconds===undefined?'—':seconds<90?`${Math.round(seconds)}s`:seconds<5400?`${Math.round(seconds/60)}m`:`${(seconds/3600).toFixed(1)}h`
  const signed=value=>value>0?`+${value}`:String(value||0)
@@ -1361,7 +1376,7 @@ function enginesView(){
  const verdictRows=(evidence.verdicts||[]).map(entry=>`<button class="evidenceverdict" data-entry="${esc(entry.id)}"><small>${time(entry.at)} · ${esc(entry.id.slice(0,10))}</small><span>${esc(entry.body)}</span></button>`).join('')
  const runner=evidence.runner||{};const runnerSummary=runner.lastScanAt?`continuous scan ${time(runner.lastScanAt)} · ${Object.keys(runner.datasets||{}).length} dataset hashes tracked`:'continuous scan armed'
  const evidencePanel=`<section class="evidencepanel"><div class="row"><h3>Evidence engine</h3><small>REAL DATASETS · WALK-FORWARD VERDICTS · NO SYNTHETIC FILLS</small></div><div class="evidencegrid">${datasetCards}</div><div class="evidenceverdicts">${verdictRows||'<small>No live Edge Lab verdict has been sealed yet.</small>'}</div><small>${esc(runnerSummary)} · unchanged datasets do not duplicate sealed verdicts</small></section>`
- return `<article class="enginesview"><div class="row"><h2>Profit-center engines</h2><small>HEALTH + GATE PROGRESS IN ONE LOOK</small></div>${sasTruthStrip(artifactMirrorData,sasMirrorConnectorData)}${missionPanel}${evidencePanel}<div class="enginegrid">${engines.map(engine=>`<section class="enginecard ${engine.state}"><div class="enginehead"><div><small>${esc(engine.centerId)} / ${esc(engine.engine)}</small><h3>${esc(engine.name)}</h3></div><div class="engineorb">${esc(engine.state.toUpperCase())}</div></div>
+ return `<article class="enginesview"><div class="row"><h2>Profit-center engines</h2><small>HEALTH + GATE PROGRESS IN ONE LOOK</small></div>${sasTruthStrip(artifactMirrorData,sasMirrorConnectorData)}${allocationPanel}${missionPanel}${evidencePanel}<div class="enginegrid">${engines.map(engine=>`<section class="enginecard ${engine.state}"><div class="enginehead"><div><small>${esc(engine.centerId)} / ${esc(engine.engine)}</small><h3>${esc(engine.name)}</h3></div><div class="engineorb">${esc(engine.state.toUpperCase())}</div></div>
  <div class="enginemain"><div class="enginedial" style="--p:${Math.round(engine.progress*360)}deg"><b>${Math.round(engine.progress*100)}%</b><small>GATE</small></div><div class="enginecopy"><b>${esc(engine.metric)}</b><p>${esc(engine.next)}</p><div class="enginemoney">${engine.pnlBuckets?.length?engine.pnlBuckets.map(bucket=>`<span>${esc(bucket.mode.toUpperCase())} ${esc(bucket.currency)} NET <em class="${bucket.net>=0?'up':'down'}">${usd(bucket.net)}</em></span>`).join(''):`<span>NET <em>${usd(0)}</em></span>`}</div></div></div>
  <div class="enginebar"><span style="transform:scaleX(${engine.progress})"></span></div><div class="engineoutlets">${engine.outlets.map(outlet=>`<div><b>${esc(outlet.name)}</b><small>${esc(outlet.status)} · ${esc(outlet.gate)}</small></div>`).join('')||'<small>No commercial outlet attached yet.</small>'}</div></section>`).join('')}</div></article>`
 }
@@ -2761,7 +2776,7 @@ document.onkeydown=e=>{
  }
 }
 document.onclick=e=>{
-  const b=e.target.closest('button,[data-job],[data-outlet],[data-note],[data-mk],[data-stream-id],[data-pipe-station],[data-pnl-cell],[data-budget-cell],[data-view]')?.dataset
+  const b=e.target.closest('button,[data-job],[data-outlet],[data-allocation-outlet],[data-note],[data-mk],[data-stream-id],[data-pipe-station],[data-pnl-cell],[data-budget-cell],[data-view]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);$('#unified')?.repaint?.();return}
   if(b.newMission!=null)mission()
@@ -2778,6 +2793,10 @@ document.onclick=e=>{
   if(b.entry){
    const entry=(engineData?.evidence?.verdicts||[]).find(row=>row.id===b.entry)
    if(entry)modal(`<h2>Sealed Edge Lab verdict</h2><small>${time(entry.at)} · corpus entry ${esc(entry.id)}</small><pre>${esc(entry.body)}</pre><small>${esc((entry.sourceRefs||[]).join(' · '))}</small>`)
+  }
+  if(b.allocationOutlet){
+   const row=(engineData?.allocation?.rows||[]).find(item=>item.outletId===b.allocationOutlet)
+   if(row)modal(`<h2>${esc(row.name)}</h2><small>${esc(row.outletId)} · ${esc(row.centerId)} · ${esc(row.status||'unknown')}</small><div class="approvalmeta"><span>${(Number(row.share||0)*100).toFixed(1)}% agent-time share</span><span>EV score ${esc(row.expectedValue)}</span><span>${esc(row.gateProgress)} gate progress</span></div><p><b>Allocation rationale</b> ${esc(row.rationale||'unavailable')}</p><p><b>Gate</b> ${esc(row.gate||'unavailable')}</p><p><b>Cost truth</b> fixed ${usd(row.fixedCost||0)} · current-month ledger ${usd(row.ledgerCost||0)} · denominator ${usd(row.costBasis||0)}</p>${row.overrideMultiplier!==1?`<p><b>Operator override</b> ×${esc(row.overrideMultiplier)} — ${esc(row.overrideReason||'no reason recorded')}</p>`:''}<p class="payloadnote">This allocates agent attention only; it does not authorize spending, publishing, live trading, or clamp changes.</p>`)
   }
   if(b.planTask){
    const task=(engineData?.plan?.tasks||[]).find(row=>row.id===b.planTask)
