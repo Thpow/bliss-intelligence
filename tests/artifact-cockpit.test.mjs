@@ -46,6 +46,18 @@ test('decision lineage stream renders verified decision facts without claiming c
  for(const needle of ['function decisionLineagePanel','${decisionLineagePanel(report)}','VERIFIED DECISION LINEAGE','PASSIVE CAPTURE','NEVER CORRECTNESS OR PROFIT PROOF','Absence of evidence is not evidence that no decision occurred','inputArtifactCount','marketEvidenceCount','memoryCitationCount','overrideType','openPremiumUsd'])assert.ok(app.includes(needle),needle)
 })
 
+test('engines mission control exposes sas verified truth without claiming operations',()=>{
+ const source=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ assert.ok(source.includes('function sasTruthStrip(report)'))
+ assert.ok(source.includes('${sasTruthStrip(artifactMirrorData)}'))
+ assert.ok(source.includes('empty is not operational proof'))
+ assert.ok(source.includes('unresolved divergence'))
+ assert.ok(source.includes("api('artifact-mirror')"))
+ const style=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ assert.ok(style.includes('.sastruthstrip'))
+ assert.ok(style.includes('.sastruthtypes'))
+})
+
 test('artifact truth constellation renders verified type coverage without claiming operational completeness',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  for(const needle of ['function artifactTypeMatrix','artifactNewer=(candidate,current)=>(candidate.runtimeGeneration||0)!==(current.runtimeGeneration||0)','${artifactTypeMatrix(report)}','artifact truth constellation','VERIFIED TYPE COVERAGE','PASSIVE MIRROR','PRESENCE NEVER PROVES COMPLETE OPERATIONAL TRUTH','runtime-ownership-event','operator-control-event','policy-version','market-evidence-snapshot','decision-point-snapshot','order-intent','broker-order-transition','execution-lifecycle-event','broker-position-instance','broker-position-observation','reconciliation-event','exit-decision-event'])assert.ok(app.toLowerCase().includes(needle.toLowerCase()),needle)

@@ -459,6 +459,22 @@ mark{background:#ffbc6155;color:#ffe0ad;border-radius:3px;padding:0 2px;box-shad
 @media(max-width:1060px){.nebulagrid{grid-template-columns:1fr;height:auto}.nebulapanel{height:430px}.nebuladays{max-height:250px}.nebulasummary{grid-template-columns:repeat(2,1fr)}}
 
 .enginesview{border:1px solid var(--line);border-radius:15px;padding:18px;background:radial-gradient(ellipse at 50% 0,#17324a88,transparent 50%),linear-gradient(135deg,#08131d,#05090f)}
+
+.sastruthstrip{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border:1px solid rgba(86,201,255,.24);border-radius:8px;background:linear-gradient(100deg,rgba(6,18,29,.84),rgba(11,30,42,.62)),radial-gradient(circle at 15% 50%,rgba(86,244,183,.10),transparent 42%);box-shadow:inset 0 0 22px rgba(86,201,255,.05),0 0 18px rgba(0,0,0,.18);margin-bottom:12px}
+.sastruthstrip>div:first-child{min-width:250px}
+.sastruthstrip small{display:block;color:#6f9eb5;font-size:8px;letter-spacing:.16em}
+.sastruthstrip b{display:block;color:#dff9ff;font-size:13px;margin:3px 0;text-shadow:0 0 10px rgba(86,201,255,.32)}
+.sastruthstrip span{color:#83a9ba;font-size:10px}
+.sastruthstrip.verified{border-color:rgba(86,244,183,.34)}
+.sastruthstrip.fault{border-color:rgba(255,96,126,.48)}
+.sastruthstrip.empty{opacity:.86}
+.sastruthtypes{flex:1;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.sastruthtypes span{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(86,201,255,.18);border-radius:999px;padding:3px 7px;background:rgba(4,15,24,.46);white-space:nowrap}
+.sastruthtypes i{width:5px;height:5px;border-radius:50%;background:#56f4b7;box-shadow:0 0 7px #56f4b7}
+.sastruthstrip a{color:#8be9ff;border:1px solid rgba(139,233,255,.32);border-radius:5px;padding:6px 8px;font-size:9px;text-decoration:none;letter-spacing:.1em;white-space:nowrap}
+.sastruthstrip a:hover{background:rgba(139,233,255,.08);box-shadow:0 0 12px rgba(139,233,255,.18)}
+@media(max-width:760px){.sastruthstrip{display:block}.sastruthtypes{justify-content:flex-start;margin:8px 0}.sastruthstrip a{display:inline-block}}
+
 .enginegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
 .enginecard{border:1px solid #29414d;border-radius:14px;padding:15px;background:linear-gradient(160deg,#0b1721,#071016);position:relative;overflow:hidden}
 .enginecard:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:#5f7f8b;box-shadow:0 0 14px currentColor}
