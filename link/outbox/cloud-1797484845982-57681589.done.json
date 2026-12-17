@@ -1,0 +1,1 @@
+{"id":"cloud-1797484845982-57681589","ok":false,"error":"command not allowed: command -v gemini || where.exe gemini 2>/dev/null || ls /c/Users/thoma/AppData/Roaming/npm/gemini* 2>/dev/null || echo no-gemini; ls /c/Users/thoma/Documents/wolc/omni* 2>/dev/null || true"}
