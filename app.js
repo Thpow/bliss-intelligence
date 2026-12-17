@@ -42,7 +42,7 @@ function expandGeoPayload(desk){
 const active=j=>['waiting','running','queued'].includes(j.status)
 const hashViews={memory:'Memory',atlas:'Atlas',earth:'Earth',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets',evidence:'Evidence'}
 const viewForHash=()=>hashViews[location.hash.slice(1)]||'Overview'
-let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,trackRecordData,expectancyData,businessReviewData,approvalInbox,letterPreviewData,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,missionPlanData,quotaEvidenceData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
+let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,trackRecordData,expectancyData,businessReviewData,approvalInbox,letterPreviewData,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,missionPlanData,quotaEvidenceData,workerIsolationData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
 function resetViewData(){
  if(view==='Brain')brain=null
  if(view==='Mindstream'){mindstreamData=null;mindstreamIngestData=null}
@@ -116,6 +116,7 @@ async function load(force=true){
     }else if(view==='Pnl')[engineData,trackRecordData,expectancyData,businessReviewData]=await Promise.all([api('engines'),api('track-record'),api('expectancy'),api('business-review')])
     if(view==='Pipeline')pipeline=await api('pipeline')
     if(view==='Budget')[budgetGate,quotaEvidenceData]=await Promise.all([api('budgets'),api('quota-evidence')])
+    if(view==='Agents')workerIsolationData=await api('worker-isolation-evidence')
     if(view==='Overview'||view==='Pnl')pnlBoard=await api('pnl')
     if(view==='Outlets')letterPreviewData=await api('letter/preview')
     if(view==='Approvals')approvalInbox=await api('approvals')
@@ -197,6 +198,23 @@ function agentLattice(){
  }).join('')
  return `<div class="latticepanel"><div class="row"><h3>Mission control lattice</h3><small>omni router · isolated workspaces · grader → risk → output</small></div><svg class="agentlattice" viewBox="0 0 200 66" role="img" aria-label="Agent fleet mission control lattice"><defs><radialGradient id="coreglow"><stop offset="0" stop-color="#56f4b7" stop-opacity=".42"/><stop offset=".55" stop-color="#56c9ff" stop-opacity=".12"/><stop offset="1" stop-color="#071018" stop-opacity="0"/></radialGradient></defs><circle class="coreaura" cx="${cx}" cy="${cy}" r="24"/><circle class="coreorbit" cx="${cx}" cy="${cy}" r="14"/>${links}<g class="latticecore"><circle cx="${cx}" cy="${cy}" r="8.2"/><text x="${cx}" y="${cy-1}">OMNI</text><text class="nodestatus" x="${cx}" y="${cy+3.8}">ROUTER</text></g>${points}</svg></div>`
 }
+function workerIsolationStrip(report){
+ if(!report)return ''
+ const available=report.evidenceState==='available'
+ const pass=available&&report.pass
+ const generated=available&&report.generatedAt?new Date(report.generatedAt).toLocaleString():'not generated'
+ const scope=report.scope||{}
+ const facts=available?[
+  `${report.passed??0}/${report.total??0} checks passed`,
+  scope.realServerProcess?'real server process':'no server proof',
+  scope.realWorkerChildProcesses?'real worker children':'no child proof',
+  scope.inheritedProcessEnv===false?'clean env':'env inheritance unknown',
+  scope.realSecretsUsed===false?'no real secrets':'real secrets used',
+  `${report.teardownAuditRecords?.length||0} teardown audits`
+ ]:[report.evidenceState==='unreadable'?'evidence file unreadable':'evidence has not been generated in this runtime']
+ return `<section class="workerisolation ${pass?'pass':available?'attention':'missing'}"><div><small>M7.4 WORKER ISOLATION · VERIFIED EVIDENCE</small><b>${available?(pass?'isolation proof passing':'isolation proof failing'):'no local evidence artifact'}</b><span>generated ${esc(generated)} · read-only display; rerun verifier to refresh</span></div><div class="workerfacts">${facts.map(fact=>`<span>${esc(fact)}</span>`).join('')}</div></section>`
+}
+
 function jobs(){
   const list=view==='Overview'?state.jobs.slice(0,5):state.jobs
   const rows=list.map(j=>`<button class="job" data-job="${j.id}"><b>${j.role}${j.outlet?` <span class="tag layer on">${esc(j.outlet)}</span>`:''}</b><small>${esc(j.provider==='rules'?'Rules engine':j.worker?`${j.provider} → ${j.worker}`:j.model)}</small><em>${esc(j.brief)}</em><span class="status ${j.status}">${j.status}</span><small>${time(j.created)}${j.grade?` · G${j.grade.score}`:''}</small></button>`).join('')
@@ -204,7 +222,7 @@ function jobs(){
   const standby=[0,1,2].map(index=>`<div class="agentslot dormant"><small>SLOT 0${index+1} · STANDBY</small><b>${esc(roles[index]||'Worker')}</b><em>awaiting a graded mission brief</em><div class="slotchain"><span>BRIEF</span><span>GRADE</span><span>RISK</span><span>OUTPUT</span></div><small>${index===0?'provider chain ready':index===1?'quota gate armed':'workspace isolated'}</small></div>`).join('')
   const empty=`<div class="fleetempty"><div class="fleetring"><i></i><i></i><i></i><b>0</b></div><div><h3>Fleet command dormant</h3><p>No workers are running; this is truthful idle state, not missing telemetry. Launching a mission provisions isolated workspaces, grades output and routes risk review before any protected action.</p><button class="primary" data-new-mission>Provision first worker</button></div></div><div class="slots">${standby}</div>${agentLattice()}`
   const populatedLattice=view==='Agents'&&rows?agentLattice():''
-  return `<article class="stack"><div class="row"><h2>Agent activity</h2>${view==='Overview'?'<button class="link" data-view="Agents">All runs &rarr;</button>':`<small>${list.length} runs / 3 slots</small>`}</div>${populatedLattice}<div class="jobs ${rows?'':'fleetgrid'}">
+  return `<article class="stack"><div class="row"><h2>Agent activity</h2>${view==='Overview'?'<button class="link" data-view="Agents">All runs &rarr;</button>':`<small>${list.length} runs / 3 slots</small>`}</div>${view==='Agents'?workerIsolationStrip(workerIsolationData):''}${populatedLattice}<div class="jobs ${rows?'':'fleetgrid'}">
     ${rows||empty}</div></article>`
 }
 let replayKey, cursor, playing=false
