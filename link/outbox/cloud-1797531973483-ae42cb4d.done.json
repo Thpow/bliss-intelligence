@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797531973483-ae42cb4d",
+ "ok": true,
+ "result": {
+  "code": 1,
+  "out": "",
+  "err": "Traceback (most recent call last):\r\n  File \"C:\\Users\\thoma\\Documents\\wolc\\backup_transfer.py\", line 7, in <module>\r\n    import urllib.request\r\n  File \"<frozen importlib._bootstrap>\", line 1371, in _find_and_load\r\n  File \"<frozen importlib._bootstrap>\", line 1342, in _find_and_load_unlocked\r\n  File \"<frozen importlib._bootstrap>\", line 938, in _load_unlocked\r\n  File \"<frozen importlib._bootstrap_external>\", line 755, in exec_module\r\n  File \"<frozen importlib._bootstrap_external>\", line 888, in get_code\r\n  File \"<frozen importlib._bootstrap_external>\", line 511, in _compile_bytecode\r\nValueError: bad marshal data (unknown type code)\r\n"
+ }
+}
