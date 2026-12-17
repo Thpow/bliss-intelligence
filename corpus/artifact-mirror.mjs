@@ -319,8 +319,28 @@ function payloadPreview(type,payload){
    }
    break
   }
-  case 'decision-point-snapshot':
-   pick('action');pick('decisionState');pick('decidedBy');pick('theoryId');pick('reasonCodes');break
+  case 'decision-point-snapshot':{
+   pick('decisionId');pick('candidateId');pick('action');pick('decisionState');pick('decidedBy');pick('theoryId');pick('policyId');pick('policyVersion');pick('reasonCodes');pick('decidedAt')
+   if(Array.isArray(payload.marketEvidenceIds))preview.marketEvidenceCount=payload.marketEvidenceIds.length
+   if(Array.isArray(payload.inputArtifactIds))preview.inputArtifactCount=payload.inputArtifactIds.length
+   if(Array.isArray(payload.memoryCitations))preview.memoryCitationCount=payload.memoryCitations.length
+   const portfolio=payload.portfolioSnapshot&&typeof payload.portfolioSnapshot==='object'&&!Array.isArray(payload.portfolioSnapshot)?payload.portfolioSnapshot:null
+   if(portfolio){
+    pickPreview(preview,'openPremiumUsd',portfolio.openPremiumUsd)
+    pickPreview(preview,'dailyPremiumUsd',portfolio.dailyPremiumUsd)
+    pickPreview(preview,'positionCount',portfolio.positionCount)
+    pickPreview(preview,'workingOrderCount',portfolio.workingOrderCount)
+    pickPreview(preview,'externalExposureUsd',portfolio.externalExposureUsd)
+    if(Array.isArray(portfolio.openFamilies))pickPreview(preview,'openFamilies',portfolio.openFamilies)
+   }
+   const override=payload.override&&typeof payload.override==='object'&&!Array.isArray(payload.override)?payload.override:null
+   if(override){
+    pickPreview(preview,'overrideType',override.type)
+    pickPreview(preview,'overrideReason',override.reason)
+   }
+   if(typeof payload.policySchemaHash==='string'&&payload.policySchemaHash)preview.policySchemaHash=payload.policySchemaHash.slice(0,14)
+   break
+  }
   case 'order-intent':
    pick('positionEffect');pick('quantity');pick('limitPrice');pick('expectedMaxLossUsd');pick('timeInForce');pick('reasonCodes');break
   case 'broker-order-transition':
