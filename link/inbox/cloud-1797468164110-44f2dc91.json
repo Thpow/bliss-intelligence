@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import subprocess,sys,os; p='bliss-agent-force'; f=open(p+'/pr100-followup.spawn.log','ab'); subprocess.Popen([sys.executable,'run_pr100_followup.py'],cwd=p,stdout=f,stderr=f,close_fds=True); print('spawned')"]}}
