@@ -63,6 +63,22 @@ function runtimeJsonEvidence(path){
  try{return {...read(path),evidenceState:'available'}}
  catch(error){return {evidenceState:existsSync(path)?'unreadable':'missing'}}
 }
+function edgeLabProofRows(){
+ const latest=new Map()
+ for(const entry of readEntries('runtime/corpus')){
+  const source=(entry.sourceRefs||[]).find(ref=>String(ref).startsWith('edge-lab:'))
+  if(!source)continue
+  const adapter=String(entry.body||'').match(/adapter ([a-z0-9-]+)/i)?.[1]||source.split(':')[1]||'unknown'
+  if(!latest.has(adapter)||String(entry.at||'')>String(latest.get(adapter).at||''))latest.set(adapter,entry)
+ }
+ return [...latest.entries()].map(([adapter,entry])=>{
+  const body=String(entry.body||'')
+  const verdict=(body.match(/verdict: ([^;]+)/i)||[])[1]||'unparsed verdict'
+  const metrics=(body.match(/OOS trades ([^;]+); stress ([^;]+);/i)||[]).slice(1)
+  const gate=adapter==='kalshi-maker'?'M3.2':'M3.3'
+  return {id:gate,file:`corpus/${entry.id}`,schema:`edge-lab-verdict/${adapter}/v1`,generatedAt:entry.at||null,pass:undefined,passed:undefined,total:undefined,status:'observed',highlights:[`${adapter} ${verdict}`,...metrics,'sealed corpus proof'].slice(0,6),noteCount:0,limitationCount:0}
+ })
+}
 function planEvidenceReport(){
  const rows=[]
  for(const file of readdirSync('runtime').filter(name=>/^m\d+-.*\.json$/.test(name)).sort()){
@@ -106,6 +122,7 @@ function planEvidenceReport(){
    rows.push({id:file,file,status:'unreadable',highlights:['artifact unreadable'],generatedAt:null})
   }
  }
+ rows.push(...edgeLabProofRows())
  const schemaGroups=new Map()
  for(const row of rows){
   if(!row.schema||row.schema==='unschemaed local evidence'||!row.generatedAt)continue
