@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import json; s=json.load(open('bliss-agent-force/state/lanes.json')); print(json.dumps({k:s.get(k) for k in ['sas-shadow-input-truth-audit-20261217','sas-hostile-rehearsal-design-20261217','sas-artifact-production-capture-plan-20261217']},indent=2))"]}}
