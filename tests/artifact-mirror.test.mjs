@@ -113,6 +113,42 @@ test('market evidence is curated with chain coverage and source freshness withou
  }finally{cleanup()}
 })
 
+test('decision snapshots are curated with lineage facts and no raw payload copy',()=>{
+ const ownership=makeArtifact(0)
+ const decisionPayload={
+  decisionId:'decision-fixture-1',candidateId:'candidate-fixture-1',theoryId:'T-FIXTURE',policyId:'desk-theory-T-FIXTURE',policyVersion:2,
+  theoryMarkdownHash:'b'.repeat(64),policySchemaHash:'c'.repeat(64),action:'enter',decisionState:'accepted',reasonCodes:['trigger_confirmed','chain_liquid'],
+  marketEvidenceIds:['market-evidence-fixture'],inputArtifactIds:['policy-artifact-fixture'],
+  portfolioSnapshot:{openFamilies:['energy'],openPremiumUsd:'120.5',dailyPremiumUsd:'40.25',positionCount:2,workingOrderCount:1,externalExposureUsd:'0'},
+  memoryCitations:[{artifactId:'memory-artifact',reference:'note:fixture',claim:'evidence supports setup'}],
+  override:{type:'none',reason:null},decidedBy:'desk-agent',decidedAt:'2026-12-17T15:30:00Z'
+ }
+ const decisionArtifact=next(ownership,{artifactType:'decision-point-snapshot',payload:decisionPayload})
+ decisionArtifact.payloadHash=hash(decisionPayload)
+ const {dir,cleanup}=tempMirror()
+ try{
+  assert.equal(ingestArtifact(dir,ownership).status,'appended')
+  assert.equal(ingestArtifact(dir,decisionArtifact).status,'appended')
+  const snapshot=mirrorSnapshot(dir)
+  const preview=snapshot.recentArtifacts.find(artifact=>artifact.artifactType==='decision-point-snapshot').payloadPreview
+  assert.equal(preview.decisionId,'decision-fixture-1')
+  assert.equal(preview.action,'enter')
+  assert.equal(preview.decisionState,'accepted')
+  assert.equal(preview.policyId,'desk-theory-T-FIXTURE')
+  assert.equal(preview.policyVersion,2)
+  assert.equal(preview.marketEvidenceCount,1)
+  assert.equal(preview.inputArtifactCount,1)
+  assert.equal(preview.memoryCitationCount,1)
+  assert.equal(preview.openPremiumUsd,'120.5')
+  assert.equal(preview.positionCount,2)
+  assert.equal(preview.openFamilies,'energy')
+  assert.equal(preview.overrideType,'none')
+  assert.equal(preview.policySchemaHash,'cccccccccccccc')
+  assert.equal(Object.hasOwn(preview,'portfolioSnapshot'),false)
+  assert.equal(Object.hasOwn(snapshot.recentArtifacts[1],'payload'),false)
+ }finally{cleanup()}
+})
+
 test('operator controls are curated with control-plane facts and no raw payload copy',()=>{
  const ownership=makeArtifact(0)
  const controlPayload={
