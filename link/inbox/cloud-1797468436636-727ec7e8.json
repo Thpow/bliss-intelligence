@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "s=open('bliss-agent-force/orchestrator.py').read(); a=s.find('def command_for'); print(s[a:a+1800])"]}}
