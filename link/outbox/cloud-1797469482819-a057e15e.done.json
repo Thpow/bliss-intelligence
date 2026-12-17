@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797469482819-a057e15e",
+ "ok": true,
+ "result": {
+  "path": "bliss-agent-force/lanes/pr99-measurement-isolation-review-20261217/lane-report-pr100.md",
+  "size": 1593,
+  "text": "# PR #100 post-merge verification — shadow observability boundary\n\n**Verdict: APPROVE**\n\n**Remaining blockers: none.**\n\nPost-merge commit `343b6e2b8` has a tree identical to validated branch tip `ae31657a8`, so the merged code is exactly what was reviewed.\n\nThe PR99 blocker is fixed in the merged diff:\n\n- Shadow-gate measurement rows no longer read through the authoritative trading-path pool. `crates/wwv-server/src/theory_routes.rs:920-923` calls `db.observability().list_shadow_data_observations_for_gate_since(...)`.\n- `crates/wwv-persistence/src/lib.rs:29-61` defines `ObservabilityPool` with a private inner `PgPool` and exposes only shadow-measurement insert/gate-read operations plus `close`; callers outside the persistence crate cannot extract a bare observability `PgPool` for order, position, registry, exit, or broker-truth writes.\n- Production measurement enqueueing uses the narrow type at `crates/wwv-server/src/entry_shadow.rs:1176-1191` and `entry_shadow.rs:1409-1491`.\n- No remaining production server path invokes the bare measurement persistence functions with `Database::pool()`; the remaining bare-pool insert invocation is confined to the unreachable-localhost failure-isolation unit test.\n\nVerification: because the merge tree is identical to `ae31657a8`, the completed validation applies directly: `cargo +stable test -p wwv-server measurement_ --lib --no-fail-fast` passed, 6/6 tests.\n\nThis approval is only post-merge correctness verification. It is not authorization to enable shadow entries, live entries, broker mutation, or any live trading runtime behavior.\n"
+ }
+}
