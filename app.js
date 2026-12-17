@@ -233,8 +233,8 @@ function flow(){
     return `<button class="station" ${j?`data-job="${j.id}"`:'data-view="Agents"'}><small>0${i+1}</small> ${role} <span class="status ${j?.status||''}">${j?.status||'idle'}</span></button>`
   }).join('')
   return `<article class="flow">
-    <div class="row flowbar"><h2><span class="mint">&#9678;</span> &nbsp;Signal flow <small>/ ${m.symbol} &middot; MA ${m.window}</small></h2>
-    <div class="tools"><span class="tag">HISTORICAL REPLAY</span><button id="play"></button></div></div>
+    <div class="row flowbar"><h2><span class="mint">&#9678;</span> &nbsp;Legacy signal flow <small>/ ${m.symbol} &middot; MA ${m.window} donor baseline</small></h2>
+    <div class="tools"><span class="tag">DONOR BASELINE · HISTORICAL REPLAY</span><button id="play"></button></div></div>
     <div class="console">
       <div class="result"><small>NET P&amp;L &nbsp;/&nbsp; $10K BASE</small><div id="pnl"></div><div id="stats"></div>
       <small>MONTHLY P&amp;L</small><div id="months"></div></div>
@@ -2655,7 +2655,7 @@ function render(){
   $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Earth:'Living earth',Mind:'Mind corpus',Mindstream:'Mindstream',Nebula:'Nebula',Engines:'Profit engines',Brain:'Living mind corpus',Workspace:'Obsidian workspace',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault',Evidence:'Artifact evidence'})[view]
   $('#stamp').textContent='BLISS  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
-  $('#content').innerHTML=view==='Overview'?`${flow()}${operatingLoop()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
+  $('#content').innerHTML=view==='Overview'?`${operatingLoop()}${flow()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
     view==='Atlas'?atlasView():view==='Earth'?earthView():view==='Mind'?mindView():view==='Brain'?brainView(brain):view==='Workspace'?workspaceView():view==='Mindstream'?mindstreamView():view==='Nebula'?nebulaView():view==='Engines'?enginesView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
     view==='Agents'?jobs():view==='Markets'?markets():view==='Evidence'?evidenceView():
     notebook()
