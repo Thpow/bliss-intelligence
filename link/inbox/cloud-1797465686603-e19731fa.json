@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import shutil,os,subprocess; p='C:/Users/thoma/Documents/bliss-agent-force/lanes/shadow-readonly-facade-20261216/clone'; subprocess.run(['taskkill','/PID','11962','/F'],capture_output=True); shutil.rmtree(p,ignore_errors=False,onexc=lambda f,path,e:(os.chmod(path,0o666),f(path))); print('exists',os.path.exists(p))"]}}
