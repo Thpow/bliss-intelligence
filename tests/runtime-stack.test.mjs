@@ -221,6 +221,16 @@ test('source constellation activation uses signed wwv service routes',()=>{
  assert.match(server,/api\/service\/data-sources\/\$\{encodeURIComponent\(data\.id\)\}\/activate/)
 })
 
+test('stack launcher recovers required env from existing containers without printing secrets',()=>{
+ const script=readFileSync(new URL('../infra/stack.sh',import.meta.url),'utf8')
+ assert.ok(script.includes('recover_required_env'))
+ assert.ok(script.includes('container_env "$container" "$key"'))
+ assert.ok(script.includes('bliss-runtime-desk-sync-1'))
+ assert.ok(script.includes('key="WWV_PASSWORD"'))
+ assert.ok(script.includes('export "$name=$value"'))
+ assert.ok(!script.includes('echo "$'))
+})
+
 test('compose enables a curated multi-domain geo fabric without activating the whole catalog',()=>{
  const compose=readFileSync(new URL('../infra/docker-compose.yml',import.meta.url),'utf8')
  for(const id of ['earth.polymarket-global-recession-risk','earth.kalshi-pce-inflation-markets','earth.us-import-friction-board','earth.hackernews-cyber-threats','earth.ripe-atlas-probes','earth.guardian-world-news','earth.defenseone-security-news'])assert.ok(compose.includes(id),id)
