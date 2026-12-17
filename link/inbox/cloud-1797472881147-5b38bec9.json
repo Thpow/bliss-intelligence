@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import psutil; out=[]\nfor p in psutil.process_iter():\n try: c=' '.join(p.cmdline()).lower()\n except Exception: continue\n if 'devin' in c or 'subdued-cattle' in c: out.append(str((p.pid,p.name(),c[-500:])))\nprint('\\n'.join(out))"]}}
