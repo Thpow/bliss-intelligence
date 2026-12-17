@@ -105,7 +105,7 @@ async function load(force=true){
     if(view==='Mind'||view==='Memory')next.notes=(await api('notes-full')).notes
     if(view==='Brain'||view==='Workspace')brain=await api('brain')
     costs=costsResult
-    if(view==='Overview')brainInfo=await api('brain-summary')
+    if(view==='Overview')[brainInfo,artifactMirrorData,sasMirrorConnectorData]=await Promise.all([api('brain-summary'),api('artifact-mirror'),api('sas-mirror-connector')])
     if(view==='Atlas')atlasAlertData=atlasAlertsResult
     if(view==='Strata')strataJournal=await api('strata')
     if(view==='Mindstream')[mindstreamData,mindstreamIngestData]=await Promise.all([api('mindstream'),api('mindstream-ingest')])
@@ -380,7 +380,7 @@ function operatingLoop(){
     ['04','PROVE','Ledger separates truth',`${usd(total('live').net??0)} live`,`${usd(total('paper').net??0)} paper`,'Pnl',(total('live').net??0)<0?'negative':'mint'],
     ['05','ALLOCATE','Capital follows gates',`${state.quota?.unitsUsed??0}/${state.quota?.dailyUnitCap??40} units`,'approval-gated scale','Engines',state.quota?.alert?'gold':'mint']
   ]
-  return `<article class="systemloop"><div class="row loophead"><div><h2>Operating loop</h2><small>MEMORY BEFORE AUTOMATION · EVIDENCE BEFORE DISTRIBUTION · SAFETY BEFORE SCALE</small></div><span class="tag">END-TO-END PURPOSE</span></div>${loopConstellation(steps)}<div class="loopgrid">
+  return `<article class="systemloop"><div class="row loophead"><div><h2>Operating loop</h2><small>MEMORY BEFORE AUTOMATION · EVIDENCE BEFORE DISTRIBUTION · SAFETY BEFORE SCALE</small></div><span class="tag">END-TO-END PURPOSE</span></div>${sasTruthStrip(artifactMirrorData,sasMirrorConnectorData)}${loopConstellation(steps)}<div class="loopgrid">
     ${steps.map(([num,verb,title,metric,detail,target,tone])=>`<button class="loopstep" data-view="${target}" data-focus-key="loop-${num}"><small>${num} · ${verb}</small><b>${title}</b><strong class="${esc(tone)}">${esc(metric)}</strong><em>${esc(detail)}</em></button>`).join('')}
   </div></article>`
 }
