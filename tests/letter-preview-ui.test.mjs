@@ -9,9 +9,9 @@ test('outlets cockpit exposes the vigil letter draft as an approval-gated previe
  for(const needle of ['.letterpreviewpanel','.letterstats','.letterflow','.letterdraftwrap'])assert.ok(css.includes(needle),needle)
 })
 
-test('letter preview keeps disclaimer visible and does not expose a publish control',()=>{
+test('letter preview can file only an approval-gated publish review request',()=>{
  const app=readFileSync('app.js','utf8')
  assert.ok(app.includes('letter.disclaimer'))
  assert.ok(!app.includes('data-letter-publish'))
- assert.ok(!app.includes('letter/file'))
+ for(const needle of ['data-letter-file','letter/file','Creates an approval-inbox item only','No send, publication, spend, or trade occurred','autoSend false'])assert.ok(app.includes(needle),needle)
 })
