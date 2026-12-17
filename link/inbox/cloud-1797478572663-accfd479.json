@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import os; p='sas-geo-intelligence/trading-desk/tools/local_backup_stack.py'; os.unlink(p); print('removed duplicate untracked helper')"]}}
