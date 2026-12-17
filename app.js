@@ -1609,6 +1609,12 @@ function budgetView(){
 function operatorDecisionPanel(){
  const tasks=(missionPlanData?.tasks||[]).filter(task=>task.status==='human_required')
  const guidance={
+  'M0.8':{
+   headline:'Revoke the exposed upstream secrets',
+   stakes:'A third-party compositum repository reportedly contains rsa.pem, tracked .env and a hardcoded Kalshi key id. Treat those values as compromised even if this project never uses them.',
+   actions:['Notify the upstream repository owner with the exact file names, not secret values.','Have the owner revoke/rotate the Kalshi credential and any private key material immediately.','Confirm in the mailbox only that revocation is complete; never paste the secret values or private key here.','Keep this project isolated: nothing at runtime may use that repository or key.'],
+   boundary:'This is a security-notification decision only; do not copy, print, test or reuse exposed secret material.'
+  },
   'M2.1':{
    headline:'Choose the always-on host',
    stakes:'Agents supervise; they never host critical loops. This is the root blocker for production restart, watchdog paging, Slack auth and always-on capture.',
@@ -1637,7 +1643,7 @@ function operatorDecisionPanel(){
  if(!tasks.length)return `<section class="operatordecisions resolved"><div class="row"><h3>Operator decision rail</h3><small>NO HUMAN-REQUIRED MASTER-PLAN GATES OPEN</small></div><p>All currently loaded master-plan gates are agent-actionable or complete. This panel remains a truthful negative state, not a claim that production is finished.</p></section>`
  const cards=tasks.map(task=>{
   const guide=guidance[task.id]||{headline:'Operator decision required',stakes:task.title,actions:[task.accept||'Record the exact operator decision in the mailbox.'],boundary:'No agent authority is implied.'}
-  return `<details class="decisioncard" id="decision-${esc(task.id)}"><summary><span class="decisionid">${esc(task.id)}</span><b>${esc(guide.headline)}</b><small>${esc(task.title)}</small></summary><div class="decisionbody"><p>${esc(guide.stakes)}</p><ol>${guide.actions.map(action=>`<li>${esc(action)}</li>`).join('')}</ol><div class="decisionaccept"><small>ACCEPTANCE</small><span>${esc(task.accept||'Written operator decision recorded.')}</span></div><p class="decisionboundary">${esc(guide.boundary)}</p></div></details>`
+  return `<details class="decisioncard" id="decision-${esc(task.id)}" ${task.pri==='P0'?'open':''}><summary><span class="decisionid">${esc(task.id)}</span><b>${esc(guide.headline)}</b><small>${esc(task.title)}</small></summary><div class="decisionbody"><p>${esc(guide.stakes)}</p><ol>${guide.actions.map(action=>`<li>${esc(action)}</li>`).join('')}</ol><div class="decisionaccept"><small>ACCEPTANCE</small><span>${esc(task.accept||'Written operator decision recorded.')}</span></div><p class="decisionboundary">${esc(guide.boundary)}</p></div></details>`
  }).join('')
  return `<section class="operatordecisions"><div class="row"><h3>Operator decision rail</h3><small>${tasks.length} HUMAN-REQUIRED MASTER-PLAN GATES · INPUTS PREPARED · NO AUTONOMOUS AUTHORITY</small></div><div class="decisionrail">${cards}</div><small>These cards are prepared decision inputs, not legal advice, account creation, production access, spend approval, publication approval, clamp approval or trading authority.</small></section>`
 }
