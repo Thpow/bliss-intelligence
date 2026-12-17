@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import json,os,glob; p='bliss-agent-force/state/lanes.json'; print(open(p).read()[-3000:] if os.path.exists(p) else 'no state')"]}}
