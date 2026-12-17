@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797506274716-71d287d3",
+ "ok": true,
+ "result": {
+  "code": 1,
+  "out": "",
+  "err": "snapshot missing manifest, dump, or artifact archive\r\n"
+ }
+}
