@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797467923940-772322af",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "{\r\n  \"lastElapsedSeconds\": 382.8,\r\n  \"lastReport\": \"C:\\\\Users\\\\thoma\\\\Documents\\\\wolc\\\\bliss-agent-force\\\\reports\\\\pr99-measurement-isolation-review-20261217\\\\20261217T002110Z-initial.md\",\r\n  \"lastStatus\": \"completed\",\r\n  \"lastTurnAt\": \"2026-12-17T00:27:33+00:00\",\r\n  \"sessionId\": \"basalt-mare\",\r\n  \"turns\": 1\r\n}\r\n",
+  "err": ""
+ }
+}
