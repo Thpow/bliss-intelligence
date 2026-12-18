@@ -39,7 +39,7 @@ import {allocateAgentTime,chooseOutlet,ensureWeeklyAllocationNote,readAllocatorO
 import {businessReview,fileBusinessReview,monthTrips,reviewMonthFor} from './business-review.mjs'
 import {strataReport,theoryNote} from './strata.mjs'
 import {mindstreamReport,mindstreamTrace} from './mindstream.mjs'
-import {ingestMindstream,mindstreamNextAction,MINDSTREAM_SOURCE_NAMES,readSignalEvents} from './mindstream-ingest.mjs'
+import {ingestMindstream,mindstreamNextAction,MINDSTREAM_SOURCE_NAMES,readSignalEvents,readSignalEventsTail} from './mindstream-ingest.mjs'
 import {writeMindstreamEvidenceVerification} from './tools/mindstream-evidence.mjs'
 import {appendAlertLabel,atlasAlertsReport,authorizeApiKey,authorizeOperatorToken,createRateLimiter,deliverAlertWebhooks,ingestAtlasAlerts,loadDeliveries,parseApiKeys,readAlertEvents} from './atlas/alerts.mjs'
 import {loadEdgeLabDatasets,runCoachExperiment} from './coach.mjs'
@@ -644,7 +644,7 @@ async function runMindstreamIngest(){
  return mindstreamIngestInfo
 }
 function currentMindstream(){
- return mindstreamReport(state.jobs,{signalEvents:readSignalEvents('runtime/mindstream-events')})
+ return mindstreamReport(state.jobs,{signalEvents:readSignalEventsTail('runtime/mindstream-events',500)})
 }
 const atlasAlertInfo={lastRun:null,running:false,ingest:null,delivery:null,error:null}
 async function runAtlasAlerts(){

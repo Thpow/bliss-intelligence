@@ -3,7 +3,7 @@ import {mkdtempSync,readFileSync,rmSync,writeFileSync,mkdirSync,existsSync} from
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import test from 'node:test'
-import {appendSignalEvents,deskFileSignals,ingestMindstream,mindstreamNextAction,mindstreamProducerProfile,kalshiMarketSignals,pulseFeedSignals,makeSignal,polymarketMarketSignals,readSignalEvents,readSignalFirstSeenIndex,wwvOptionSignals} from '../mindstream-ingest.mjs'
+import {appendSignalEvents,deskFileSignals,ingestMindstream,readSignalEventsTail,mindstreamNextAction,mindstreamProducerProfile,kalshiMarketSignals,pulseFeedSignals,makeSignal,polymarketMarketSignals,readSignalEvents,readSignalFirstSeenIndex,wwvOptionSignals} from '../mindstream-ingest.mjs'
 import {validateContract} from '../contracts/index.mjs'
 
 function fixture(t){
@@ -107,6 +107,16 @@ test('desk parser accepts volatility structures emitted by the live sas snapshot
  assert.match(signals[0].thesis,/long_straddle: SPY shows volatility pressure/)
  assert.equal(signals[0].source,'sas-desk')
  assert.equal(validateContract('Signal',signals[0]).valid,true)
+})
+
+
+test('tail reads return only the newest appended signal rows without full-file parsing',t=>{
+ const dir=fixture(t)
+ const valid=makeSignal({at:'2026-12-14T12:30:00Z',source:'unit',sourceRef:'unit:tail',symbol:'SPY',direction:'bullish',confidence:.7,thesis:'fresh evidence'})
+ for(let index=0;index<8;index++)appendSignalEvents(dir,[{...valid,id:`sig_tail_${index}`,sourceRef:`unit:tail-${index}`,at:new Date(+now+index*1000).toISOString()}])
+ const tail=readSignalEventsTail(dir,3)
+ assert.equal(tail.length,3)
+ assert.deepEqual(tail.map(signal=>signal.id),['sig_tail_5','sig_tail_6','sig_tail_7'])
 })
 
 test('pulse files fall back to valid metadata when discovered text is malformed',t=>{
@@ -623,6 +633,14 @@ test('signal append precedes first-seen sidecar so a crash cannot invent provena
  const sidecarAppend=source.indexOf('appendFileSync(firstSeenFile,`${JSON.stringify({sourceRef:signal.sourceRef')
  assert.ok(signalAppend>=0,'signal append exists')
  assert.ok(sidecarAppend>signalAppend,'sidecar is written only after the canonical signal row is appended')
+})
+
+
+test('server live mindstream uses bounded tail evidence while trace keeps full lineage',()=>{
+ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
+ assert.ok(server.includes("readSignalEvents,readSignalEventsTail"))
+ assert.ok(server.includes("readSignalEventsTail('runtime/mindstream-events',500)"))
+ assert.ok(server.includes("readSignalEvents('runtime/mindstream-events')"))
 })
 
 test('server refreshes machine-readable mindstream evidence after each ingest cycle',()=>{

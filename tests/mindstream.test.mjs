@@ -52,6 +52,23 @@ test('mindstream signal decisions have visible card and legend colors',()=>{
  }
 })
 
+
+test('mindstream reserves the newest card for each provider before filling by recency',()=>{
+ const signal=(id,source,symbol,hour)=>({id,at:`2026-12-14T${String(hour).padStart(2,'0')}:30:00Z`,centerId:'PC4',mode:'paper',source,sourceRef:`${source}:${id}`,symbol,direction:'bullish',confidence:.82,thesis:`${symbol} yes price 0.67 with volume 1,240 contracts and rising implied probability; bullish momentum vs prior market price`,expiresAt:`2026-12-14T${String(Math.min(23,hour+2)).padStart(2,'0')}:30:00Z`})
+ const dense=Array.from({length:20},(_,index)=>signal(`k${index}`,'kalshi-market','BTC',20))
+ const sas=signal('sas1','sas-desk','SPY',12)
+ const wwv=signal('wwv1','wwv-ai','QQQ',10)
+ const report=mindstreamReport([],{signalEvents:[...dense,sas,wwv],limit:18})
+ assert.equal(report.events.length,18)
+ const providers=new Set(report.events.map(event=>event.provider))
+ assert.ok(providers.has('kalshi-market'))
+ assert.ok(providers.has('sas-desk'))
+ assert.ok(providers.has('wwv-ai'))
+ assert.ok(report.events.some(event=>event.id==='sas1'))
+ assert.ok(report.events.some(event=>event.id==='wwv1'))
+ for(let index=1;index<report.events.length;index++)assert.ok(report.events[index-1].created>=report.events[index].created)
+})
+
 test('mindstream merges ingested signal events ahead of stale job cards',()=>{
  const report=mindstreamReport(jobs,{signalEvents:[{id:'sig_1',at:'2026-12-14T12:30:00Z',centerId:'PC4',mode:'paper',source:'kalshi-market',sourceRef:'kalshi:1',symbol:'BTC',direction:'bullish',confidence:.82,thesis:'BTC yes price 0.67 with volume 1,240 contracts and rising implied probability; bullish momentum vs prior market price',expiresAt:'2026-12-14T13:00:00Z'}]})
  assert.equal(report.events[0].id,'sig_1')

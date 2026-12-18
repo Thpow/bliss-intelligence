@@ -57,6 +57,29 @@ export function mindstreamTrace(events=[],id){
  return {focus,chain,stages,summary:{eventId:focus.eventId,jobCount:jobs.length,gradedJobCount:graded.length,exactStages:stages.filter(stage=>stage.state==='exact').length,totalStages:stages.length}}
 }
 
+
+export function diverseEventSelection(events=[],limit=18,candidateLimit=240){
+ const sorted=(events||[]).filter(event=>Number.isFinite(event.created)).sort((a,b)=>b.created-a.created).slice(0,candidateLimit)
+ const selected=[]
+ const selectedIds=new Set()
+ const providers=new Set()
+ for(const event of sorted){
+  if(selected.length>=limit)break
+  const provider=event.provider||event.source||'unknown'
+  if(providers.has(provider))continue
+  providers.add(provider)
+  selected.push(event)
+  selectedIds.add(event.id)
+ }
+ for(const event of sorted){
+  if(selected.length>=limit)break
+  if(selectedIds.has(event.id))continue
+  selected.push(event)
+  selectedIds.add(event.id)
+ }
+ return selected.sort((a,b)=>b.created-a.created)
+}
+
 export function mindstreamReport(jobs=[],{limit=18,now=new Date(),signalEvents=[]}={}){
  const jobEvents=jobs.filter(job=>job.eventId).map(job=>({
   id:job.id,
@@ -74,7 +97,7 @@ export function mindstreamReport(jobs=[],{limit=18,now=new Date(),signalEvents=[
   grade:job.grade?{score:job.grade.score,offTask:job.grade.offTask,reasons:job.grade.reasons||[]}:null,
   created:job.created
  }))
- const events=[...signalEvents.map(signalEventCard),...jobEvents].filter(event=>Number.isFinite(event.created)).sort((a,b)=>b.created-a.created).slice(0,limit).map((event,index)=>({...event,orbit:index}))
+ const events=diverseEventSelection([...signalEvents.map(signalEventCard),...jobEvents],limit).map((event,index)=>({...event,orbit:index}))
  const keys=['in-flight','accepted','review','retry-required','ungraded','high-confidence','observed']
  return {generatedAt:now.toISOString(),events,counts:Object.fromEntries(keys.map(decision=>[decision,events.filter(event=>event.decision===decision).length]))}
 }
