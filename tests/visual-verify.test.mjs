@@ -174,3 +174,12 @@ test('cockpit hierarchy keeps telemetry secondary and execution truth explicit',
  assert.ok(css.includes('.nebulatruth'),'nebula execution/research truth ribbon must be styled')
  assert.ok(css.includes('nav{order:3;width:100%;display:flex;gap:2px;overflow-x:auto'),'mobile navigation should use one scrollable row rather than a viewport-consuming grid')
 })
+
+test('cockpit typography keeps a nine-pixel floor and earth scale preserves mobile hud safety',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const gl=readFileSync(new URL('../globe/earthgl.js',import.meta.url),'utf8')
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ assert.ok(app.includes('Math.min(w,h)*(h<500?.42:.49)'),'2d earth must use an immersive desktop scale while preserving compact-height hud safety')
+ assert.ok(gl.includes('Math.min(w,h)*(h<500?.42:.49)'),'webgl earth must use the same responsive scale as the fallback')
+ assert.equal(/font(?:-size)?:\s*(?:700\s+)?[78]px/.test(css),false,'cockpit html typography must not regress below the 9px floor')
+})

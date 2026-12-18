@@ -2091,7 +2091,7 @@ function paintEarth2d(canvas){
  const d=state.desk||{events:[]}
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const {ctx:c,w,h}=surface(canvas,{maxDpr:d.events.length>2000?1:Infinity})
- const cx=w*.5,cy=h*.52,R=Math.min(w,h)*.435
+ const cx=w*.5,cy=h*.52,R=Math.min(w,h)*(h<500?.42:.49)
  const palette=['#87efc0','#81bdf7','#f7ba7c','#df8c88','#ece5ad','#bba1ff','#56c9ff','#ff8ab7']
  const themes={}
  for(const e of d.events)if(!(e.theme in themes))themes[e.theme]=palette[Object.keys(themes).length%palette.length]
