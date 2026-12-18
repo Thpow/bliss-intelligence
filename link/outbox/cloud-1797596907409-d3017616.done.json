@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797596907409-d3017616",
+ "ok": true,
+ "result": {
+  "code": 41,
+  "out": "",
+  "err": "Approval mode overridden to \"default\" because the current folder is not trusted.\n{\n  \"session_id\": \"8f0a8302-57e1-4060-8713-6125b255573b\",\n  \"error\": {\n    \"type\": \"Error\",\n    \"message\": \"Please set an Auth method in your C:\\\\Users\\\\thoma\\\\.gemini\\\\settings.json or specify one of the following environment variables before running: GEMINI_API_KEY, GOOGLE_GENAI_USE_VERTEXAI, GOOGLE_GENAI_USE_GCA\",\n    \"code\": 41\n  }\n}\n"
+ }
+}
