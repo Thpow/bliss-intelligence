@@ -241,6 +241,30 @@ function documentedProofRows(){
    rows.push({id:'M4.7',file:performanceDir,schema:'visual-performance/nebula/v1',generatedAt:null,status:'unreadable',highlights:['artifact unreadable'],noteCount:0,limitationCount:0})
   }
  }
+ const installProofSpecs=[
+  {id:'M5.2',dir:'docs/evidence/m5-2',schema:'bliss-kit.m5-2-separate-machine/v1',label:'Bliss Kit'},
+  {id:'M5.3',dir:'docs/evidence/m5-3',schema:'strategy-lab.m5-3-separate-machine/v1',label:'Strategy Lab'}
+ ]
+ for(const spec of installProofSpecs){
+  if(!existsSync(spec.dir))continue
+  try{
+   const artifacts=readdirSync(spec.dir).filter(name=>name.endsWith('.json')).sort().map(file=>({file:`${spec.dir}/${file}`,data:read(`${spec.dir}/${file}`)})).filter(({data})=>data.schema===spec.schema)
+   const latest=artifacts.sort((a,b)=>(+new Date(b.data.generatedAt||0))-(+new Date(a.data.generatedAt||0)))[0]
+   if(!latest)continue
+   const commands=Array.isArray(latest.data.commands)?latest.data.commands:[]
+   const passed=commands.filter(command=>command.passed===true).length
+   const tests=commands.reduce((sum,command)=>sum+Number(command.tests||0),0)
+   const limitations=Array.isArray(latest.data.limitations)?latest.data.limitations:[]
+   rows.push({
+    id:spec.id,file:latest.file,schema:spec.schema,generatedAt:latest.data.generatedAt||null,
+    pass:undefined,passed,total:commands.length,status:latest.data.pass===true?'observed':'failing',
+    highlights:[`${passed}/${commands.length} install commands`,tests?`${tests} tests passed`:'no test count reported',`${spec.label} on ${latest.data.host?.name||'separate host'}`,`${latest.data.source?.cloneMode||'fresh install evidence'}`,limitations[0]||'no limitations recorded'].slice(0,6),
+    noteCount:0,limitationCount:limitations.length
+   })
+  }catch(error){
+   rows.push({id:spec.id,file:spec.dir,schema:spec.schema,generatedAt:null,status:'unreadable',highlights:['artifact unreadable'],noteCount:0,limitationCount:0})
+  }
+ }
  return rows
 }
 function planEvidenceReport(){

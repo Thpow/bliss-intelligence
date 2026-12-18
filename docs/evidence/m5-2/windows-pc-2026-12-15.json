@@ -1,0 +1,43 @@
+{
+  "schema": "bliss-kit.m5-2-separate-machine/v1",
+  "generatedAt": "2026-12-15T22:36:18Z",
+  "host": {
+    "name": "DESKTOP-TP65VOR",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "Python 3.14.2",
+    "node": "v24.12.0",
+    "npm": "11.6.2"
+  },
+  "source": {
+    "clone": "https://github.com/Thpow/bliss-kit.git",
+    "commit": "a2143b3ea8c7e2b6bf482c49cd08710110dac9e9",
+    "cloneMode": "fresh depth-1 clone into a new empty directory"
+  },
+  "commands": [
+    {
+      "command": "npm ci",
+      "passed": true
+    },
+    {
+      "command": "npm test",
+      "passed": true,
+      "tests": 10,
+      "failures": 0,
+      "durationMs": 4916.9586
+    },
+    {
+      "command": "npm run verify",
+      "passed": true,
+      "corpus": {
+        "ok": true,
+        "count": 12,
+        "head": "25cd280067674e8469ea8075f3eaa6ac495442c11523bd59c65bfb9fbea86ef6"
+      }
+    }
+  ],
+  "pass": true,
+  "limitations": [
+    "The Windows host is a separate physical machine from the Linux Devin VM, but it is a normally provisioned operator machine rather than a factory-reset computer.",
+    "This proves README install/test/corpus verification from a fresh clone; it does not prove non-loopback remote deployment or Claude MCP interoperability."
+  ]
+}

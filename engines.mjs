@@ -112,7 +112,7 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
    const complete=gateRows.filter(task=>task.status==='completed').length
    const openGates=gateRows.filter(task=>task.status!=='completed').map(task=>`${task.id} ${task.status==='human_required'?'human':task.status}`)
    activity=clamp(deliverables/4)
-   metric=gateRows.length?`M5 ${complete}/${gateRows.length} · ${kitDeliverables} kit proofs · ${companionDeliverables} companion artifacts`:`${deliverables} kit/tool artifacts`
+   metric=gateRows.length?`M5 ${complete}/${gateRows.length} · ${kitDeliverables} kit packages · ${companionDeliverables} companion artifacts`:`${deliverables} kit/tool artifacts`
    next=openGates.length?`${openGates.join(' · ')}; validate one operator setup end-to-end before distribution claims.`:deliverables?'Validate one operator setup end-to-end.':'Package the first operator checklist artifact.'
   }
   progress=clamp(progress*.62+activity*.28+clamp(share*2)*.1)
