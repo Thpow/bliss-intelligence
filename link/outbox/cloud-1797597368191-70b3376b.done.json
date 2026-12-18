@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797597368191-70b3376b",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "  \u001b[2m📋 Loaded env from C:\\Users\\thoma\\.omniroute\\.env\u001b[0m\n  \u001b[2m📋 Loaded env from C:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\.env\u001b[0m\n{\n  \"id\": \"chatcmpl-68cf3c14-0db3-4636-a9ad-8888bb4ea314\",\n  \"object\": \"chat.completion\",\n  \"created\": 1797597397,\n  \"model\": \"koboldcpp/Apertus-v1.5-8B\",\n  \"choices\": [\n    {\n      \"index\": 0,\n      \"finish_reason\": \"stop\",\n      \"message\": {\n        \"role\": \"assistant\",\n        \"content\": \"OK.\"\n      },\n      \"logprobs\": null\n    }\n  ],\n  \"usage\": {\n    \"prompt_tokens\": 66,\n    \"completion_tokens\": 3,\n    \"total_tokens\": 69,\n    \"usage_evidence\": {\n      \"input\": {\n        \"source\": \"reported\"\n      },\n      \"output\": {\n        \"source\": \"reported\"\n      },\n      \"cacheRead\": {\n        \"source\": \"unknown\"\n      },\n      \"cacheCreation\": {\n        \"source\": \"unknown\"\n      }\n    }\n  },\n  \"system_fingerprint\": \"fp_6ddcc21723\"\n}\n",
+  "err": "  \u001b[33m⚠ STORAGE_ENCRYPTION_KEY in C:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\.env is ignored, C:\\Users\\thoma\\.omniroute\\.env set it first\u001b[0m\n"
+ }
+}
