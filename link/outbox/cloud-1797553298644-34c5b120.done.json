@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797553298644-34c5b120",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "{'pid': 31752, 'out': 'omni-quant-out.json'}\r\n",
+  "err": ""
+ }
+}
