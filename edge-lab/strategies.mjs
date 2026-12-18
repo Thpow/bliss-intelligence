@@ -144,6 +144,24 @@ function kalshiDiagnostics(diagnosticRows,uniqueKeyPrefix='row'){
  base.depthP10Contracts=percentile(depthValues,.1)
  base.depthMedianContracts=percentile(depthValues,.5)
  base.depthMeanContracts=depthValues.length?depthValues.reduce((sum,value)=>sum+value,0)/depthValues.length:0
+ for(const horizon of [30,60,120]){
+  const label=`postEntry${horizon}`
+  const deltas=[]
+  let adverse=0
+  for(const row of diagnosticRows){
+   const mark=row.entryMarks?.[`plus${horizon}`]
+   const bidCents=num(mark?.bidCents)
+   const entryCents=num(row.marketPrice)
+   if(!Number.isFinite(bidCents)||!Number.isFinite(entryCents))continue
+   const delta=bidCents-entryCents*100
+   deltas.push(delta)
+   if(delta<0)adverse++
+  }
+  base[`${label}MeasuredTrades`]=deltas.length
+  base[`${label}MeanDeltaCents`]=deltas.length?deltas.reduce((sum,value)=>sum+value,0)/deltas.length:null
+  base[`${label}MedianDeltaCents`]=percentile(deltas,.5)
+  base[`${label}AdverseRatio`]=deltas.length?adverse/deltas.length:null
+ }
  const exposureEvents=[]
  for(const row of diagnosticRows){
   const start=Date.parse(row?.at)
@@ -222,7 +240,7 @@ function kalshiEvaluation({decisions,config},rows,options={}){
   const fee=kalshiExecutionFeeDollars(config,fillPrice,stress)
   const pnl=payout-cost-fee
   trades.push({at:row?.at,pnl})
-  diagnosticRows.push({at:row?.at,ticker:row?.ticker||`row-${decision.index}`,symbol:row?.symbol,secondsToClose:num(row?.secondsToClose),capitalAtRisk:cost+fee,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,visibleDepthContracts:num(decision.side==='no'?row?.bestNoBidQuantity:row?.bestYesBidQuantity),modeledContracts:num(config.contracts),win:outcome?1:0,pnl})
+  diagnosticRows.push({at:row?.at,ticker:row?.ticker||`row-${decision.index}`,symbol:row?.symbol,secondsToClose:num(row?.secondsToClose),capitalAtRisk:cost+fee,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,visibleDepthContracts:num(decision.side==='no'?row?.bestNoBidQuantity:row?.bestYesBidQuantity),modeledContracts:num(config.contracts),entryMarks:row.postEntryMarks?.[decision.side],win:outcome?1:0,pnl})
  }
  const metrics=summarizeTrades(trades)
  return {...metrics,diagnostics:{...kalshiDiagnostics(diagnosticRows),...fillDiagnostics}}

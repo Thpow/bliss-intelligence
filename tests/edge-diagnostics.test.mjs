@@ -8,10 +8,11 @@ import {runEdgeLab} from '../edge-lab/harness.mjs'
 import {readEntries} from '../corpus/sealed.mjs'
 
 test('kalshi diagnostics expose calibration gap and unique-market truth',()=>{
+ const mark=bid=>({yes:{plus30:{bidCents:bid},plus60:{bidCents:44},plus120:null}})
  const rows=[
-  {at:'2026-01-01T00:00:00Z',ticker:'A',yesPrice:.4,fairProbability:.55,settledYes:false},
-  {at:'2026-01-01T00:01:00Z',ticker:'A',yesPrice:.4,fairProbability:.55,settledYes:false},
-  {at:'2026-01-02T00:00:00Z',ticker:'B',yesPrice:.4,fairProbability:.55,settledYes:true}
+  {at:'2026-01-01T00:00:00Z',ticker:'A',yesPrice:.4,fairProbability:.55,settledYes:false,postEntryMarks:mark(36)},
+  {at:'2026-01-01T00:01:00Z',ticker:'A',yesPrice:.4,fairProbability:.55,settledYes:false,postEntryMarks:mark(36)},
+  {at:'2026-01-02T00:00:00Z',ticker:'B',yesPrice:.4,fairProbability:.55,settledYes:true,postEntryMarks:mark(36)}
  ]
  const adapter=kalshiMakerAdapter({maxOpenPositionsPerMarket:Infinity,entrySides:'both'})
  const metrics=adapter.evaluate(rows)
@@ -28,6 +29,13 @@ test('kalshi diagnostics expose calibration gap and unique-market truth',()=>{
  assert.equal(metrics.diagnostics.maxConcurrentCapitalAtRisk,0)
  assert.ok(Number.isFinite(metrics.diagnostics.expectancyTStat))
  assert.ok(Number.isFinite(metrics.diagnostics.utcDayExpectancyTStat))
+ assert.equal(metrics.diagnostics.postEntry30MeasuredTrades,3)
+ assert.ok(Math.abs(metrics.diagnostics.postEntry30MeanDeltaCents+4)<1e-8)
+ assert.equal(metrics.diagnostics.postEntry30AdverseRatio,1)
+ assert.ok(Math.abs(metrics.diagnostics.postEntry60MeanDeltaCents-4)<1e-8)
+ assert.equal(metrics.diagnostics.postEntry60AdverseRatio,0)
+ assert.equal(metrics.diagnostics.postEntry120MeasuredTrades,0)
+ assert.equal(metrics.diagnostics.postEntry120MeanDeltaCents,null)
 })
 
 test('sealed verdict includes win rate profit factor and machine-readable diagnostics',()=>{
@@ -40,5 +48,6 @@ test('sealed verdict includes win rate profit factor and machine-readable diagno
   assert.match(body,/; win rate [\d.]+, profit factor [\d.]+; diagnostics /)
   assert.match(body,/calibrationGap=-?[\d.]+/)
   assert.match(body,/uniqueMarketCalibrationGap=-?[\d.]+/)
+  assert.ok(!body.includes('postEntry120MeanDeltaCents=0'))
  }finally{rmSync(dir,{recursive:true,force:true})}
 })

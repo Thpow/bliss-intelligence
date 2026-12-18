@@ -918,7 +918,11 @@ function latestEdgeLabVerdict(adapterId){
   diagnostics:{
    calibrationGap:diagnosticValue('calibrationGap')?Number(diagnosticValue('calibrationGap')):null,
    uniqueMarketWinRate:diagnosticValue('uniqueMarketWinRate')?Number(diagnosticValue('uniqueMarketWinRate')):null,
-   uniqueMarketCalibrationGap:diagnosticValue('uniqueMarketCalibrationGap')?Number(diagnosticValue('uniqueMarketCalibrationGap')):null
+   uniqueMarketCalibrationGap:diagnosticValue('uniqueMarketCalibrationGap')?Number(diagnosticValue('uniqueMarketCalibrationGap')):null,
+   postEntry30AdverseRatio:diagnosticValue('postEntry30AdverseRatio')?Number(diagnosticValue('postEntry30AdverseRatio')):null,
+   postEntry30MeanDeltaCents:diagnosticValue('postEntry30MeanDeltaCents')?Number(diagnosticValue('postEntry30MeanDeltaCents')):null,
+   postEntry60AdverseRatio:diagnosticValue('postEntry60AdverseRatio')?Number(diagnosticValue('postEntry60AdverseRatio')):null,
+   postEntry120AdverseRatio:diagnosticValue('postEntry120AdverseRatio')?Number(diagnosticValue('postEntry120AdverseRatio')):null
   },
   stressRuined:(stressText.match(/ruined/g)||[]).length,
   stressCount:(stressText.match(/net /g)||[]).length,
