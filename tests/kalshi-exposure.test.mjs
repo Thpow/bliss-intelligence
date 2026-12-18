@@ -10,5 +10,5 @@ test('kalshi diagnostics expose concurrent positions and capital at risk',()=>{
  ]
  const metrics=kalshiMakerAdapter({entrySides:'both'}).evaluate(rows)
  assert.equal(metrics.diagnostics.maxConcurrentPositions,2)
- assert.equal(metrics.diagnostics.maxConcurrentCapitalAtRisk,8.2)
+ assert.equal(metrics.diagnostics.maxConcurrentCapitalAtRisk,8)
 })

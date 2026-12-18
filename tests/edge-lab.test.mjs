@@ -491,7 +491,7 @@ test('stress gates reject a positive backtest that adverse fills ruin',()=>{
   }))
   const adapter=kalshiMakerAdapter({entrySides:'both'})
   const result=runEdgeLab({strategies:[adapter],datasets:{'kalshi-maker':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'stress-run',trainFraction:.6})
-  assert.equal(result.results[0].stressMetrics.length,4)
+  assert.equal(result.results[0].stressMetrics.length,5)
   assert.equal(result.results[0].verdict,'rejected')
   assert.ok(result.results[0].stressMetrics.some(stress=>stress.ruined))
  }finally{rmSync(dir,{recursive:true,force:true})}

@@ -1,9 +1,10 @@
 
 export const EDGE_STRESS_SCENARIOS=[
- {id:'double-cost',description:'transaction costs double',options:{costMultiplier:2}},
+ {id:'double-cost',description:'transaction costs double (Kalshi: twice the standard quadratic maker coefficient)',options:{costMultiplier:2,makerFeeCoefficient:.035}},
  {id:'adverse-fill',description:'asset-specific adverse fills: 2 probability points Kalshi, 20bp spread cost options, 5bp SPY',options:{kalshiAdverseMove:.02,spreadAdverseMove:.002,priceAdverseMove:.0005}},
  {id:'sparse-liquidity',description:'only every second observation is available',rowStride:2,options:{}},
- {id:'submission-latency',description:'conservative maker fill evidence must occur at least five seconds after decision',options:{fillLatencySeconds:5}}
+ {id:'submission-latency',description:'conservative maker fill evidence must occur at least five seconds after decision',options:{fillLatencySeconds:5}},
+ {id:'maker-fee',description:'standard quadratic maker fee is charged even though the current KXBTC15M plain-quadratic schedule charges resting makers nothing',options:{makerFeeCoefficient:.0175}}
 ]
 
 export const DEFAULT_EVIDENCE_GATE=Object.freeze({minOutOfSampleTrades:30,minOutOfSampleDays:10})
@@ -152,6 +153,17 @@ function kalshiDiagnostics(diagnosticRows,uniqueKeyPrefix='row'){
  return base
 }
 
+function kalshiExecutionFeeDollars(config,price,stress){
+ const configuredFixed=num(config.feePerContract)
+ if(configuredFixed!==null)return configuredFixed*(Number(stress.costMultiplier)||1)*config.contracts
+ const explicitStress=num(stress.makerFeeCoefficient)
+ const coefficient=explicitStress??num(config.makerFeeCoefficient)??0
+ if(coefficient<=0)return 0
+ const multiplier=explicitStress===null?(Number(stress.costMultiplier)||1):1
+ const rawDollars=coefficient*config.contracts*price*(1-price)
+ return Math.ceil(rawDollars*100)/100*multiplier
+}
+
 function kalshiEvaluation({decisions,config},rows,options={}){
  const stress=options.stress||{}
  const series=rows||[]
@@ -183,7 +195,7 @@ function kalshiEvaluation({decisions,config},rows,options={}){
   const fillPrice=Math.min(.99,decision.price+(Number(stress.kalshiAdverseMove??stress.adversePriceMove)||0))
   const cost=fillPrice*config.contracts
   const payout=outcome?config.contracts:0
-  const fee=config.feePerContract*(Number(stress.costMultiplier)||1)*config.contracts
+  const fee=kalshiExecutionFeeDollars(config,fillPrice,stress)
   const pnl=payout-cost-fee
   trades.push({at:row?.at,pnl})
   diagnosticRows.push({at:row?.at,ticker:row?.ticker||`row-${decision.index}`,symbol:row?.symbol,secondsToClose:num(row?.secondsToClose),capitalAtRisk:cost+fee,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,win:outcome?1:0,pnl})
@@ -265,14 +277,14 @@ function kalshiTwoSidedDecisions(config){
 }
 
 export function kalshiMakerAdapter(genome={}){
- const config={minEdge:.03,contracts:10,feePerContract:.01,maxOpenPositionsPerMarket:1,entrySides:'no',...genome}
+ const config={minEdge:.03,contracts:10,makerFeeCoefficient:0,maxOpenPositionsPerMarket:1,entrySides:'no',...genome}
  const decisions=kalshiTwoSidedDecisions(config)
  const evaluate=(rows,options={})=>kalshiEvaluation({decisions,config},rows,options)
  const incumbentDecisions=kalshiYesOnlyDecisions(config)
  return {
   id:'kalshi-maker',
   genome:config,
-  hypothesis:'inventory-capped NO-side maker underpricing edge survives conservative trade-through fill eligibility, maker fees, and adverse-fill stress better than the yes-only incumbent because YES-side model probabilities are systematically overestimated',
+  hypothesis:'inventory-capped NO-side maker underpricing edge survives conservative trade-through fill eligibility, the stress scenario where maker fees are charged, and adverse-fill stress better than the yes-only incumbent because YES-side model probabilities are systematically overestimated',
   pnlUnit:USD_MODEL_UNIT,
   evidenceGate:DEFAULT_EVIDENCE_GATE,
   decisions,
