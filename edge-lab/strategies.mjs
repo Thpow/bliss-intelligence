@@ -135,21 +135,30 @@ function kalshiDiagnostics(diagnosticRows,uniqueKeyPrefix='row'){
   const seconds=num(row?.secondsToClose)
   if(!Number.isFinite(start)||!Number.isFinite(seconds)||!Number.isFinite(row?.capitalAtRisk))continue
   const end=start+Math.max(0,seconds)*1000
-  exposureEvents.push({at:start,kind:'enter',capital:row.capitalAtRisk},{at:end,kind:'exit',capital:row.capitalAtRisk})
+  exposureEvents.push({at:start,kind:'enter',capital:row.capitalAtRisk,symbol:row.symbol||'unknown'},{at:end,kind:'exit',capital:row.capitalAtRisk,symbol:row.symbol||'unknown'})
  }
  exposureEvents.sort((a,b)=>a.at-b.at||(a.kind==='exit'?-1:1)-(b.kind==='exit'?-1:1))
  let openPositions=0,openCapital=0
+ const openCapitalBySymbol=new Map()
+ const maxCapitalBySymbol=new Map()
  base.maxConcurrentPositions=0
  base.maxConcurrentCapitalAtRisk=0
  for(const event of exposureEvents){
-  if(event.kind==='exit'){openPositions=Math.max(0,openPositions-1);openCapital=Math.max(0,openCapital-event.capital)}
-  else{
+  if(event.kind==='exit'){
+   openPositions=Math.max(0,openPositions-1)
+   openCapital=Math.max(0,openCapital-event.capital)
+   openCapitalBySymbol.set(event.symbol,Math.max(0,(openCapitalBySymbol.get(event.symbol)||0)-event.capital))
+  }else{
    openPositions++
    openCapital+=event.capital
+   const symbolCapital=(openCapitalBySymbol.get(event.symbol)||0)+event.capital
+   openCapitalBySymbol.set(event.symbol,symbolCapital)
+   maxCapitalBySymbol.set(event.symbol,Math.max(maxCapitalBySymbol.get(event.symbol)||0,symbolCapital))
    base.maxConcurrentPositions=Math.max(base.maxConcurrentPositions,openPositions)
    base.maxConcurrentCapitalAtRisk=Math.max(base.maxConcurrentCapitalAtRisk,openCapital)
   }
  }
+ for(const [symbol,capital] of maxCapitalBySymbol)base[`maxConcurrent${symbol.replace(/[^a-z0-9]/gi,'')}CapitalAtRisk`]=capital
  return base
 }
 
