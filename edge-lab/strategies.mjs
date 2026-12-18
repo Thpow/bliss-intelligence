@@ -318,7 +318,10 @@ function kalshiTwoSidedDecisions(config){
   for(let index=0;index<series.length;index++){
    const row=series[index]
    const yesFair=price01(row?.fairProbability??row?.modelProbability)
+   const volatility=num(row?.volatilityPerSecond)
+   const volatilityLimit=num(config.maxVolatilityPerSecond)
    if(yesFair===null||positions.blocked(row))continue
+   if(volatilityLimit!==null&&(volatility===null||volatility>volatilityLimit))continue
    const yesPrice=price01(row?.yesPrice??row?.price)
    const noPrice=price01(row?.bestNoBidCents??row?.noPrice)
    const candidates=[]
@@ -337,14 +340,14 @@ function kalshiTwoSidedDecisions(config){
 }
 
 export function kalshiMakerAdapter(genome={}){
- const config={minEdge:.03,contracts:10,makerFeeCoefficient:0,maxOpenPositionsPerMarket:1,entrySides:'no',prospectiveStart:'2026-12-18T14:30:00Z',...genome}
+ const config={minEdge:.03,contracts:10,makerFeeCoefficient:0,maxOpenPositionsPerMarket:1,entrySides:'no',maxVolatilityPerSecond:.0001,prospectiveStart:'2026-12-18T16:50:00Z',...genome}
  const decisions=kalshiTwoSidedDecisions(config)
  const evaluate=(rows,options={})=>kalshiEvaluation({decisions,config},rows,options)
  const incumbentDecisions=kalshiYesOnlyDecisions(config)
  return {
   id:'kalshi-maker',
   genome:config,
-  hypothesis:'inventory-capped NO-side maker underpricing edge survives conservative trade-through fill eligibility, the stress scenario where maker fees are charged, and adverse-fill stress better than the yes-only incumbent because YES-side model probabilities are systematically overestimated',
+  hypothesis:'inventory-capped NO-side maker underpricing edge survives only in low-volatility regimes (at most one basis point per second) after conservative trade-through fill eligibility, standard maker-fee stress, and adverse-fill stress; high-volatility rows are excluded because formation evidence showed they destroy the edge',
   pnlUnit:USD_MODEL_UNIT,
   evidenceGate:{...DEFAULT_EVIDENCE_GATE,minUtcDayExpectancyTStat:2},
   prospectiveStart:config.prospectiveStart,

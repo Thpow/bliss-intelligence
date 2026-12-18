@@ -915,6 +915,8 @@ function latestEdgeLabVerdict(adapterId){
   formationNet:formation?Number(formation[2]):null,
   formationNetUnit:formation?.[3]||null,
   formationIncumbentNet:formation?.[4]?Number(formation[4]):null,
+  maxVolatilityPerSecond:(()=>{const value=body.match(/maxVolatilityPerSecond=([\d.eE+-]+)/)?.[1];return value===undefined?null:Number(value)})(),
+  entrySides:body.match(/entrySides=\\?"(yes|no|both)\\?"|entrySides=(yes|no|both)(?=\s|;)/)?.[1]||body.match(/entrySides=\\?"(yes|no|both)\\?"|entrySides=(yes|no|both)(?=\s|;)/)?.[2]||null,
   formationLowVolatilityNet:formationVolatility?Number(formationVolatility[1]):null,
   formationHighVolatilityNet:formationVolatility?Number(formationVolatility[2]):null,
   formationVolatilityNetUnit:formationVolatility?.[3]||null,
