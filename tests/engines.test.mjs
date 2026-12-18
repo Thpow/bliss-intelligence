@@ -10,11 +10,11 @@ test('outlet progress increases when a holdout passes',()=>{
 test('engine cockpits expose health and gate progress per profit center',()=>{
  const rows=engineCockpits({
   outlets:[{id:'signal-brief',centerId:'PC1',status:'armed',target:10,deliverables:5,gate:'3 readers'},{id:'replay-pro',centerId:'PC3',status:'holdout',target:15,deliverables:0,gate:'oos positive'},{id:'desk-kit',centerId:'PC5',status:'draft',target:8,deliverables:0,gate:'setup'},{id:'shuffle-calc',centerId:'PC5',status:'draft',target:25,deliverables:2,gate:'sessions'}],
-  pnlEntries:[{centerId:'PC1',mode:'paper',currency:'USD',net:5,cost:2,revenue:7,cashflowCount:2},{centerId:'PC1',mode:'live',currency:'USD',net:-4,cost:6,revenue:2,cashflowCount:2},{centerId:'PC3',mode:'paper',currency:'USD',net:-10,cost:12,revenue:2,cashflowCount:2}],
+  pnlEntries:[{centerId:'PC1',mode:'paper',currency:'USD',net:5,cost:2,revenue:7,cashflowCount:2},{centerId:'PC1',mode:'live',currency:'USD',net:-4,cost:6,revenue:2,cashflowCount:2},{centerId:'PC3',mode:'paper',currency:'USD',net:-10,cost:12,revenue:2,cashflowCount:0}],
   allocationRows:[{centerId:'PC1',share:.2},{centerId:'PC3',share:.1}],
   mindstream:{events:[...Array.from({length:6},(_,index)=>({role:'Research',eventId:`pulse:${index}`,decision:index<2?'accepted':'review'})),{role:'Builder',eventId:'sweep:other',decision:'accepted'}]},
   letter:{week:'2026-W51',disclaimer:'mandatory disclaimer',sources:{gradedResearch:['a','b','c'],digestBullets:5,theoryCount:10}},
-  strata:{summary:{count:12,meanR:-.07}},
+  strata:{summary:{count:12,meanR:-.07,netPnlUsd:-74,unverifiedCount:12}},
   nebula:{summary:{pointCount:42,realizedPnlUsd:-3.65},edgeVerdict:{verdict:'rejected',oosTrades:1466,evidenceGate:{status:'insufficient',trades:1466,minTrades:30,days:3,minDays:10}}},
   deskSnapshot:{openCount:2,openPnlPct:36.2},
   recorder:{generatedAt:Date.now()/1000-10,compressedBytes:2400000,counts:{book:600,error:2},gapCount:1,acceptanceWindow:{captureCriticalErrorCount:2,maintenanceErrorCount:1,heartbeatGapCount:1,bookGapCount:2,spotGapCount:4}},
@@ -41,6 +41,8 @@ test('engine cockpits expose health and gate progress per profit center',()=>{
  assert.match(pc3.next,/negative expectancy/)
  assert.equal(pc3.edgeTruth,'options reeval pending · SPY insufficient · 5 OOS')
  assert.match(pc3.edgeTruthDetail,/input changed since the sealed verdict/)
+ assert.equal(pc3.net,-74)
+ assert.equal(pc3.economicTruthDetail,'reconstructed track record · 12/12 unverified')
  assert.ok(['healthy','progressing','attention','idle'].includes(pc3.state))
 
  const pc2=rows.find(row=>row.centerId==='PC2')
@@ -55,6 +57,13 @@ test('engine cockpits expose health and gate progress per profit center',()=>{
  assert.match(pc4.next,/M3.2 replay rejected/)
  assert.match(pc4.next,/Trade count satisfied; independent-day evidence is 3\/10 UTC days/)
  assert.equal(pc4.replayVerdict.verdict,'rejected')
+})
+
+test('desk metric uses an em dash rather than a fake zero mean before round trips',()=>{
+ const rows=engineCockpits({strata:{summary:{count:0,meanR:0}}})
+ const pc3=rows.find(row=>row.centerId==='PC3')
+ assert.match(pc3.metric,/0 round trips · mean —R · 0 open/)
+ assert.equal(pc3.economicTruthDetail,'conservative minimum across cash-flow modes')
 })
 
 test('pc4 renders truthful unobserved replay truth when no sealed verdict exists',()=>{
