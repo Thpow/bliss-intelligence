@@ -536,6 +536,25 @@ function kalshiTakerEvaluation({decisions,config},rows,options={}){
   const outcomeKnown=typeof row?.settledYes==='boolean'||['yes','no'].includes(outcomeText)
   if(!outcomeKnown)continue
   diagnostics.snapshotLiquidityDecisions++
+  const rowTime=Date.parse(row?.at)
+  const prospectiveStartTime=Date.parse(config.prospectiveStart||'')
+  if(Number.isFinite(rowTime)&&Number.isFinite(prospectiveStartTime)&&rowTime>=prospectiveStartTime){
+   const latencyEvidence=decision.side==='yes'?row.postLatencyLiquidity?.buyYes:row.postLatencyLiquidity?.buyNo
+   const observedAfter=num(latencyEvidence?.observedAfterSeconds)
+   if(observedAfter===null||observedAfter>10){
+    diagnostics.postLatencyMissingEvidenceExcluded=(diagnostics.postLatencyMissingEvidenceExcluded||0)+1
+    continue
+   }
+   if(latencyEvidence?.state!=='maintained-or-better'){
+    diagnostics.postLatencyDeterioratedExcluded=(diagnostics.postLatencyDeterioratedExcluded||0)+1
+    continue
+   }
+   const persistedQuantity=num(latencyEvidence?.quantityAtOrAboveReference)
+   if(persistedQuantity===null||persistedQuantity+1e-9<config.contracts){
+    diagnostics.postLatencyCapacityExcluded=(diagnostics.postLatencyCapacityExcluded||0)+1
+    continue
+   }
+  }
   const latencySeconds=num(options?.stress?.fillLatencySeconds)||0
   const adverseMove=Number(stress.kalshiAdverseMove??stress.adversePriceMove)||0
   const latencyProtectionMove=latencySeconds>0?(num(config.latencyProtectionMove)??.05):0
@@ -726,7 +745,7 @@ export function kalshiTakerBandAdapter(genome={}){
  return {
   id:'kalshi-taker-band',
   genome:config,
-  hypothesis:'inventory-capped NO-side taker edge survives in low-volatility active-tape markets when the complement-implied NO ask is inside the 40–75 cent risk/reward band, visible top-level ask liquidity covers the full modeled size, standard taker fees are charged at the 0.07 quadratic coefficient, and adverse-fill plus bounded five-second latency-protection cost stress is applied; it is compared with an analogous YES-side taker incumbent; snapshot liquidity is not guaranteed future fill evidence, so this remains research-only pending orderbook/latency evidence',
+  hypothesis:'inventory-capped NO-side taker edge survives in low-volatility active-tape markets when the complement-implied NO ask is inside the 40–75 cent risk/reward band, visible top-level ask liquidity covers the full modeled size, standard taker fees are charged at the 0.07 quadratic coefficient, and adverse-fill plus bounded five-second latency-protection cost stress is applied; it is compared with an analogous YES-side taker incumbent; prospective entries are counted only when fresh post-latency public book evidence shows the crossed quote maintained-or-better with sufficient visible depth; this remains research-only and not execution authority',
   pnlUnit:USD_MODEL_UNIT,
   evidenceGate:{...DEFAULT_EVIDENCE_GATE,minUtcDayExpectancyTStat:2},
   prospectiveStart:config.prospectiveStart,
