@@ -17,7 +17,14 @@ test('engine cockpits expose health and gate progress per profit center',()=>{
   nebula:{summary:{pointCount:42,realizedPnlUsd:-3.65},edgeVerdict:{verdict:'rejected',oosTrades:1466,evidenceGate:{status:'insufficient',trades:1466,minTrades:30,days:3,minDays:10}}},
   deskSnapshot:{openCount:2,openPnlPct:36.2},
   recorder:{generatedAt:Date.now()/1000-10,compressedBytes:2400000,counts:{book:600,error:2},gapCount:1,acceptanceWindow:{captureCriticalErrorCount:2,maintenanceErrorCount:1,heartbeatGapCount:1,bookGapCount:2,spotGapCount:4}},
-  atlasAlerts:{precision:[{type:'sec-late-filing',alerts:8,truePositive:4,falsePositive:1,unclear:0,unlabeled:2,precision:.8},{type:'grid-power',alerts:4,truePositive:1,falsePositive:1,unclear:0,unlabeled:2,precision:.5}]}
+  atlasAlerts:{precision:[{type:'sec-late-filing',alerts:8,truePositive:4,falsePositive:1,unclear:0,unlabeled:2,precision:.8},{type:'grid-power',alerts:4,truePositive:1,falsePositive:1,unclear:0,unlabeled:2,precision:.5}]},
+  edge:{
+   datasets:[{id:'options-spread',hash:'new-options'},{id:'spy-rules',hash:'same-spy'}],
+   runner:{datasets:{
+    'options-spread':{hash:'old-options',verdict:'insufficient-evidence',outOfSampleTrades:0},
+    'spy-rules':{hash:'same-spy',verdict:'insufficient-evidence',outOfSampleTrades:5}
+   }}
+  }
  })
  assert.equal(rows.length,5)
  const pc1=rows.find(row=>row.centerId==='PC1')
@@ -29,6 +36,8 @@ test('engine cockpits expose health and gate progress per profit center',()=>{
 
  assert.match(pc3.metric,/12 round trips · mean -0.07R · 2 open \(\+36\.2% unrlzd\)/)
  assert.match(pc3.next,/negative expectancy/)
+ assert.equal(pc3.edgeTruth,'options reeval pending · SPY insufficient · 5 OOS')
+ assert.match(pc3.edgeTruthDetail,/input changed since the sealed verdict/)
  assert.ok(['healthy','progressing','attention','idle'].includes(pc3.state))
 
  const pc2=rows.find(row=>row.centerId==='PC2')
