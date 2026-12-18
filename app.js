@@ -1286,12 +1286,25 @@ function exitDecisionPanel(report){
  const emptyText=mirroredTotal?`${mirroredTotal} verified exit decision${mirroredTotal===1?'':'s'} exist outside the bounded recent-artifact window.`:'No verified exit-decision artifacts are present in the mirror. Absence of evidence is not evidence that no exit occurred.'
  return `<section class="exitdecisions ${recent.length?'live':'dormant'}${recent.length===1?' single':''}"><div class="row"><div><h3>Exit decision stream</h3><small>VERIFIED RULE OUTCOMES · PASSIVE EVIDENCE · NEVER EXECUTION AUTHORITY</small></div><b>${mirroredTotal||0} mirrored</b></div>${cards||`<div class="exitdecisionzero"><b>NO RECENT VERIFIED EXIT DECISIONS</b><p>${emptyText}</p></div>`}</section>`
 }
+function planProofLabel(artifact){
+ const schema=artifact.schema||''
+ if(schema.startsWith('edge-lab-verdict/'))return `${schema.split('/')[1]?.replaceAll('-',' ')||'strategy'} replay verdict`
+ const schemaLabels={
+  'm31-recorder-acceptance/v1':'recorder capture acceptance',
+  'grader-eval/frozen20/v1':'frozen grader evaluation',
+  'visual-performance/earth/v1':'earth interaction performance',
+  'visual-performance/nebula/v1':'nebula visual performance'
+ }
+ if(schemaLabels[schema])return schemaLabels[schema]
+ return artifact.file.replace(/^m\d+-?\d*-?/,'').replace(/\.json$/,'').replaceAll('-',' ')||artifact.id
+}
 function planProofVault(report){
  if(!report)return ''
  const artifacts=report.artifacts||[]
  const cards=artifacts.map((artifact,index)=>{
   const tone=artifact.status==='passing'?'pass':artifact.status==='failing'?'fail':artifact.status==='unreadable'?'fail':artifact.status==='superseded'?'superseded':'observe'
-  return `<button class="proofcard ${tone}" data-plan-proof="${index}"><small>${esc(artifact.id)} · ${esc(artifact.status)}</small><b>${esc(artifact.file.replace(/^m\d+-?\d*-?/,'').replace(/\.json$/,'').replaceAll('-',' ')||artifact.id)}</b><span>${artifact.generatedAt?esc(new Date(artifact.generatedAt).toLocaleString()):'no timestamp'}</span><em>${(artifact.highlights||[]).map(esc).join(' · ')||'summary only'}</em></button>`
+  const summary=(artifact.highlights||[]).join(' · ')||'summary only'
+  return `<button class="proofcard ${tone}" data-plan-proof="${index}"><small>${esc(artifact.id)} · ${esc(artifact.status)}</small><b>${esc(planProofLabel(artifact))}</b><span>${artifact.generatedAt?esc(new Date(artifact.generatedAt).toLocaleString()):'no timestamp'}</span><em title="${esc(summary)}">${esc(summary)}</em></button>`
  }).join('')
  return `<section class="proofvault"><div class="proofhead"><div><small>MASTER-PLAN PROOF VAULT</small><b>${report.count||0} machine evidence artifacts</b><span>local validation truth · hosted CI remains separate</span></div><div class="proofstats"><span class="mint">${report.passing||0} passing</span><span class="${report.failing?'red':''}">${report.failing||0} failing</span><span>${report.observing||0} observing</span><span>${report.superseded||0} superseded</span></div></div><div class="proofgrid">${cards||'<small>No machine evidence artifacts are present in this runtime.</small>'}</div></section>`
 }
