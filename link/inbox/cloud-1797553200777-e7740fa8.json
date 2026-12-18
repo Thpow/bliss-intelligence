@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import sqlite3,json;db=sqlite3.connect('C:/Users/thoma/.omniroute/storage.sqlite');[(print(t,[r[1] for r in db.execute('pragma table_info('+t+')')][:8]),print(db.execute('select * from '+t+' limit 2').fetchone())) for t in ['seen_models','model_capabilities','model_intelligence']]"]}}
