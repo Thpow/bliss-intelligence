@@ -901,6 +901,7 @@ function latestEdgeLabVerdict(adapterId){
  const formationVolatility=body.match(/formation low\/high volatility net (-?[\d.]+)\/(-?[\d.]+)(?: ([^()]+?))? \(in-sample median split diagnostic\)/)
  const formationTape=body.match(/formation tape coverage low\/middle\/high net (-?[\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)(?: ([^()]+?))? \(same-price tape tercile diagnostic; not queue-position proof\)/)
   const formationStressText=body.match(/; formation stress (.+?)(?:; stress|; incumbent|; evidence gate|; window)/)?.[1]||''
+  const formationFill=body.match(/formation fill (\d+)\/(\d+) eligible · timing (\d+) · capacity (\d+) · touch (\d+) · none (\d+) · unmeasured (\d+)/)
  const tradeMinimum=insufficient.match(/out-of-sample trades (\d+) below minimum (\d+)/)
  const dayMinimum=insufficient.match(/out-of-sample independent UTC days with realized trades (\d+) below minimum (\d+)/)||insufficient.match(/out-of-sample independent UTC days (\d+) below minimum (\d+)/)
  return {
@@ -930,6 +931,10 @@ function latestEdgeLabVerdict(adapterId){
   formationTapeCoverageMiddleNet:formationTape?Number(formationTape[2]):null,
   formationTapeCoverageHighNet:formationTape?Number(formationTape[3]):null,
   formationTapeCoverageNetUnit:formationTape?.[4]||null,
+  formationFillEligible:formationFill?Number(formationFill[1]):null,
+  formationFillMeasured:formationFill?Number(formationFill[2]):null,
+  formationFillTimingExcluded:formationFill?Number(formationFill[3]):null,
+  formationFillCapacityInsufficient:formationFill?Number(formationFill[4]):null,
   winRate:winRate?Number(winRate):null,
   diagnostics:{
    calibrationGap:diagnosticValue('calibrationGap')?Number(diagnosticValue('calibrationGap')):null,
@@ -939,14 +944,19 @@ function latestEdgeLabVerdict(adapterId){
    postEntry30MeanDeltaCents:diagnosticValue('postEntry30MeanDeltaCents')?Number(diagnosticValue('postEntry30MeanDeltaCents')):null,
    postEntry60AdverseRatio:diagnosticValue('postEntry60AdverseRatio')?Number(diagnosticValue('postEntry60AdverseRatio')):null,
    postEntry120AdverseRatio:diagnosticValue('postEntry120AdverseRatio')?Number(diagnosticValue('postEntry120AdverseRatio')):null,
+   fillEligibleTrades:diagnosticValue('fillEligibleTrades')?Number(diagnosticValue('fillEligibleTrades')):null,
+   fillLatencyExcluded:diagnosticValue('fillLatencyExcluded')?Number(diagnosticValue('fillLatencyExcluded')):null,
+   fillCapacityEvidenceInsufficient:diagnosticValue('fillCapacityEvidenceInsufficient')?Number(diagnosticValue('fillCapacityEvidenceInsufficient')):null,
    tapeCoverageMeasuredTrades:diagnosticValue('tapeCoverageMeasuredTrades')?Number(diagnosticValue('tapeCoverageMeasuredTrades')):null,
    tapeCoverageLowerMedian:diagnosticValue('tapeCoverageLowerMedian')?Number(diagnosticValue('tapeCoverageLowerMedian')):null,
    tapeCoverageUpperMedian:diagnosticValue('tapeCoverageUpperMedian')?Number(diagnosticValue('tapeCoverageUpperMedian')):null
   },
   stressRuined:(stressText.match(/ruined/g)||[]).length,
   stressCount:(stressText.match(/net /g)||[]).length,
+  stressDetail:stressText||null,
   formationStressRuined:(formationStressText.match(/ruined/g)||[]).length,
   formationStressCount:(formationStressText.match(/net /g)||[]).length,
+  formationStressDetail:formationStressText||null,
   beatsIncumbent:body.match(/beats incumbent (true|false)/)?.[1]||null,
   evidenceGate:satisfied?{status:'satisfied',trades:Number(satisfied[1]),days:Number(satisfied[2])}:insufficient?{status:'insufficient',trades:tradeMinimum?Number(tradeMinimum[1]):null,minTrades:tradeMinimum?Number(tradeMinimum[2]):null,days:dayMinimum?Number(dayMinimum[1]):null,minDays:dayMinimum?Number(dayMinimum[2]):null,reasons:insufficient}:{status:'unparsed'}
  }

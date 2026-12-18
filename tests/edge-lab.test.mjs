@@ -625,6 +625,25 @@ test('kalshi taker band uses complement ask capacity fees and latency protection
  assert.equal(adapter.prospectiveStart,'2026-12-18T21:00:00Z')
 })
 
+test('edge verdict exposes formation fill eligibility timing and capacity truth',()=>{
+ const dir=tempdir()
+ try{
+  const rows=[]
+  for(let index=0;index<4;index++){
+   const at=new Date(Date.UTC(2026,11,18,18,index)).toISOString()
+   const fillAt=new Date(Date.UTC(2026,11,18,18,index,1)).toISOString()
+   const milestoneAt=new Date(Date.UTC(2026,11,18,18,index,6)).toISOString()
+   rows.push({at,ticker:`F${index}`,yesPrice:.8,bestNoBidCents:40,bestNoBidQuantity:5,fairProbability:.28,volatilityPerSecond:.00005,secondsToClose:600,settledYes:false,noFillEvidence:'through',noFillAt:fillAt,noFillQuantityAtBidObserved:15,noFillThroughTradeQuantity:20,noFillThroughAfter5s:{at:milestoneAt,price:.39,throughTradeQuantity:20,quantityAtBidObserved:15,tradesAtBidObserved:1}})
+  }
+  const result=runEdgeLab({strategies:[kalshiMakerAdapter({minNoPrice:null,maxSecondsToClose:null,minPreEntryTrades30:null})],datasets:{'kalshi-maker':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'fill-truth-run',trainFraction:.25})
+  assert.equal(result.results[0].formationOutOfSampleMetrics.diagnostics.fillEligibleTrades,3)
+  const note=readFileSync(join(dir,'vault','Edge lab fill-truth-run.md'),'utf8')
+  assert.ok(note.includes('formation fill 3/3 eligible · timing 0 · capacity 0'))
+  assert.ok(note.includes('submission-latency net'))
+  assert.ok(note.includes('(fill 3/3 eligible · timing 0 · capacity 0'))
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
 test('latency stress uses the first through event after modeled submission delay with matching capacity evidence',()=>{
  const adapter=kalshiMakerAdapter({minNoPrice:null,maxSecondsToClose:null,minPreEntryTrades30:null,prospectiveStart:null})
  const base={
