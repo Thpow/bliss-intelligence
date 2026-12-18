@@ -1,6 +1,6 @@
 # local-link status
 
-- updated: 2026-12-18T15:18:44.891Z
+- updated: 2026-12-18T15:20:59.719Z
 - tunnel: https://went-saying-silver-appreciate.trycloudflare.com
 - http: http://127.0.0.1:4318 (bearer token required)
 - sessions: 59 total, 1 running
