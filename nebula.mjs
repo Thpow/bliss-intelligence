@@ -42,6 +42,7 @@ export function recorderCaptureGate(acceptance={}){
  const window=acceptance&&typeof acceptance.acceptanceWindow==='object'?acceptance.acceptanceWindow:{}
  const gapParts=[window.heartbeatGapCount,window.bookGapCount,window.spotGapCount].map(Number).filter(Number.isFinite)
  const storage=acceptance&&typeof acceptance.storage==='object'?acceptance.storage:{}
+ const settlements=acceptance&&typeof acceptance.settlementCoverage==='object'?acceptance.settlementCoverage:{}
  return {
   status:acceptance?.status||'unobserved',
   accepted:acceptance?.accepted===true,
@@ -50,6 +51,11 @@ export function recorderCaptureGate(acceptance={}){
   errorCount:Number.isFinite(Number(window.errorCount))?Number(window.errorCount):null,
   captureCriticalErrorCount:Number.isFinite(Number(window.captureCriticalErrorCount))?Number(window.captureCriticalErrorCount):(Number.isFinite(Number(window.errorCount))?Number(window.errorCount):null),
   maintenanceErrorCount:Number.isFinite(Number(window.maintenanceErrorCount))?Number(window.maintenanceErrorCount):null,
+  missingSettlementCount:Number.isFinite(Number(settlements.missingSettlementCount))?Number(settlements.missingSettlementCount):null,
+  missingSettlementWindowCount:Number.isFinite(Number(settlements.missingSettlementCountInAcceptanceWindow))?Number(settlements.missingSettlementCountInAcceptanceWindow):null,
+  pendingSettlementCount:Number.isFinite(Number(settlements.pendingSettlementCount))?Number(settlements.pendingSettlementCount):null,
+  settledCount:Number.isFinite(Number(settlements.settledCount))?Number(settlements.settledCount):null,
+  marketsTracked:Number.isFinite(Number(settlements.marketsTracked))?Number(settlements.marketsTracked):null,
   coverageGapCount:gapParts.length?gapParts.reduce((sum,count)=>sum+count,0):null,
   latestCaptureAgeSeconds:Number.isFinite(Number(acceptance?.latestCapture?.ageSeconds))?Number(acceptance.latestCapture.ageSeconds):null,
   projectedBytesPerMonth:Number.isFinite(Number(storage.projectedBytesPerMonth))?Number(storage.projectedBytesPerMonth):null,
