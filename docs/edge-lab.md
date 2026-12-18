@@ -20,7 +20,7 @@ JavaScript cannot create a hard temporal boundary while `evaluate` receives the 
 
 ## Adapters
 
-- `kalshi-maker`: binary-contract rows with `at`, `yesPrice`/`price`, `fairProbability`/`modelProbability`, and `settledYes`/`outcome`
+- `kalshi-maker`: binary-contract rows with `at`, `yesPrice`/`price`, `bestNoBidCents` for NO-side admission, `fairProbability`/`modelProbability`, and `settledYes`/`outcome`. The candidate buys whichever side is underpriced by the model, chooses only the larger edge if both sides somehow qualify, never fabricates a NO complement when `bestNoBidCents` is absent, and is compared against the former yes-only incumbent.
 - `options-spread`: rows with `at`, `expectedMovePct`, `atmIvPct`/`ivPct`, `spreadPct`, and realized `returnPct`; directional sas exports must carry an explicit `direction` of `long` or `short`; `flat`/missing directions are not admission candidates. When `directionalReturnPct` is present, evaluation uses the direction-signed realized move rather than treating every candidate as long. Sas exports may additionally carry `dataQuality` severity/flags and `qualityPolicy: report-only-not-filtered`, which the Engines cockpit summarizes without treating as a filtering decision
 - `spy-rules`: rows with `at` and `close`, evaluated with explicit momentum lookback and transaction cost
 

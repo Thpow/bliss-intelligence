@@ -70,12 +70,16 @@ test('three adapters pass the same harness and write cited living-note verdicts'
  try{
   const corpusDir=join(dir,'corpus')
   const vaultDir=join(dir,'vault')
-  const kalshi=Array.from({length:90},(_,index)=>({
-   at:new Date(Date.UTC(2026,0,1+index)).toISOString(),
-   yesPrice:.4,
-   fairProbability:.72,
-   settledYes:true
-  }))
+  const kalshi=Array.from({length:90},(_,index)=>{
+   const yesSide=index%2===0
+   return {
+    at:new Date(Date.UTC(2026,0,1+index)).toISOString(),
+    yesPrice:yesSide?.4:.8,
+    bestNoBidCents:yesSide?80:40,
+    fairProbability:yesSide?.72:.28,
+    settledYes:yesSide
+   }
+  })
   const options=Array.from({length:90},(_,index)=>({
    at:new Date(Date.UTC(2026,0,1+index)).toISOString(),
    expectedMovePct:.08,
