@@ -6,7 +6,7 @@ test('nebula exposes the authoritative kalshi replay verdict beside the capture 
  const server=readFileSync('server.mjs','utf8')
  for(const needle of ['latestEdgeLabVerdict','adapter ${adapterId};','evidence gate insufficient','beats incumbent','report.edgeVerdict','formationTrades','formationNet','formationIncumbentNet','out-of-sample independent UTC days with realized trades'])assert.ok(server.includes(needle),needle)
  const app=readFileSync('app.js','utf8')
- for(const needle of ['M3.2 REPLAY VERDICT','PROSPECTIVE OOS','EVIDENCE GATE','FORMATION LEAD','STRESS / INCUMBENT','minimum evidence before positive validation','excluded from acceptance','postEntry30AdverseRatio','30s adverse','formationLowVolatilityNet','low/high vol','tape cov low/mid/high','formationTapeCoverageLowNet','prospective stress · no execution authority','incumbent n/a','edgePanel'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['M3.2 REPLAY VERDICT','PROSPECTIVE OOS','EVIDENCE GATE','FORMATION LEAD','STRESS / INCUMBENT','minimum evidence before positive validation','excluded from acceptance','postEntry30AdverseRatio','30s adverse','formationLowVolatilityNet','low/high vol','tape≥','post-open≥','tape cov low/mid/high','formationTapeCoverageLowNet','prospective stress · no execution authority','incumbent n/a','edgePanel'])assert.ok(app.includes(needle),needle)
  assert.ok(app.indexOf('nebulatruth')<app.indexOf('nebulagrid'),'research/execution truth precedes the visual execution field')
  assert.ok(app.indexOf('nebulagrid')<app.indexOf('${edgePanel}'),'visual field leads while the replay verdict remains directly attached below it')
  const css=readFileSync('style.css','utf8')
