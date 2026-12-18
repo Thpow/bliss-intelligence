@@ -6,7 +6,7 @@ function row(overrides){return {at:'2026-01-01T00:00:00Z',ticker:'T',yesPrice:.4
 
 test('strict trade-through evidence is required when fill evidence exists',()=>{
  const adapter=kalshiMakerAdapter({minNoPrice:null,maxSecondsToClose:null,minPreEntryTrades30:null,entrySides:'both'})
- const through=adapter.evaluate([row({yesFillEvidence:'through'})])
+ const through=adapter.evaluate([row({yesFillEvidence:'through',bestYesBidQuantity:5,yesFillQuantityAtBidObserved:15})])
  assert.equal(through.trades,1)
  assert.equal(through.diagnostics.fillEligibleTrades,1)
  const touched=adapter.evaluate([row({yesFillEvidence:'touched-only'})])

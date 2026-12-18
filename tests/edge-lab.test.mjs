@@ -557,7 +557,7 @@ test('prospective freeze excludes diagnostic-motivated formation rows from kalsh
  try{
   const rows=[]
   for(let index=0;index<8;index++)rows.push({
-   at:new Date(Date.UTC(2026,11,18,17,20+index*8)).toISOString(),
+   at:new Date(Date.UTC(2026,11,18,18,5+index*8)).toISOString(),
    ticker:`P${index}`,
    yesPrice:.8,
    bestNoBidCents:40,
@@ -579,6 +579,19 @@ test('prospective freeze excludes diagnostic-motivated formation rows from kalsh
   assert.ok(note.includes('entrySides="no"'))
   for(const stress of verdict.stressMetrics)assert.ok(stress.metrics.trades<=3,`${stress.id} must not count formation trades`)
  }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('kalshi capacity evidence requires same-price tape to cover visible queue plus full modeled size',()=>{
+ const adapter=kalshiMakerAdapter({minNoPrice:null,maxSecondsToClose:null,minPreEntryTrades30:null,prospectiveStart:null})
+ const base={
+  at:'2026-12-18T18:00:00Z',ticker:'CAP',yesPrice:.4,bestNoBidCents:54,fairProbability:.4,volatilityPerSecond:.00005,secondsToClose:600,
+  settledYes:false,bestNoBidQuantity:5,noFillEvidence:'through',noFillAt:'2026-12-18T18:00:05Z',noFillThroughTradeQuantity:100
+ }
+ assert.equal(adapter.evaluate([{...base,noFillQuantityAtBidObserved:14.99}]).trades,0)
+ assert.equal(adapter.evaluate([{...base,noFillQuantityAtBidObserved:14.99}]).diagnostics.fillCapacityEvidenceInsufficient,1)
+ assert.equal(adapter.evaluate([{...base,noFillQuantityAtBidObserved:15}]).trades,1)
+ assert.equal(adapter.evaluate([{...base,noFillQuantityAtBidObserved:null}]).trades,0)
+ assert.equal(adapter.evaluate([{...base,bestNoBidQuantity:null,noFillQuantityAtBidObserved:100}]).trades,0)
 })
 
 test('stress gates reject a positive backtest that adverse fills ruin',()=>{

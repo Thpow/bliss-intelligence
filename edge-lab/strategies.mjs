@@ -271,7 +271,7 @@ function kalshiEvaluation({decisions,config},rows,options={}){
  const trades=[]
  const diagnosticRows=[]
  const fillEvidencePresent=series.some(row=>row?.yesFillEvidence||row?.noFillEvidence)
- const fillDiagnostics={fillEvidenceRows:0,fillEligibleTrades:0,fillTouchedOnly:0,fillNone:0,fillUnmeasured:0,fillLatencyExcluded:0}
+ const fillDiagnostics={fillEvidenceRows:0,fillEligibleTrades:0,fillTouchedOnly:0,fillNone:0,fillUnmeasured:0,fillLatencyExcluded:0,fillCapacityEvidenceInsufficient:0}
  for(const decision of decisions(series,options)){
   const row=series[decision.index]
   const outcomeText=typeof row?.outcome==='string'?row.outcome.toLowerCase():''
@@ -290,6 +290,15 @@ function kalshiEvaluation({decisions,config},rows,options={}){
    else if(fillState==='none')fillDiagnostics.fillNone++
    else fillDiagnostics.fillUnmeasured++
    if(fillState!=='through'||latencyExcluded)continue
+   const capacityPrefix=decision.side==='no'?'noFill':'yesFill'
+   const visibleDepth=num(decision.side==='no'?row?.bestNoBidQuantity:row?.bestYesBidQuantity)
+   const quantityAtBid=num(row?.[`${capacityPrefix}QuantityAtBidObserved`])
+   const requiredQuantity=Number.isFinite(visibleDepth)&&Number.isFinite(num(config.contracts))?visibleDepth+num(config.contracts):null
+   const observedAtBidQuantity=Number.isFinite(quantityAtBid)?quantityAtBid:null
+   if(!Number.isFinite(requiredQuantity)||!Number.isFinite(observedAtBidQuantity)||observedAtBidQuantity+1e-9<requiredQuantity){
+    fillDiagnostics.fillCapacityEvidenceInsufficient=(fillDiagnostics.fillCapacityEvidenceInsufficient||0)+1
+    continue
+   }
   }
   const settledYes=row.settledYes===true||outcomeText==='yes'
   const outcome=decision.side==='no'?settledYes===false:settledYes===true
@@ -396,14 +405,14 @@ function kalshiTwoSidedDecisions(config){
 }
 
 export function kalshiMakerAdapter(genome={}){
- const config={minEdge:.03,contracts:10,makerFeeCoefficient:0,maxOpenPositionsPerMarket:1,entrySides:'no',maxVolatilityPerSecond:.0001,maxSecondsToClose:840,minNoPrice:.54,minPreEntryTrades30:70,prospectiveStart:'2026-12-18T18:00:00Z',...genome}
+ const config={minEdge:.03,contracts:10,makerFeeCoefficient:0,maxOpenPositionsPerMarket:1,entrySides:'no',maxVolatilityPerSecond:.0001,maxSecondsToClose:840,minNoPrice:.54,minPreEntryTrades30:70,prospectiveStart:'2026-12-18T18:45:00Z',...genome}
  const decisions=kalshiTwoSidedDecisions(config)
  const evaluate=(rows,options={})=>kalshiEvaluation({decisions,config},rows,options)
  const incumbentDecisions=kalshiYesOnlyDecisions(config)
  return {
   id:'kalshi-maker',
   genome:config,
-  hypothesis:'inventory-capped NO-side maker underpricing edge survives only in low-volatility regimes (at most one basis point per second), outside the first opening minute, with active pre-entry tape, and at NO prices of at least 54 cents after conservative trade-through fill eligibility, standard maker-fee stress, and adverse-fill stress; opening, quiet, high-volatility, and low-price rows are excluded because formation evidence associated them with weaker outcomes',
+  hypothesis:'inventory-capped NO-side maker underpricing edge survives only in low-volatility regimes (at most one basis point per second), outside the first opening minute, with active pre-entry tape, and at NO prices of at least 54 cents after conservative trade-through fill eligibility, minimum same-price tape capacity evidence for the full modeled size, standard maker-fee stress, and adverse-fill stress; opening, quiet, high-volatility, and low-price rows are excluded because formation evidence associated them with weaker outcomes',
   pnlUnit:USD_MODEL_UNIT,
   evidenceGate:{...DEFAULT_EVIDENCE_GATE,minUtcDayExpectancyTStat:2},
   prospectiveStart:config.prospectiveStart,
