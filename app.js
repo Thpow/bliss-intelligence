@@ -537,9 +537,9 @@ function workspaceView(){
  const report=strataJournal||{trips:[],summary:{},coach:{}}
  const cards=report.trips.map((trip,index)=>`<button class="tradecard grade${trip.grade}" data-theory="${esc(trip.theoryId)}" data-focus-key="trade-${index}-${esc(trip.theoryId)}"><span class="grade">${trip.grade}</span><b>${esc(trip.underlying)} / ${esc(trip.strategy.replaceAll('_',' '))}</b><small>${esc(trip.theoryId)} · ${esc(trip.mode)} · ${esc(trip.outcome)} · ${trip.brokerVerified===false?'UNVERIFIED INTENT':'BROKER FILL'}</small><em>${trip.r}R · ${usd(trip.netPnlUsd)}</em><span class="tag">THEORY NOTE</span></button>`).join('')
  const openRows=(report.openBook||[]).map(position=>`<div class="openbookrow"><b>${esc(position.label)}</b><span>${position.units} units · cost ${usd(position.cost)} · value ${usd(position.value)}</span><em class="${position.pnlPct>=0?'up':'down'}">${position.pnlPct>=0?'+':''}${Math.round(position.pnlPct*10)/10}% unrealized</em></div>`).join('')
- return `<article class="strataview"><div class="row"><h2>Strata journal</h2><small>ORBITAL TRADE MEMORY · ${report.summary.brokerVerifiedCount||0} BROKER-VERIFIED · ${report.summary.unverifiedCount||0} UNVERIFIED RECONSTRUCTIONS</small></div>
+ return `<article class="strataview"><div class="row"><h2>Strata journal</h2><small>ORBITAL TRADE MEMORY · ${report.summary?.brokerVerifiedCount||0} BROKER-VERIFIED · ${report.summary?.unverifiedCount||0} UNVERIFIED RECONSTRUCTIONS</small></div>
  <div class="stratagrid"><section class="orbitpanel"><canvas id="strataorbit"></canvas><div class="orbitkey"><span><i class="win"></i>WIN</span><span><i class="loss"></i>LOSS</span><span><i class="open"></i>OPEN BOOK</span><span>A inner / B mid / C outer</span></div></section>
- <aside class="coachpanel" data-preserve-scroll="strata-coach"><h3>Coach panel</h3><b>${esc(report.coach.setup||'no setup')}</b><p>${esc(report.coach.proposal)}</p><small>${esc(report.coach.verdict)}</small><span class="tag">REVIEW ONLY · autoApply false</span>${report.edgeCoach?.proposal?`<h3>Edge Lab experiment</h3><b>${esc(report.edgeCoach.proposal.setup)}</b><p>${esc(report.edgeCoach.proposal.hypothesis)}</p><small>${esc(report.edgeCoach.status)} · OOS trades ${report.edgeCoach.edgeLab?.results?.[0]?.outOfSampleMetrics?.trades??'—'} · expectancy ${report.edgeCoach.edgeLab?.results?.[0]?.outOfSampleMetrics?.expectancy??'—'} · verdict ${esc(report.edgeCoach.edgeLab?.results?.[0]?.verdict||report.edgeCoach.status)}</small><span class="tag">TESTED · NEVER AUTO-APPLIED</span>`:''}<h3>Open book</h3><div class="openbook">${openRows||'<small>No open desk positions in the read-only sas snapshot.</small>'}</div><h3>Trade cards</h3><div class="tradecards">${cards||'<div class="strataempty"><b>NO CLOSED ROUND TRIPS YET</b><span>When a real position closes, its card links back to the exact theory note.</span><div><i>CAPTURE</i><i>ATTRIBUTE</i><i>COACH</i><i>REVIEW</i></div></div>'}</div></aside></div></article>`
+ <aside class="coachpanel" data-preserve-scroll="strata-coach"><h3>Coach panel</h3><b>${esc(report.coach?.setup||'no setup')}</b><p>${esc(report.coach?.proposal||'Coach evidence has not loaded yet.')}</p><small>${esc(report.coach?.verdict||'waiting for evidence')}</small><span class="tag">REVIEW ONLY · autoApply false</span>${report.edgeCoach?.proposal?`<h3>Edge Lab experiment</h3><b>${esc(report.edgeCoach.proposal.setup)}</b><p>${esc(report.edgeCoach.proposal.hypothesis)}</p><small>${esc(report.edgeCoach.status)} · OOS trades ${report.edgeCoach.edgeLab?.results?.[0]?.outOfSampleMetrics?.trades??'—'} · expectancy ${report.edgeCoach.edgeLab?.results?.[0]?.outOfSampleMetrics?.expectancy??'—'} · verdict ${esc(report.edgeCoach.edgeLab?.results?.[0]?.verdict||report.edgeCoach.status)}</small><span class="tag">TESTED · NEVER AUTO-APPLIED</span>`:''}<h3>Open book</h3><div class="openbook">${openRows||'<small>No open desk positions in the read-only sas snapshot.</small>'}</div><h3>Trade cards</h3><div class="tradecards">${cards||'<div class="strataempty"><b>NO CLOSED ROUND TRIPS YET</b><span>When a real position closes, its card links back to the exact theory note.</span><div><i>CAPTURE</i><i>ATTRIBUTE</i><i>COACH</i><i>REVIEW</i></div></div>'}</div></aside></div></article>`
 }
 function paintStrata(canvas){
  const report=strataJournal||{trips:[]}
@@ -573,7 +573,7 @@ function paintStrata(canvas){
  gradient.addColorStop(0,'#eaf6f4');gradient.addColorStop(.25,'#56c9ff88');gradient.addColorStop(1,'#56c9ff00')
  c.fillStyle=gradient;c.beginPath();c.arc(cx,cy,48,0,Math.PI*2);c.fill()
  c.fillStyle='#071014';c.beginPath();c.arc(cx,cy,25,0,Math.PI*2);c.fill()
- c.fillStyle='#eaf6f4';c.textAlign='center';c.fillText(`${report.summary.count||0} trips`,cx,cy-2);c.fillText(`${report.summary.meanR||0} mean R`,cx,cy+12);c.textAlign='left'
+ c.fillStyle='#eaf6f4';c.textAlign='center';c.fillText(`${report.summary?.count||0} trips`,cx,cy-2);c.fillText(`${report.summary?.meanR||0} mean R`,cx,cy+12);c.textAlign='left'
  for(const position of openPositions){
   const color=position.pnlPct>=0?'#56f4b7':'#ff607e'
   c.strokeStyle='#56c9ff30';c.lineWidth=.8;c.beginPath();c.moveTo(cx,cy);c.lineTo(position.x,position.y);c.stroke()
@@ -581,12 +581,26 @@ function paintStrata(canvas){
   c.strokeStyle=color+'55';c.lineWidth=4;c.beginPath();c.arc(position.x,position.y,10,0,Math.PI*2);c.stroke()
   c.fillStyle=color;c.font='8px Consolas,monospace';c.fillText(`OPEN ${position.pnlPct>=0?'+':''}${Math.round(position.pnlPct)}%`,position.x+11,position.y+3)
  }
+ const labelBoxes=[{x:cx-38,y:cy-20,w:76,h:40}]
+ const overlaps=(box)=>labelBoxes.some(other=>box.x<other.x+other.w&&box.x+box.w>other.x&&box.y<other.y+other.h&&box.y+box.h>other.y)
+ const gradeRank={A:0,B:1,C:2}
  for(const trip of trips){
   const color=trip.outcome==='win'?'#56f4b7':trip.outcome==='loss'?'#ff607e':'#ffbc61'
   c.strokeStyle=color+'44';c.beginPath();c.moveTo(cx,cy);c.lineTo(trip.x,trip.y);c.stroke()
   c.fillStyle=c.shadowColor=color;c.shadowBlur=13
   c.beginPath();c.arc(trip.x,trip.y,trip.grade==='A'?5.5:trip.grade==='B'?4.5:3.8,0,Math.PI*2);c.fill();c.shadowBlur=0
-  c.fillStyle='#d8edf3';c.fillText(`${trip.grade} ${trip.r}R`,trip.x+7,trip.y+3)
+ }
+ c.font='8px Consolas,monospace'
+ for(const trip of [...trips].sort((a,b)=>(gradeRank[a.grade]??3)-(gradeRank[b.grade]??3))){
+  const label=`${trip.grade} ${trip.r}R`
+  const width=c.measureText(label).width+4
+  const right=Math.cos(trip.angle)>=0
+  const x=right?trip.x+8:trip.x-8-width
+  const y=trip.y+3
+  const box={x,y:y-8,w:width,h:11}
+  if(overlaps(box))continue
+  labelBoxes.push(box)
+  c.fillStyle='#d8edf3';c.fillText(label,x,y)
  }
  if(!trips.length){
   c.save()
@@ -1660,7 +1674,8 @@ function budgetObservatory(centers){
  const skipped=positioned.reduce((sum,cell)=>sum+Number(cell.data.skippedCount||0),0)
  const breaches=positioned.filter(cell=>cell.breach).length
  const summary=consuming?`${consuming} CAP-CONSUMING ORDERS · ${skipped} FILTER REJECTIONS`:`0 CAP-CONSUMING ORDERS · ${skipped} FILTER REJECTIONS · STRUCTURE ONLY`
- return `<section class="budgetobservatory"><div class="row"><h3>Capacitor gate constellation</h3><small>LEDGER-MATCHED ORBITS · PAPER/LIVE SEPARATED</small></div><div class="budgetlegend"><span><i class="consumekey"></i>consuming within caps</span><span><i class="breachkey"></i>cap breach evidence</span><span><i class="dormantkey"></i>dormant / no orders</span><span><i class="beadkey"></i>ledger order bead</span><b>${esc(summary)}${breaches?` · ${breaches} BREACH`:''}</b></div><div class="budgetfieldwrap"><svg class="budgetfield" viewBox="0 0 260 126" role="group" aria-label="Dense luminous budget capacitor constellation"><rect class="budgetaura" x="8" y="6" width="244" height="114" rx="20"/>${scan}${provenance}${links}${ledgerHub}${rowLabels}${nodeHtml}</svg></div><small>Ring fill is exact same-day cap-consuming buy-order usage. The radial tick marks each mode's per-trade cap threshold; beads are actual ledger orders in chronological orbit positions. Filter rejections are counted as skips but never consume budget. Provenance lines are derivation axes, not cash movement. Select a capacitor for exact derivation evidence.</small></section>`
+ const compactCells=positioned.map(cell=>`<button class="budgetcompactcell ${cell.tone}" data-budget-cell="${esc(cell.id)}"><small>${esc(cell.center)} · ${esc(cell.mode).toUpperCase()}</small><b>${cell.daily?`${Math.round(cell.usage*100)}%`:'NO CAP'}</b><span>${esc(usd(cell.used))} / ${esc(usd(cell.daily))}${cell.breach?' · BREACH':''}</span></button>`).join('')
+ return `<section class="budgetobservatory"><div class="row"><h3>Capacitor gate constellation</h3><small>LEDGER-MATCHED ORBITS · PAPER/LIVE SEPARATED</small></div><div class="budgetcompact">${compactCells}</div><div class="budgetlegend"><span><i class="consumekey"></i>consuming within caps</span><span><i class="breachkey"></i>cap breach evidence</span><span><i class="dormantkey"></i>dormant / no orders</span><span><i class="beadkey"></i>ledger order bead</span><b>${esc(summary)}${breaches?` · ${breaches} BREACH`:''}</b></div><small class="budgetswipehint">◂ swipe horizontally for the full ledger-centered constellation ▸</small><div class="budgetfieldwrap"><svg class="budgetfield" viewBox="0 0 260 126" role="group" aria-label="Dense luminous budget capacitor constellation"><rect class="budgetaura" x="8" y="6" width="244" height="114" rx="20"/>${scan}${provenance}${links}${ledgerHub}${rowLabels}${nodeHtml}</svg></div><small>Ring fill is exact same-day cap-consuming buy-order usage. The radial tick marks each mode's per-trade cap threshold; beads are actual ledger orders in chronological orbit positions. Filter rejections are counted as skips but never consume budget. Provenance lines are derivation axes, not cash movement. Select a capacitor for exact derivation evidence. On narrow screens the compact gate rows summarize every capacitor while the constellation pans horizontally.</small></section>`
 }
 function budgetModeDetail(encoded){
  const [center,mode]=String(encoded).split(':').map(decodeURIComponent)
