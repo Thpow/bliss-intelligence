@@ -600,6 +600,22 @@ test('kalshi capacity evidence requires same-price tape to cover visible queue p
  assert.equal(adapter.evaluate([{...base,bestNoBidQuantity:null,noFillQuantityAtBidObserved:100}]).trades,0)
 })
 
+test('latency stress uses the first through event after modeled submission delay with matching capacity evidence',()=>{
+ const adapter=kalshiMakerAdapter({minNoPrice:null,maxSecondsToClose:null,minPreEntryTrades30:null,prospectiveStart:null})
+ const base={
+  at:'2026-12-18T18:00:00Z',ticker:'LAT',yesPrice:.4,bestNoBidCents:54,fairProbability:.4,volatilityPerSecond:.00005,secondsToClose:600,
+  settledYes:false,bestNoBidQuantity:5,noFillEvidence:'through',noFillAt:'2026-12-18T18:00:01Z',noFillQuantityAtBidObserved:0,noFillThroughTradeQuantity:100,
+  noFillThroughEvents:[
+   {at:'2026-12-18T18:00:01Z',price:.53,throughTradeQuantity:100,quantityAtBidObserved:0,tradesAtBidObserved:0},
+   {at:'2026-12-18T18:00:06Z',price:.53,throughTradeQuantity:20,quantityAtBidObserved:15,tradesAtBidObserved:2}
+  ]
+ }
+ assert.equal(adapter.evaluate([base],{stress:{fillLatencySeconds:5}}).trades,1)
+ assert.equal(adapter.evaluate([{...base,noFillThroughEvents:[base.noFillThroughEvents[0]]}],{stress:{fillLatencySeconds:5}}).trades,0)
+ assert.equal(adapter.evaluate([{...base,noFillThroughEvents:[{...base.noFillThroughEvents[1],quantityAtBidObserved:14.99}]}],{stress:{fillLatencySeconds:5}}).trades,0)
+ assert.equal(adapter.evaluate([{...base,noFillThroughEvents:undefined}],{stress:{fillLatencySeconds:5}}).trades,0)
+})
+
 test('stress gates reject a positive backtest that adverse fills ruin',()=>{
  const dir=tempdir()
  try{
