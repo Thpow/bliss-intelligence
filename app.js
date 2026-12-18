@@ -525,11 +525,17 @@ function memoryContinuum(active){
  return `<nav class="memorycontinuum" aria-label="Memory continuum"><small>ONE MEMORY, FOUR LENSES</small>${items.map(([name,hash,label,detail])=>`<a class="${name===active?'active':''}" href="#${hash}"><b>${label}</b><span>${detail}</span></a>`).join('')}</nav>`
 }
 
+function workspaceChatText(message){
+ const numbers=new Map((message.citations||[]).map((id,index)=>[id,index+1]))
+ return esc(message.text)
+  .replace(/\n\nCitations: entry:[\s\S]*$/,'')
+  .replace(/\[entry:([0-9a-f]{64})\]/g,(match,id)=>numbers.has(id)?`[${numbers.get(id)}]`:match)
+}
 function workspaceView(){
  const entries=brain?.entries||[]
  const selectedEntry=selectedBrainId?entries.find(entry=>entry.id===selectedBrainId):entries.at(-1)
- const messages=workspaceChat.map(message=>`<div class="chatmsg ${message.role}"><small>${message.role==='user'?'OPERATOR':'BLISS'} · ${new Date(message.at).toLocaleTimeString()}</small><p>${esc(message.text)}</p>${message.citations?.length?`<div class="citations">${message.citations.map(id=>`<button class="citation" data-cite="${esc(id)}">entry:${esc(id.slice(0,12))}</button>`).join('')}</div>`:''}</div>`).join('')
- const emptyChat=`<div class="chatzero"><div class="chatcore"><i></i><i></i><b>SEALED<br>MIND<br>ONLINE</b></div><p>Ask across the hash-chained corpus. Answers pack ranked evidence under a token budget and cite full entry ids — no ungrounded memory.</p><div class="chatprompts">${workspacePrompts.map((prompt,index)=>`<button type="button" data-workspace-prompt="${index}">${esc(prompt)}</button>`).join('')}</div></div>`
+ const messages=workspaceChat.map(message=>`<div class="chatmsg ${message.role}"><small>${message.role==='user'?'OPERATOR':'BLISS'} · ${new Date(message.at).toLocaleTimeString()}</small><p>${workspaceChatText(message)}</p>${message.citations?.length?`<div class="citations">${message.citations.map((id,index)=>`<button class="citation" data-cite="${esc(id)}">[${index+1}] ${esc(id.slice(0,10))}</button>`).join('')}</div>`:''}</div>`).join('')
+ const emptyChat=`<div class="chatzero"><div class="chatcore"><i></i><i></i><b>SEALED<br>MIND<br>ONLINE</b></div><p>Ask across the hash-chained corpus. Answers pack ranked evidence under a token budget and cite sealed entries — no ungrounded memory.</p><div class="chatprompts">${workspacePrompts.map((prompt,index)=>`<button type="button" data-workspace-prompt="${index}">${esc(prompt)}</button>`).join('')}</div></div>`
  return `<article class="workspaceview"><div class="row"><h2>Obsidian workspace</h2><small>BRAIN + NOTE + CORPUS-GROUNDED CHAT</small></div>
  <div class="workgrid"><section class="workbrain"><h3>Living corpus</h3><canvas id="workspacebrain"></canvas><small>${entries.length?`latest ${Math.min(180,entries.length).toLocaleString()} of ${entries.length.toLocaleString()} entries`:'awaiting first sealed entry'} · pan/zoom · click a neuron</small></section>
  <section class="worknote"><h3>Sealed note</h3><div id="workspacenote">${workspaceNote(selectedEntry)}</div></section>

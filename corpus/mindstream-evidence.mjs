@@ -16,25 +16,28 @@ function confidenceBand(value){
  return confidence>=.8?'high':confidence>=.6?'medium':'low'
 }
 
-export function mindstreamSignalCandidates(events=[]){
+export function mindstreamSignalCandidates(events=[],{limit=12}={}){
  const groups=new Map()
  for(const event of events){
   const provider=event.provider||event.source
   if(!PROVIDERS.has(provider))continue
   const displayThesis=String(event.thesis||event.brief||'').replace(/\s+/g,' ').trim().replace(/;\s*(?:market movement confirms|price action confirms).*$/i,'')
-  const thesis=normalize(displayThesis)
+  const thesis=normalize(displayThesis).replace(/across \d+ source\(s\)/g,'across sources')
   const symbol=normalize(event.symbol||'unknown').toUpperCase()
   if(!thesis||!symbol)continue
   const confidence=Number(event.confidence)
   if(!Number.isFinite(confidence)||confidence<.75)continue
   const key=hash(`${symbol}|${thesis}`).slice(0,24)
-  if(!groups.has(key))groups.set(key,{key,thesis:displayThesis,symbol,providers:new Set(),confidence:0,centerIds:new Set()})
+  if(!groups.has(key))groups.set(key,{key,thesis:displayThesis,symbol,providers:new Set(),confidence:0,centerIds:new Set(),latestAt:0})
   const group=groups.get(key)
+  const eventAt=+new Date(event.at||0)||0
   group.providers.add(provider)
   group.confidence=Math.max(group.confidence,confidence)
+  if(eventAt>=group.latestAt)group.thesis=displayThesis
+  group.latestAt=Math.max(group.latestAt,eventAt)
   if(event.centerId)group.centerIds.add(event.centerId)
  }
- return [...groups.values()].map(group=>({
+ return [...groups.values()].sort((a,b)=>b.latestAt-a.latestAt).slice(0,limit).map(group=>({
   ...group,
   marker:`mindstream-signal:${group.key}`,
   providers:[...group.providers].sort(),

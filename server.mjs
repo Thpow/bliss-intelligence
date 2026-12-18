@@ -1031,7 +1031,7 @@ function syncMasterPlanCorpusEvidence(){
 }
 
 function syncMindstreamCorpusEvidence(){
- try{return syncMindstreamEvidence({events:currentMindstream().events,corpusDir:'runtime/corpus'})}
+ try{return syncMindstreamEvidence({events:readSignalEventsTail('runtime/mindstream-events',500),corpusDir:'runtime/corpus'})}
  catch(error){console.warn(`mindstream corpus sync failed: ${error.message}`);return {added:0,error:error.message}}
 }
 function enginesData(allocationRows=allocationReport().rows){
