@@ -1326,7 +1326,9 @@ function planProofLabel(artifact){
   'm34-chain-timeseries/v1':'options chain time series',
   'grader-eval/frozen20/v1':'frozen grader evaluation',
   'visual-performance/earth/v1':'earth interaction performance',
-  'visual-performance/nebula/v1':'nebula visual performance'
+  'visual-performance/nebula/v1':'nebula visual performance',
+  'bliss-kit.m5-2-separate-machine/v1':'Bliss Kit fresh-machine install',
+  'strategy-lab.m5-3-separate-machine/v1':'Strategy Lab fresh-machine install'
  }
  if(schemaLabels[schema])return schemaLabels[schema]
  return artifact.file.replace(/^m\d+-?\d*-?/,'').replace(/\.json$/,'').replaceAll('-',' ')||artifact.id
