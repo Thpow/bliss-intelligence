@@ -111,7 +111,7 @@ const active=j=>['waiting','running','queued'].includes(j.status)
 const hashViews={memory:'Memory',atlas:'Atlas',earth:'Earth',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets',evidence:'Evidence'}
 const engineCenterFromHash=()=>location.hash.slice(1).match(/^engines-(pc[1-5])$/i)?.[1]?.toUpperCase()
 const viewForHash=()=>engineCenterFromHash()?'Engines':hashViews[location.hash.slice(1)]||'Overview'
-let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,trackRecordData,expectancyData,businessReviewData,approvalInbox,letterPreviewData,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,missionPlanData,quotaEvidenceData,workerIsolationData,planEvidenceData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
+let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,trackRecordData,expectancyData,businessReviewData,approvalInbox,letterPreviewData,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,missionPlanData,quotaEvidenceData,workerIsolationData,planEvidenceData,selectedBrainId,brainRegion='all',workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
 function resetViewData(){
  if(view==='Brain')brain=null
  if(view==='Mindstream'){mindstreamData=null;mindstreamIngestData=null}
@@ -514,7 +514,7 @@ function workspaceNote(entry){
  return `<div class="row"><small>ENTRY ${esc(entry.shortId)} / ${esc(entry.region)} / ${esc(entry.provenance)}</small><span class="tag">${new Date(entry.at).toLocaleDateString()}</span></div>
  <div class="page workspacetext"><p>${highlighted}</p></div><small>full entry ${esc(entry.id)}</small>`
 }
-const workspacePrompts=['What did the evidence engine reject most recently?','Summarize the newest geo-intelligence evidence.','What blocks the next master-plan gate?']
+const workspacePrompts=['What did the evidence engine reject most recently?','Summarize the newest geo-intelligence evidence.','What blocks the next master-plan gate?','What volatility signal is SPY showing?']
 function memoryContinuum(active){
  const items=[
   ['Brain','brain','SEALED BRAIN','canonical hash-chain memory'],
@@ -3082,7 +3082,7 @@ function render(){
   $('#stamp').textContent='BLISS  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
   $('#content').innerHTML=view==='Overview'?`${operatingLoop()}${flow()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
-    view==='Atlas'?atlasView():view==='Earth'?earthView():view==='Mind'?memoryContinuum('Mind')+mindView():view==='Brain'?memoryContinuum('Brain')+brainView(brain):view==='Workspace'?memoryContinuum('Workspace')+workspaceView():view==='Mindstream'?mindstreamView():view==='Nebula'?nebulaView():view==='Engines'?enginesView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
+    view==='Atlas'?atlasView():view==='Earth'?earthView():view==='Mind'?memoryContinuum('Mind')+mindView():view==='Brain'?memoryContinuum('Brain')+brainView(brain,brainRegion):view==='Workspace'?memoryContinuum('Workspace')+workspaceView():view==='Mindstream'?mindstreamView():view==='Nebula'?nebulaView():view==='Engines'?enginesView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
     view==='Agents'?jobs():view==='Markets'?markets():view==='Evidence'?evidenceView():
     memoryContinuum('Memory')+notebook()
   Object.entries(scrollMemory).forEach(([key,top])=>{const el=document.querySelector(`[data-preserve-scroll="${key}"]`);if(el)el.scrollTop=top})
@@ -3239,8 +3239,10 @@ function draw(){
   if($('#mindstreamring'))paintMindstream($('#mindstreamring'))
   if($('#strataorbit'))paintStrata($('#strataorbit'))
   if($('#braingraph')){
-   paintBrain($('#braingraph'),brain,entry=>{selectedBrainId=entry.id;$('#braindetail').innerHTML=brainDetail(entry)},selectedBrainId)
-   const selectedEntry=brain?.entries.find(entry=>entry.id===selectedBrainId)
+   document.querySelectorAll('[data-brain-region]').forEach(button=>button.onclick=()=>{brainRegion=button.dataset.brainRegion||'all';render()})
+   const filteredBrain=brainRegion==='all'?brain:{...brain,entries:(brain?.entries||[]).filter(entry=>entry.region===brainRegion)}
+   paintBrain($('#braingraph'),filteredBrain,entry=>{selectedBrainId=entry.id;$('#braindetail').innerHTML=brainDetail(entry)},selectedBrainId)
+   const selectedEntry=filteredBrain?.entries.find(entry=>entry.id===selectedBrainId)||filteredBrain?.entries.at(-1)
    if(selectedEntry)$('#braindetail').innerHTML=brainDetail(selectedEntry)
   }
 }
