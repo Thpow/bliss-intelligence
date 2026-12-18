@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["git", "-C", "sas-geo-intelligence", "merge", "--ff-only", "origin/main"]}}
