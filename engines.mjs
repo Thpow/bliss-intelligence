@@ -37,10 +37,14 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
    const shown=precisionRows.reduce((sum,row)=>sum+row.alerts,0)
    const decided=precisionRows.filter(row=>row.precision!==null&&row.precision!==undefined)
    const minPrecision=decided.length?Math.min(...decided.map(row=>row.precision)):null
+   const acceptanceRows=precisionRows.filter(row=>row.evidenceState||row.acceptanceMet!==undefined)
+   const acceptedTypes=acceptanceRows.filter(row=>row.acceptanceMet).length
+   const insufficient=acceptanceRows.filter(row=>!row.acceptanceMet).map(row=>`${row.type} ${row.evidenceState||'unaccepted'}`)
+   const hasAcceptanceTruth=acceptanceRows.length>0
    activity=clamp(labeled/30)
-   progress=clamp(outletGate*.25+clamp(shown?labeled/shown:0)*.3+clamp((minPrecision||0)/.7)*.35+activity*.1)
-   metric=`${labeled}/${shown} alerts labeled · min precision ${minPrecision===null?'—':Math.round(minPrecision*100)+'%'}`
-   next=!labeled?'Label real derived Atlas alerts correct/false; do not judge precision from implementation alone.':minPrecision===null?'Label enough alerts to measure each product type.':minPrecision<.7?'Improve the weakest detector before outreach; approval-gated publishing remains closed.':'Continue the two-week operator-label soak before accepting M6.3.'
+   progress=hasAcceptanceTruth?clamp(outletGate*.25+clamp(shown?labeled/shown:0)*.25+clamp(acceptanceRows.length?acceptedTypes/acceptanceRows.length:0)*.4+activity*.1):clamp(outletGate*.25+clamp(shown?labeled/shown:0)*.3+clamp((minPrecision||0)/.7)*.35+activity*.1)
+   metric=hasAcceptanceTruth?`M6.3 ${acceptedTypes}/${acceptanceRows.length} types · ${labeled}/${shown} labels · evidence insufficient`:`${labeled}/${shown} alerts labeled · min precision ${minPrecision===null?'—':Math.round(minPrecision*100)+'%'}`
+   next=!labeled?'Label real derived Atlas alerts correct/false; do not judge precision from implementation alone.':hasAcceptanceTruth&&insufficient.length?`${insufficient.join(' · ')}; continue the two-week operator-label soak before accepting M6.3.`:minPrecision===null?'Label enough alerts to measure each product type.':minPrecision<.7?'Improve the weakest detector before outreach; approval-gated publishing remains closed.':'Continue the two-week operator-label soak before accepting M6.3.'
   }else if(meta.key==='desk'){
    const count=Number(strata.summary?.count||0)
    const meanR=Number(strata.summary?.meanR||0)
