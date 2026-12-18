@@ -178,6 +178,7 @@ async function load(force=true){
     if(view==='Atlas')atlasAlertData=atlasAlertsResult
     if(view==='Strata')strataJournal=await api('strata')
     if(view==='Mindstream')[mindstreamData,mindstreamIngestData]=await Promise.all([api('mindstream'),api('mindstream-ingest')])
+    if(view==='Markets')mindstreamData=await api('mindstream')
     if(view==='Nebula'&&!window.__nebulaBench?.active)nebulaData=await api('nebula')
     if(view==='Engines'){
       const [engines,plan,mirror,proofs]=await Promise.all([api('engines'),api('plan-status'),api('artifact-mirror'),api('plan-evidence')])
@@ -2785,6 +2786,17 @@ function outletsView(){
     ${r.outlets.map(o=>`<div class="line row"><div><b>${esc(o.name)}</b> <span class="status ${o.status}">${o.status}</span> <button class="tag layer on" data-outlet="${o.id}">ARM &rarr; ${o.owner.toUpperCase()}</button><br><small>${esc(o.owner)} &middot; ${esc(o.channel)} &middot; ${usd(o.price)}/mo &middot; break-even ${o.breakEven} subs &middot; target MRR ${usd(o.targetMrr)} &middot; <b>${o.deliverables||0}</b> deliverables</small><br><small class="gold">Evidence: ${esc(o.evidence)}</small><br><small>Gate: ${esc(o.gate)} &middot; source: ${esc(o.note)}</small></div></div>`).join('')}
     ${r.gate.skipped.map(s=>`<div class="line"><small class="negative">SKIPPED</small> ${esc(s)}</div>`).join('')||''}</article>`
 }
+function signalTraceMatch(signal){
+ const ticker=String(signal.ticker||'').toUpperCase()
+ const structure=String(signal.structure||'').toLowerCase()
+ const core=String(signal.summary||'').split(';')[0].replace(/\s+/g,' ').trim().toLowerCase()
+ if(!ticker||!core)return null
+ return (mindstreamData?.events||[]).find(event=>{
+  const thesis=String(event.thesis||event.brief||'').replace(/\s+/g,' ').trim()
+  const eventCore=thesis.replace(/^[^:]+:\s*/,'').split(';')[0].toLowerCase()
+  return String(event.symbol||'').toUpperCase()===ticker&&thesis.toLowerCase().startsWith(`${structure}:`)&&eventCore===core
+ })||null
+}
 function signalCard(signal){
  const direction=String(signal.direction||'signal').toLowerCase()
  const cls=direction.includes('bear')?'bear':direction.includes('bull')?'bull':'neutral'
@@ -2794,13 +2806,15 @@ function signalCard(signal){
  const factorMatch=summary.match(/pressure from\s+(.+?)\s+across\s+\d+\s+source/i)
  const factors=(factorMatch?.[1]||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,6)
  const posture=summary.split(';').slice(1).join(';').trim()
- return `<div class="signalcard ${cls}">
+ const trace=signalTraceMatch(signal)
+ return `<div class="signalcard ${cls}${trace?' traceable':''}">
   <div class="signalhead"><b>${esc(signal.ticker||'—')}</b><span>${esc(direction)}</span><small>${esc(signal.structure||'signal')}</small></div>
   <div class="confbar" style="--conf:${Math.max(0,Math.min(100,(confidence||0)*100))}%"><i></i></div>
   <div class="signalmeta"><small>CONFIDENCE<b>${Number.isFinite(confidence)?Math.round(confidence*100)+'%':'—'}</b></small><small>SCORE<b>${Number.isFinite(score)?score.toFixed(1):'—'}</b></small></div>
   <p>${esc(summary.split(';')[0]||summary)}</p>
   ${posture?`<small class="posture">${esc(posture)}</small>`:''}
   ${factors.length?`<div class="factorchips">${factors.map(f=>`<span>${esc(f.replaceAll('-',' '))}</span>`).join('')}</div>`:''}
+  ${trace?`<button type="button" class="tracechip" data-stream-id="${esc(trace.id)}">TRACE EXACT MINDSTREAM LINEAGE &rarr;</button>`:'<small class="tracenote">No exact live Mindstream trace in the bounded snapshot.</small>'}
  </div>`
 }
 function markets(){
