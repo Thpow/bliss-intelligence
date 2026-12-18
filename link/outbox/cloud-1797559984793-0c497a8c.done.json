@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797559984793-0c497a8c",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "commit 7ec219ddb39961ebc39761cc0802e7896acbbf31\nAuthor: thomas powell <thomas.walker.powell@gmail.com>\nDate:   Thu Dec 17 00:34:49 2026 -0500\n\n    Use approved dangerous mode for local Devin lanes\n\ndiff --git a/router.mjs b/router.mjs\nindex 80c3c90..2be6422 100644\n--- a/router.mjs\n+++ b/router.mjs\n@@ -18,8 +18,8 @@ export function command(kind,job,prompt,cwd){\n   if(kind==='rules')return {file:process.execPath,args:['--permission','--allow-fs-read='+resolve('analyst.mjs'),'--allow-fs-read='+resolve(cwd,'input.json'),resolve('analyst.mjs')]}\n   if(kind==='devin'){\n     const model=/^(swe|claude|gpt|kimi|nemotron|deepseek|fusion|adaptive)[\\w.-]*$/i.test(job.model)?job.model:'swe-2-1'\n-    writeFileSync(resolve(cwd,'devin.config.json'),JSON.stringify({respect_workspace_trust:false,skip_workspace_trust:true,permission_mode:'accept-edits',auto_update:false}))\n-    return {file:'devin.exe',args:['--config',resolve(cwd,'devin.config.json'),'--permission-mode','accept-edits','--model',model,'-p',prompt]}\n+    writeFileSync(resolve(cwd,'devin.config.json'),JSON.stringify({respect_workspace_trust:false,skip_workspace_trust:true,permission_mode:'dangerous',auto_update:false}))\n+    return {file:'devin.exe',args:['--config',resolve(cwd,'devin.config.json'),'--permission-mode','dangerous','--model',model,'-p',prompt]}\n   }\n   const provider=kind==='jcode'?'auto':kind\n   const model=job.model==='auto'?'qwen3.5:9b':job.model\n",
+  "err": ""
+ }
+}
