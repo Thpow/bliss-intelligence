@@ -104,16 +104,28 @@ function sentenceParts(text){
  return parts.length?parts:[text]
 }
 
+function evidenceMetadataSentence(part){
+ return /^(Source|Coordinates|Severity|Observed at|Sealed because|This is observational evidence)\b/.test(part)
+}
+
 export function excerptFor(entry,query,maxChars=420){
  const queryTerms=new Set(unique(tokenize(query)))
  const parts=sentenceParts(String(entry.body))
- let best=parts[0]||'',bestScore=-1
- for(const part of parts){
+ let bestIndex=0,bestScore=-1
+ for(const [index,part] of parts.entries()){
   const tokens=tokenize(part)
   const score=tokens.reduce((sum,token)=>sum+(queryTerms.has(token)?1:0),0)/Math.sqrt(tokens.length+1)
-  if(score>bestScore){best=part;bestScore=score}
+  if(score>bestScore){bestIndex=index;bestScore=score}
  }
- const text=best.replace(/\s+/g,' ').trim()
+ let text=(parts[bestIndex]||'').replace(/\s+/g,' ').trim()
+ if(text.length<100){
+  for(const part of parts.slice(bestIndex+1)){
+   if(!evidenceMetadataSentence(part))break
+   const candidate=`${text} ${part.replace(/\s+/g,' ').trim()}`
+   if(candidate.length>maxChars)break
+   text=candidate
+  }
+ }
  return text.length>maxChars?`${text.slice(0,maxChars).replace(/\s+\S*$/,'')}…`:text
 }
 
