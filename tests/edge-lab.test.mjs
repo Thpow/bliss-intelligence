@@ -625,6 +625,27 @@ test('kalshi taker band uses complement ask capacity fees and latency protection
  assert.equal(adapter.prospectiveStart,'2026-12-18T21:00:00Z')
 })
 
+test('prospective freeze boundary does not retreat as later rows enlarge the train split',()=>{
+ const dir=tempdir()
+ try{
+  const rows=[]
+  for(let index=0;index<8;index++)rows.push({
+   at:new Date(Date.UTC(2026,11,18,18,5+index*8)).toISOString(),
+   ticker:`B${index}`,
+   yesPrice:.8,
+   bestNoBidCents:40,
+   fairProbability:.28,volatilityPerSecond:.00005,
+   settledYes:index>=2,
+   secondsToClose:600
+  })
+  const adapter=kalshiMakerAdapter({minNoPrice:null,maxSecondsToClose:null,minPreEntryTrades30:null,prospectiveStart:'2026-12-18T18:20:00Z'})
+  const result=runEdgeLab({strategies:[adapter],datasets:{'kalshi-maker':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'freeze-boundary-run',trainFraction:.75})
+  const verdict=result.results[0]
+  assert.equal(verdict.prospectiveEvidence.tradesFrom,2)
+  assert.equal(verdict.outOfSampleMetrics.trades,6)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
 test('edge verdict exposes formation fill eligibility timing and capacity truth',()=>{
  const dir=tempdir()
  try{
