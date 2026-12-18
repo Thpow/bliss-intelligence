@@ -301,7 +301,7 @@ function kalshiTwoSidedDecisions(config){
 }
 
 export function kalshiMakerAdapter(genome={}){
- const config={minEdge:.03,contracts:10,makerFeeCoefficient:0,maxOpenPositionsPerMarket:1,entrySides:'no',...genome}
+ const config={minEdge:.03,contracts:10,makerFeeCoefficient:0,maxOpenPositionsPerMarket:1,entrySides:'no',prospectiveStart:'2026-12-18T14:30:00Z',...genome}
  const decisions=kalshiTwoSidedDecisions(config)
  const evaluate=(rows,options={})=>kalshiEvaluation({decisions,config},rows,options)
  const incumbentDecisions=kalshiYesOnlyDecisions(config)
@@ -311,6 +311,7 @@ export function kalshiMakerAdapter(genome={}){
   hypothesis:'inventory-capped NO-side maker underpricing edge survives conservative trade-through fill eligibility, the stress scenario where maker fees are charged, and adverse-fill stress better than the yes-only incumbent because YES-side model probabilities are systematically overestimated',
   pnlUnit:USD_MODEL_UNIT,
   evidenceGate:{...DEFAULT_EVIDENCE_GATE,minUtcDayExpectancyTStat:2},
+  prospectiveStart:config.prospectiveStart,
   decisions,
   evaluate,
   incumbent:{
