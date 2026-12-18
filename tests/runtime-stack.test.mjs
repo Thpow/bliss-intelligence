@@ -229,7 +229,15 @@ test('living earth renders signed entities as an interactive evidence globe',()=
  assert.match(html,/data-view="Earth"/)
  for(const needle of ['function earthView','function paintEarth','openAtlasEntity(hit.entity)','geoNaturalEarth1','willReadFrequently'])assert.ok(app.includes(needle),needle)
  for(const needle of ['earthlegend','Aurora','Airports','Buoys'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['earthLayerKey','filteredEarthEvents','data-earth-layer','aria-pressed','localStorage.setItem'])assert.ok(app.includes(needle),needle)
  assert.match(app,/ORTHOGRAPHIC geo-entity substrate/)
+})
+
+test('living earth layer lens controls are interactive and truthful',()=>{
+ const app=readFileSync('app.js','utf8')
+ const css=readFileSync('style.css','utf8')
+ for(const needle of ['earth.noaa-aurora-ovation','earth.ourairports-airports','earth.noaa-ndbc-buoys','earth.naturalearth-ports','earthquakes',"return 'other'"])assert.ok(app.includes(needle),needle)
+ for(const needle of ['.earthlegend button.on','pointer-events:auto','localStorage.setItem(\'earth-layer\''])assert.ok(app.includes(needle)||css.includes(needle),needle)
 })
 
 import {readFileSync as readServerFile} from 'node:fs'
