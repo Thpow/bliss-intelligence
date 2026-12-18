@@ -343,6 +343,7 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
   const formationRawMetrics=adapter?.prospectiveStart?validateMetrics(adapter.evaluate(evaluationRows,{tradesFrom:trainRows.length})):null
   if(formationRawMetrics)assertTradesHaveDecisions(adapter,formationRawMetrics,formationAudit,'formation out-of-sample evaluation')
   const stressMetrics=evaluateStress(adapter,evaluationRows,{tradesFrom:evidenceTradesFrom})
+  const formationStressMetrics=adapter?.prospectiveStart?evaluateStress(adapter,evaluationRows,{tradesFrom:trainRows.length}):null
   let incumbentRawMetrics=null
   let incumbentAudit=null
   let formationIncumbentRawMetrics=null
@@ -373,6 +374,7 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
    outOfSampleMetrics:roundMetrics(oosMetrics),
    formationOutOfSampleMetrics:formationRawMetrics?roundMetrics(formationRawMetrics):null,
    stressMetrics,
+   formationStressMetrics,
    incumbentMetrics,
    formationIncumbentMetrics,
    beatsIncumbent,
@@ -392,9 +394,10 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
   const formationRegimeText=Number.isFinite(formationDiagnostics.lowVolatilityNetPnl)&&Number.isFinite(formationDiagnostics.highVolatilityNetPnl)?`, formation low/high volatility net ${round(formationDiagnostics.lowVolatilityNetPnl)}/${round(formationDiagnostics.highVolatilityNetPnl)} ${unit('net')} (in-sample median split diagnostic)`:''
   const formationTapeText=Number.isFinite(formationDiagnostics.tapeCoverageLowNetPnl)&&Number.isFinite(formationDiagnostics.tapeCoverageMiddleNetPnl)&&Number.isFinite(formationDiagnostics.tapeCoverageHighNetPnl)?`, formation tape coverage low/middle/high net ${round(formationDiagnostics.tapeCoverageLowNetPnl)}/${round(formationDiagnostics.tapeCoverageMiddleNetPnl)}/${round(formationDiagnostics.tapeCoverageHighNetPnl)} ${unit('net')} (same-price tape tercile diagnostic; not queue-position proof)`:''
   const formationText=result.formationOutOfSampleMetrics?`; formation OOS trades ${formationRawMetrics.trades}, net ${round(formationRawMetrics.netPnl)} ${unit('net')} (diagnostic-motivated; excluded from acceptance)${formationIncumbentMetrics?`, formation incumbent net ${round(formationIncumbentMetrics.netPnl)} ${unit('net')}`:''}${formationRegimeText}${formationTapeText}`:''
+  const formationStressText=formationStressMetrics?`; formation stress ${formationStressMetrics.map(stress=>`${stress.id} net ${round(stress.metrics.netPnl)} trades ${stress.metrics.trades}${stress.ruined?' ruined':' survived'}`).join(', ')}`:''
   const evidenceText=evidenceGate.status==='insufficient'?`; evidence gate insufficient (${evidenceGate.reasons.join('; ')})`:(evidenceGate.status==='satisfied'?`; evidence gate satisfied (${evidenceGate.outOfSampleTrades} trades across ${evidenceGate.outOfSampleDays} UTC days)`:'')
   const genomeText=adapter.genome?`; genome ${Object.entries(adapter.genome).map(([key,value])=>`${key}=${JSON.stringify(value)}`).join(' ')}`:''
-  const body=`Edge lab verdict: ${result.verdict}; adapter ${adapter.id}${contextText}; train window ${trainWindow.start}..${trainWindow.end} (${trainWindow.rows} rows); final OOS holdout window ${outOfSampleWindow.start}..${outOfSampleWindow.end} (${outOfSampleWindow.rows} rows); train net ${round(trainMetrics.netPnl)} ${unit('net')}, train expectancy ${round(trainMetrics.expectancy)} ${unit('expectancy')}; OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)} ${unit('net')}, expectancy ${round(oosMetrics.expectancy)} ${unit('expectancy')}, drawdown ${round(oosMetrics.maxDrawdown)} ${unit('drawdown')}; win rate ${round(oosMetrics.winRate)}, profit factor ${roundNullable(oosMetrics.profitFactor)}${diagnosticsText(oosMetrics)}${formationText}; stress ${stressText}${incumbentText}${evidenceText}${result.prospectiveEvidence?`; prospective evidence starts ${result.prospectiveEvidence.start} after ${result.prospectiveEvidence.formationRowsExcluded} formation rows`:''}${genomeText}; window ${window.start}..${window.end}; hypothesis ${hypothesis}`
+  const body=`Edge lab verdict: ${result.verdict}; adapter ${adapter.id}${contextText}; train window ${trainWindow.start}..${trainWindow.end} (${trainWindow.rows} rows); final OOS holdout window ${outOfSampleWindow.start}..${outOfSampleWindow.end} (${outOfSampleWindow.rows} rows); train net ${round(trainMetrics.netPnl)} ${unit('net')}, train expectancy ${round(trainMetrics.expectancy)} ${unit('expectancy')}; OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)} ${unit('net')}, expectancy ${round(oosMetrics.expectancy)} ${unit('expectancy')}, drawdown ${round(oosMetrics.maxDrawdown)} ${unit('drawdown')}; win rate ${round(oosMetrics.winRate)}, profit factor ${roundNullable(oosMetrics.profitFactor)}${diagnosticsText(oosMetrics)}${formationText}${formationStressText}; stress ${stressText}${incumbentText}${evidenceText}${result.prospectiveEvidence?`; prospective evidence starts ${result.prospectiveEvidence.start} after ${result.prospectiveEvidence.formationRowsExcluded} formation rows`:''}${genomeText}; window ${window.start}..${window.end}; hypothesis ${hypothesis}`
   const sourceRefs=[`edge-lab:${runId}`,`edge-lab-input:${inputFingerprint}`,`edge-lab-adapter:${adapter.id}`]
   if(adapter.coachProposalId)sourceRefs.push(`coach-proposal:${adapter.coachProposalId}`)
   pendingEntries.push({

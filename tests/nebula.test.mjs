@@ -109,7 +109,8 @@ test('recorder capture gate exposes settlement outcome coverage',()=>{
 test('nebula exposes the separate frozen band candidate as research truth',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
- for(const needle of ['edgeBandVerdict','BAND CANDIDATE','bandProspective','bandFormation','research only'])assert.ok(app.includes(needle)||server.includes(needle),needle)
+ for(const needle of ['edgeBandVerdict','BAND CANDIDATE','bandProspective','bandFormation','bandStress','formationStressTruth','research only'])assert.ok(app.includes(needle)||server.includes(needle),needle)
  assert.ok(server.includes("latestEdgeLabVerdict('kalshi-maker-band')"))
  assert.ok(server.includes('maxNoPrice'))
+ assert.ok(server.includes('formationStressCount'))
 })

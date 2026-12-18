@@ -575,9 +575,15 @@ test('prospective freeze excludes diagnostic-motivated formation rows from kalsh
   assert.ok(note.includes('prospective evidence starts'))
   assert.ok(note.includes('formation OOS trades 6'))
   assert.ok(note.includes('diagnostic-motivated; excluded from acceptance'))
+  assert.ok(note.includes('formation stress '))
   assert.ok(note.includes('maxVolatilityPerSecond=0.0001'))
   assert.ok(note.includes('entrySides="no"'))
   for(const stress of verdict.stressMetrics)assert.ok(stress.metrics.trades<=3,`${stress.id} must not count formation trades`)
+  assert.equal(verdict.formationStressMetrics.length,5)
+  const formationStressById=Object.fromEntries(verdict.formationStressMetrics.map(stress=>[stress.id,stress]))
+  assert.equal(formationStressById['adverse-fill'].metrics.trades,6)
+  assert.equal(formationStressById['sparse-liquidity'].metrics.trades,3)
+  assert.ok(verdict.formationStressMetrics.every(stress=>stress.metrics.trades<=6))
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 
