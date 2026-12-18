@@ -5,7 +5,7 @@ import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {appendEntry,readEntries,verifyCorpus} from '../corpus/sealed.mjs'
 import {runEdgeLab} from '../edge-lab/harness.mjs'
-import {defaultEdgeAdapters,summarizeTrades,validateMetrics,walkForwardSplit} from '../edge-lab/strategies.mjs'
+import {defaultEdgeAdapters,kalshiMakerAdapter,summarizeTrades,validateMetrics,walkForwardSplit} from '../edge-lab/strategies.mjs'
 
 function tempdir(){return mkdtempSync(join(tmpdir(),'edge-lab-'))}
 
@@ -70,16 +70,13 @@ test('three adapters pass the same harness and write cited living-note verdicts'
  try{
   const corpusDir=join(dir,'corpus')
   const vaultDir=join(dir,'vault')
-  const kalshi=Array.from({length:90},(_,index)=>{
-   const yesSide=index%2===0
-   return {
-    at:new Date(Date.UTC(2026,0,1+index)).toISOString(),
-    yesPrice:yesSide?.4:.8,
-    bestNoBidCents:yesSide?80:40,
-    fairProbability:yesSide?.72:.28,
-    settledYes:yesSide
-   }
-  })
+  const kalshi=Array.from({length:90},(_,index)=>({
+   at:new Date(Date.UTC(2026,0,1+index)).toISOString(),
+   yesPrice:.8,
+   bestNoBidCents:40,
+   fairProbability:.28,
+   settledYes:false
+  }))
   const options=Array.from({length:90},(_,index)=>({
    at:new Date(Date.UTC(2026,0,1+index)).toISOString(),
    expectedMovePct:.08,
@@ -397,7 +394,7 @@ test('options adapter requires an explicit long or short direction',()=>{
 
 test('kalshi adapter skips unsettled contracts instead of booking losses',()=>{
  const adapter=defaultEdgeAdapters().find(item=>item.id==='kalshi-maker')
- const row={at:'2026-01-01T00:00:00Z',yesPrice:.4,fairProbability:.8}
+ const row={at:'2026-01-01T00:00:00Z',yesPrice:.8,bestNoBidCents:40,fairProbability:.2}
  assert.equal(adapter.evaluate([row]).trades,0)
  assert.equal(adapter.evaluate([{...row,outcome:'no'}]).trades,1)
  assert.equal(adapter.evaluate([{...row,outcome:['yes']}]).trades,0)
@@ -406,7 +403,7 @@ test('kalshi adapter skips unsettled contracts instead of booking losses',()=>{
 test('default adapter admission decisions ignore future-row mutations',()=>{
  const adapters=defaultEdgeAdapters()
  const at=index=>`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`
- const kalshi=Array.from({length:9},(_,index)=>({at:at(index),yesPrice:.4,fairProbability:.72,settledYes:index%2===0}))
+ const kalshi=Array.from({length:9},(_,index)=>({at:at(index),yesPrice:.8,bestNoBidCents:40,fairProbability:.28,settledYes:index%2===0}))
  const options=Array.from({length:9},(_,index)=>({at:at(index),expectedMovePct:.08,atmIvPct:.05,spreadPct:.01,returnPct:.025,direction:'long',directionalReturnPct:.025}))
  const spy=Array.from({length:12},(_,index)=>({at:at(index),close:100+index*1.3}))
  for(const [adapter,rows,tradesFrom] of [
@@ -420,7 +417,7 @@ test('admission decisions are separate from missing realized outcomes',()=>{
  const adapters=defaultEdgeAdapters()
  const kalshi=adapters.find(item=>item.id==='kalshi-maker')
  const options=adapters.find(item=>item.id==='options-spread')
- const kalshiRow={at:'2026-01-01T00:00:00Z',yesPrice:.4,fairProbability:.8}
+ const kalshiRow={at:'2026-01-01T00:00:00Z',yesPrice:.8,bestNoBidCents:40,fairProbability:.2}
  const optionRow={at:'2026-01-01T00:00:00Z',expectedMovePct:.08,atmIvPct:.05,spreadPct:.01,returnPct:null,direction:'long'}
  assert.equal(kalshi.decisions([kalshiRow]).length,1)
  assert.equal(kalshi.evaluate([kalshiRow]).trades,0)
@@ -492,7 +489,7 @@ test('stress gates reject a positive backtest that adverse fills ruin',()=>{
    fairProbability:.98,
    settledYes:index<60||index%10!==9
   }))
-  const adapter=defaultEdgeAdapters().find(item=>item.id==='kalshi-maker')
+  const adapter=kalshiMakerAdapter({entrySides:'both'})
   const result=runEdgeLab({strategies:[adapter],datasets:{'kalshi-maker':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'stress-run',trainFraction:.6})
   assert.equal(result.results[0].stressMetrics.length,3)
   assert.equal(result.results[0].verdict,'rejected')

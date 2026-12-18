@@ -164,6 +164,11 @@ function kalshiPositionTracker(config){
  }
 }
 
+function kalshiSideEnabled(config,side){
+ const configured=String(config.entrySides||'both')
+ return configured==='both'||configured===side
+}
+
 function kalshiYesOnlyDecisions(config){
  return (rows,{tradesFrom=0}={})=>{
   const series=rows||[]
@@ -193,8 +198,8 @@ function kalshiTwoSidedDecisions(config){
    const yesPrice=price01(row?.yesPrice??row?.price)
    const noPrice=price01(row?.bestNoBidCents??row?.noPrice)
    const candidates=[]
-   if(yesPrice!==null&&yesFair-yesPrice>=config.minEdge)candidates.push({side:'yes',price:yesPrice,fairProbability:yesFair,edge:yesFair-yesPrice})
-   if(noPrice!==null){
+   if(yesPrice!==null&&kalshiSideEnabled(config,'yes')&&yesFair-yesPrice>=config.minEdge)candidates.push({side:'yes',price:yesPrice,fairProbability:yesFair,edge:yesFair-yesPrice})
+   if(noPrice!==null&&kalshiSideEnabled(config,'no')){
     const noFair=1-yesFair
     if(noFair-noPrice>=config.minEdge)candidates.push({side:'no',price:noPrice,fairProbability:noFair,edge:noFair-noPrice})
    }
@@ -208,14 +213,14 @@ function kalshiTwoSidedDecisions(config){
 }
 
 export function kalshiMakerAdapter(genome={}){
- const config={minEdge:.03,contracts:10,feePerContract:.01,maxOpenPositionsPerMarket:1,...genome}
+ const config={minEdge:.03,contracts:10,feePerContract:.01,maxOpenPositionsPerMarket:1,entrySides:'no',...genome}
  const decisions=kalshiTwoSidedDecisions(config)
  const evaluate=(rows,options={})=>kalshiEvaluation({decisions,config},rows,options)
  const incumbentDecisions=kalshiYesOnlyDecisions(config)
  return {
   id:'kalshi-maker',
   genome:config,
-  hypothesis:'inventory-capped two-sided maker underpricing edge survives conservative trade-through fill eligibility, maker fees, and adverse-fill stress better than the yes-only incumbent',
+  hypothesis:'inventory-capped NO-side maker underpricing edge survives conservative trade-through fill eligibility, maker fees, and adverse-fill stress better than the yes-only incumbent because YES-side model probabilities are systematically overestimated',
   pnlUnit:USD_MODEL_UNIT,
   evidenceGate:DEFAULT_EVIDENCE_GATE,
   decisions,
