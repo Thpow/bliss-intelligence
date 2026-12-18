@@ -83,6 +83,16 @@ test('excerpts prefer the most query-relevant sentence',()=>{
  assert.match(excerptFor(item,'forced exits DTE'),/exit engine/)
 })
 
+
+test('short evidence titles expand into adjacent factual metadata without swallowing unrelated prose',()=>{
+ const item=entry('geo','Geo entity evidence: MARIA LEGEND. Source earth.hormuz-transit-crossings; location Hormuz; theme maritime. Coordinates 25.96,56.93. Severity 0.94. Observed at 2026-12-16T21:44:00Z. Sealed because an operator opened this exact entity. This is observational evidence, not causal proof. Unrelated commentary follows.')
+ const excerpt=excerptFor(item,'geo-intelligence evidence',420)
+ assert.match(excerpt,/MARIA LEGEND/)
+ assert.match(excerpt,/Source earth\.hormuz/)
+ assert.match(excerpt,/Severity 0\.94/)
+ assert.doesNotMatch(excerpt,/Unrelated commentary/)
+})
+
 test('quoted sentence endings are searchable as their own excerpts',()=>{
  const quoted='The report said "the target was 590.25."'
  const entries=[entry('quoted',`${quoted} Later commentary discusses unrelated positioning.`)]
