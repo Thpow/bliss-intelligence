@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797552209043-7e340e9e",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "  \u001b[2m📋 Loaded env from C:\\Users\\thoma\\.omniroute\\.env\u001b[0m\n  \u001b[2m📋 Loaded env from C:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\.env\u001b[0m\nUsage: omniroute keys [options] [command]\n\nAPI Keys\n\nOptions:\n  -h, --help                         display help for command\n\nCommands:\n  add [options] <provider> [apiKey]  Add or update an API key for a provider\n  list [options]                     List all configured API keys\n  remove [options] <provider>        Remove an API key for a provider\n  regenerate [options] <id>          Regenerate an OmniRoute API key\n  revoke [options] <id>              Revoke an OmniRoute API key\n  reveal <id>                        Reveal the unmasked API key value\n  usage [options] <id>               Show recent usage for an API key\n  policy                             Key Policy\n  expiration                         Key Expiration\n  rotate [options] <id>              Generate a new key and invalidate the old\n                                     one\n  help [command]                     display help for command\n",
+  "err": "  \u001b[33m⚠ STORAGE_ENCRYPTION_KEY in C:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\.env is ignored, C:\\Users\\thoma\\.omniroute\\.env set it first\u001b[0m\n"
+ }
+}
