@@ -87,7 +87,9 @@ function mooneyRecorderProofRow(){
    if(window.heartbeatGapCount)breakdown.push(`${window.heartbeatGapCount} heartbeat`)
    if(window.bookGapCount)breakdown.push(`${window.bookGapCount} book`)
    if(window.spotGapCount)breakdown.push(`${window.spotGapCount} spot`)
-   highlights.push(`30d window ${window.errorCount??0} errors · ${gaps} coverage gaps${breakdown.length?` (${breakdown.join('/')})`:''}`)
+   const totalErrors=window.errorCount??0
+   const errorTruth=window.captureCriticalErrorCount===undefined?`${totalErrors} errors`:`${window.captureCriticalErrorCount} capture-critical · ${window.maintenanceErrorCount??0} maintenance`
+   highlights.push(`30d window ${errorTruth} · ${gaps} coverage gaps${breakdown.length?` (${breakdown.join('/')})`:''}`)
   }
   if(data.latestCapture?.ageSeconds!==undefined)highlights.push(`capture ${data.latestCapture.ageSeconds}s old`)
   if(data.edgeExport?.ageSeconds!==undefined)highlights.push(`edge export ${data.edgeExport.ageSeconds}s old · ${data.edgeExport.rows??0} rows`)

@@ -700,7 +700,8 @@ function nebulaView(){
  const report=nebulaData||{points:[],days:[],summary:{}}
  const gate=report.captureGate||{}
  const clean=gate.continuousSeconds===null||gate.continuousSeconds===undefined?'—':`${Math.round(gate.continuousSeconds/360)/10}/${Math.round((gate.requiredSeconds||2592000)/3600)}h clean`
- const windowTruth=gate.errorCount===null||gate.errorCount===undefined||gate.coverageGapCount===null||gate.coverageGapCount===undefined?'—':`${gate.errorCount} errors · ${gate.coverageGapCount} gaps`
+ const errorTruth=gate.captureCriticalErrorCount===null||gate.captureCriticalErrorCount===undefined?`${gate.errorCount} errors`:`${gate.captureCriticalErrorCount} critical${gate.maintenanceErrorCount===null||gate.maintenanceErrorCount===undefined?'':` · ${gate.maintenanceErrorCount} maint`}`
+ const windowTruth=gate.errorCount===null||gate.errorCount===undefined||gate.coverageGapCount===null||gate.coverageGapCount===undefined?'—':`${errorTruth} · ${gate.coverageGapCount} gaps`
  const captureAge=gate.latestCaptureAgeSeconds===null||gate.latestCaptureAgeSeconds===undefined?'—':`${Math.round(gate.latestCaptureAgeSeconds)}s old`
  const storage=gate.projectedBytesPerMonth===null||gate.projectedBytesPerMonth===undefined||!gate.budgetBytesPerMonth?'—':`${(gate.projectedBytesPerMonth/1e9).toFixed(2)}/${(gate.budgetBytesPerMonth/1e9).toFixed(1)} GB`
  return `<article class="nebulaview"><div class="row"><h2>Nebula execution field</h2><small>15M CRYPTO TORUS + DAILY P&amp;L SPIRAL</small></div>
