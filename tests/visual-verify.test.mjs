@@ -162,3 +162,15 @@ test('memory explorer groups generated evidence notes without hiding hand-writte
  const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
  assert.ok(css.includes('.notesubgroup'))
 })
+
+test('cockpit hierarchy keeps telemetry secondary and execution truth explicit',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ assert.ok(app.includes("Strata:'Strata journal'"),'strata must have the same visible page title treatment as every other cockpit')
+ assert.ok(app.includes('<details class="ingestdetails"><summary><span>INGEST TELEMETRY</span>'),'mindstream diagnostics must collapse behind a summary instead of dominating the stream')
+ assert.ok(css.includes('.ingestdetails summary'),'collapsed telemetry must remain visibly available')
+ assert.ok(app.includes('RESEARCH FIELD ONLY · NO BROKER FILLS'),'nebula must explicitly prevent dense research observations from reading as execution')
+ assert.ok(app.includes('const researchDim=report.points.length?1:.62'),'research-only nebula rendering must visually subordinate observations to execution truth')
+ assert.ok(css.includes('.nebulatruth'),'nebula execution/research truth ribbon must be styled')
+ assert.ok(css.includes('nav{order:3;width:100%;display:flex;gap:2px;overflow-x:auto'),'mobile navigation should use one scrollable row rather than a viewport-consuming grid')
+})
