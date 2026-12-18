@@ -317,5 +317,5 @@ test('compose runtime polls mindstream fast enough for sub-two-minute evidence',
 
 test('nebula responses are cached and revalidated without changing evidence semantics',()=>{
  const server=readFileSync('server.mjs','utf8')
- for(const needle of ['nebulaResponseCache','fileFingerprint','runtime/corpus/entries.jsonl',"req.headers['if-none-match']===etag",'writeHead(304,{etag})'])assert.ok(server.includes(needle),needle)
+ for(const needle of ['nebulaResponseCache','fileFingerprint','runtime/corpus/entries.jsonl',"req.headers['if-none-match']===etag",'writeHead(304,{etag})','readJsonFileCached'])assert.ok(server.includes(needle),needle)
 })
