@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797552400921-d1f654f4",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "a2a.mjs\naudit.mjs\nauth-export.mjs\nautostart.mjs\nbackup.mjs\nbatches.mjs\ncache.mjs\nchat.mjs\ncloud.mjs\ncombo.mjs\ncomboModels.mjs\ncompletion.mjs\ncompression.mjs\nconfig.mjs\nconfigure.mjs\nconnect.mjs\ncontext-eng.mjs\ncontexts.mjs\ncost.mjs\ndashboard.mjs\ndeploy.mjs\ndoctor.mjs\nenv.mjs\neval.mjs\nfcc-claude.mjs\nfiles.mjs\ngateway.mjs\nhealth.mjs\nkeys.mjs\nlaunch-codex.mjs\nlaunch.mjs\nlogin.mjs\nlogs.mjs\nmcp.mjs\nmemory.mjs\nmodel-api.mjs\nmodel-crud.mjs\nmodel-validation.mjs\nmodels.mjs\nnodes.mjs\noauth.mjs\noneproxy.mjs\nopen.mjs\nopenapi.mjs\npacks.mjs\nplugin.mjs\npolicy.mjs\npricing.mjs\nprovider-cmd.mjs\nprovider-crud.mjs\nproviders.mjs\nquota.mjs\nradar.mjs\nredis.mjs\nregistry.mjs\nrepl.mjs\nreset-encrypted-columns.mjs\nresilience.mjs\nrestart.mjs\nrun.mjs\nruntime.mjs\nserve.mjs\nsessions.mjs\nsetup-5dive.mjs\nsetup-aider.mjs\nsetup-claude.mjs\nsetup-cline.mjs\nsetup-codex.mjs\nsetup-continue.mjs\nsetup-crush.mjs\nsetup-cursor.mjs\nsetup-gemini.mjs\nsetup-goose.mjs\nsetup-kilo.mjs\nsetup-open-code.mjs\nsetup-opencode.mjs\nsetup-qwen.mjs\nsetup-roo.mjs\nsetup-whycodes.mjs\nsetup-zed.mjs\nsetup.mjs\nsimulate.mjs\nskills.mjs\nstatus.mjs\nstop.mjs\nstream.mjs\nsync-import.mjs\nsync.mjs\ntags.mjs\ntelemetry.mjs\ntest-provider.mjs\ntokens.mjs\ntranslator.mjs\ntray.mjs\ntunnel.mjs\nupdate.mjs\nusage.mjs\nwebhooks.mjs\n",
+  "err": ""
+ }
+}
