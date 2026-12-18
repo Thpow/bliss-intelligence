@@ -13,6 +13,7 @@ test('engine cockpits expose health and gate progress per profit center',()=>{
   pnlEntries:[{centerId:'PC1',mode:'paper',currency:'USD',net:5,cost:2,revenue:7,cashflowCount:2},{centerId:'PC1',mode:'live',currency:'USD',net:-4,cost:6,revenue:2,cashflowCount:2},{centerId:'PC3',mode:'paper',currency:'USD',net:-10,cost:12,revenue:2,cashflowCount:2}],
   allocationRows:[{centerId:'PC1',share:.2},{centerId:'PC3',share:.1}],
   mindstream:{events:[...Array.from({length:6},(_,index)=>({role:'Research',eventId:`pulse:${index}`,decision:index<2?'accepted':'review'})),{role:'Builder',eventId:'sweep:other',decision:'accepted'}]},
+  letter:{week:'2026-W51',disclaimer:'mandatory disclaimer',sources:{gradedResearch:['a','b','c'],digestBullets:5,theoryCount:10}},
   strata:{summary:{count:12,meanR:-.07}},
   nebula:{summary:{pointCount:42,realizedPnlUsd:-3.65},edgeVerdict:{verdict:'rejected',oosTrades:1466,evidenceGate:{status:'insufficient',trades:1466,minTrades:30,days:3,minDays:10}}},
   deskSnapshot:{openCount:2,openPnlPct:36.2},
@@ -32,7 +33,8 @@ test('engine cockpits expose health and gate progress per profit center',()=>{
  assert.equal(pc1.net,-4)
  assert.equal(pc1.pnlBuckets.length,2)
  assert.ok(pc1.progress>0&&pc1.progress<=1)
- assert.match(pc1.metric,/6 graded pulse research events/)
+ assert.equal(pc1.metric,'2026-W51 draft · 3 research · 5 digest · 10 theories')
+ assert.match(pc1.next,/publication remains operator-gated/)
 
  assert.match(pc3.metric,/12 round trips · mean -0.07R · 2 open \(\+36\.2% unrlzd\)/)
  assert.match(pc3.next,/negative expectancy/)
