@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "omni_async.py", "omni-quant-prompt.txt", "omni-quant-out.json"]}}
