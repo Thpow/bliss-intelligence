@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797552761586-e5231420",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "{\r\n  \"status\": 200,\r\n  \"model\": \"gpt-6.3-astra\",\r\n  \"provider\": null,\r\n  \"content\": \"- **XLE \\u2014 liquidity blocker:** Both stale leg spreads (28%/26.5%) breach the 25% hard clamp. No entry unless both fresh spreads pass.\\n- **LEN \\u2014 pricing blocker:** Stale debit $1.71 and RR 1.92 fail both gates. Effective maximum debit is **$1.66**, not $1.70, to satisfy RR \\u22652.0.\\n- **XLE \\u2014 pricing inconsistency:** Effective maximum debit is **$0.83**, not $0.85, to satisfy RR \\u22652.0.\\n- **Trigger ambiguity:** LEN, QQQ, GDX, NVDA, EEM and IBIT lack an explicit candle interval. Do not assume 15m unless that is an established global rule.\\n- **Expiry ambiguity:** QQQ, GDX, NVDA, EEM and IBIT lack explicit hard draft expiries. Confirm before treating them as executable Friday.\\n- **All eight \\u2014 execution blocker until refreshed:** Stale chains cannot establish compliance with live debit, RR, leg spread, OI and fresh regular-hours quote requirements.\"\r\n}\r\n",
+  "err": ""
+ }
+}
