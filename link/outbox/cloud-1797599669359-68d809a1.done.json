@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797599669359-68d809a1",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "{\"ok\":true,\"publicKey\":\"-----BEGIN PUBLIC KEY-----\\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAmInOGxo09yw4sKqWCBEf\\ngQ5O0r7moCkysYFSKOil0WtZsEtTfGhQ5f58jtLzQZ6ypdWlqVVe/A97iPeK80fe\\nAQsPQeB1zzzlJ5fcMMs+Pa7ew9RCwMT+4DWZdKrv7Je5W2YdX5Q7EzGW0S0uyQBm\\naTU1dO1a1ARBClqUUeh2AgRaWIfRapgVn4y36EET+Ez2UJsbngN4FGjeWvlfm6lH\\nMEWTdRsFaIAVhNEEWTa1sI2HrPPjsdz40Py2uagkZHKn8lVkz9DXFxUFXskL/OqB\\n63D0vIpbw+QJYVhrCOHhZUCtJeUhCf4oKcdZ3X0H61eBuL8ssh0h4bHHWMr2FqRC\\nePDRDWgVHV02lW2F+JTe2tZpB8e3mRGXIpPza7R8JoD46hl9HUOavA8tJQD0QB4R\\nEuylirNao6kvxy7bI4H9klJ3ggmj/2K6KZ95keI0a1SwpFW6tcisp/RmNKgjeFXv\\n1TOUYpmD5HRJbsGSohShd6E9pwfo7gRa/Q7+gvjGaAFbAgMBAAE=\\n-----END PUBLIC KEY-----\\n\"}\n",
+  "err": ""
+ }
+}
