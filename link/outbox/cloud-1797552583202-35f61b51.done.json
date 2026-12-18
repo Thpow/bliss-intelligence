@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797552583202-35f61b51",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "\r\napi_keys\r\nid TEXT\r\nname TEXT\r\nkey TEXT\r\nmachine_id TEXT\r\nallowed_models TEXT\r\nno_log INTEGER\r\ncreated_at TEXT\r\nrevoked_at TEXT\r\nexpires_at TEXT\r\nlast_used_at TEXT\r\nkey_prefix TEXT\r\nip_allowlist TEXT\r\nscopes TEXT\r\nallowed_combos TEXT\r\nthrottle_delay_ms INTEGER\r\nstream_default_mode TEXT\r\nallowed_quotas TEXT\r\ndisable_non_public_models INTEGER\r\nusage_limit_enabled INTEGER\r\ndaily_usage_limit_usd REAL\r\nweekly_usage_limit_usd REAL\r\nblocked_models TEXT\r\nallowed_connections TEXT\r\nauto_resolve INTEGER\r\nis_active INTEGER\r\naccess_schedule TEXT\r\nmax_requests_per_day INTEGER\r\nmax_requests_per_minute INTEGER\r\nmax_sessions INTEGER\r\nrate_limits TEXT\r\nis_banned INTEGER\r\nkey_hash TEXT\r\nproxy_id TEXT\r\nallowed_endpoints TEXT\r\nallow_usage_command INTEGER\r\nchaos_mode_enabled INTEGER\r\ncache_default_mode TEXT\r\nmodel_access_mode TEXT\r\ncompression_enabled INTEGER\r\ncodex_service_mode TEXT\r\npreferred_connections TEXT\r\nsource TEXT\r\nfive_hour_usage_limit_usd REAL\r\ncompression_engines TEXT\r\nallow_auto_combos INTEGER\r\nallow_cc_discovery_aliases INTEGER\r\ncatalog_scope TEXT\r\nforced_model TEXT\r\nrows 2\r\n\r\nregistered_keys\r\nid TEXT\r\nkey TEXT\r\nkey_prefix TEXT\r\nname TEXT\r\nprovider TEXT\r\naccount_id TEXT\r\nis_active INTEGER\r\nrevoked_at TEXT\r\nexpires_at TEXT\r\nidempotency_key TEXT\r\ndaily_budget INTEGER\r\nhourly_budget INTEGER\r\ndaily_used INTEGER\r\nhourly_used INTEGER\r\nlast_reset_day TEXT\r\nlast_reset_hour TEXT\r\ncreated_at TEXT\r\nupdated_at TEXT\r\nrows 0\r\n\r\ncli_access_tokens\r\nid TEXT\r\ntoken_hash TEXT\r\ntoken_prefix TEXT\r\nname TEXT\r\nscope TEXT\r\ncreated_at TEXT\r\nlast_used_at TEXT\r\nexpires_at TEXT\r\nrevoked_at TEXT\r\nrows 0\r\n",
+  "err": ""
+ }
+}
