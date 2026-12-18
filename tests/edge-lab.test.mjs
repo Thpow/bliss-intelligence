@@ -367,6 +367,19 @@ test('options adapter scales annualized iv into the measurement horizon',()=>{
  assert.equal(adapter.evaluate([{...row,expectedMovePct:.003}]).trades,0)
 })
 
+
+
+test('options adapter uses directional realized outcome when exported',()=>{
+ const adapter=defaultEdgeAdapters().find(item=>item.id==='options-spread')
+ const base={at:'2026-12-14T20:01:53Z',expectedMovePct:.08,atmIvPct:.05,spreadPct:.01,returnPct:-.03,horizonHours:24}
+ const shortWin={...base,direction:'short',directionalReturnPct:.03}
+ const longLoss={...base,direction:'long',directionalReturnPct:-.03}
+ assert.equal(adapter.evaluate([shortWin]).trades,1)
+ assert.ok(Math.abs(adapter.evaluate([shortWin]).netPnl-.02)<1e-12)
+ assert.ok(Math.abs(adapter.evaluate([longLoss]).netPnl+.04)<1e-12)
+ assert.equal(adapter.decisions([shortWin])[0].direction,'short')
+})
+
 test('kalshi adapter skips unsettled contracts instead of booking losses',()=>{
  const adapter=defaultEdgeAdapters().find(item=>item.id==='kalshi-maker')
  const row={at:'2026-01-01T00:00:00Z',yesPrice:.4,fairProbability:.8}
