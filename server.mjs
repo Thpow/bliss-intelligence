@@ -899,6 +899,7 @@ function latestEdgeLabVerdict(adapterId){
  const satisfied=body.match(/evidence gate satisfied \((\d+) trades across (\d+) UTC days\)/)
  const formation=body.match(/formation OOS trades (\d+), net (-?[\d.]+)(?: ([^,()]+))? \(diagnostic-motivated; excluded from acceptance\)(?:, formation incumbent net (-?[\d.]+)(?: ([^,;()]+))?)?/)
  const formationVolatility=body.match(/formation low\/high volatility net (-?[\d.]+)\/(-?[\d.]+)(?: ([^()]+?))? \(in-sample median split diagnostic\)/)
+ const formationTape=body.match(/formation tape coverage low\/middle\/high net (-?[\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)(?: ([^()]+?))? \(same-price tape tercile diagnostic; not queue-position proof\)/)
  const tradeMinimum=insufficient.match(/out-of-sample trades (\d+) below minimum (\d+)/)
  const dayMinimum=insufficient.match(/out-of-sample independent UTC days with realized trades (\d+) below minimum (\d+)/)||insufficient.match(/out-of-sample independent UTC days (\d+) below minimum (\d+)/)
  return {
@@ -920,6 +921,10 @@ function latestEdgeLabVerdict(adapterId){
   formationLowVolatilityNet:formationVolatility?Number(formationVolatility[1]):null,
   formationHighVolatilityNet:formationVolatility?Number(formationVolatility[2]):null,
   formationVolatilityNetUnit:formationVolatility?.[3]||null,
+  formationTapeCoverageLowNet:formationTape?Number(formationTape[1]):null,
+  formationTapeCoverageMiddleNet:formationTape?Number(formationTape[2]):null,
+  formationTapeCoverageHighNet:formationTape?Number(formationTape[3]):null,
+  formationTapeCoverageNetUnit:formationTape?.[4]||null,
   winRate:winRate?Number(winRate):null,
   diagnostics:{
    calibrationGap:diagnosticValue('calibrationGap')?Number(diagnosticValue('calibrationGap')):null,
@@ -928,7 +933,10 @@ function latestEdgeLabVerdict(adapterId){
    postEntry30AdverseRatio:diagnosticValue('postEntry30AdverseRatio')?Number(diagnosticValue('postEntry30AdverseRatio')):null,
    postEntry30MeanDeltaCents:diagnosticValue('postEntry30MeanDeltaCents')?Number(diagnosticValue('postEntry30MeanDeltaCents')):null,
    postEntry60AdverseRatio:diagnosticValue('postEntry60AdverseRatio')?Number(diagnosticValue('postEntry60AdverseRatio')):null,
-   postEntry120AdverseRatio:diagnosticValue('postEntry120AdverseRatio')?Number(diagnosticValue('postEntry120AdverseRatio')):null
+   postEntry120AdverseRatio:diagnosticValue('postEntry120AdverseRatio')?Number(diagnosticValue('postEntry120AdverseRatio')):null,
+   tapeCoverageMeasuredTrades:diagnosticValue('tapeCoverageMeasuredTrades')?Number(diagnosticValue('tapeCoverageMeasuredTrades')):null,
+   tapeCoverageLowerMedian:diagnosticValue('tapeCoverageLowerMedian')?Number(diagnosticValue('tapeCoverageLowerMedian')):null,
+   tapeCoverageUpperMedian:diagnosticValue('tapeCoverageUpperMedian')?Number(diagnosticValue('tapeCoverageUpperMedian')):null
   },
   stressRuined:(stressText.match(/ruined/g)||[]).length,
   stressCount:(stressText.match(/net /g)||[]).length,

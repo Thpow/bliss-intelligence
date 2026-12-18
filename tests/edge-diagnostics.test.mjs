@@ -10,9 +10,9 @@ import {readEntries} from '../corpus/sealed.mjs'
 test('kalshi diagnostics expose calibration gap and unique-market truth',()=>{
  const mark=bid=>({yes:{plus30:{bidCents:bid},plus60:{bidCents:44},plus120:null}})
  const rows=[
-  {at:'2026-01-01T00:00:00Z',ticker:'A',yesPrice:.4,fairProbability:.55,settledYes:false,postEntryMarks:mark(36),volatilityPerSecond:.00008},
-  {at:'2026-01-01T00:01:00Z',ticker:'A',yesPrice:.4,fairProbability:.55,settledYes:false,postEntryMarks:mark(36),volatilityPerSecond:.00008},
-  {at:'2026-01-02T00:00:00Z',ticker:'B',yesPrice:.4,fairProbability:.55,settledYes:true,postEntryMarks:mark(36),volatilityPerSecond:.00018}
+  {at:'2026-01-01T00:00:00Z',ticker:'A',yesPrice:.4,fairProbability:.55,settledYes:false,postEntryMarks:mark(36),volatilityPerSecond:.00008,yesFillEvidence:'through',bestYesBidQuantity:50,yesFillQuantityAtBidObserved:20,yesFillThroughTradeQuantity:5},
+  {at:'2026-01-01T00:01:00Z',ticker:'A',yesPrice:.4,fairProbability:.55,settledYes:false,postEntryMarks:mark(36),volatilityPerSecond:.00008,yesFillEvidence:'through',bestYesBidQuantity:50,yesFillQuantityAtBidObserved:20,yesFillThroughTradeQuantity:5},
+  {at:'2026-01-02T00:00:00Z',ticker:'B',yesPrice:.4,fairProbability:.55,settledYes:true,postEntryMarks:mark(36),volatilityPerSecond:.00018,yesFillEvidence:'through',bestYesBidQuantity:50,yesFillQuantityAtBidObserved:20,yesFillThroughTradeQuantity:5}
  ]
  const adapter=kalshiMakerAdapter({maxOpenPositionsPerMarket:Infinity,entrySides:'both',maxVolatilityPerSecond:null})
  const metrics=adapter.evaluate(rows)
@@ -43,6 +43,13 @@ test('kalshi diagnostics expose calibration gap and unique-market truth',()=>{
  assert.ok(metrics.diagnostics.lowVolatilityNetPnl<0)
  assert.ok(metrics.diagnostics.highVolatilityNetPnl>0)
  assert.ok(metrics.diagnostics.volatilityRegimeNetGap<0)
+ assert.equal(metrics.diagnostics.tapeCoverageMeasuredTrades,3)
+ assert.ok(Math.abs(metrics.diagnostics.tapeCoverageLowerMedian-20/60)<1e-8)
+ assert.ok(Math.abs(metrics.diagnostics.tapeCoverageUpperMedian-25/60)<1e-8)
+ assert.equal(metrics.diagnostics.tapeCoverageUpperGte1Trades,0)
+ assert.equal(metrics.diagnostics.tapeCoverageLowTrades,1)
+ assert.equal(metrics.diagnostics.tapeCoverageMiddleTrades,1)
+ assert.equal(metrics.diagnostics.tapeCoverageHighTrades,1)
 })
 
 test('sealed verdict includes win rate profit factor and machine-readable diagnostics',()=>{
