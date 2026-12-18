@@ -5,7 +5,7 @@ import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {appendEntry,readEntries,verifyCorpus} from '../corpus/sealed.mjs'
 import {runEdgeLab} from '../edge-lab/harness.mjs'
-import {defaultEdgeAdapters,kalshiMakerAdapter,summarizeTrades,validateMetrics,walkForwardSplit} from '../edge-lab/strategies.mjs'
+import {defaultEdgeAdapters,kalshiMakerAdapter,kalshiMakerBandAdapter,summarizeTrades,validateMetrics,walkForwardSplit} from '../edge-lab/strategies.mjs'
 
 function tempdir(){return mkdtempSync(join(tmpdir(),'edge-lab-'))}
 
@@ -65,7 +65,7 @@ test('trade metrics summarize expectancy drawdown and invalid metrics fail close
  assert.throws(()=>validateMetrics({trades:1,netPnl:0,expectancy:0,winRate:1.2,maxDrawdown:0}),/winRate/)
 })
 
-test('four adapters pass the same harness and write cited living-note verdicts',()=>{
+test('five adapters pass the same harness and write cited living-note verdicts',()=>{
  const dir=tempdir()
  try{
   const corpusDir=join(dir,'corpus')
@@ -100,15 +100,15 @@ test('four adapters pass the same harness and write cited living-note verdicts',
    close:100+index*1.2
   }))
   const result=runEdgeLab({
-   strategies:defaultEdgeAdapters().map(adapter=>adapter.id==='kalshi-maker'?kalshiMakerAdapter({minNoPrice:null,maxSecondsToClose:null,minPreEntryTrades30:null,prospectiveStart:null}):adapter),
-   datasets:{'kalshi-maker':kalshi,'options-spread':options,'vertical-spreads':vertical,'spy-rules':spy},
+   strategies:defaultEdgeAdapters().map(adapter=>adapter.id==='kalshi-maker'?kalshiMakerAdapter({minNoPrice:null,maxSecondsToClose:null,minPreEntryTrades30:null,prospectiveStart:null}):adapter.id==='kalshi-maker-band'?kalshiMakerBandAdapter({maxSecondsToClose:null,minPreEntryTrades30:null,prospectiveStart:null}):adapter),
+   datasets:{'kalshi-maker':kalshi,'kalshi-maker-band':kalshi,'options-spread':options,'vertical-spreads':vertical,'spy-rules':spy},
    corpusDir,
    vaultDir,
    at:'2026-02-01T00:00:00Z',
    runId:'test-run',
    trainFraction:.6
   })
-  assert.equal(result.results.length,4)
+  assert.equal(result.results.length,5)
   for(const row of result.results){
    assert.ok(row.outOfSampleMetrics.trades>0,row.adapterId)
    assert.equal(row.outOfSampleMetrics.trades,row.adapterId==='spy-rules'?35:36,row.adapterId)
@@ -136,9 +136,9 @@ test('four adapters pass the same harness and write cited living-note verdicts',
    assert.ok(row.causalAudit.outOfSample.probes>0)
    assert.ok(row.stressMetrics.every(stress=>stress.causalAudit.status==='passed'))
   }
-  assert.equal(verifyCorpus(corpusDir).count,4)
+  assert.equal(verifyCorpus(corpusDir).count,5)
   const note=readFileSync(join(vaultDir,'Edge lab test-run.md'),'utf8')
-  assert.equal((note.match(/\[entry:[0-9a-f]{64}\]/g)||[]).length,4)
+  assert.equal((note.match(/\[entry:[0-9a-f]{64}\]/g)||[]).length,5)
   assert.match(note,/hypothesis/)
   assert.match(note,/OOS trades/)
   assert.match(note,/window 2026-01-01/)

@@ -388,10 +388,11 @@ function kalshiTwoSidedDecisions(config){
     const secondsToClose=num(row?.secondsToClose)
     const maxSecondsToClose=num(config.maxSecondsToClose)
     const minNoPrice=num(config.minNoPrice)
+    const maxNoPrice=num(config.maxNoPrice)
     const minPreEntryTrades30=num(config.minPreEntryTrades30)
     const preEntryTrades30=num(row?.preEntryFlow?.horizon30?.trades)
     const openingWindowBlocked=maxSecondsToClose!==null&&(secondsToClose===null||secondsToClose>maxSecondsToClose)
-    const priceBlocked=minNoPrice!==null&&noPrice<minNoPrice
+    const priceBlocked=(minNoPrice!==null&&noPrice<minNoPrice)||(maxNoPrice!==null&&noPrice>=maxNoPrice)
     const liquidityBlocked=minPreEntryTrades30!==null&&minPreEntryTrades30>0&&(preEntryTrades30===null||preEntryTrades30<minPreEntryTrades30)
     if(!openingWindowBlocked&&!priceBlocked&&!liquidityBlocked&&noFair-noPrice>=config.minEdge)candidates.push({side:'no',price:noPrice,fairProbability:noFair,edge:noFair-noPrice})
    }
@@ -558,6 +559,15 @@ export function spyMomentumAdapter(genome={}){
  }
 }
 
+export function kalshiMakerBandAdapter(genome={}){
+ const base=kalshiMakerAdapter({minNoPrice:.4,maxNoPrice:.75,prospectiveStart:'2026-12-18T19:30:00Z',...genome})
+ return {
+  ...base,
+  id:'kalshi-maker-band',
+  hypothesis:'inventory-capped NO-side maker underpricing edge survives in low-volatility active-tape markets when the NO price is inside the 40–75 cent risk/reward band after conservative trade-through fill eligibility, minimum same-price tape capacity evidence for the full modeled size, standard maker-fee stress, and adverse-fill stress; sub-40 cent longshots and above-75 cent low-payoff rows are excluded because formation evidence associated them with weaker or unstable outcomes'
+ }
+}
+
 export function defaultEdgeAdapters(){
- return [kalshiMakerAdapter(),optionSpreadAdapter(),verticalSpreadsAdapter(),spyMomentumAdapter()]
+ return [kalshiMakerAdapter(),kalshiMakerBandAdapter(),optionSpreadAdapter(),verticalSpreadsAdapter(),spyMomentumAdapter()]
 }
