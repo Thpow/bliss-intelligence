@@ -66,6 +66,10 @@ export function validateMetrics(metrics){
  if(metrics.winRate<0||metrics.winRate>1)throw Error('metrics winRate must be between zero and one')
  if(metrics.maxDrawdown<0)throw Error('metrics maxDrawdown must be nonnegative')
  if(metrics.profitFactor!==null&&(!Number.isFinite(Number(metrics.profitFactor))||Number(metrics.profitFactor)<0))throw Error('metrics profitFactor must be null or a nonnegative finite number')
+ if(metrics.diagnostics!==undefined){
+  if(!metrics.diagnostics||typeof metrics.diagnostics!=='object'||Array.isArray(metrics.diagnostics))throw Error('metrics diagnostics must be an object')
+  for(const [key,value] of Object.entries(metrics.diagnostics))if(!Number.isFinite(Number(value)))throw Error(`invalid diagnostics field ${key}`)
+ }
  return {...metrics,trades:metrics.trades,netPnl:Number(metrics.netPnl),expectancy:Number(metrics.expectancy),winRate:Number(metrics.winRate),maxDrawdown:Number(metrics.maxDrawdown),profitFactor:metrics.profitFactor===null?null:Number(metrics.profitFactor)}
 }
 
@@ -87,6 +91,8 @@ export function kalshiMakerAdapter(genome={}){
   const stress=options.stress||{}
   const series=rows||[]
   const trades=[]
+  const diagnosticRows=[]
+  const uniqueMarkets=new Map()
   for(const decision of decisions(series,options)){
    const row=series[decision.index]
    const outcomeText=typeof row?.outcome==='string'?row.outcome.toLowerCase():''
@@ -98,8 +104,25 @@ export function kalshiMakerAdapter(genome={}){
    const payout=outcome?config.contracts:0
    const fee=config.feePerContract*(Number(stress.costMultiplier)||1)*config.contracts
    trades.push({at:row?.at,pnl:payout-cost-fee})
+   const diagnostic={ticker:row?.ticker||`row-${decision.index}`,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,win:outcome?1:0}
+   diagnosticRows.push(diagnostic)
+   if(!uniqueMarkets.has(diagnostic.ticker))uniqueMarkets.set(diagnostic.ticker,diagnostic)
   }
-  return summarizeTrades(trades)
+  const metrics=summarizeTrades(trades)
+  const mean=(rows,key)=>rows.length?rows.reduce((sum,row)=>sum+row[key],0)/rows.length:0
+  const uniqueRows=[...uniqueMarkets.values()]
+  const uniqueWinRate=uniqueRows.length?uniqueRows.reduce((sum,row)=>sum+row.win,0)/uniqueRows.length:0
+  const uniqueModelMean=mean(uniqueRows,'modelProbability')
+  return {...metrics,diagnostics:{
+   modelProbabilityMean:mean(diagnosticRows,'modelProbability'),
+   marketPriceMean:mean(diagnosticRows,'marketPrice'),
+   quotedEdgeMean:mean(diagnosticRows,'quotedEdge'),
+   realizedWinRate:metrics.winRate,
+   calibrationGap:mean(diagnosticRows,'modelProbability')-metrics.winRate,
+   uniqueMarkets:uniqueRows.length,
+   uniqueMarketWinRate:uniqueWinRate,
+   uniqueMarketCalibrationGap:uniqueModelMean-uniqueWinRate
+  }}
  }
  return {
   id:'kalshi-maker',
