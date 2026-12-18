@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797559525187-b017f933",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "linkd.mjs\nvault/.obsidian/workspace.json\nvault/Signals digest.md\nvault/corpus/Devin sessions 2026-11 pt2.md\nvault/feed/apple-s-free-on-device-model-as-a-strands-agent-backend-cli-5242813.md\nvault/feed/stop-hand-tuning-your-agent-s-prompts-let-gear-evolve-the-ha-5217354.md\nvault/feed/what-actually-determines-ai-agent-runtime-5218398.md\n",
+  "err": "warning: in the working copy of 'vault/.obsidian/workspace.json', LF will be replaced by CRLF the next time Git touches it\nwarning: in the working copy of 'vault/Signals digest.md', LF will be replaced by CRLF the next time Git touches it\nwarning: in the working copy of 'vault/corpus/Devin sessions 2026-11 pt2.md', LF will be replaced by CRLF the next time Git touches it\nwarning: in the working copy of 'vault/feed/apple-s-free-on-device-model-as-a-strands-agent-backend-cli-5242813.md', LF will be replaced by CRLF the next time Git touches it\nwarning: in the working copy of 'vault/feed/stop-hand-tuning-your-agent-s-prompts-let-gear-evolve-the-ha-5217354.md', LF will be replaced by CRLF the next time Git touches it\nwarning: in the working copy of 'vault/feed/what-actually-determines-ai-agent-runtime-5218398.md', LF will be replaced by CRLF the next time Git touches it\n"
+ }
+}
