@@ -93,9 +93,9 @@ test('harness methodology version invalidates unchanged data hashes exactly once
   writeFileSync(join(dataDir,'spy-rules.json'),JSON.stringify(rows()))
   const options={dataDir,corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),stateFile:join(dir,'runner.json'),now:new Date('2026-02-01T00:00:00Z')}
   const first=scanEdgeEvidence(options)
-  assert.equal(first.harnessVersion,'causal-audit-v1')
+  assert.equal(first.harnessVersion,'causal-audit-v2-evidence-gate')
   const state=JSON.parse(readFileSync(join(dir,'runner.json'),'utf8'))
-  assert.equal(state.datasets['spy-rules'].harnessVersion,'causal-audit-v1')
+  assert.equal(state.datasets['spy-rules'].harnessVersion,'causal-audit-v2-evidence-gate')
   state.datasets['spy-rules'].harnessVersion='pre-stress'
   writeFileSync(join(dir,'runner.json'),JSON.stringify(state))
   const second=scanEdgeEvidence({...options,now:new Date('2026-02-01T01:00:00Z')})
@@ -201,7 +201,7 @@ test('failed changed input keeps prior verdict namespaced instead of mixing it w
   assert.equal(dataset.hash,undefined)
   assert.equal(dataset.verdict,undefined)
   assert.equal(dataset.lastCompletedRun.hash,completedHash)
-  assert.equal(dataset.lastCompletedRun.harnessVersion,'causal-audit-v1')
+  assert.equal(dataset.lastCompletedRun.harnessVersion,'causal-audit-v2-evidence-gate')
   assert.equal(dataset.rows,7)
   assert.equal(dataset.qualityHistory.at(-1).rows,7)
   const retry=scanEdgeEvidence({...base,corpusDir:corpusFile,now:new Date('2026-02-01T02:00:00Z')})

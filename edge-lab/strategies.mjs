@@ -5,6 +5,8 @@ export const EDGE_STRESS_SCENARIOS=[
  {id:'sparse-liquidity',description:'only every second observation is available',rowStride:2,options:{}}
 ]
 
+export const DEFAULT_EVIDENCE_GATE=Object.freeze({minOutOfSampleTrades:30,minOutOfSampleDays:10})
+
 function num(value){
  if(value===null||value===undefined||value==='')return null
  const n=Number(value)
@@ -101,6 +103,7 @@ export function kalshiMakerAdapter(genome={}){
   id:'kalshi-maker',
   genome:config,
   hypothesis:'positive model-versus-market probability edge exceeds maker fees',
+  evidenceGate:DEFAULT_EVIDENCE_GATE,
   decisions,
   evaluate
  }
@@ -141,6 +144,7 @@ export function optionSpreadAdapter(genome={}){
   id:'options-spread',
   genome:config,
   hypothesis:'realized spread cost is small enough for expected-move edge to survive',
+  evidenceGate:DEFAULT_EVIDENCE_GATE,
   decisions,
   evaluate
  }
@@ -181,6 +185,7 @@ export function spyMomentumAdapter(genome={}){
   id:'spy-rules',
   genome:config,
   hypothesis:'short-horizon SPY momentum persists after explicit transaction cost',
+  evidenceGate:DEFAULT_EVIDENCE_GATE,
   decisions,
   evaluate
  }
