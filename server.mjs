@@ -81,6 +81,15 @@ function mooneyRecorderProofRow(){
   if(continuousDays!==null)highlights.push(continuousDays>=2?`${continuousDays}/30 clean-capture days`:`${continuousHours}/720h clean capture`)
   if(data.latestCapture?.ageSeconds!==undefined)highlights.push(`capture ${data.latestCapture.ageSeconds}s old`)
   if(data.edgeExport?.ageSeconds!==undefined)highlights.push(`edge export ${data.edgeExport.ageSeconds}s old · ${data.edgeExport.rows??0} rows`)
+  const window=data.acceptanceWindow&&typeof data.acceptanceWindow==='object'?data.acceptanceWindow:null
+  if(window){
+   const gaps=(window.heartbeatGapCount??0)+(window.bookGapCount??0)+(window.spotGapCount??0)
+   const breakdown=[]
+   if(window.heartbeatGapCount)breakdown.push(`${window.heartbeatGapCount} heartbeat`)
+   if(window.bookGapCount)breakdown.push(`${window.bookGapCount} book`)
+   if(window.spotGapCount)breakdown.push(`${window.spotGapCount} spot`)
+   highlights.push(`30d window ${window.errorCount??0} errors · ${gaps} coverage gaps${breakdown.length?` (${breakdown.join('/')})`:''}`)
+  }
   if(data.checks?.noArchiveIssues===false)highlights.push('archive truncation present')
   if(data.storage?.projectedBytesPerMonth!==undefined&&data.storage?.budgetBytesPerMonth!==undefined)highlights.push(`storage ${(data.storage.projectedBytesPerMonth/1e9).toFixed(2)}/${(data.storage.budgetBytesPerMonth/1e9).toFixed(1)} GB projected`)
   const generatedAt=typeof data.generatedAt==='number'?new Date(data.generatedAt*1000).toISOString():data.generatedAt||null
