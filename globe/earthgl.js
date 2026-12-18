@@ -338,6 +338,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
     hoverEl.style.transform=`translate(${hover.x-9}px,${hover.y-9}px)`
    }
   }
+  window.__updateEarthInspector?.(canvas,hover)
  }
  function hitTestEvent(e){
   const rect=canvas.getBoundingClientRect()
@@ -387,6 +388,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   clearTimeout(ambientTimer)
   if(frame)cancelAnimationFrame(frame)
   if(hoverEl){hoverEl.remove();hoverEl=null}
+  if(canvas.__earthInspector){canvas.__earthInspector.remove();canvas.__earthInspector=null}
   canvas.removeEventListener('pointerdown',onDown)
   canvas.removeEventListener('pointermove',pointerMove)
   canvas.removeEventListener('pointerup',onUp)
