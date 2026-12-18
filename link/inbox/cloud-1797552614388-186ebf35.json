@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import sqlite3,json;db=sqlite3.connect('C:/Users/thoma/.omniroute/storage.sqlite');rows=db.execute('select id,name,key_prefix,machine_id,revoked_at,expires_at,is_active,scopes,allowed_models,source from api_keys').fetchall();print(json.dumps(rows,indent=2))"]}}
