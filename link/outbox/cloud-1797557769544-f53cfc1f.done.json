@@ -1,0 +1,128 @@
+{
+ "id": "cloud-1797557769544-f53cfc1f",
+ "ok": true,
+ "result": {
+  "entries": [
+   {
+    "name": "AGENT.md",
+    "dir": false,
+    "size": 22625,
+    "mtime": 1797476306035.7297
+   },
+   {
+    "name": "agents",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797557616282.2268
+   },
+   {
+    "name": "collaboration",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797557616369.2214
+   },
+   {
+    "name": "contracts",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797557616476.8042
+   },
+   {
+    "name": "coordination",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797557616482.723
+   },
+   {
+    "name": "Dockerfile.underlying-bars",
+    "dir": false,
+    "size": 451,
+    "mtime": 1797359471908.1116
+   },
+   {
+    "name": "handoffs",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797557616484.7612
+   },
+   {
+    "name": "intelligence",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797557616543.585
+   },
+   {
+    "name": "journal",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797557616563.5466
+   },
+   {
+    "name": "OPERATIONS.md",
+    "dir": false,
+    "size": 4097,
+    "mtime": 1797436439408.329
+   },
+   {
+    "name": "performance",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797557616568.1516
+   },
+   {
+    "name": "playbook.md",
+    "dir": false,
+    "size": 8305,
+    "mtime": 1797179925743.6448
+   },
+   {
+    "name": "positions",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797557616574.4714
+   },
+   {
+    "name": "README.md",
+    "dir": false,
+    "size": 2352,
+    "mtime": 1797179925738.6445
+   },
+   {
+    "name": "rehearsals",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797557616575.4802
+   },
+   {
+    "name": "research",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797557617032.7742
+   },
+   {
+    "name": "tactical-sources.txt",
+    "dir": false,
+    "size": 1980,
+    "mtime": 1797179925746.6448
+   },
+   {
+    "name": "theories",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797557617114.4626
+   },
+   {
+    "name": "tools",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797557617238.493
+   },
+   {
+    "name": "ui-collab.md",
+    "dir": false,
+    "size": 68521,
+    "mtime": 1797179925751.6445
+   }
+  ]
+ }
+}
