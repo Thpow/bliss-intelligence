@@ -464,6 +464,43 @@ function kalshiNoTakerDecisions(config){
  }
 }
 
+
+function kalshiYesTakerDecisions(config){
+ return (rows,{tradesFrom=0}={})=>{
+  const series=rows||[]
+  const output=[]
+  const positions=kalshiPositionTracker(config)
+  for(let index=0;index<series.length;index++){
+   const row=series[index]
+   const yesFair=price01(row?.fairProbability??row?.modelProbability)
+   const volatility=num(row?.volatilityPerSecond)
+   const volatilityLimit=num(config.maxVolatilityPerSecond)
+   if(yesFair===null||positions.blocked(row))continue
+   if(volatilityLimit!==null&&(volatility===null||volatility>volatilityLimit))continue
+   const noBid=price01(row?.bestNoBidCents)
+   const yesAsk=noBid===null?null:1-noBid
+   const visibleAskQuantity=num(row?.bestNoBidQuantity)
+   const contracts=num(config.contracts)
+   if(yesAsk===null||!kalshiSideEnabled(config,'yes'))continue
+   const secondsToClose=num(row?.secondsToClose)
+   const maxSecondsToClose=num(config.maxSecondsToClose)
+   const minYesPrice=num(config.minYesPrice)
+   const maxYesPrice=num(config.maxYesPrice)
+   const minPreEntryTrades30=num(config.minPreEntryTrades30)
+   const preEntryTrades30=num(row?.preEntryFlow?.horizon30?.trades)
+   const openingWindowBlocked=maxSecondsToClose!==null&&(secondsToClose===null||secondsToClose>maxSecondsToClose)
+   const priceBlocked=(minYesPrice!==null&&yesAsk<minYesPrice)||(maxYesPrice!==null&&yesAsk>=maxYesPrice)
+   const flowBlocked=minPreEntryTrades30!==null&&minPreEntryTrades30>0&&(preEntryTrades30===null||preEntryTrades30<minPreEntryTrades30)
+   const snapshotCapacityBlocked=contracts!==null&&(!Number.isFinite(visibleAskQuantity)||visibleAskQuantity+1e-9<contracts)
+   if(openingWindowBlocked||priceBlocked||flowBlocked||snapshotCapacityBlocked||yesFair-yesAsk<config.minEdge)continue
+   const selected={side:'yes',price:yesAsk,fairProbability:yesFair,edge:yesFair-yesAsk,visibleAskQuantity}
+   if(index>=Math.max(0,tradesFrom))output.push({index,at:row?.at,action:'buy-yes-taker',...selected})
+   positions.enter(row)
+  }
+  return output
+ }
+}
+
 function kalshiTakerEvaluation({decisions,config},rows,options={}){
  const stress=options.stress||{}
  const series=rows||[]
@@ -481,12 +518,13 @@ function kalshiTakerEvaluation({decisions,config},rows,options={}){
   const latencyProtectionMove=latencySeconds>0?(num(config.latencyProtectionMove)??.05):0
   const fillPrice=Math.min(.99,decision.price+adverseMove+latencyProtectionMove)
   const cost=fillPrice*config.contracts
-  const outcome=(row.settledYes===true||outcomeText==='yes')===false
+  const yesOutcome=row.settledYes===true||outcomeText==='yes'
+  const outcome=decision.side==='yes'?yesOutcome:!yesOutcome
   const payout=outcome?config.contracts:0
   const fee=kalshiExecutionFeeDollars(config,fillPrice,stress)
   const pnl=payout-cost-fee
   trades.push({at:row?.at,pnl})
-  diagnosticRows.push({at:row?.at,ticker:row?.ticker||`row-${decision.index}`,symbol:row?.symbol,secondsToClose:num(row?.secondsToClose),volatilityPerSecond:num(row?.volatilityPerSecond),capitalAtRisk:cost+fee,side:'no',marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,visibleDepthContracts:num(decision.visibleAskQuantity),modeledContracts:num(config.contracts),entryMarks:row.postEntryMarks?.no,win:outcome?1:0,pnl})
+  diagnosticRows.push({at:row?.at,ticker:row?.ticker||`row-${decision.index}`,symbol:row?.symbol,secondsToClose:num(row?.secondsToClose),volatilityPerSecond:num(row?.volatilityPerSecond),capitalAtRisk:cost+fee,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,visibleDepthContracts:num(decision.visibleAskQuantity),modeledContracts:num(config.contracts),entryMarks:row.postEntryMarks?.no,win:outcome?1:0,pnl})
  }
  const metrics=summarizeTrades(trades)
  return {...metrics,diagnostics:{...kalshiDiagnostics(diagnosticRows),...diagnostics}}
@@ -650,15 +688,27 @@ export function kalshiTakerBandAdapter(genome={}){
  const config={minEdge:.03,contracts:10,takerFeeCoefficient:.0175,maxOpenPositionsPerMarket:1,entrySides:'no',maxVolatilityPerSecond:.0001,maxSecondsToClose:840,minNoPrice:.4,maxNoPrice:.75,minPreEntryTrades30:70,latencyProtectionMove:.05,prospectiveStart:'2026-12-18T21:00:00Z',...genome}
  const decisions=kalshiNoTakerDecisions(config)
  const evaluate=(rows,options={})=>kalshiTakerEvaluation({decisions,config},rows,options)
+ const incumbentConfig={...config,entrySides:'yes',minYesPrice:.4,maxYesPrice:.75}
+ const incumbentDecisions=kalshiYesTakerDecisions(incumbentConfig)
+ const incumbent={
+  id:'kalshi-taker-yes-incumbent',
+  genome:incumbentConfig,
+  pnlUnit:USD_MODEL_UNIT,
+  evidenceGate:{...DEFAULT_EVIDENCE_GATE,minUtcDayExpectancyTStat:2},
+  prospectiveStart:config.prospectiveStart,
+  decisions:incumbentDecisions,
+  evaluate:(rows,options={})=>kalshiTakerEvaluation({decisions:incumbentDecisions,config:incumbentConfig},rows,options)
+ }
  return {
   id:'kalshi-taker-band',
   genome:config,
-  hypothesis:'inventory-capped NO-side taker edge survives in low-volatility active-tape markets when the complement-implied NO ask is inside the 40–75 cent risk/reward band, visible top-level ask liquidity covers the full modeled size, standard taker fees are charged, and adverse-fill plus bounded five-second latency-protection cost stress is applied; snapshot liquidity is not guaranteed future fill evidence, so this remains research-only pending orderbook/latency evidence',
+  hypothesis:'inventory-capped NO-side taker edge survives in low-volatility active-tape markets when the complement-implied NO ask is inside the 40–75 cent risk/reward band, visible top-level ask liquidity covers the full modeled size, standard taker fees are charged, and adverse-fill plus bounded five-second latency-protection cost stress is applied; it is compared with an analogous YES-side taker incumbent; snapshot liquidity is not guaranteed future fill evidence, so this remains research-only pending orderbook/latency evidence',
   pnlUnit:USD_MODEL_UNIT,
   evidenceGate:{...DEFAULT_EVIDENCE_GATE,minUtcDayExpectancyTStat:2},
   prospectiveStart:config.prospectiveStart,
   decisions,
-  evaluate
+  evaluate,
+  incumbent
  }
 }
 
