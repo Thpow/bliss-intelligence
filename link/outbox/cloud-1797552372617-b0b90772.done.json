@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797552372617-b0b90772",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "api-commands\napi.mjs\ncli-manifest.mjs\ncommands\ncontexts.mjs\nCONVENTIONS.md\ndata-dir.mjs\nencryption.mjs\ni18n.mjs\nio.mjs\nkey-policy.mjs\nlaunch\nlaunch-env.mjs\nlocales\nmcpClient.mjs\nmodel-preferences.mjs\nnpm-exec.mjs\noutput.mjs\npluginNpm.mjs\nplugins.mjs\nprivate-file.mjs\nprivateDataDir.mjs\nprogram.mjs\nprovider-catalog.mjs\nprovider-node-key.mjs\nprovider-store.mjs\nprovider-test.mjs\nREADME.md\nruntime\nruntime.mjs\nschemas\nscripts\nsettings-store.mjs\nspinner.mjs\nsqlite.mjs\nstarHint.mjs\ntray\ntui\ntui-components\nupdateTransaction.mjs\nutils\n",
+  "err": ""
+ }
+}
