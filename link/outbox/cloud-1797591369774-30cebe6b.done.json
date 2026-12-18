@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797591369774-30cebe6b",
+ "ok": true,
+ "result": {
+  "code": 1,
+  "out": "",
+  "err": "error: patch failed: edge-lab/strategies.mjs:143\nerror: edge-lab/strategies.mjs: patch does not apply\n"
+ }
+}
