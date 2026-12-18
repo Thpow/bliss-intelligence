@@ -69,3 +69,8 @@ An exact rerun reuses the prior sealed entries instead of appending semantic dup
 `coach.mjs` implements the M3.7 first increment. It mines closed journal round trips by `underlying + strategy`, chooses the worst sufficiently evidenced negative-expectancy setup first (otherwise the strongest setup for validation), and creates a deterministic weekly `coach_<hash>` proposal. The proposal always tightens or conservatively validates entries; it is never auto-applied.
 
 When `runtime/edge-lab/<adapter>.json` exists, the server tests the proposal through the normal Edge Lab harness and writes the usual sealed/cited verdict note. Missing adapter data returns `missing-dataset`; rows must also carry the proposal's `underlying` and `strategy` (or exact `setup`), otherwise the run returns `missing-setup-dataset`. Both states write no verdict rather than fabricating evidence or mixing unrelated trades. `GET /coach` reports the weekly state, `POST /coach/run` forces a manual run, and the Strata coach panel displays the tested experiment alongside the retrospective coach review.
+
+
+### Kalshi fee truth
+
+The live Kalshi candidate uses the public series fee schedule in the base case: `KXBTC15M` is plain `quadratic`, so resting maker fills currently pay no exchange trading fee. The harness still measures a `maker-fee` stress at the standard quadratic maker coefficient `0.0175`, rounded up per execution to whole cents. A positive base result alone is therefore not enough; the maker-fee stress is the conservative economics check.

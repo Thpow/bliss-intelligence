@@ -12,14 +12,14 @@ test('kalshi candidate trades both underpriced sides and compares against yes-on
  assert.deepEqual(decisions.map(row=>row.side),['yes','no'])
  const metrics=adapter.evaluate(rows)
  assert.equal(metrics.trades,2)
- assert.equal(metrics.netPnl,11.8)
+ assert.equal(metrics.netPnl,12)
  assert.equal(metrics.diagnostics.yesTrades,1)
  assert.equal(metrics.diagnostics.noTrades,1)
- assert.equal(metrics.diagnostics.yesNetPnl,5.9)
- assert.equal(metrics.diagnostics.noNetPnl,5.9)
+ assert.equal(metrics.diagnostics.yesNetPnl,6)
+ assert.equal(metrics.diagnostics.noNetPnl,6)
  const incumbentMetrics=adapter.incumbent.evaluate(rows)
  assert.equal(incumbentMetrics.trades,1)
- assert.equal(incumbentMetrics.netPnl,5.9)
+ assert.equal(incumbentMetrics.netPnl,6)
  assert.ok(metrics.netPnl>incumbentMetrics.netPnl)
 })
 
@@ -37,4 +37,13 @@ test('default kalshi candidate is NO-side only because YES calibration is advers
  ]
  const adapter=kalshiMakerAdapter()
  assert.deepEqual(adapter.decisions(rows).map(row=>row.side),['no'])
+})
+
+
+test('base kalshi maker economics use zero plain-quadratic maker fee while stress applies rounded quadratic fees',()=>{
+ const rows=[{at:'2026-01-01T00:00:00Z',ticker:'Y',yesPrice:.4,fairProbability:.72,settledYes:true}]
+ const adapter=kalshiMakerAdapter({entrySides:'yes'})
+ assert.equal(adapter.evaluate(rows).netPnl,6)
+ const stressed=adapter.evaluate(rows,{stress:{makerFeeCoefficient:.0175}})
+ assert.equal(stressed.netPnl,5.95)
 })
