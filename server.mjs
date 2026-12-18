@@ -116,6 +116,53 @@ function edgeLabProofRows(){
   return {id:gate,file:`corpus/${entry.id}`,schema:`edge-lab-verdict/${adapter}/v1`,generatedAt:entry.at||null,pass:undefined,passed:undefined,total:undefined,status:'observed',highlights:[`${adapter} ${verdict}`,...metrics,'sealed corpus proof'].slice(0,6),noteCount:0,limitationCount:0}
  })
 }
+function documentedProofRows(){
+ const rows=[]
+ if(existsSync('docs/grader-eval.json')){
+  try{
+   const data=read('docs/grader-eval.json')
+   const providers=Array.isArray(data.providers)?data.providers:[]
+   const maxOffTask=providers.reduce((maximum,provider)=>Math.max(maximum,Number(provider.offTaskRate)||0),0)
+   const complete=providers.length>0&&providers.every(provider=>provider.count===data.frozenEvalCount)
+   const pass=data.frozenEvalCount===20&&complete&&maxOffTask<.05
+   rows.push({
+    id:'M3.6',file:'docs/grader-eval.json',schema:'grader-eval/frozen20/v1',generatedAt:data.generatedAt||null,
+    pass,passed:pass?1:0,total:1,status:pass?'passing':'failing',
+    highlights:[`${data.frozenEvalCount||0} frozen briefs`,...providers.map(provider=>`${provider.provider} median ${provider.medianScore}/10 · ${Math.round((Number(provider.offTaskRate)||0)*1000)/10}% off-task`),`off-task ceiling ${Math.round(maxOffTask*1000)/10}%`].slice(0,6),
+    noteCount:0,limitationCount:0
+   })
+  }catch(error){
+   rows.push({id:'M3.6',file:'docs/grader-eval.json',schema:'grader-eval/frozen20/v1',generatedAt:null,status:'unreadable',highlights:['artifact unreadable'],noteCount:0,limitationCount:0})
+  }
+ }
+ const performanceDir='docs/evidence/m4-7'
+ if(existsSync(performanceDir)){
+  try{
+   const files=readdirSync(performanceDir).filter(name=>name.endsWith('.json')).sort()
+   const artifacts=files.map(file=>({file,data:read(`${performanceDir}/${file}`)}))
+   const runs=artifacts.filter(({file})=>file.startsWith('nebula-'))
+   const host=artifacts.find(({file})=>file.startsWith('windows-host-profile'))?.data||{}
+   const fpsPassCount=runs.filter(({data})=>data.pass60fps===true).length
+   const reduced=runs.find(({data})=>data.reducedMotion===true)?.data
+   const reducedRespected=reduced?.reducedMotionEvidence?.animationsDisabled===true
+   const objectivePassed=fpsPassCount+(reducedRespected?1:0)
+   const objectiveTotal=runs.length+(reduced?1:0)
+   const objectiveClean=runs.length>0&&objectivePassed===objectiveTotal
+   const labels=runs.map(({file,data})=>`${file.includes('cpu4')?'cpu4':file.includes('reduced')?'reduced':'headed'} ${Number(data.fps).toFixed(2)}fps`)
+   const processor=host.processor?.name?host.processor.name.replace('AMD ',''):'unknown host'
+   const gpu=host.gpu?.name?host.gpu.name.replace('AMD Radeon ',''):'GPU unknown'
+   rows.push({
+    id:'M4.7',file:performanceDir,schema:'visual-performance/nebula/v1',generatedAt:runs.map(({data})=>data.generatedAt).filter(Boolean).sort().at(-1)||host.generatedAt||null,
+    pass:objectiveClean?undefined:false,passed:objectivePassed,total:objectiveTotal,status:objectiveClean?'observed':'failing',
+    highlights:[`${objectivePassed}/${objectiveTotal} performance facts`,...labels.slice(0,3),`${runs[0]?.data.points||0} points · reduced animations ${reducedRespected?'disabled':'not proven'}`,`${processor} · ${gpu} proxy — not literal mid-laptop proof`].slice(0,6),
+    noteCount:0,limitationCount:1
+   })
+  }catch(error){
+   rows.push({id:'M4.7',file:performanceDir,schema:'visual-performance/nebula/v1',generatedAt:null,status:'unreadable',highlights:['artifact unreadable'],noteCount:0,limitationCount:0})
+  }
+ }
+ return rows
+}
 function planEvidenceReport(){
  const rows=[]
  for(const file of readdirSync('runtime').filter(name=>/^m\d+-.*\.json$/.test(name)).sort()){
@@ -162,6 +209,7 @@ function planEvidenceReport(){
  const recorderProof=mooneyRecorderProofRow()
  if(recorderProof)rows.push(recorderProof)
  rows.push(...edgeLabProofRows())
+ rows.push(...documentedProofRows())
  const schemaGroups=new Map()
  for(const row of rows){
   if(!row.schema||row.schema==='unschemaed local evidence'||!row.generatedAt)continue
