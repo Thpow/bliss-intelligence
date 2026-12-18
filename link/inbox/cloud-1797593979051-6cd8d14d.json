@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["git", "-C", "C:/Users/thoma/Documents/wolc/meridian", "log", "--oneline", "bliss/main..HEAD", "-5"]}}
