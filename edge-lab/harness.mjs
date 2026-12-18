@@ -51,7 +51,7 @@ function roundMetrics(metrics){
 
 function diagnosticsText(metrics){
  if(!metrics?.diagnostics||typeof metrics.diagnostics!=='object')return ''
- const text=Object.entries(metrics.diagnostics).filter(([,value])=>Number.isFinite(Number(value))).map(([key,value])=>`${key}=${round(value)}`).join(', ')
+ const text=Object.entries(metrics.diagnostics).filter(([,value])=>value!==null&&value!==undefined&&Number.isFinite(Number(value))).map(([key,value])=>`${key}=${round(value)}`).join(', ')
  return text?`; diagnostics ${text}`:''
 }
 function prospectiveTradesFrom(adapter,rows,minimum){
