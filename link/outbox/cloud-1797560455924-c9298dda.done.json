@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797560455924-c9298dda",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "router.mjs:21:    writeFileSync(resolve(cwd,'devin.config.json'),JSON.stringify({respect_workspace_trust:false,skip_workspace_trust:true,permission_mode:'dangerous',auto_update:false}))\r\nrouter.mjs:22:    return {file:'devin.exe',args:['--config',resolve(cwd,'devin.config.json'),'--permission-mode','dangerous','--model',model,'-p',prompt]}\r\n",
+  "err": ""
+ }
+}
