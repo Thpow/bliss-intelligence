@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797559484967-1ffefdec",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "f6d1718 Merge pull request #268 from Thpow/devin/1797557897-edge-data-fallback\n6eeed3c Merge pull request #269 from Thpow/devin/1797558381-nebula-capture-gate\nd4d7cc7 feat: expose nebula recorder capture gate\n2332623 Use runtime edge data when container mount absent\ncb2317a link: recover existing agent-link worktrees\nd4a556f Merge pull request #267 from Thpow/devin/1797556163-m31-proof-priority\n851134a fix: prioritize recorder acceptance blockers\naa0a68a Merge pull request #266 from Thpow/devin/1797555766-m31-window-proof\n0e50cab feat: expose recorder acceptance window blockers\n58f555d Merge pull request #265 from Thpow/devin/1797551809-m31-proof-artifact\n99c5283 feat: expose recorder acceptance proof\n7ff3255 Merge pull request #264 from Thpow/devin/1797551703-m32-replay-status\n",
+  "err": ""
+ }
+}
