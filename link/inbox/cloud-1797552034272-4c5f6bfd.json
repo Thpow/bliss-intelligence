@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["node", "-e", "const fs=require('fs');for(const f of['C:/Users/thoma/.omniroute/.env','C:/Users/thoma/AppData/Roaming/npm/node_modules/omniroute/.env']){try{console.log(f,fs.readFileSync(f,'utf8').split(/\\r?\\n/).map(x=>x.split('=')[0]).filter(x=>x&&!x.startsWith('#')).join(','))}catch(e){console.log(f,'missing')}}"]}}
