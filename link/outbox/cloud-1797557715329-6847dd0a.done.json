@@ -1,0 +1,44 @@
+{
+ "id": "cloud-1797557715329-6847dd0a",
+ "ok": true,
+ "result": {
+  "entries": [
+   {
+    "name": "encrypted",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797557599334.7422
+   },
+   {
+    "name": "manifest-20261218T013251Z.json",
+    "dir": false,
+    "size": 1581,
+    "mtime": 1797557599341.1184
+   },
+   {
+    "name": "restore-report.json",
+    "dir": false,
+    "size": 552,
+    "mtime": 1797557617261.6938
+   },
+   {
+    "name": "trading-desk-artifacts",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797557617252.1985
+   },
+   {
+    "name": "trading-desk-artifacts-20261218T013251Z.tar.gz",
+    "dir": false,
+    "size": 25753739,
+    "mtime": 1797557599404.7903
+   },
+   {
+    "name": "wwv-cloud-20261218T013251Z.dump",
+    "dir": false,
+    "size": 2282346,
+    "mtime": 1797557599442.4495
+   }
+  ]
+ }
+}
