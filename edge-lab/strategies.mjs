@@ -84,6 +84,14 @@ function tStat(values){
  return deviation>0?avg/(deviation/Math.sqrt(count.length)):null
 }
 
+function percentile(values,ratio){
+ const ordered=(values||[]).filter(value=>Number.isFinite(value)).sort((a,b)=>a-b)
+ if(!ordered.length)return null
+ const index=Math.min(ordered.length-1,Math.max(0,(ordered.length-1)*ratio))
+ const lower=Math.floor(index),upper=Math.ceil(index)
+ return ordered[lower]+(ordered[upper]-ordered[lower])*(index-lower)
+}
+
 function kalshiDiagnostics(diagnosticRows,uniqueKeyPrefix='row'){
  const mean=(rows,key)=>rows.length?rows.reduce((sum,row)=>sum+row[key],0)/rows.length:0
  const uniqueMarkets=new Map()
@@ -129,6 +137,13 @@ function kalshiDiagnostics(diagnosticRows,uniqueKeyPrefix='row'){
  base.flatUtcDays=dayNets.filter(net=>Math.abs(net)<=1e-9).length
  base.worstUtcDayNet=dayNets.length?Math.min(...dayNets):0
  base.bestUtcDayNet=dayNets.length?Math.max(...dayNets):0
+ const depthValues=diagnosticRows.map(row=>row.visibleDepthContracts).filter(value=>Number.isFinite(value))
+ base.depthMeasuredTrades=depthValues.length
+ base.depthBelowModeledContracts=diagnosticRows.filter(row=>Number.isFinite(row.visibleDepthContracts)&&Number.isFinite(row.modeledContracts)&&row.visibleDepthContracts<row.modeledContracts).length
+ base.depthMinContracts=depthValues.length?Math.min(...depthValues):0
+ base.depthP10Contracts=percentile(depthValues,.1)
+ base.depthMedianContracts=percentile(depthValues,.5)
+ base.depthMeanContracts=depthValues.length?depthValues.reduce((sum,value)=>sum+value,0)/depthValues.length:0
  const exposureEvents=[]
  for(const row of diagnosticRows){
   const start=Date.parse(row?.at)
@@ -207,7 +222,7 @@ function kalshiEvaluation({decisions,config},rows,options={}){
   const fee=kalshiExecutionFeeDollars(config,fillPrice,stress)
   const pnl=payout-cost-fee
   trades.push({at:row?.at,pnl})
-  diagnosticRows.push({at:row?.at,ticker:row?.ticker||`row-${decision.index}`,symbol:row?.symbol,secondsToClose:num(row?.secondsToClose),capitalAtRisk:cost+fee,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,win:outcome?1:0,pnl})
+  diagnosticRows.push({at:row?.at,ticker:row?.ticker||`row-${decision.index}`,symbol:row?.symbol,secondsToClose:num(row?.secondsToClose),capitalAtRisk:cost+fee,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,visibleDepthContracts:num(decision.side==='no'?row?.bestNoBidQuantity:row?.bestYesBidQuantity),modeledContracts:num(config.contracts),win:outcome?1:0,pnl})
  }
  const metrics=summarizeTrades(trades)
  return {...metrics,diagnostics:{...kalshiDiagnostics(diagnosticRows),...fillDiagnostics}}
