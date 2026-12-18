@@ -64,6 +64,10 @@ article+article,.stack{margin-top:18px}
 .signalcard p{margin:0 0 8px;color:#c5d5d8;font-size:13px;line-height:1.45}
 .signalcard .posture{display:block;color:var(--gold);margin-bottom:8px}
 .factorchips{display:flex;flex-wrap:wrap;gap:6px}
+.signalcard.traceable{border-color:#62d8ff88;box-shadow:0 0 18px #62d8ff12 inset}
+.tracechip{margin-top:8px;border-radius:999px;padding:5px 9px;font:9px var(--mono);letter-spacing:.1em;color:#62d8ff;background:#071c25;border-color:#24566c}
+.tracenote{display:block;margin-top:8px;color:var(--dim);font-size:9px;letter-spacing:.06em;text-transform:uppercase}
+
 .factorchips span{font:10px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:#9cc7d6;border:1px solid #263f4d;border-radius:99px;padding:3px 7px;background:#132630}
 
 @media(max-width:960px){.loopgrid{grid-template-columns:1fr}.loopstep{border-right:0;border-bottom:1px solid var(--line);min-height:0}.loopstep:not(:last-child)::after{content:''}}
