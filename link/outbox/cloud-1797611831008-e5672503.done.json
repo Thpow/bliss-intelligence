@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797611831008-e5672503",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "  \u001b[2m📋 Loaded env from C:\\Users\\thoma\\.omniroute\\.env\u001b[0m\n  \u001b[2m📋 Loaded env from C:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\.env\u001b[0m\nUsage: omniroute completion [options] [command]\n\nGenerate or install shell completion scripts\n\nOptions:\n  -h, --help         display help for command\n\nCommands:\n  zsh                Print zsh completion script\n  bash               Print bash completion script\n  fish               Print fish completion script\n  install [shell]    Install completion script globally for detected shell\n  refresh [options]  Refresh cache of combos/providers/models\n  <shell>            Print completion script for shell (bash, zsh, fish)\n  help [command]     display help for command\n",
+  "err": "  \u001b[33m⚠ STORAGE_ENCRYPTION_KEY in C:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\.env is ignored, C:\\Users\\thoma\\.omniroute\\.env set it first\u001b[0m\n"
+ }
+}
