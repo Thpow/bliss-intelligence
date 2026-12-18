@@ -74,6 +74,15 @@ export function validateMetrics(metrics){
  return {...metrics,trades:metrics.trades,netPnl:Number(metrics.netPnl),expectancy:Number(metrics.expectancy),winRate:Number(metrics.winRate),maxDrawdown:Number(metrics.maxDrawdown),profitFactor:metrics.profitFactor===null?null:Number(metrics.profitFactor)}
 }
 
+function tStat(values){
+ const count=(values||[]).filter(value=>Number.isFinite(value))
+ if(count.length<2)return null
+ const avg=count.reduce((sum,value)=>sum+value,0)/count.length
+ const variance=count.reduce((sum,value)=>sum+(value-avg)**2,0)/(count.length-1)
+ const deviation=Math.sqrt(variance)
+ return deviation>0?avg/(deviation/Math.sqrt(count.length)):null
+}
+
 function kalshiDiagnostics(diagnosticRows,uniqueKeyPrefix='row'){
  const mean=(rows,key)=>rows.length?rows.reduce((sum,row)=>sum+row[key],0)/rows.length:0
  const uniqueMarkets=new Map()
@@ -103,6 +112,7 @@ function kalshiDiagnostics(diagnosticRows,uniqueKeyPrefix='row'){
   base[`${side}WinRate`]=wins
   base[`${side}CalibrationGap`]=rows.length?mean(rows,'modelProbability')-wins:0
  }
+ base.expectancyTStat=tStat(diagnosticRows.map(row=>row.pnl))
  const byDay=new Map()
  for(const row of diagnosticRows){
   const time=Date.parse(row?.at)
@@ -111,6 +121,7 @@ function kalshiDiagnostics(diagnosticRows,uniqueKeyPrefix='row'){
   byDay.get(day).push(row)
  }
  const dayNets=[...byDay.values()].map(rows=>rows.reduce((sum,row)=>sum+row.pnl,0))
+ base.utcDayExpectancyTStat=tStat([...byDay.values()].map(rows=>rows.reduce((sum,row)=>sum+row.pnl,0)/rows.length))
  base.utcDays=dayNets.length
  base.positiveUtcDays=dayNets.filter(net=>net>1e-9).length
  base.negativeUtcDays=dayNets.filter(net=>net<-1e-9).length
