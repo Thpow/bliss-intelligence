@@ -949,7 +949,17 @@ function latestEdgeLabVerdict(adapterId){
    fillCapacityEvidenceInsufficient:diagnosticValue('fillCapacityEvidenceInsufficient')?Number(diagnosticValue('fillCapacityEvidenceInsufficient')):null,
    tapeCoverageMeasuredTrades:diagnosticValue('tapeCoverageMeasuredTrades')?Number(diagnosticValue('tapeCoverageMeasuredTrades')):null,
    tapeCoverageLowerMedian:diagnosticValue('tapeCoverageLowerMedian')?Number(diagnosticValue('tapeCoverageLowerMedian')):null,
-   tapeCoverageUpperMedian:diagnosticValue('tapeCoverageUpperMedian')?Number(diagnosticValue('tapeCoverageUpperMedian')):null
+   tapeCoverageUpperMedian:diagnosticValue('tapeCoverageUpperMedian')?Number(diagnosticValue('tapeCoverageUpperMedian')):null,
+   postLatencyEvidenceTrades:diagnosticValue('postLatencyEvidenceTrades')?Number(diagnosticValue('postLatencyEvidenceTrades')):null,
+   postLatencyMissingTrades:diagnosticValue('postLatencyMissingTrades')?Number(diagnosticValue('postLatencyMissingTrades')):null,
+   postLatencyMeasuredTrades:diagnosticValue('postLatencyMeasuredTrades')?Number(diagnosticValue('postLatencyMeasuredTrades')):null,
+   postLatencyStaleTrades:diagnosticValue('postLatencyStaleTrades')?Number(diagnosticValue('postLatencyStaleTrades')):null,
+   postLatencyMaintainedTrades:diagnosticValue('postLatencyMaintainedTrades')?Number(diagnosticValue('postLatencyMaintainedTrades')):null,
+   postLatencyWorseTrades:diagnosticValue('postLatencyWorseTrades')?Number(diagnosticValue('postLatencyWorseTrades')):null,
+   postLatencyEmptyTrades:diagnosticValue('postLatencyEmptyTrades')?Number(diagnosticValue('postLatencyEmptyTrades')):null,
+   postLatencyUnmeasuredTrades:diagnosticValue('postLatencyUnmeasuredTrades')?Number(diagnosticValue('postLatencyUnmeasuredTrades')):null,
+   postLatencyQuantityInsufficientTrades:diagnosticValue('postLatencyQuantityInsufficientTrades')?Number(diagnosticValue('postLatencyQuantityInsufficientTrades')):null,
+   postLatencyWorseMeanAdverseCents:diagnosticValue('postLatencyWorseMeanAdverseCents')?Number(diagnosticValue('postLatencyWorseMeanAdverseCents')):null
   },
   stressRuined:(stressText.match(/ruined/g)||[]).length,
   stressCount:(stressText.match(/net /g)||[]).length,

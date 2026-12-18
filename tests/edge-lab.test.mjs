@@ -605,7 +605,8 @@ test('kalshi capacity evidence requires same-price tape to cover visible queue p
 test('kalshi taker band uses complement ask capacity fees and latency protection cost',()=>{
  const adapter=kalshiTakerBandAdapter({maxSecondsToClose:null,minPreEntryTrades30:null})
  const base={
-  at:'2026-12-18T20:30:00Z',ticker:'TAKER',yesPrice:.4,bestYesBidCents:50,bestYesBidQuantity:25,bestNoBidCents:48,bestNoBidQuantity:25,fairProbability:.4,volatilityPerSecond:.00005,secondsToClose:600,settledYes:false
+  at:'2026-12-18T20:30:00Z',ticker:'TAKER',yesPrice:.4,bestYesBidCents:50,bestYesBidQuantity:25,bestNoBidCents:48,bestNoBidQuantity:25,fairProbability:.4,volatilityPerSecond:.00005,secondsToClose:600,settledYes:false,
+  postLatencyLiquidity:{buyNo:{state:'maintained-or-better',observedAfterSeconds:5.1,referenceBidCents:50,referenceQuantity:25,bestBidCents:51,bestBidQuantity:22,quantityAtOrAboveReference:29},buyYes:{state:'worse',observedAfterSeconds:5.1,referenceBidCents:48,referenceQuantity:25,bestBidCents:46,bestBidQuantity:20,quantityAtOrAboveReference:0}}
  }
  const result=adapter.evaluate([base])
  assert.equal(result.trades,1)
@@ -624,6 +625,16 @@ test('kalshi taker band uses complement ask capacity fees and latency protection
  assert.ok(yesWin.netPnl>4.5)
  assert.equal(adapter.incumbent.evaluate([{...base,fairProbability:.62,settledYes:false}]).netPnl<0,true)
  assert.equal(adapter.incumbent.evaluate([{...base,fairProbability:.62,bestNoBidQuantity:9.99}]).trades,0)
+ assert.equal(result.diagnostics.postLatencyEvidenceTrades,1)
+ assert.equal(result.diagnostics.postLatencyMeasuredTrades,1)
+ assert.equal(result.diagnostics.postLatencyMaintainedTrades,1)
+ assert.equal(result.diagnostics.postLatencyQuantityInsufficientTrades,0)
+ assert.equal(adapter.evaluate([{...base,postLatencyLiquidity:null}]).diagnostics.postLatencyMissingTrades,1)
+ const worse=adapter.evaluate([{...base,postLatencyLiquidity:{buyNo:{state:'worse',observedAfterSeconds:30,referenceBidCents:50,bestBidCents:47,quantityAtOrAboveReference:3}}}])
+ assert.equal(worse.diagnostics.postLatencyWorseTrades,1)
+ assert.equal(worse.diagnostics.postLatencyWorseMeanAdverseCents,3)
+ assert.equal(worse.diagnostics.postLatencyStaleTrades,1)
+ assert.equal(worse.diagnostics.postLatencyQuantityInsufficientTrades,1)
  assert.equal(adapter.prospectiveStart,'2026-12-18T21:00:00Z')
 })
 
