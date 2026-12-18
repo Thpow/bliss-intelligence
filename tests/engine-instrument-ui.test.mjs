@@ -14,3 +14,13 @@ test('each profit center has a routable five-second instrument screen',()=>{
  const css=readFileSync('style.css','utf8')
  for(const needle of ['.engineinstrument','.instrumenthero','.instrumentdial','.instrumentfacts','.instrumentflow','.instrumentbeam','.instrumentcolumns','@media(max-width:620px)','radial-gradient(circle,#071119 58%,transparent 59%),conic-gradient','-webkit-line-clamp:2'])assert.ok(css.includes(needle),needle)
 })
+
+
+test('profit center cards precede supporting engines panels for the one-look promise',()=>{
+ const app=readFileSync('app.js','utf8')
+ const viewStart=app.indexOf('return `<article class="enginesview"')
+ assert.ok(viewStart>=0)
+ const grid=app.indexOf('<div class="enginegrid">',viewStart)
+ const sas=app.indexOf('${sasTruthStrip',viewStart)
+ assert.ok(grid>=0&&sas>grid,'engine grid must precede supporting panels')
+})

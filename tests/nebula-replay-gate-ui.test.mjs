@@ -12,3 +12,10 @@ test('nebula exposes the authoritative kalshi replay verdict beside the capture 
  const css=readFileSync('style.css','utf8')
  for(const needle of ['.nebulaedge','.nebulaedge.fail','.nebulaedge.watch','@media(max-width:620px)'])assert.ok(css.includes(needle),needle)
 })
+
+
+test('mobile nebula summary uses a fully visible two-column grid',()=>{
+ const css=readFileSync('style.css','utf8')
+ assert.ok(css.includes('.nebulasummary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible'))
+ assert.ok(css.includes('.nebulasummary b{font-size:17px;overflow-wrap:anywhere}'))
+})
