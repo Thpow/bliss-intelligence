@@ -286,7 +286,7 @@ export function kalshiMakerAdapter(genome={}){
   genome:config,
   hypothesis:'inventory-capped NO-side maker underpricing edge survives conservative trade-through fill eligibility, the stress scenario where maker fees are charged, and adverse-fill stress better than the yes-only incumbent because YES-side model probabilities are systematically overestimated',
   pnlUnit:USD_MODEL_UNIT,
-  evidenceGate:DEFAULT_EVIDENCE_GATE,
+  evidenceGate:{...DEFAULT_EVIDENCE_GATE,minUtcDayExpectancyTStat:2},
   decisions,
   evaluate,
   incumbent:{
