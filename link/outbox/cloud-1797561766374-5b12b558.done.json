@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797561766374-5b12b558",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js true\nC:/Users/thoma/AppData/Roaming/npm/node_modules/npm/bin/npm-cli.js false\n",
+  "err": ""
+ }
+}
