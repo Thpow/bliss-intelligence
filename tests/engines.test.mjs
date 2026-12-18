@@ -16,7 +16,7 @@ test('engine cockpits expose health and gate progress per profit center',()=>{
   strata:{summary:{count:12,meanR:-.07}},
   nebula:{summary:{pointCount:42,realizedPnlUsd:-3.65},edgeVerdict:{verdict:'rejected',oosTrades:1466,evidenceGate:{status:'insufficient',trades:1466,minTrades:30,days:3,minDays:10}}},
   deskSnapshot:{openCount:2,openPnlPct:36.2},
-  recorder:{generatedAt:Date.now()/1000-10,compressedBytes:2400000,counts:{book:600,error:2},gapCount:1},
+  recorder:{generatedAt:Date.now()/1000-10,compressedBytes:2400000,counts:{book:600,error:2},gapCount:1,acceptanceWindow:{captureCriticalErrorCount:2,maintenanceErrorCount:1,heartbeatGapCount:1,bookGapCount:2,spotGapCount:4}},
   atlasAlerts:{precision:[{type:'sec-late-filing',alerts:8,truePositive:4,falsePositive:1,unclear:0,unlabeled:2,precision:.8},{type:'grid-power',alerts:4,truePositive:1,falsePositive:1,unclear:0,unlabeled:2,precision:.5}]}
  })
  assert.equal(rows.length,5)
@@ -36,7 +36,7 @@ test('engine cockpits expose health and gate progress per profit center',()=>{
  assert.match(pc2.next,/weakest detector/)
  assert.ok(pc2.progress>0&&pc2.progress<1)
  const pc4=rows.find(row=>row.centerId==='PC4')
- assert.equal(pc4.metric,'42 fills · 600 books · 2.4 MB · 2 errors · 1 capture gaps · M3.2 rejected')
+ assert.equal(pc4.metric,'42 fills · 600 books · 2.4 MB · 2 critical · 1 maint errors · 7 capture gaps (30d) · M3.2 rejected')
  assert.match(pc4.next,/M3.2 replay rejected/)
  assert.match(pc4.next,/1466\/30 trades · 3\/10 independent UTC days/)
  assert.equal(pc4.replayVerdict.verdict,'rejected')

@@ -65,7 +65,14 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
    activity=clamp(count/40+books/500)
    progress=clamp((count/40)*.25+(pnl>0?.15:0)+(books?0.15:0)+(recorderFresh?.1:0)+replayScore+outletGate*.05)
    const replayLabel=replay?.verdict?` · M3.2 ${replay.verdict}`:' · M3.2 unobserved'
-   metric=books?`${count} fills · ${books.toLocaleString()} books · ${(Number(recorder.compressedBytes||0)/1e6).toFixed(1)} MB · ${errors} errors · ${gaps} capture gaps${replayLabel}`:`${count} fills · realized ${money(pnl)} USD${replayLabel}`
+   const acceptanceWindow=recorder.acceptanceWindow&&typeof recorder.acceptanceWindow==='object'?recorder.acceptanceWindow:null
+   const windowGapParts=acceptanceWindow?['heartbeatGapCount','bookGapCount','spotGapCount'].map(key=>Number(acceptanceWindow[key])).filter(Number.isFinite):[]
+   const captureGaps=windowGapParts.length===3?windowGapParts.reduce((sum,value)=>sum+value,0):gaps
+   const criticalErrors=acceptanceWindow&&Number.isFinite(Number(acceptanceWindow.captureCriticalErrorCount))?Number(acceptanceWindow.captureCriticalErrorCount):errors
+   const maintenanceErrors=acceptanceWindow&&Number.isFinite(Number(acceptanceWindow.maintenanceErrorCount))?Number(acceptanceWindow.maintenanceErrorCount):null
+   const errorTruth=maintenanceErrors===null?`${errors} errors`:`${criticalErrors} critical · ${maintenanceErrors} maint errors`
+   const gapTruth=acceptanceWindow?`${captureGaps} capture gaps (30d)`:`${gaps} heartbeat/book capture gaps`
+   metric=books?`${count} fills · ${books.toLocaleString()} books · ${(Number(recorder.compressedBytes||0)/1e6).toFixed(1)} MB · ${errorTruth} · ${gapTruth}${replayLabel}`:`${count} fills · realized ${money(pnl)} USD${replayLabel}`
    const evidence=replay?.evidenceGate||{}
    const evidenceText=evidence.status==='insufficient'?` Evidence gate ${evidence.trades??replay.oosTrades??'—'}/${evidence.minTrades??30} trades · ${evidence.days??'—'}/${evidence.minDays??10} independent UTC days.`:''
    next=replay?.verdict==='rejected'?`M3.2 replay rejected; continue recorder capture and model research, with no promotion or execution authority.${evidenceText}`:replay?.verdict==='insufficient-evidence'?`M3.2 positive evidence is not yet sufficient; continue independent-day capture before any acceptance interpretation.${evidenceText}`:replay?.verdict==='research-accepted'?'M3.2 replay is research-accepted only; M3.1 clean-capture completion and operator review still gate any promotion.':count?'Collect more independent 15m windows before any promotion.':books?`Recorder is ${recorderFresh?'fresh':'stale'}${recorderAgeText}; keep the 30-day continuous capture soaking before replay acceptance.`:'Start the recorder/paper replay to produce maker evidence.'
