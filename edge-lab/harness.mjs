@@ -24,11 +24,17 @@ function evidenceGateResult(adapter,outOfSampleRows,oosMetrics){
  const configured=adapter?.evidenceGate||adapter?.genome?.evidenceGate||DEFAULT_EVIDENCE_GATE
  const minTrades=Number.isFinite(Number(configured.minOutOfSampleTrades))?Number(configured.minOutOfSampleTrades):0
  const minDays=Number.isFinite(Number(configured.minOutOfSampleDays))?Number(configured.minOutOfSampleDays):0
- const days=distinctUtcDays(outOfSampleRows)
+ const minDayTStat=Number.isFinite(Number(configured.minUtcDayExpectancyTStat))?Number(configured.minUtcDayExpectancyTStat):null
+ const diagnosticDays=Number(oosMetrics?.diagnostics?.utcDays)
+ const days=Number.isFinite(diagnosticDays)?diagnosticDays:distinctUtcDays(outOfSampleRows)
  const reasons=[]
  if(oosMetrics.trades<minTrades)reasons.push(`out-of-sample trades ${oosMetrics.trades} below minimum ${minTrades}`)
- if(days<minDays)reasons.push(`out-of-sample independent UTC days ${days} below minimum ${minDays}`)
- return {status:reasons.length?'insufficient':'satisfied',minOutOfSampleTrades:minTrades||null,minOutOfSampleDays:minDays||null,outOfSampleTrades:oosMetrics.trades,outOfSampleDays:days,reasons}
+ if(days<minDays)reasons.push(`out-of-sample independent UTC days with realized trades ${days} below minimum ${minDays}`)
+ if(minDayTStat!==null){
+  const dayTStat=Number(oosMetrics?.diagnostics?.utcDayExpectancyTStat)
+  if(!Number.isFinite(dayTStat)||dayTStat<minDayTStat)reasons.push(`UTC-day expectancy t-stat ${Number.isFinite(dayTStat)?round(dayTStat):'unmeasured'} below minimum ${minDayTStat}`)
+ }
+ return {status:reasons.length?'insufficient':'satisfied',minOutOfSampleTrades:minTrades||null,minOutOfSampleDays:minDays||null,minUtcDayExpectancyTStat:minDayTStat,outOfSampleTrades:oosMetrics.trades,outOfSampleDays:days,reasons}
 }
 
 function windowOf(rows){

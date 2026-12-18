@@ -75,7 +75,7 @@ test('three adapters pass the same harness and write cited living-note verdicts'
    yesPrice:.8,
    bestNoBidCents:40,
    fairProbability:.28,
-   settledYes:false
+   settledYes:index%10===9
   }))
   const options=Array.from({length:90},(_,index)=>({
    at:new Date(Date.UTC(2026,0,1+index)).toISOString(),
@@ -479,6 +479,39 @@ test('small positive samples are insufficient evidence rather than research vali
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 
+
+
+test('kalshi evidence gate counts realized trade days and requires day-level statistical significance',()=>{
+ const dir=tempdir()
+ try{
+  const rows=[]
+  for(let index=0;index<40;index++)rows.push({
+   at:new Date(Date.UTC(2026,0,1+index)).toISOString(),
+   ticker:`T${index}`,
+   yesPrice:.8,
+   bestNoBidCents:40,
+   fairProbability:.28,
+   settledYes:false,
+   secondsToClose:600
+  })
+  // Continuous input rows span many days, but realized trades stop after day 20.
+  for(let index=40;index<80;index++)rows.push({
+   at:new Date(Date.UTC(2026,0,1+index)).toISOString(),
+   ticker:`U${index}`,
+   yesPrice:.8,
+   bestNoBidCents:60,
+   fairProbability:.8,
+   settledYes:true,
+   secondsToClose:600
+  })
+  const adapter=kalshiMakerAdapter()
+  const result=runEdgeLab({strategies:[adapter],datasets:{'kalshi-maker':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'day-truth-run',trainFraction:.25})
+  const verdict=result.results[0]
+  assert.equal(verdict.evidenceGate.outOfSampleDays,20)
+  assert.equal(verdict.evidenceGate.status,'insufficient')
+  assert.ok(verdict.evidenceGate.reasons.some(reason=>reason.includes('t-stat')))
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
 
 test('stress gates reject a positive backtest that adverse fills ruin',()=>{
  const dir=tempdir()
