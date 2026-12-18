@@ -19,6 +19,33 @@ test('ranked recall packs relevant excerpts under the token budget with citation
  assert.ok(packed.metrics.considered>0)
 })
 
+
+test('evidence-engine rejection questions retrieve the newest verdict over generic evidence noise',()=>{
+ const noiseA={...entry('noise-a','Geo entity evidence: Porto. Source earth.naturalearth-ports; location Porto; live evidence for operator inspection.','earth'),at:'2026-12-18T11:55:00.000Z'}
+ const noiseB={...entry('noise-b','This is observational evidence, not causal proof or a trading instruction.','earth'),at:'2026-12-18T11:56:00.000Z'}
+ const older={...entry('older','Edge lab verdict: rejected; adapter kalshi-maker; evidence gate insufficient after OOS replay.','edge-lab:older'),at:'2026-12-18T10:00:00.000Z'}
+ const newest={...entry('newest','Edge lab verdict: rejected; adapter kalshi-maker; evidence gate insufficient after OOS replay.','edge-lab:newest'),at:'2026-12-18T12:00:00.000Z'}
+ const packed=packRecall([noiseA,noiseB,older,newest],'What did the evidence engine reject most recently?',500)
+ assert.equal(packed.citations[0],newest.id)
+ assert.match(packed.excerpts[0].text,/Edge lab verdict: rejected/)
+ assert.ok(!packed.citations.includes(older.id),'temporal questions cite one verdict per measurement series')
+})
+
+test('query coverage beats repetition of only one term in source descriptions',()=>{
+ const description={...entry('description','Kalshi prediction markets use Kalshi entities and Kalshi source attribution for market review.','earth.kalshi-markets'),at:'2026-12-18T10:00:00.000Z'}
+ const verdict={...entry('verdict','Edge lab verdict: rejected; adapter kalshi-maker; OOS trades 289.','edge-lab:continuous-kalshi-maker'),at:'2026-12-18T11:00:00.000Z'}
+ const packed=packRecall([description,verdict],'kalshi maker rejected',500)
+ assert.equal(packed.citations[0],verdict.id)
+})
+
+
+test('geo-intelligence questions retrieve recent earth evidence rather than source descriptions',()=>{
+ const description={...entry('geo-description','BBC World News is an active intelligence source in the Bliss geo-intelligence substrate and provides live evidence.','earth.bbc-world-news'),at:'2026-12-14T23:44:00.000Z'}
+ const entity={...entry('geo-entity','Geo entity evidence: MARIA LEGEND outbound transit. Source earth.hormuz-transit-crossings; severity 0.94. Observational evidence, not causal proof.','earth.hormuz-transit-crossings'),at:'2026-12-18T03:00:00.000Z'}
+ const packed=packRecall([description,entity],'Summarize the newest geo-intelligence evidence.',500)
+ assert.equal(packed.citations[0],entity.id)
+})
+
 test('unmatched searches return no citations',()=>{
  const entries=[entry('a','market structure note'),entry('b','agent memory note')]
  const packed=packRecall(entries,'zyxqwv unmatched term',500)
