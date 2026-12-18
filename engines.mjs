@@ -15,7 +15,7 @@ export function outletProgress(outlet){
  return clamp(status*.72+delivery*.28)
 }
 
-export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipeline={},mindstream={},strata={},nebula={},atlasAlerts={},recorder={},deskSnapshot={},edge={},now=new Date()}={}){
+export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipeline={},mindstream={},strata={},nebula={},atlasAlerts={},recorder={},deskSnapshot={},edge={},letter={},now=new Date()}={}){
  return Object.entries(ENGINE_META).map(([centerId,meta])=>{
   const linked=outlets.filter(outlet=>meta.outlets.includes(outlet.id))
   const allocation=allocationRows.filter(row=>row.centerId===centerId)
@@ -28,9 +28,13 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
   let activity=0,metric='no runtime evidence',next='Produce the first evidence artifact.',progress=outletGate,edgeTruth=null,edgeTruthDetail=null
   if(meta.key==='letter'){
    const graded=(mindstream.events||[]).filter(event=>event.role==='Research'&&String(event.eventId||'').startsWith('pulse:')&&['accepted','review'].includes(event.decision)).length
-   activity=clamp(graded/8)
-   metric=`${graded} graded pulse research events`
-   next=graded?'Review the highest-scoring research for the next letter draft.':'Run a research pulse before drafting.'
+   const researchCount=(letter.sources?.gradedResearch||[]).length
+   const digestCount=Number(letter.sources?.digestBullets||0)
+   const theoryCount=Number(letter.sources?.theoryCount||0)
+   const hasDraft=!!letter.week&&!!letter.disclaimer
+   activity=hasDraft?clamp((researchCount/3)*.5+(digestCount/5)*.25+(theoryCount/10)*.25):clamp(graded/8)
+   metric=hasDraft?`${letter.week} draft · ${researchCount} research · ${digestCount} digest · ${theoryCount} theories`:`${graded} graded pulse research events`
+   next=hasDraft?researchCount?'Review the sealed draft in Outlets; publication remains operator-gated.':'Run a graded research pulse before the next weekly draft.':graded?'Review the highest-scoring research for the next letter draft.':'Run a research pulse before drafting.'
   }else if(meta.key==='alerts'){
    const precisionRows=atlasAlerts.precision||[]
    const labeled=precisionRows.reduce((sum,row)=>sum+row.truePositive+row.falsePositive,0)
