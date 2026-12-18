@@ -1022,6 +1022,11 @@ ${task.notes||''}`
  ]
  return mission
 }
+
+function syncMasterPlanCorpusEvidence(){
+ try{return syncMasterPlanEvidence({mission:missionStatusWithLiveEvidence(),corpusDir:'runtime/corpus'})}
+ catch(error){return {added:false,error:error.message}}
+}
 function enginesData(allocationRows=allocationReport().rows){
  const db=openLedger('runtime/ledger.sqlite')
  let pnl={entries:[]},pipeline={desks:{}}
@@ -1440,5 +1445,7 @@ setTimeout(()=>runCoachCycle(),45000)
 setInterval(()=>runCoachCycle(),3600e3).unref()
 setTimeout(()=>runEdgeEvidenceCycle(),20000)
 setInterval(()=>runEdgeEvidenceCycle(),900e3).unref()
+setTimeout(()=>syncMasterPlanCorpusEvidence(),25000)
+setInterval(()=>syncMasterPlanCorpusEvidence(),300e3).unref()
 setTimeout(offHoursWake,15000)
 setInterval(offHoursWake,3600e3).unref()
