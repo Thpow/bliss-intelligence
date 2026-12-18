@@ -1,0 +1,1 @@
+{"action": "spawn", "params": {"prompt": "Read C:/Users/thoma/Documents/wolc/sas-geo-intelligence/trading-desk/tools/trigger_recheck.py and reply only whether it mentions regularMarketOpen.", "provider": "devin", "model": "auto", "timeout_ms": 120000}}
