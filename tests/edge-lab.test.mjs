@@ -91,7 +91,7 @@ test('three adapters pass the same harness and write cited living-note verdicts'
    close:100+index*1.2
   }))
   const result=runEdgeLab({
-   strategies:defaultEdgeAdapters().map(adapter=>adapter.id==='kalshi-maker'?kalshiMakerAdapter({prospectiveStart:null}):adapter),
+   strategies:defaultEdgeAdapters().map(adapter=>adapter.id==='kalshi-maker'?kalshiMakerAdapter({minNoPrice:null,maxSecondsToClose:null,minPreEntryTrades30:null,prospectiveStart:null}):adapter),
    datasets:{'kalshi-maker':kalshi,'options-spread':options,'spy-rules':spy},
    corpusDir,
    vaultDir,
@@ -394,7 +394,7 @@ test('options adapter requires an explicit long or short direction',()=>{
 
 test('kalshi adapter skips unsettled contracts instead of booking losses',()=>{
  const adapter=defaultEdgeAdapters().find(item=>item.id==='kalshi-maker')
- const row={at:'2026-01-01T00:00:00Z',yesPrice:.8,bestNoBidCents:40,fairProbability:.2,volatilityPerSecond:.00005}
+ const row={at:'2026-01-01T00:00:00Z',yesPrice:.8,bestNoBidCents:60,fairProbability:.2,volatilityPerSecond:.00005,secondsToClose:600,preEntryFlow:{horizon30:{trades:100}}}
  assert.equal(adapter.evaluate([row]).trades,0)
  assert.equal(adapter.evaluate([{...row,outcome:'no'}]).trades,1)
  assert.equal(adapter.evaluate([{...row,outcome:['yes']}]).trades,0)
@@ -403,7 +403,7 @@ test('kalshi adapter skips unsettled contracts instead of booking losses',()=>{
 test('default adapter admission decisions ignore future-row mutations',()=>{
  const adapters=defaultEdgeAdapters()
  const at=index=>`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`
- const kalshi=Array.from({length:9},(_,index)=>({at:at(index),yesPrice:.8,bestNoBidCents:40,fairProbability:.28,volatilityPerSecond:.00005,settledYes:index%2===0}))
+ const kalshi=Array.from({length:9},(_,index)=>({at:at(index),yesPrice:.8,bestNoBidCents:60,fairProbability:.2,volatilityPerSecond:.00005,secondsToClose:600,preEntryFlow:{horizon30:{trades:100}},settledYes:index%2===0}))
  const options=Array.from({length:9},(_,index)=>({at:at(index),expectedMovePct:.08,atmIvPct:.05,spreadPct:.01,returnPct:.025,direction:'long',directionalReturnPct:.025}))
  const spy=Array.from({length:12},(_,index)=>({at:at(index),close:100+index*1.3}))
  for(const [adapter,rows,tradesFrom] of [
@@ -417,7 +417,7 @@ test('admission decisions are separate from missing realized outcomes',()=>{
  const adapters=defaultEdgeAdapters()
  const kalshi=adapters.find(item=>item.id==='kalshi-maker')
  const options=adapters.find(item=>item.id==='options-spread')
- const kalshiRow={at:'2026-01-01T00:00:00Z',yesPrice:.8,bestNoBidCents:40,fairProbability:.2,volatilityPerSecond:.00005}
+ const kalshiRow={at:'2026-01-01T00:00:00Z',yesPrice:.8,bestNoBidCents:60,fairProbability:.2,volatilityPerSecond:.00005,secondsToClose:600,preEntryFlow:{horizon30:{trades:100}}}
  const optionRow={at:'2026-01-01T00:00:00Z',expectedMovePct:.08,atmIvPct:.05,spreadPct:.01,returnPct:null,direction:'long'}
  assert.equal(kalshi.decisions([kalshiRow]).length,1)
  assert.equal(kalshi.evaluate([kalshiRow]).trades,0)
@@ -504,7 +504,7 @@ test('kalshi evidence gate counts realized trade days and requires day-level sta
    settledYes:true,
    secondsToClose:600
   })
-  const adapter=kalshiMakerAdapter({prospectiveStart:null})
+  const adapter=kalshiMakerAdapter({minNoPrice:null,maxSecondsToClose:null,minPreEntryTrades30:null,prospectiveStart:null})
   const result=runEdgeLab({strategies:[adapter],datasets:{'kalshi-maker':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'day-truth-run',trainFraction:.25})
   const verdict=result.results[0]
   assert.equal(verdict.evidenceGate.outOfSampleDays,20)
@@ -519,7 +519,7 @@ test('prospective freeze excludes diagnostic-motivated formation rows from kalsh
  try{
   const rows=[]
   for(let index=0;index<8;index++)rows.push({
-   at:new Date(Date.UTC(2026,11,18,16,40+index*2)).toISOString(),
+   at:new Date(Date.UTC(2026,11,18,17,20+index*8)).toISOString(),
    ticker:`P${index}`,
    yesPrice:.8,
    bestNoBidCents:40,
@@ -527,7 +527,7 @@ test('prospective freeze excludes diagnostic-motivated formation rows from kalsh
    settledYes:false,
    secondsToClose:600
   })
-  const result=runEdgeLab({strategies:[kalshiMakerAdapter()],datasets:{'kalshi-maker':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'prospective-run',trainFraction:.25})
+  const result=runEdgeLab({strategies:[kalshiMakerAdapter({minNoPrice:null,maxSecondsToClose:null,minPreEntryTrades30:null})],datasets:{'kalshi-maker':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'prospective-run',trainFraction:.25})
   const verdict=result.results[0]
   assert.equal(verdict.prospectiveEvidence.tradesFrom,5)
   assert.equal(verdict.outOfSampleMetrics.trades,3)
@@ -552,7 +552,7 @@ test('stress gates reject a positive backtest that adverse fills ruin',()=>{
    fairProbability:.98,volatilityPerSecond:.00005,
    settledYes:index<60||index%10!==9
   }))
-  const adapter=kalshiMakerAdapter({entrySides:'both',prospectiveStart:null})
+  const adapter=kalshiMakerAdapter({minNoPrice:null,maxSecondsToClose:null,minPreEntryTrades30:null,entrySides:'both',prospectiveStart:null})
   const result=runEdgeLab({strategies:[adapter],datasets:{'kalshi-maker':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'stress-run',trainFraction:.6})
   assert.equal(result.results[0].stressMetrics.length,5)
   assert.equal(result.results[0].verdict,'rejected')

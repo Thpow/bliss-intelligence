@@ -352,7 +352,15 @@ function kalshiTwoSidedDecisions(config){
    if(yesPrice!==null&&kalshiSideEnabled(config,'yes')&&yesFair-yesPrice>=config.minEdge)candidates.push({side:'yes',price:yesPrice,fairProbability:yesFair,edge:yesFair-yesPrice})
    if(noPrice!==null&&kalshiSideEnabled(config,'no')){
     const noFair=1-yesFair
-    if(noFair-noPrice>=config.minEdge)candidates.push({side:'no',price:noPrice,fairProbability:noFair,edge:noFair-noPrice})
+    const secondsToClose=num(row?.secondsToClose)
+    const maxSecondsToClose=num(config.maxSecondsToClose)
+    const minNoPrice=num(config.minNoPrice)
+    const minPreEntryTrades30=num(config.minPreEntryTrades30)
+    const preEntryTrades30=num(row?.preEntryFlow?.horizon30?.trades)
+    const openingWindowBlocked=maxSecondsToClose!==null&&(secondsToClose===null||secondsToClose>maxSecondsToClose)
+    const priceBlocked=minNoPrice!==null&&noPrice<minNoPrice
+    const liquidityBlocked=minPreEntryTrades30!==null&&minPreEntryTrades30>0&&(preEntryTrades30===null||preEntryTrades30<minPreEntryTrades30)
+    if(!openingWindowBlocked&&!priceBlocked&&!liquidityBlocked&&noFair-noPrice>=config.minEdge)candidates.push({side:'no',price:noPrice,fairProbability:noFair,edge:noFair-noPrice})
    }
    if(!candidates.length)continue
    const selected=candidates.sort((a,b)=>b.edge-a.edge)[0]
@@ -364,14 +372,14 @@ function kalshiTwoSidedDecisions(config){
 }
 
 export function kalshiMakerAdapter(genome={}){
- const config={minEdge:.03,contracts:10,makerFeeCoefficient:0,maxOpenPositionsPerMarket:1,entrySides:'no',maxVolatilityPerSecond:.0001,prospectiveStart:'2026-12-18T16:50:00Z',...genome}
+ const config={minEdge:.03,contracts:10,makerFeeCoefficient:0,maxOpenPositionsPerMarket:1,entrySides:'no',maxVolatilityPerSecond:.0001,maxSecondsToClose:840,minNoPrice:.54,minPreEntryTrades30:70,prospectiveStart:'2026-12-18T18:00:00Z',...genome}
  const decisions=kalshiTwoSidedDecisions(config)
  const evaluate=(rows,options={})=>kalshiEvaluation({decisions,config},rows,options)
  const incumbentDecisions=kalshiYesOnlyDecisions(config)
  return {
   id:'kalshi-maker',
   genome:config,
-  hypothesis:'inventory-capped NO-side maker underpricing edge survives only in low-volatility regimes (at most one basis point per second) after conservative trade-through fill eligibility, standard maker-fee stress, and adverse-fill stress; high-volatility rows are excluded because formation evidence showed they destroy the edge',
+  hypothesis:'inventory-capped NO-side maker underpricing edge survives only in low-volatility regimes (at most one basis point per second), outside the first opening minute, with active pre-entry tape, and at NO prices of at least 54 cents after conservative trade-through fill eligibility, standard maker-fee stress, and adverse-fill stress; opening, quiet, high-volatility, and low-price rows are excluded because formation evidence associated them with weaker outcomes',
   pnlUnit:USD_MODEL_UNIT,
   evidenceGate:{...DEFAULT_EVIDENCE_GATE,minUtcDayExpectancyTStat:2},
   prospectiveStart:config.prospectiveStart,
