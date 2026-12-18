@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["node", "-e", "const fs=require('fs');const s=fs.readFileSync('C:/Users/thoma/AppData/Roaming/npm/node_modules/omniroute/bin/omniroute.mjs','utf8');let i=s.indexOf('Generate a new key and invalidate');console.log(s.slice(Math.max(0,i-3000),i+4000))"]}}
