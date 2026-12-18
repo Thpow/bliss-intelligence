@@ -110,11 +110,22 @@ function kalshiEvaluation({decisions,config},rows,options={}){
  const series=rows||[]
  const trades=[]
  const diagnosticRows=[]
+ const fillEvidencePresent=series.some(row=>row?.yesFillEvidence||row?.noFillEvidence)
+ const fillDiagnostics={fillEvidenceRows:0,fillEligibleTrades:0,fillTouchedOnly:0,fillNone:0,fillUnmeasured:0}
  for(const decision of decisions(series,options)){
   const row=series[decision.index]
   const outcomeText=typeof row?.outcome==='string'?row.outcome.toLowerCase():''
   const outcomeKnown=typeof row?.settledYes==='boolean'||['yes','no'].includes(outcomeText)
   if(!outcomeKnown)continue
+  if(fillEvidencePresent){
+   const fillState=decision.side==='no'?row?.noFillEvidence:row?.yesFillEvidence
+   if(fillState)fillDiagnostics.fillEvidenceRows++
+   if(fillState==='through')fillDiagnostics.fillEligibleTrades++
+   else if(fillState==='touched-only')fillDiagnostics.fillTouchedOnly++
+   else if(fillState==='none')fillDiagnostics.fillNone++
+   else fillDiagnostics.fillUnmeasured++
+   if(fillState!=='through')continue
+  }
   const settledYes=row.settledYes===true||outcomeText==='yes'
   const outcome=decision.side==='no'?settledYes===false:settledYes===true
   const fillPrice=Math.min(.99,decision.price+(Number(stress.kalshiAdverseMove??stress.adversePriceMove)||0))
@@ -126,7 +137,7 @@ function kalshiEvaluation({decisions,config},rows,options={}){
   diagnosticRows.push({ticker:row?.ticker||`row-${decision.index}`,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,win:outcome?1:0,pnl})
  }
  const metrics=summarizeTrades(trades)
- return {...metrics,diagnostics:kalshiDiagnostics(diagnosticRows)}
+ return {...metrics,diagnostics:{...kalshiDiagnostics(diagnosticRows),...fillDiagnostics}}
 }
 
 function kalshiYesOnlyDecisions(config){
@@ -176,7 +187,7 @@ export function kalshiMakerAdapter(genome={}){
  return {
   id:'kalshi-maker',
   genome:config,
-  hypothesis:'two-sided maker underpricing edge exceeds maker fees and adverse-fill stress better than the yes-only incumbent',
+  hypothesis:'two-sided maker underpricing edge survives conservative trade-through fill eligibility, maker fees, and adverse-fill stress better than the yes-only incumbent',
   pnlUnit:USD_MODEL_UNIT,
   evidenceGate:DEFAULT_EVIDENCE_GATE,
   decisions,
