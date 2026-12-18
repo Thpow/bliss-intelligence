@@ -39,6 +39,35 @@ function earthLayerKey(entity){
 function filteredEarthEvents(events,layer=earthLayer){
  return layer==='all'?events||[]:(events||[]).filter(entity=>earthLayerKey(entity)===layer)
 }
+function earthHitParts(hit){
+ const packed=hit?.row||hit||{}
+ const entity=packed.entity||hit?.entity||{}
+ return {entity,color:packed.color||hit?.color||'#56c9ff',x:hit?.x||0,y:hit?.y||0}
+}
+window.__updateEarthInspector=function updateEarthInspector(canvas,hit){
+ let tip=canvas.__earthInspector
+ if(!tip){
+  tip=document.createElement('div')
+  tip.className='earthtip'
+  tip.hidden=true
+  canvas.parentElement?.append(tip)
+  canvas.__earthInspector=tip
+ }
+ if(!hit){tip.hidden=true;return tip}
+ const {entity,color,x,y}=earthHitParts(hit)
+ const coords=entity.coords||[]
+ const lat=Number(coords[1]),lon=Number(coords[0])
+ const observed=entity.date?new Date(entity.date):null
+ const observedText=observed&&!Number.isNaN(observed.valueOf())?observed.toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'time unavailable'
+ tip.innerHTML=`<b>${esc(entity.title||'unnamed entity')}</b><small>${esc(entity.city||'unknown location')} · ${esc(entity.source||'unknown source')}</small><div><span>SEV<b>${esc(entity.severity??'—')}</b></span><span>THEME<b>${esc(entity.theme||'uncategorized')}</b></span><span>COORD<b>${Number.isFinite(lat)?lat.toFixed(2):'—'}, ${Number.isFinite(lon)?lon.toFixed(2):'—'}</b></span><span>OBSERVED<b>${esc(observedText)}</b></span></div><em>click to seal exact corpus evidence</em>`
+ tip.style.borderColor=color
+ tip.style.boxShadow=`0 0 24px ${color}33,inset 0 0 18px ${color}10`
+ const left=Math.max(8,Math.min(x+16,(canvas.clientWidth||320)-238))
+ const top=Math.max(8,Math.min(y-8,(canvas.clientHeight||320)-118))
+ tip.style.transform=`translate(${left}px,${top}px)`
+ tip.hidden=false
+ return tip
+}
 let earthLayer='all'
 try{earthLayer=earthLayerSpec.some(([key])=>key===localStorage.getItem('earth-layer'))?localStorage.getItem('earth-layer'):'all'}catch{}
 function expandGeoPayload(desk){
@@ -2078,6 +2107,7 @@ function paintEarth2d(canvas){
   canvas.style.cursor=drag?'grabbing':hover?'pointer':'grab'
   const probe=$('#earthprobe')
   if(probe)probe.textContent=hover?`${hover.entity.title} — ${hover.entity.city} / ${hover.entity.source} · click for corpus evidence`:`${entities.length.toLocaleString()} signed geo entities · drag the planet`
+  window.__updateEarthInspector(canvas,hover)
   requestPaint()
  }
  canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,userRotation,tilt};moved=0;setHover(hitTestEvent(e));canvas.setPointerCapture?.(e.pointerId);canvas.style.cursor='grabbing'})

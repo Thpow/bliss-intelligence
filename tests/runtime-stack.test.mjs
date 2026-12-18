@@ -240,6 +240,15 @@ test('living earth layer lens controls are interactive and truthful',()=>{
  for(const needle of ['.earthlegend button.on','pointer-events:auto','localStorage.setItem(\'earth-layer\''])assert.ok(app.includes(needle)||css.includes(needle),needle)
 })
 
+test('living earth hover inspector exposes entity provenance before corpus sealing',()=>{
+ const app=readFileSync('app.js','utf8')
+ const gl=readFileSync('globe/earthgl.js','utf8')
+ const css=readFileSync('style.css','utf8')
+ for(const needle of ['window.__updateEarthInspector','earthHitParts','click to seal exact corpus evidence','OBSERVED','COORD','entity.source'])assert.ok(app.includes(needle),needle)
+ assert.ok(gl.includes('window.__updateEarthInspector?.(canvas,hover)'))
+ for(const needle of ['.earthtip[hidden]','pointer-events:none','backdrop-filter'])assert.ok(css.includes(needle),needle)
+})
+
 import {readFileSync as readServerFile} from 'node:fs'
 test('source constellation activation uses signed wwv service routes',()=>{
  const server=readServerFile('server.mjs','utf8')
