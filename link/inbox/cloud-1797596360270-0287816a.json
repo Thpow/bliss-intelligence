@@ -1,0 +1,1 @@
+{"action": "spawn", "params": {"prompt": "Reply exactly OK", "provider": "gemini", "model": "auto", "timeout_ms": 120000}}
