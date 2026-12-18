@@ -64,9 +64,12 @@ function prospectiveTradesFrom(adapter,rows,minimum){
  return Math.max(minimum,index>=0?index:(rows||[]).length)
 }
 
-function stressInput(rows,scenario){
+function stressInput(rows,scenario,tradesFrom=0){
  const stride=Math.max(1,Number(scenario.rowStride)||1)
- return stride===1?rows:rows.filter((_,index)=>index%stride===0)
+ if(stride===1)return rows
+ const warmup=rows.slice(0,tradesFrom)
+ const stressedEvidence=rows.slice(tradesFrom).filter((_,index)=>index%stride===0)
+ return [...warmup,...stressedEvidence]
 }
 
 function assertTradesHaveDecisions(adapter,metrics,audit,context){
@@ -105,11 +108,11 @@ export function outcomeMaturityForResult(result){
  return {version:'edge-outcome-maturity-v1',train,outOfSample}
 }
 
-function evaluateStress(adapter,outOfSample,scenarios=EDGE_STRESS_SCENARIOS){
+function evaluateStress(adapter,rows,{tradesFrom=0}={},scenarios=EDGE_STRESS_SCENARIOS){
  return scenarios.map(scenario=>{
-  const input=Object.freeze(stressInput(outOfSample,scenario))
-  const causalAudit=auditNoLookahead(adapter,input,{stress:scenario.options||{}})
-  const metrics=validateMetrics(adapter.evaluate(input,{stress:scenario.options||{}}))
+  const input=Object.freeze(stressInput(rows,scenario,tradesFrom))
+  const causalAudit=auditNoLookahead(adapter,input,{stress:scenario.options||{},tradesFrom})
+  const metrics=validateMetrics(adapter.evaluate(input,{stress:scenario.options||{},tradesFrom}))
   assertTradesHaveDecisions(adapter,metrics,causalAudit,`stress ${scenario.id}`)
   return {id:scenario.id,description:scenario.description,metrics:roundMetrics(metrics),ruined:metrics.netPnl<0,causalAudit}
  })
@@ -336,15 +339,21 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
   assertTradesHaveDecisions(adapter,trainMetrics,trainAudit,'train evaluation')
   const oosMetrics=validateMetrics(adapter.evaluate(evaluationRows,{tradesFrom:evidenceTradesFrom}))
   assertTradesHaveDecisions(adapter,oosMetrics,outOfSampleAudit,'out-of-sample evaluation')
-  const stressMetrics=evaluateStress(adapter,outOfSampleRows)
+  const formationAudit=adapter?.prospectiveStart?auditNoLookahead(adapter,evaluationRows,{tradesFrom:trainRows.length}):null
+  const formationRawMetrics=adapter?.prospectiveStart?validateMetrics(adapter.evaluate(evaluationRows,{tradesFrom:trainRows.length})):null
+  if(formationRawMetrics)assertTradesHaveDecisions(adapter,formationRawMetrics,formationAudit,'formation out-of-sample evaluation')
+  const stressMetrics=evaluateStress(adapter,evaluationRows,{tradesFrom:evidenceTradesFrom})
   let incumbentRawMetrics=null
   let incumbentAudit=null
+  let formationIncumbentRawMetrics=null
   if(adapter.incumbent){
    incumbentAudit=auditNoLookahead(adapter.incumbent,evaluationRows,{tradesFrom:evidenceTradesFrom})
    incumbentRawMetrics=validateMetrics(adapter.incumbent.evaluate(evaluationRows,{tradesFrom:evidenceTradesFrom}))
    assertTradesHaveDecisions(adapter.incumbent,incumbentRawMetrics,incumbentAudit,'incumbent evaluation')
+   if(adapter?.prospectiveStart)formationIncumbentRawMetrics=validateMetrics(adapter.incumbent.evaluate(evaluationRows,{tradesFrom:trainRows.length}))
   }
   const incumbentMetrics=incumbentRawMetrics?roundMetrics(incumbentRawMetrics):null
+  const formationIncumbentMetrics=formationIncumbentRawMetrics?roundMetrics(formationIncumbentRawMetrics):null
   const beatsIncumbent=!incumbentRawMetrics||oosMetrics.netPnl-incumbentRawMetrics.netPnl>1e-9
   const window=windowOf(evaluationRows)
   const trainWindow=segmentWindow(trainRows)
@@ -362,8 +371,10 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
    prospectiveEvidence:adapter?.prospectiveStart?{start:adapter.prospectiveStart,tradesFrom:evidenceTradesFrom,formationRowsExcluded:Math.max(0,evidenceTradesFrom-trainRows.length)}:null,
    trainMetrics:roundMetrics(trainMetrics),
    outOfSampleMetrics:roundMetrics(oosMetrics),
+   formationOutOfSampleMetrics:formationRawMetrics?roundMetrics(formationRawMetrics):null,
    stressMetrics,
    incumbentMetrics,
+   formationIncumbentMetrics,
    beatsIncumbent,
    evidenceGate,
    causalAudit:{train:trainAudit,outOfSample:outOfSampleAudit,incumbent:incumbentAudit},
@@ -376,9 +387,10 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
   const hypothesis=result.hypothesis.replace(/\s+/g,' ')
   const stressText=stressMetrics.map(stress=>`${stress.id} net ${round(stress.metrics.netPnl)}${stress.ruined?' ruined':' survived'}`).join(', ')
   const incumbentText=incumbentMetrics?`; incumbent net ${round(incumbentMetrics.netPnl)}; beats incumbent ${beatsIncumbent}`:''
-  const evidenceText=evidenceGate.status==='insufficient'?`; evidence gate insufficient (${evidenceGate.reasons.join('; ')})`:(evidenceGate.status==='satisfied'?`; evidence gate satisfied (${evidenceGate.outOfSampleTrades} trades across ${evidenceGate.outOfSampleDays} UTC days)`:'')
   const unit=key=>adapter.pnlUnit?.[key]||'adapter-native-units'
-  const body=`Edge lab verdict: ${result.verdict}; adapter ${adapter.id}${contextText}; train window ${trainWindow.start}..${trainWindow.end} (${trainWindow.rows} rows); final OOS holdout window ${outOfSampleWindow.start}..${outOfSampleWindow.end} (${outOfSampleWindow.rows} rows); train net ${round(trainMetrics.netPnl)} ${unit('net')}, train expectancy ${round(trainMetrics.expectancy)} ${unit('expectancy')}; OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)} ${unit('net')}, expectancy ${round(oosMetrics.expectancy)} ${unit('expectancy')}, drawdown ${round(oosMetrics.maxDrawdown)} ${unit('drawdown')}; win rate ${round(oosMetrics.winRate)}, profit factor ${roundNullable(oosMetrics.profitFactor)}${diagnosticsText(oosMetrics)}; stress ${stressText}${incumbentText}${evidenceText}${result.prospectiveEvidence?`; prospective evidence starts ${result.prospectiveEvidence.start} after ${result.prospectiveEvidence.formationRowsExcluded} formation rows`:''}; window ${window.start}..${window.end}; hypothesis ${hypothesis}`
+  const formationText=result.formationOutOfSampleMetrics?`; formation OOS trades ${formationRawMetrics.trades}, net ${round(formationRawMetrics.netPnl)} ${unit('net')} (diagnostic-motivated; excluded from acceptance)${formationIncumbentMetrics?`, formation incumbent net ${round(formationIncumbentMetrics.netPnl)} ${unit('net')}`:''}`:''
+  const evidenceText=evidenceGate.status==='insufficient'?`; evidence gate insufficient (${evidenceGate.reasons.join('; ')})`:(evidenceGate.status==='satisfied'?`; evidence gate satisfied (${evidenceGate.outOfSampleTrades} trades across ${evidenceGate.outOfSampleDays} UTC days)`:'')
+  const body=`Edge lab verdict: ${result.verdict}; adapter ${adapter.id}${contextText}; train window ${trainWindow.start}..${trainWindow.end} (${trainWindow.rows} rows); final OOS holdout window ${outOfSampleWindow.start}..${outOfSampleWindow.end} (${outOfSampleWindow.rows} rows); train net ${round(trainMetrics.netPnl)} ${unit('net')}, train expectancy ${round(trainMetrics.expectancy)} ${unit('expectancy')}; OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)} ${unit('net')}, expectancy ${round(oosMetrics.expectancy)} ${unit('expectancy')}, drawdown ${round(oosMetrics.maxDrawdown)} ${unit('drawdown')}; win rate ${round(oosMetrics.winRate)}, profit factor ${roundNullable(oosMetrics.profitFactor)}${diagnosticsText(oosMetrics)}${formationText}; stress ${stressText}${incumbentText}${evidenceText}${result.prospectiveEvidence?`; prospective evidence starts ${result.prospectiveEvidence.start} after ${result.prospectiveEvidence.formationRowsExcluded} formation rows`:''}; window ${window.start}..${window.end}; hypothesis ${hypothesis}`
   const sourceRefs=[`edge-lab:${runId}`,`edge-lab-input:${inputFingerprint}`,`edge-lab-adapter:${adapter.id}`]
   if(adapter.coachProposalId)sourceRefs.push(`coach-proposal:${adapter.coachProposalId}`)
   pendingEntries.push({

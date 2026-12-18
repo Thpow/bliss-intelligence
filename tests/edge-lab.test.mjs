@@ -531,7 +531,13 @@ test('prospective freeze excludes diagnostic-motivated formation rows from kalsh
   const verdict=result.results[0]
   assert.equal(verdict.prospectiveEvidence.tradesFrom,5)
   assert.equal(verdict.outOfSampleMetrics.trades,3)
-  assert.ok(readFileSync(join(dir,'vault','Edge lab prospective-run.md'),'utf8').includes('prospective evidence starts'))
+  assert.equal(verdict.formationOutOfSampleMetrics.trades,6)
+  assert.ok(verdict.formationOutOfSampleMetrics.netPnl>verdict.outOfSampleMetrics.netPnl)
+  const note=readFileSync(join(dir,'vault','Edge lab prospective-run.md'),'utf8')
+  assert.ok(note.includes('prospective evidence starts'))
+  assert.ok(note.includes('formation OOS trades 6'))
+  assert.ok(note.includes('diagnostic-motivated; excluded from acceptance'))
+  for(const stress of verdict.stressMetrics)assert.ok(stress.metrics.trades<=3,`${stress.id} must not count formation trades`)
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 
