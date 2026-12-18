@@ -15,16 +15,22 @@ export function hexColor(value){
  return [((number>>16)&255)/255,((number>>8)&255)/255,(number&255)/255]
 }
 
+function cartesianLatLon(lat,lon){
+ const cosLat=Math.cos(lat)
+ return [cosLat*Math.sin(lon),Math.sin(lat),cosLat*Math.cos(lon)]
+}
+
 export function entityAttributeData(rows){
- const data=new Float32Array(rows.length*6)
+ const data=new Float32Array(rows.length*7)
  rows.forEach((row,index)=>{
-  const base=index*6,[r,g,b]=hexColor(row.color)
-  data[base]=row.lon
-  data[base+1]=row.lat
-  data[base+2]=r
-  data[base+3]=g
-  data[base+4]=b
-  data[base+5]=row.entity?.severity>=.8?1.45:1
+  const base=index*7,[r,g,b]=hexColor(row.color),position=cartesianLatLon(row.lat,row.lon)
+  data[base]=position[0]
+  data[base+1]=position[1]
+  data[base+2]=position[2]
+  data[base+3]=r
+  data[base+4]=g
+  data[base+5]=b
+  data[base+6]=row.entity?.severity>=.8?1.45:1
  })
  return data
 }
@@ -32,8 +38,8 @@ export function entityAttributeData(rows){
 function appendCoordinateSegment(target,first,second){
  const lonDelta=Math.abs(first[1]-second[1])
  if(lonDelta>30)return
- const a=[first[1]*Math.PI/180,first[0]*Math.PI/180],b=[second[1]*Math.PI/180,second[0]*Math.PI/180]
- target.push(a[0],a[1],b[0],b[1],b[0],b[1],a[0],a[1])
+ const a=cartesianLatLon(first[0]*Math.PI/180,first[1]*Math.PI/180),b=cartesianLatLon(second[0]*Math.PI/180,second[1]*Math.PI/180)
+ target.push(...a,...b,...b,...a)
 }
 
 function appendCoordinatePolyline(target,points){
@@ -41,11 +47,62 @@ function appendCoordinatePolyline(target,points){
 }
 
 function appendCoordinateRing(target,ring){
- const stride=ring.length>900?6:ring.length>240?3:2
+ const stride=ring.length>900?12:ring.length>240?6:4
  const sampled=[]
  for(let index=0;index<ring.length;index+=stride)sampled.push([ring[index][1],ring[index][0]])
  if(ring.length&&sampled[sampled.length-1]!==ring[ring.length-1])sampled.push([ring[ring.length-1][1],ring[ring.length-1][0]])
  appendCoordinatePolyline(target,sampled)
+}
+
+function appendRingPath(context,ring,width,height){
+ if(!ring?.length)return
+ let previous=ring[0][0]
+ ring.forEach(([rawLon,lat],index)=>{
+  let lon=rawLon
+  if(index){
+   while(lon-previous>180)lon-=360
+   while(lon-previous<-180)lon+=360
+  }
+  previous=lon
+  const x=(lon+180)/360*width
+  const y=(90-lat)/180*height
+  if(index)context.lineTo(x,y)
+  else context.moveTo(x,y)
+ })
+ context.closePath()
+}
+
+function buildLandTexture(gl,borders){
+ const width=1024,height=512
+ const source=document.createElement('canvas')
+ source.width=width;source.height=height
+ const context=source.getContext('2d')
+ context.fillStyle='#000'
+ context.fillRect(0,0,width,height)
+ context.fillStyle='#fff'
+ for(const feature of borders||[]){
+  const geometry=feature?.geometry||{}
+  const polygons=geometry.type==='Polygon'?[geometry.coordinates]:geometry.type==='MultiPolygon'?geometry.coordinates:[]
+  for(const polygon of polygons){
+   for(const shift of [-width,0,width]){
+    context.save()
+    context.translate(shift,0)
+    context.beginPath()
+    for(const ring of polygon||[])appendRingPath(context,ring,width,height)
+    context.fill('evenodd')
+    context.restore()
+   }
+  }
+ }
+ const texture=gl.createTexture()
+ gl.bindTexture(gl.TEXTURE_2D,texture)
+ gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,gl.LUMINANCE,gl.UNSIGNED_BYTE,source)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+ return texture
 }
 
 export function buildGlobeLineCoordinates({borders=[]}={}){
@@ -90,6 +147,10 @@ precision mediump float;
 uniform vec2 uResolution;
 uniform vec2 uCenter;
 uniform float uRadius;
+uniform float uRotation;
+uniform float uTiltCos;
+uniform float uTiltSin;
+uniform sampler2D uLand;
 void main(){
  vec2 uv=(gl_FragCoord.xy-uCenter)/uRadius;
  float d=length(uv);
@@ -99,40 +160,67 @@ void main(){
  if(d<=1.0){
   float limb=1.0-smoothstep(0.985,1.0,d);
   float shade=sqrt(max(0.0,1.0-d*d));
-  vec2 light=normalize(vec2(-0.48,0.72));
-  float lit=0.48+0.52*max(0.0,dot(normalize(vec3(uv,shade)),normalize(vec3(light,0.65))));
+  float tiltedY=uv.y*uTiltCos+shade*uTiltSin;
+  float tiltedZ=-uv.y*uTiltSin+shade*uTiltCos;
+  float lat=asin(clamp(tiltedY,-1.0,1.0));
+  float orientedLon=atan(uv.x,tiltedZ);
+  float lon=orientedLon-uRotation;
+  vec2 mapUv=vec2(fract((lon+3.14159265)/6.2831853),0.5-lat/3.14159265);
+  float land=smoothstep(0.18,0.72,texture2D(uLand,mapUv).r);
+  float lit=0.48+0.52*max(0.0,uv.x*-0.4435138+uv.y*0.6652707+shade*0.6005916);
   vec3 deep=vec3(0.010,0.075,0.125);
   vec3 shallow=vec3(0.055,0.245,0.335);
   vec3 ocean=mix(deep,shallow,lit)*(0.58+0.42*shade);
+  vec3 landLow=vec3(0.025,0.145,0.120);
+  vec3 landHigh=vec3(0.185,0.430,0.305);
+  vec3 terrain=mix(landLow,landHigh,lit)*(0.68+0.32*shade);
+  vec3 surface=mix(ocean,terrain,land);
   float rim=smoothstep(0.965,1.0,d);
-  ocean+=vec3(0.30,0.82,1.0)*rim*0.24;
-  color=mix(color,ocean,limb);
+  surface+=vec3(0.30,0.82,1.0)*rim*0.24;
+  color=mix(color,surface,limb);
  }
  gl_FragColor=vec4(color,1.0);
 }
 `
+const copyVertex=`
+attribute vec2 aClip;
+varying vec2 vUv;
+void main(){vUv=aClip*0.5+0.5;gl_Position=vec4(aClip,0.0,1.0);}
+`
+const copyFragment=`
+precision mediump float;
+uniform sampler2D uScene;
+uniform vec2 uCenter;
+uniform float uRadius;
+varying vec2 vUv;
+void main(){
+ vec4 scene=texture2D(uScene,vUv);
+ float d=length((gl_FragCoord.xy-uCenter)/uRadius);
+ float grain=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5;
+ float globeMask=1.0-smoothstep(0.96,1.16,d);
+ gl_FragColor=vec4(scene.rgb+grain*0.007*globeMask,scene.a);
+}
+`
 const lineVertex=`
-attribute vec4 aSegment;
-uniform float uRotation;
-uniform float uTilt;
+attribute vec3 aPoint;
+attribute vec3 aOther;
+uniform float uRotCos;
+uniform float uRotSin;
+uniform float uTiltCos;
+uniform float uTiltSin;
 uniform vec2 uCenter;
 uniform float uRadius;
 uniform vec2 uResolution;
-vec3 projected(vec2 latLon){
- float lat=latLon.y;
- float lon=latLon.x+uRotation;
- float cosLat=cos(lat);
- float sinLat=sin(lat);
- float x0=cosLat*sin(lon);
- float z0=cosLat*cos(lon);
- float y0=sinLat;
- float y=y0*cos(uTilt)-z0*sin(uTilt);
- float z=y0*sin(uTilt)+z0*cos(uTilt);
+vec3 projected(vec3 point){
+ float x0=point.x*uRotCos+point.z*uRotSin;
+ float z0=point.z*uRotCos-point.x*uRotSin;
+ float y=point.y*uTiltCos-z0*uTiltSin;
+ float z=point.y*uTiltSin+z0*uTiltCos;
  return vec3(uCenter+vec2(x0,-y)*uRadius,z);
 }
 void main(){
- vec3 self=projected(aSegment.xy);
- vec3 other=projected(aSegment.zw);
+ vec3 self=projected(aPoint);
+ vec3 other=projected(aOther);
  float visible=step(0.0,self.z)*step(0.0,other.z);
  vec2 clip=vec2(self.x/uResolution.x*2.0-1.0,1.0-self.y/uResolution.y*2.0);
  gl_Position=vec4(mix(vec2(4.0,4.0),clip,visible),0.0,1.0);
@@ -144,11 +232,13 @@ uniform vec4 uColor;
 void main(){gl_FragColor=uColor;}
 `
 const pointVertex=`
-attribute vec2 aLatLon;
+attribute vec3 aPosition;
 attribute vec3 aColor;
 attribute float aSize;
-uniform float uRotation;
-uniform float uTilt;
+uniform float uRotCos;
+uniform float uRotSin;
+uniform float uTiltCos;
+uniform float uTiltSin;
 uniform vec2 uCenter;
 uniform float uRadius;
 uniform vec2 uResolution;
@@ -157,15 +247,10 @@ varying vec3 vColor;
 varying float vVisible;
 varying float vDepth;
 void main(){
- float lat=aLatLon.y;
- float lon=aLatLon.x+uRotation;
- float cosLat=cos(lat);
- float sinLat=sin(lat);
- float x0=cosLat*sin(lon);
- float z0=cosLat*cos(lon);
- float y0=sinLat;
- float y=y0*cos(uTilt)-z0*sin(uTilt);
- float z=y0*sin(uTilt)+z0*cos(uTilt);
+ float x0=aPosition.x*uRotCos+aPosition.z*uRotSin;
+ float z0=aPosition.z*uRotCos-aPosition.x*uRotSin;
+ float y=aPosition.y*uTiltCos-z0*uTiltSin;
+ float z=aPosition.y*uTiltSin+z0*uTiltCos;
  vec2 screen=uCenter+vec2(x0,-y)*uRadius;
  vec2 clip=vec2(screen.x/uResolution.x*2.0-1.0,1.0-screen.y/uResolution.y*2.0);
  gl_Position=vec4(clip,0.0,1.0);
@@ -208,8 +293,21 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  let hoverEl=null
  let w=0,h=0,dpr=1,cx=0,cy=0,radius=1
  const sphereProgram=program(gl,sphereVertex,sphereFragment)
+ const copyProgram=program(gl,copyVertex,copyFragment)
  const lineProgram=program(gl,lineVertex,lineFragment)
  const pointProgram=program(gl,pointVertex,pointFragment)
+ for(const item of [sphereProgram,copyProgram]){
+  item.locations={}
+  for(const name of item===sphereProgram?['uResolution','uCenter','uRadius','uRotation','uTiltCos','uTiltSin','uLand']:['uScene','uCenter','uRadius'])item.locations[name]=gl.getUniformLocation(item,name)
+  item.aClip=gl.getAttribLocation(item,'aClip')
+ }
+ lineProgram.locations=Object.fromEntries(['uRotCos','uRotSin','uTiltCos','uTiltSin','uCenter','uRadius','uResolution'].map(name=>[name,gl.getUniformLocation(lineProgram,name)]))
+ lineProgram.aPoint=gl.getAttribLocation(lineProgram,'aPoint')
+ lineProgram.aOther=gl.getAttribLocation(lineProgram,'aOther')
+ pointProgram.locations=Object.fromEntries(['uRotCos','uRotSin','uTiltCos','uTiltSin','uCenter','uRadius','uResolution','uDpr'].map(name=>[name,gl.getUniformLocation(pointProgram,name)]))
+ pointProgram.aPosition=gl.getAttribLocation(pointProgram,'aPosition')
+ pointProgram.aColor=gl.getAttribLocation(pointProgram,'aColor')
+ pointProgram.aSize=gl.getAttribLocation(pointProgram,'aSize')
  const sphereBuffer=gl.createBuffer()
  gl.bindBuffer(gl.ARRAY_BUFFER,sphereBuffer)
  gl.bufferData(gl.ARRAY_BUFFER,FULLSCREEN_TRIANGLE,gl.STATIC_DRAW)
@@ -219,10 +317,17 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   gl.bindBuffer(gl.ARRAY_BUFFER,lineBuffers[key])
   gl.bufferData(gl.ARRAY_BUFFER,lineCoordinates[key],gl.STATIC_DRAW)
  }
+ const landTexture=buildLandTexture(gl,borders)
+ const sphereTarget={texture:gl.createTexture(),framebuffer:gl.createFramebuffer(),width:0,height:0,complete:true}
+ gl.bindTexture(gl.TEXTURE_2D,sphereTarget.texture)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
  const entityBuffer=gl.createBuffer()
  gl.bindBuffer(gl.ARRAY_BUFFER,entityBuffer)
  gl.bufferData(gl.ARRAY_BUFFER,entityAttributeData(entities),gl.STATIC_DRAW)
- let rotation=0,ambientRotation=0,userRotation=0,tilt=-.36,drag=null,moved=0,hover=null,dead=false,lineKey='',frame=0,ambientTimer=0,ambientPaused=false
+ let rotation=0,ambientRotation=0,userRotation=0,tilt=-.36,drag=null,moved=0,hover=null,dead=false,lineKey='',frame=0,ambientTimer=0,ambientPaused=false,renderCount=0
  let rendered=[],hitGrid=new Map(),hitGridRotation=null,hitGridTilt=null
  function resize(){
   const nextW=canvas.clientWidth||1,nextH=canvas.clientHeight||1
@@ -250,52 +355,96 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   hitGridTilt=tilt
   if(hud)hud.textContent=`${rendered.length.toLocaleString()} VISIBLE / ${entities.length.toLocaleString()} SIGNED · WEBGL`
  }
- function drawSphere(){
+ function ensureSphereTarget(){
+  const scale=.35
+  const width=Math.max(1,Math.round(canvas.width*scale)),height=Math.max(1,Math.round(canvas.height*scale))
+  if(width===sphereTarget.width&&height===sphereTarget.height)return sphereTarget.complete
+  sphereTarget.width=width;sphereTarget.height=height
+  gl.bindTexture(gl.TEXTURE_2D,sphereTarget.texture)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,sphereTarget.framebuffer)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,sphereTarget.texture,0)
+  sphereTarget.complete=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+  return sphereTarget.complete
+ }
+ function paintSphereScene(width,height){
   gl.useProgram(sphereProgram)
-  const location=gl.getAttribLocation(sphereProgram,'aClip')
+  const location=sphereProgram.aClip
   gl.bindBuffer(gl.ARRAY_BUFFER,sphereBuffer)
   enableOnlyAttributes(gl,[location])
   gl.vertexAttribPointer(location,2,gl.FLOAT,false,0,0)
-  gl.uniform2f(gl.getUniformLocation(sphereProgram,'uResolution'),canvas.width,canvas.height)
-  gl.uniform2f(gl.getUniformLocation(sphereProgram,'uCenter'),cx*dpr,(h-cy)*dpr)
-  gl.uniform1f(gl.getUniformLocation(sphereProgram,'uRadius'),radius*dpr)
+  const scale=width/canvas.width
+  gl.uniform2f(sphereProgram.locations.uResolution,width,height)
+  gl.uniform2f(sphereProgram.locations.uCenter,cx*dpr*scale,(h-cy)*dpr*scale)
+  gl.uniform1f(sphereProgram.locations.uRadius,radius*dpr*scale)
+  gl.uniform1f(sphereProgram.locations.uRotation,rotation)
+  gl.uniform1f(sphereProgram.locations.uTiltCos,Math.cos(tilt))
+  gl.uniform1f(sphereProgram.locations.uTiltSin,Math.sin(tilt))
+  gl.activeTexture(gl.TEXTURE0)
+  gl.bindTexture(gl.TEXTURE_2D,landTexture)
+  gl.uniform1i(sphereProgram.locations.uLand,0)
+  gl.disable(gl.BLEND)
+  gl.drawArrays(gl.TRIANGLES,0,6)
+ }
+ function drawSphere(){
+  if(!ensureSphereTarget()){
+   paintSphereScene(canvas.width,canvas.height)
+   return
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,sphereTarget.framebuffer)
+  gl.viewport(0,0,sphereTarget.width,sphereTarget.height)
+  paintSphereScene(sphereTarget.width,sphereTarget.height)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+  gl.viewport(0,0,canvas.width,canvas.height)
+  gl.useProgram(copyProgram)
+  const location=copyProgram.aClip
+  gl.bindBuffer(gl.ARRAY_BUFFER,sphereBuffer)
+  enableOnlyAttributes(gl,[location])
+  gl.vertexAttribPointer(location,2,gl.FLOAT,false,0,0)
+  gl.activeTexture(gl.TEXTURE0)
+  gl.bindTexture(gl.TEXTURE_2D,sphereTarget.texture)
+  gl.uniform1i(copyProgram.locations.uScene,0)
+  gl.uniform2f(copyProgram.locations.uCenter,cx*dpr,(h-cy)*dpr)
+  gl.uniform1f(copyProgram.locations.uRadius,radius*dpr)
   gl.disable(gl.BLEND)
   gl.drawArrays(gl.TRIANGLES,0,6)
  }
  function drawLines(key,color){
-  const count=lineCoordinates[key].length/4
+  const count=lineCoordinates[key].length/6
   if(!count)return
   gl.useProgram(lineProgram)
-  const location=gl.getAttribLocation(lineProgram,'aSegment')
   gl.bindBuffer(gl.ARRAY_BUFFER,lineBuffers[key])
-  enableOnlyAttributes(gl,[location])
-  gl.vertexAttribPointer(location,4,gl.FLOAT,false,0,0)
-  gl.uniform1f(gl.getUniformLocation(lineProgram,'uRotation'),rotation)
-  gl.uniform1f(gl.getUniformLocation(lineProgram,'uTilt'),tilt)
-  gl.uniform2f(gl.getUniformLocation(lineProgram,'uCenter'),cx,cy)
-  gl.uniform1f(gl.getUniformLocation(lineProgram,'uRadius'),radius)
-  gl.uniform2f(gl.getUniformLocation(lineProgram,'uResolution'),w,h)
+  enableOnlyAttributes(gl,[lineProgram.aPoint,lineProgram.aOther])
+  gl.vertexAttribPointer(lineProgram.aPoint,3,gl.FLOAT,false,24,0)
+  gl.vertexAttribPointer(lineProgram.aOther,3,gl.FLOAT,false,24,12)
+  gl.uniform1f(lineProgram.locations.uRotCos,Math.cos(rotation))
+  gl.uniform1f(lineProgram.locations.uRotSin,Math.sin(rotation))
+  gl.uniform1f(lineProgram.locations.uTiltCos,Math.cos(tilt))
+  gl.uniform1f(lineProgram.locations.uTiltSin,Math.sin(tilt))
+  gl.uniform2f(lineProgram.locations.uCenter,cx,cy)
+  gl.uniform1f(lineProgram.locations.uRadius,radius)
+  gl.uniform2f(lineProgram.locations.uResolution,w,h)
   gl.uniform4f(gl.getUniformLocation(lineProgram,'uColor'),...color)
   gl.drawArrays(gl.LINES,0,count)
  }
  function drawEntities(){
   if(!entities.length)return
   gl.useProgram(pointProgram)
-  const stride=24
-  const latLon=gl.getAttribLocation(pointProgram,'aLatLon')
-  const color=gl.getAttribLocation(pointProgram,'aColor')
-  const size=gl.getAttribLocation(pointProgram,'aSize')
+  const stride=28
   gl.bindBuffer(gl.ARRAY_BUFFER,entityBuffer)
-  enableOnlyAttributes(gl,[latLon,color,size])
-  gl.vertexAttribPointer(latLon,2,gl.FLOAT,false,stride,0)
-  gl.vertexAttribPointer(color,3,gl.FLOAT,false,stride,8)
-  gl.vertexAttribPointer(size,1,gl.FLOAT,false,stride,20)
-  gl.uniform1f(gl.getUniformLocation(pointProgram,'uRotation'),rotation)
-  gl.uniform1f(gl.getUniformLocation(pointProgram,'uTilt'),tilt)
-  gl.uniform2f(gl.getUniformLocation(pointProgram,'uCenter'),cx,cy)
-  gl.uniform1f(gl.getUniformLocation(pointProgram,'uRadius'),radius)
-  gl.uniform2f(gl.getUniformLocation(pointProgram,'uResolution'),w,h)
-  gl.uniform1f(gl.getUniformLocation(pointProgram,'uDpr'),dpr)
+  enableOnlyAttributes(gl,[pointProgram.aPosition,pointProgram.aColor,pointProgram.aSize])
+  gl.vertexAttribPointer(pointProgram.aPosition,3,gl.FLOAT,false,stride,0)
+  gl.vertexAttribPointer(pointProgram.aColor,3,gl.FLOAT,false,stride,12)
+  gl.vertexAttribPointer(pointProgram.aSize,1,gl.FLOAT,false,stride,24)
+  gl.uniform1f(pointProgram.locations.uRotCos,Math.cos(rotation))
+  gl.uniform1f(pointProgram.locations.uRotSin,Math.sin(rotation))
+  gl.uniform1f(pointProgram.locations.uTiltCos,Math.cos(tilt))
+  gl.uniform1f(pointProgram.locations.uTiltSin,Math.sin(tilt))
+  gl.uniform2f(pointProgram.locations.uCenter,cx,cy)
+  gl.uniform1f(pointProgram.locations.uRadius,radius)
+  gl.uniform2f(pointProgram.locations.uResolution,w,h)
+  gl.uniform1f(pointProgram.locations.uDpr,dpr)
   gl.blendFunc(gl.ONE,gl.ONE)
   gl.drawArrays(gl.POINTS,0,entities.length)
  }
@@ -314,14 +463,17 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
    rotation=ambientRotation+userRotation
   }else rotation=userRotation
   const key=[Math.round(rotation*10000),Math.round(tilt*10000),entities.length,w,h].join(':')
-  if(key!==lineKey){updateHits();lineKey=key}
+  if(key===lineKey)return
+  renderCount++
+  if(renderCount===1||renderCount%6===0)updateHits()
+  lineKey=key
   gl.clearColor(0.008,0.028,0.05,1)
   gl.clear(gl.COLOR_BUFFER_BIT)
   drawSphere()
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
-  drawLines('grid',[0.20,0.62,0.90,0.11])
-  drawLines('coast',[0.46,0.86,0.98,0.34])
+  drawLines('grid',[0.20,0.62,0.90,0.075])
+  drawLines('coast',[0.54,0.92,1.0,0.52])
   drawEntities()
  }
  function requestRender(){
@@ -389,7 +541,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  render()
  function ambientTick(){
   if(dead||!canvas.isConnected){dead=true;return}
-  render()
+  requestRender()
   if(!reduced)ambientTimer=setTimeout(ambientTick,80)
  }
  if(!reduced)ambientTimer=setTimeout(ambientTick,80)
@@ -405,7 +557,10 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   canvas.removeEventListener('pointerleave',onLeave)
   canvas.removeEventListener('click',onClick)
   for(const buffer of [sphereBuffer,lineBuffers.grid,lineBuffers.coast,entityBuffer])gl.deleteBuffer(buffer)
-  for(const item of [sphereProgram,lineProgram,pointProgram]){
+  gl.deleteTexture(landTexture)
+  gl.deleteTexture(sphereTarget.texture)
+  gl.deleteFramebuffer(sphereTarget.framebuffer)
+  for(const item of [sphereProgram,copyProgram,lineProgram,pointProgram]){
    for(const itemShader of item.earthShaders||[])gl.deleteShader(itemShader)
    gl.deleteProgram(item)
   }

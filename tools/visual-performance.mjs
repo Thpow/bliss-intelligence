@@ -264,6 +264,8 @@ export async function measureEarthPerformance({url='http://127.0.0.1:4317',outDi
   await cdp.send('Page.navigate',{url:targetUrl},sessionId)
   await waitFor(cdp,sessionId,'document.querySelector("#earthhud")?.textContent.includes("SIGNED")','Living Earth signed-entity globe')
   await wait(350)
+  const borderFeatures=await evaluate(cdp,sessionId,`fetch('/atlas',{headers:{'X-Meridian':'desk'}}).then(response=>response.json()).then(rows=>Array.isArray(rows)?rows.length:0).catch(()=>0)`,{awaitPromise:true})
+  if(!borderFeatures)throw Error('Living Earth performance evidence requires non-empty atlas borders; host-run servers must set SAS_BORDERS to the valid borders.geojson path')
   const before=await evaluate(cdp,sessionId,`(()=>({hud:document.querySelector('#earthhud')?.textContent||'',rendered:document.querySelector('.earthmetrics small:nth-of-type(2) b')?.textContent||'',webgl:(document.querySelector('#earthhud')?.textContent||'').includes('WEBGL')}))()`)
   const measurement=await evaluate(cdp,sessionId,frameMeasurementExpression({durationMs,canvasSelector:'#earthglobe',drag:true}),{awaitPromise:true,timeout:durationMs+10000})
   const summary=summarizeFrames(measurement)
@@ -282,6 +284,7 @@ export async function measureEarthPerformance({url='http://127.0.0.1:4317',outDi
    hardwareEvidenceScope:headed?'headed-browser-host':'headless-browser-process-not-representative-hardware',
    renderer:before?.webgl?'webgl':'canvas-2d-fallback',
    signedEntities:entityCount,
+   borderFeatures,
    interaction:'pointer-drag rotation',
    ...summary,
    meets60hzDisplayTarget:summary.fps>=58,

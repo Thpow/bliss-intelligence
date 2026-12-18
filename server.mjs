@@ -152,7 +152,7 @@ function documentedProofRows(){
    rows.push({
     id:'M4.2',file:earthPerformanceDir,schema:'visual-performance/earth/v1',generatedAt:latest,
     pass:undefined,passed:interactivePasses,total:runs.length,status:runs.length&&interactivePasses?'observed':'failing',
-    highlights:[`${interactivePasses}/${runs.length} interactive 10k drag runs`,`${Number(best.signedEntities||0).toLocaleString()} entities · ${Number(best.fps||0).toFixed(2)}fps · p95 ${Number(best.p95FrameMs||0).toFixed(1)}ms`,`${best.longFramesOver34ms??'—'} long frames · ${best.renderer||'unknown renderer'}`,`${scope}${representative?'':' — not representative hardware proof'}`].slice(0,6),
+    highlights:[`${interactivePasses}/${runs.length} interactive 10k drag runs`,`${Number(best.signedEntities||0).toLocaleString()} entities · ${Number(best.fps||0).toFixed(2)}fps · p95 ${Number(best.p95FrameMs||0).toFixed(1)}ms`,`${best.longFramesOver34ms??'—'} long frames · ${best.renderer||'unknown renderer'}`,`${Number(best.borderFeatures||0).toLocaleString()} border features required for valid geography evidence`,`${scope}${representative?'':' — not representative hardware proof'}`].slice(0,6),
     noteCount:0,limitationCount:representative?0:1
    })
   }catch(error){
