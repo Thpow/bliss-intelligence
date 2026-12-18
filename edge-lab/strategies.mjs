@@ -123,7 +123,7 @@ export function optionSpreadAdapter(genome={}){
    if(expected===null||iv===null||spread===null)continue
    const horizonIv=iv*Math.sqrt((num(row?.horizonHours)||24)/annualEquityHours)
    if(expected<=horizonIv*config.ivMultiple||spread>config.maxSpreadPct)continue
-   output.push({index,at:row?.at,action:'enter-spread',expectedMovePct:expected,horizonIv,spreadPct:spread})
+   output.push({index,at:row?.at,action:'enter-spread',direction:row?.direction||'long',expectedMovePct:expected,horizonIv,spreadPct:spread})
   }
   return output
  }
@@ -133,7 +133,7 @@ export function optionSpreadAdapter(genome={}){
   const trades=[]
   for(const decision of decisions(series,options)){
    const row=series[decision.index]
-   const realized=num(row?.returnPct)
+   const realized=num(row?.directionalReturnPct??row?.returnPct)
    if(realized===null)continue
    const stressedSpread=decision.spreadPct*(Number(stress.costMultiplier)||1)+(Number(stress.spreadAdverseMove??stress.adversePriceMove)||0)
    trades.push({at:row?.at,pnl:realized-stressedSpread})
@@ -143,7 +143,7 @@ export function optionSpreadAdapter(genome={}){
  return {
   id:'options-spread',
   genome:config,
-  hypothesis:'realized spread cost is small enough for expected-move edge to survive',
+  hypothesis:'directional expected-move edge survives realized spread cost',
   evidenceGate:DEFAULT_EVIDENCE_GATE,
   decisions,
   evaluate
