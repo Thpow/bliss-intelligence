@@ -42,6 +42,7 @@ import {ingestMindstream,mindstreamNextAction,MINDSTREAM_SOURCE_NAMES,readSignal
 import {writeMindstreamEvidenceVerification} from './tools/mindstream-evidence.mjs'
 import {appendAlertLabel,atlasAlertsReport,authorizeApiKey,authorizeOperatorToken,createRateLimiter,deliverAlertWebhooks,ingestAtlasAlerts,loadDeliveries,parseApiKeys,readAlertEvents} from './atlas/alerts.mjs'
 import {loadEdgeLabDatasets,runCoachExperiment} from './coach.mjs'
+import {resolveEdgeLabDataDir} from './edge-data-dir.mjs'
 import {edgeEvidenceSummary} from './edge-evidence.mjs'
 import {edgeRunnerState,scanEdgeEvidence} from './edge-lab/runner.mjs'
 import {readMissionStatus} from './plan-status.mjs'
@@ -759,10 +760,10 @@ function readJsonIfExists(file){
 }
 
 function edgeEvidence(){
- return {...edgeEvidenceSummary({dataDir:process.env.EDGE_LAB_DATA_DIR||'/edge-data',corpusDir:'runtime/corpus'}),runner:edgeRunnerState()}
+ return {...edgeEvidenceSummary({dataDir:resolveEdgeLabDataDir(),corpusDir:'runtime/corpus'}),runner:edgeRunnerState()}
 }
 function runEdgeEvidenceCycle({force=false}={}){
- return scanEdgeEvidence({dataDir:process.env.EDGE_LAB_DATA_DIR||'/edge-data',corpusDir:'runtime/corpus',vaultDir:'vault',stateFile:'runtime/edge-runner.json',force})
+ return scanEdgeEvidence({dataDir:resolveEdgeLabDataDir(),corpusDir:'runtime/corpus',vaultDir:'vault',stateFile:'runtime/edge-runner.json',force})
 }
 
 function missionStatusWithLiveEvidence(){
