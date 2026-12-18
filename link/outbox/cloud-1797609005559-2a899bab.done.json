@@ -1,0 +1,11 @@
+{
+ "id": "cloud-1797609005559-2a899bab",
+ "ok": true,
+ "result": {
+  "ok": true,
+  "uptime": 123606.3845826,
+  "sessions": 59,
+  "pending": 1,
+  "workroot": "C:\\Users\\thoma\\Documents\\wolc"
+ }
+}
