@@ -1,0 +1,506 @@
+{
+ "id": "cloud-1797589241102-cc6b3116",
+ "ok": true,
+ "result": {
+  "sessions": [
+   {
+    "id": "1b129d65-cd0",
+    "status": "running",
+    "provider": "devin",
+    "created": 1797589112264,
+    "started": 1797589112264,
+    "output": null,
+    "error": null
+   },
+   {
+    "id": "4480dc4d-2b1",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797587761623,
+    "started": 1797587761623,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797588662234
+   },
+   {
+    "id": "3b49f49b-39e",
+    "status": "complete",
+    "provider": "devin",
+    "created": 1797579057044,
+    "started": 1797579057044,
+    "output": "Audit completed after `git pull --ff-only` (`a38b4d1cf..8794b9069`). Read-only; no trades/secrets inspected. Untracked pre-existing paths remain: `.devin/`, `bliss-agent-force/`, `build-local.pid`.\n## Severity-ordered findings\n### High\n1. **Lookahead/revision bias — historical evidence is overwritten, not point-in-time.**  \n   `trading-desk/tools/underlying_bars.py:167-188` uses `INSERT OR REPLACE` for bars and updates `created_at`; `underlying_bars.py:108-117` does the same for seeded chain snapshots. Yahoo can restate/correct history or split-adjust historical prices, so a later collector run can silently replace the originally observed causal evidence with information unavailable at the original measurement time. The close-known timestamp logic at `underlying_bars.py:251-255` is good, but does not protect against restatement.\n2. **Lookahead/consensus contamination — calendar fields are not causally frozen.**  \n   `macro_event_seeder.py:34` reads the latest mutable calendar snapshot, then `macro_event_seeder.py:45-48` derives surprise direction from whatever `forecast`/`previous` values are present after the release. `previous` is especially revision-prone and may already have been updated when the actual appears. `discoveryBackfilled` at `macro_event_seeder.py:50` records discovery latency only; it does not certify that consensus/previous were pre-release values.\n3. **Independence clustering is emitted but then discarded.**  \n   `macro_event_seeder.py:58` creates `eventCluster`, but `event_surprise_tracker.py:49-54` omits it from measurement rows, and `event_surprise_tracker.py:86-94` emits one row per symbol with no cluster weighting or correlation warning. Same-event/cross-asset outcomes — e.g. SPY/QQQ/ES or sector ETF plus constituents — can subsequently be miscounted as independent observations.\n### Medium\n4. **Causal instrument availability is not validated.**  \n   Static mappings in `macro_event_seeder.py:21-31` include instruments without checking whether they are open/liquid at the event timestamp. `event_surprise_tracker.py:45-47` accepts every mapped symbol unconditionally. Also, Yahoo collection in `underlying_bars.py:155-157` requests only `range` and `interval`, omitting `includePrePost=true`, so equity evidence lacks pre/post-market price discovery even for premarket earnings/macro events. Consequence: closed instruments either produce long-baseline regular-session outcomes or ambiguous blanks rather than explicit “instrument unavailable” measurements.\n5. **Horizon validity checks endpoint timing but not baseline validity.**  \n   `event_surprise_tracker.py:47-53` accepts the last bar before the event no matter how old; `baselineAgeMinutes` is recorded but never used as a validity gate. Forward endpoints are validated at `event_surprise_tracker.py:57-62`, but benchmark baselines have the same unchecked staleness problem at `event_surprise_tracker.py:65-78`. Thus `validHorizon=true` only means the forward print was near the target time, not that the baseline was causally appropriate.\n6. **Hard-coded futures contracts will become stale/illiquid.**  \n   `macro_event_seeder.py:24` maps energy events to fixed `BZG27.NYM`/`CLF27.NYM`; `global_macro_watch.py:12` labels fixed `BZG27.NYM`, `CLF27.NYM`, and `NGF27.NYM` as “active” contracts. There is no roll/expiry validation, so future evidence can silently reference expired or illiquid contracts while output continues to describe them as active.\n7. **Duplicate-seeding protection is fragile, though no current duplicates were observed.**  \n   Dedupe depends on `sourceEventKey` in existing seeds plus mutable state at `macro_event_seeder.py:37-41`. Manual seeds without `sourceEventKey` do not suppress later automatic seeds for the same economic release unless state is manually edited. Read/write is also non-transactional and unlocked across `macro_event_seeder.py:34` and `macro_event_seeder.py:65`, allowing duplicates if two seeders run concurrently. Current seed/state inspection found no duplicate `eventId` or `sourceEventKey`.\n8. **Armed-trigger output can misrepresent stale quotes.**  \n   Trigger state is computed from the last available quote at `armed_trigger_status.py:34-37` before staleness is known; staleness is only appended as a suffix at `armed_trigger_status.py:42-43`. Worse, the markdown uses `(quoteAgeSeconds or 0)` at `armed_trigger_status.py:49`, so an unknown quote age renders as `0.0` minutes — apparently fresh — even though it is classified stale.\n### Low\n9. **Silent causal coverage gap for central-bank rate decisions.**  \n   `macro_event_seeder.py:20` unconditionally skips titles exactly matching `interest rate`. Therefore absence of automatic rate-decision outcomes cannot be interpreted as absence of central-bank events or surprises.\n10. **Outcome blanks are ambiguous and backfilled events remain commingled.**  \n    `event_surprise_tracker.py:88-93` renders missing, immature, invalid, and instrument-unavailable horizons identically as blank cells. Backfilled/hypothesis-generation events are flagged but presented in the same table as ordinary measurements, relying on downstream consumers to enforce the disclaimer in `event_surprise_tracker.py:88`.\n11. **RSS evidence lacks causal publication-time normalization.**  \n    `news_rss_watch.py:35` sets `at` to scan/ingestion time while leaving `pubDate` as an unparsed string; `news_rss_watch.py:36-38` dedupes but performs no recency or timestamp validation. Downstream consumers could mistake ingestion time for event/publication time.\n## Category coverage\n- **Lookahead bias:** findings 1–2.\n- **Stale data:** findings 6, 8, 11.\n- **Independence clustering:** finding 3.\n- **Duplicate seeding:** finding 7; latent defect, no current duplicate rows observed.\n- **Causal instrument availability:** findings 4, 6, 9.\n- **Horizon validity:** finding 5; forward-endpoint slippage control itself is present and sound.\n- **Output misinterpretation:** findings 8, 10, 11.",
+    "error": null,
+    "finished": 1797579571884
+   },
+   {
+    "id": "dd8d9fc4-097",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797560567997,
+    "started": 1797560567997,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797561468614
+   },
+   {
+    "id": "39edd4ca-de8",
+    "status": "failed",
+    "provider": "jcode",
+    "created": 1797547991612,
+    "started": 1797547991612,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797548591639
+   },
+   {
+    "id": "8f9e33fd-945",
+    "status": "failed",
+    "provider": "ollama",
+    "created": 1797547721423,
+    "started": 1797547721423,
+    "output": null,
+    "error": "Error: prediction aborted, token repeat limit reached",
+    "finished": 1797547733937
+   },
+   {
+    "id": "338b0a4b-23b",
+    "status": "running",
+    "provider": "ollama",
+    "created": 1797547541273,
+    "started": 1797547541273,
+    "output": null,
+    "error": null
+   },
+   {
+    "id": "e0ceb00c-593",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797546175593,
+    "started": 1797546175593,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797546775617
+   },
+   {
+    "id": "c8009568-97a",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797543714276,
+    "started": 1797543714276,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797544614852
+   },
+   {
+    "id": "4edcc363-cf5",
+    "status": "complete",
+    "provider": "ollama",
+    "created": 1797543579248,
+    "started": 1797543579248,
+    "output": "I'll read the opportunity board and theory files to review them.\n\n```bash\ncat \"C:/Users/thoma/Documents/wolc/sas-geo-intelligence/trading-desk/research/notes/2026-12-17-postclose-opportunity-board.md\"\n```\n\n```bash\nls -la \"C:/Users/thoma/Documents/wolc/sas-geo-intelligence/trading-desk/research/notes/\" | grep -E \"^T-[0-9]{3}\\.\"\n```\n\nReading the opportunity board file and the theory files in parallel to review them all together.\n</think>\n\n```bash\ncat \"C:/Users/thoma/Documents/wolc/sas-geo-intelligence/trading-desk/research/notes/2026-12-17-postclose-opportunity-board.md\"\n```",
+    "error": null,
+    "finished": 1797543649707
+   },
+   {
+    "id": "ece4289f-114",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797516415537,
+    "started": 1797516415537,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797517316408
+   },
+   {
+    "id": "ef34ef95-a47",
+    "status": "complete",
+    "provider": "devin",
+    "created": 1797510307483,
+    "started": 1797510307483,
+    "output": "DONE — verdict: **NO-OP / ALREADY MERGED**.\nDeliverables:\n- [lane-report.md](file:///C:/Users/thoma/Documents/wolc/bliss-agent-force/lanes/sas-artifact-shadow-gate-rebase-audit-20261217/lane-report.md)\n- [patch.diff](file:///C:/Users/thoma/Documents/wolc/bliss-agent-force/lanes/sas-artifact-shadow-gate-rebase-audit-20261217/patch.diff) — intentionally zero bytes\nKey evidence:\n- Fetched `origin/main`: `b65edfa7b09b0454a8b3c3c0f24775b13278a3dc`\n- Target `5bd2b5eed54a1b6d1e76cfaa5b276275312c35d2` is not literally an ancestor of main, but its exact tree is already merged via PR #96 commit `3af2cdaf1c59e32a45242e773df2c75af8ed6035`.\n- Target and merged commit share parent/tree; `git diff 5bd2b5e 3af2cdaf1` is empty.\n- Current main already has both endpoints:\n  - `GET /api/service/artifact/stream`\n  - `GET /api/service/theories/shadow-data-gate`\n- No rebase is needed; any cherry-pick should be empty/skipped.\nAudit result:\n- No feature-specific P0/P1 security, privacy, or conflict blocker found.\n- Caveats documented: nonce replay protection writes/deletes DB nonce rows, query params are outside HMAC canonical input, artifact payloads rely on writer-side redaction, and the cross-service secret is already privileged.\nNo runtime, credentials, `.env`, DB, processes, orders, or live checkout touched. Nothing pushed.",
+    "error": null,
+    "finished": 1797511042587
+   },
+   {
+    "id": "afe85756-f16",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797498241175,
+    "started": 1797498241175,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797499141196
+   },
+   {
+    "id": "00bd96b5-cfd",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797489761750,
+    "started": 1797489761750,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797490661796
+   },
+   {
+    "id": "b8b50f19-059",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797489386581,
+    "started": 1797489386581,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797489986612
+   },
+   {
+    "id": "f2c0fdac-508",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797489116359,
+    "started": 1797489116359,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797489716395
+   },
+   {
+    "id": "012f95a0-66e",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797489071572,
+    "started": 1797489071572,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797489671599
+   },
+   {
+    "id": "0a197bf2-ccd",
+    "status": "complete",
+    "provider": "ollama",
+    "created": 1797488666165,
+    "started": 1797488666165,
+    "output": "```bash\ncd \"C:/Users/thoma/Documents/wolc/sas-geo-intelligence\" && git fetch origin\n```\n\nThe command failed because it executed in the current working directory (`link-sessions`), not the intended `sas-geo-intelligence`. I need to switch context or run relative to the workspace root. Let me navigate correctly.\n\nWait, looking at the system context:\n1.  **Working Directory**: `C:\\Users\\thoma\\Documents\\wolc\\meridian\\runtime\\link-sessions\\0a197bf2-ccd`\n2.  **Workspace Root Clones**: The user mentions `repos: bliss-intelligence seed = meridian/, sas-geo-intelligence/`.\n\nThis implies `sas-geo-intelligence` is likely at `C:/Users/thoma/Documents/wolc/sas-geo-intelligence` or inside the current workspace structure. Given the context file paths often point to `vault`, I suspect `meridian` is the active repo, and `sas-geo-intelligence` might be a sibling clone in the parent `Documents\\wolc`.\n\nLet's check if I can navigate there.\n</think>\n\n```bash\ncd \"C:/Users/thoma/Documents/wolc/sas-geo-intelligence\" && git status\n```",
+    "error": null,
+    "finished": 1797488742680
+   },
+   {
+    "id": "1012819e-90e",
+    "status": "complete",
+    "provider": "devin",
+    "created": 1797487240480,
+    "started": 1797487240480,
+    "output": "BLOCKER\n1. **False-positive risk: yes for index underlyings.**  \n   `select_openable_chain_for_underlying` rejects *any* returned chain whose `symbol` differs from the request before selection (`crates/wwv-broker/src/lib.rs:5362`). Real Robinhood Agentic behavior for `underlying_symbol=SPX` returns both `SPXW` and `SPX`; similarly `NDX/NDXP`, `RUT/RUTW`. Thus a valid response containing exactly one exact `SPX` chain is poisoned by the accompanying `SPXW` row. This is not merely theoretical scope creep: production explicitly derives/supports `underlying_type=\"index\"` (`lib.rs:5508`). Equity/ETF chains should not false-positive under the stated shape.\n2. **Fail-closed coverage is partial, not complete.**  \n   - Object rows with missing, empty, wrong-type, or mismatched `symbol` / `chain_symbol` / `chain_id` do fail closed. Instrument validation occurs per page before `seen.insert`/dedupe and before selection (`lib.rs:6361`).  \n   - But `object_array` silently filters non-object array elements before validation (`lib.rs:5448`), so mixed responses like `[valid, null]` or `[valid, \"bad\"]` do not poison the read.  \n   - Rust treats missing/non-boolean `can_open_position` as openable via `.as_bool().unwrap_or(true)`.  \n   - Chain rows are not required to have a valid `id`; if absent, instrument chain-id comparison degrades to nonempty-only because `expected_chain_id` is empty.\n3. **Python validation mostly matches Rust, but not exactly.**  \n   Core object-row semantics match: normalized exact `chain_symbol`, exact `chain_id` when known, per-page validation before dedupe (`chain_probe.py:205`, `:237`); chain selection mirrors strict unique exact symbol logic (`:293`). Differences:\n   - Python validates raw rows and errors on non-dicts; Rust silently drops non-objects first.\n   - Rust falls back to querying by `chain_symbol` when chain id is empty; Python always sends `chain_id: chain.get(\"id\")`, potentially `None`.\n   - `can_open_position` truthiness differs for malformed non-bool values.\n   - `trading-desk/tools/test_chain_probe.py:19` is stale: its fake chain lacks `symbol` and fake instruments lack both attribution fields, so that test now fails before its quote-quality assertions.\n4. **H2 nonvacuity: conditional.**  \n   If all chain/instrument attribution validation were removed, both hostile variants would proceed: the fixture responses otherwise contain matching expiration/type/strikes/quotes, so H2’s expected `Block:CHAIN_DATA_MISSING` assertions would fail.  \n   However, `wrong-instrument-chain` is the clean end-to-end mutation test for instrument validation. `wrong-chain-symbol` is not independent proof of chain validation while instrument validation remains: the mutated chain symbol `XLE` becomes the expected instrument symbol while fixture instruments remain `SLV`, so instrument validation can still block downstream. Also, `wrong-instrument-chain` mutates only `chain_symbol`, not `chain_id`, so H2 does not integration-test wrong-chain-id detection.\nPrimary blocker is the legitimate Robinhood index multi-chain response being rejected as “unrequested,” causing fail-closed unavailability for supported index underlyings. No files mutated; no credentials accessed.",
+    "error": null,
+    "finished": 1797487818495
+   },
+   {
+    "id": "cf0ac0ca-162",
+    "status": "complete",
+    "provider": "devin",
+    "created": 1797486910350,
+    "started": 1797486910350,
+    "output": "NONBLOCKER — the quote-row gap is real but pre-existing, exact-id matching means it cannot cross-attribute quotes across instruments, and the chain-attribution PR neither regresses nor depends on it. Ship the PR; file the quote-batch validation as a fast follow-up.\n## Evidence (origin/main; branch identical in all quote paths — the PR only adds chain/instrument validators, no quote changes)\n**Batch quote shape (real Robinhood MCP, per live-probe fixture in `crates/wwv-broker/src/exit.rs:993-1004`):** `data.results[]` items are `{\"quote\": {instrument_id, bid_price, ask_price, ...}}` — nested wrapper, `instrument_id` inside the inner quote. All consumers use `item.get(\"quote\").unwrap_or(item)` so both nested and flat shapes parse. Hostile-rehearsal fixtures (`broker-script.h1.json`) use the flat shape, so both shapes are in the corpus.\n**First-match / inconsistent-selection findings:**\n1. **Duplicates — hidden, and winner is inconsistent across paths.** `exit.rs:437-445` `quote_map` is last-insert-wins; `exit.rs:261-266` `parse_positions`, `lib.rs:8698-8703` entry `quote_for`, `lib.rs:7672-7680` `close_orphan_short`, and `lib.rs:8250-8260` shadow-structure legs are all first-match `.find()`. Same batch, two disagreeing rows for one id → exit spread view uses one price, entry/parse use the other. No path detects or counts duplicates.\n2. **Malformed rows — silently dropped.** Rows missing `instrument_id` (or where `quote` is JSON `null` — note `item.get(\"quote\")` returns `Some(Null)` so the fallback to `item` does not trigger) are skipped by `continue`/never-match. Indistinguishable from omission.\n3. **Omitted rows — consequences differ by path:**\n   - Entry (`lib.rs:8704-8705`): hard error \"missing quote for long/short leg\" — fail-safe.\n   - Exit engine (`exit.rs:124-131`): `mark: None` → \"stale quote\" skip. Fail-safe per-cycle but silent: a position whose row is chronically omitted is never managed and nothing distinguishes broker-omission from data staleness.\n   - Shadow structure builder (`lib.rs:8250-8264`): missing quote → `\"bid\": null, \"ask\": null` emitted into the leg payload with no unknowns/missing enumeration — worst hiding spot, downstream shadow attribution reads nulls as data-shaped absences.\n   - Scan/best-contract path (`lib.rs:9378-9395`): quote-driven iteration matched back against candidates by exact id; omitted rows just exclude the candidate (safe), but duplicates evaluate the same contract twice with conflicting prices and `best` silently keeps the better rank.\n   - `chain_probe.py:243-249`: `quote_map[id] = quote` last-write-wins (inconsistent with Rust first-match); omitted rows produce zeroed bid/ask rows that print as `0.00` in `print_rows` — the `bidMissing` flags exist but aren't shown in the table output, so a probe read can misattribute a missing quote as a zero market.\n4. **Unrequested rows — cannot cross-attribute** in any path: every match is exact `instrument_id` equality or id-keyed map lookup, never positional. Extra rows are silently ignored (lost detection signal, but no wrong attribution). This is why the finding doesn't gate a chain-attribution PR: quote attribution is keyed by the now-validated instrument ids.\n## Recommended smallest shared helper\nRust (`lib.rs`, next to `validate_option_instrument_chain_rows`):\n```rust\nfn index_option_quote_rows<'a>(quotes: &'a Value, requested: &[String])\n    -> Result<(HashMap<&'a str, &'a Value>, Vec<String>), String>\n```\nthat: unwraps `quote` treating `Value::Null` as absent-row (fall back to `item` only when key absent *and* non-null — or simpler: skip null quotes as malformed); errors on rows with missing/empty/non-string `instrument_id` (malformed); errors on duplicate ids (ambiguous — never pick); returns the id→quote map plus the list of requested-but-absent ids as **data, not error** (omission must be caller-decided: entry errors, exit marks stale, shadow enumerates in unknowns). Python mirror in `chain_probe.py` (~15 lines, same rules) since there's no shared runtime.\n**Exact call sites (6):** `lib.rs:8698` (entry `quote_for` — omission is error), `lib.rs:7666` (`close_orphan_short` — error), `lib.rs:8243-8264` (shadow structure legs — omission must surface as explicit unknown, not null bid/ask), `lib.rs:9372` (scan — duplicates error, omission just filters), `exit.rs:437` + `exit.rs:261` (`quote_map`/`parse_positions` — replace both with one call so spread and position views share semantics), `chain_probe.py:243` (replace last-write-wins loop; surface missing/duplicate counts in probe output).\n**Tests:** extend the branch's existing pattern — unit tests beside `option_instrument_rows_require_exact_chain_attribution` covering: duplicate id → ambiguous error; missing/null `instrument_id` → malformed error; nested-null `{\"quote\": null}` → malformed not silent; omitted requested id → reported in missing list, not error; unrequested extra id → accepted but countable. One hostile-rehearsal script row with a duplicate quote row to prove entry refuses.\n**False-positive risk from real RH shape — the one design constraint:** real batches are nested `{\"quote\": {...}}` and RH plausibly omits rows entirely for illiquid/halted instruments and may return few rows for large id lists. Therefore: (a) accept both nested and flat shapes exactly as today — do not require one canonical shape; (b) omission must never hard-fail the batch or entries would spuriously block in production; (c) only duplicates and structurally malformed ids are hard errors, since real RH has no legitimate reason to echo the same `instrument_id` twice in one batch. Risk of false positives under this design is low; the main residual is if RH ever legitimately returns `{\"quote\": null}` rows for illiquid instruments — recommend treating null-quote as omission (reported in missing list) rather than malformed-error to be safe.",
+    "error": null,
+    "finished": 1797487014881
+   },
+   {
+    "id": "581f3517-247",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797486835347,
+    "started": 1797486835347,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797487135372
+   },
+   {
+    "id": "b891a517-f2b",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797486490226,
+    "started": 1797486490226,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797486790251
+   },
+   {
+    "id": "804f2d4d-8e4",
+    "status": "complete",
+    "provider": "devin",
+    "created": 1797485544626,
+    "started": 1797485544626,
+    "output": "NONBLOCKER\nEvidence (commit `140f5dd`, read-only review):\n**Validator (`crates/wwv-broker/src/lib.rs` `validate_market_batch_rows`, L5338–5392)**\n- Correctly normalizes (`trim().to_ascii_uppercase()`) before both the unrequested check and the duplicate `seen` insert, so case/whitespace variants can't smuggle duplicates — matches test at L4953–4964 (`slv` dup of `SLV` rejected).\n- Unattributed rows (`None | Some(Null)`) are rejected in any multi-row or multi-symbol context; the legacy fallback is narrow: exactly 1 requested symbol AND exactly 1 row. Matcher fallback in `matching_symbol_row` uses the same conditions, so validation and row-matching are consistent — no gap where a validated row is cross-attributed.\n- Non-string/empty symbol attribution → hard error; zero rows → pass-through, but that's fail-closed because downstream per-symbol lookup yields explicit `missing` coverage (`minuteBars`/`previousClose`), not fabricated data.\n- Validation runs per-feed before any per-symbol consumption (L8158–8159), so one poisoned feed poisons the whole batch for all theories — intentionally fail-closed, matching rehearsal expectations.\n**Rehearsal (`shadow_hostile_market_rows_rehearsal.py`) is not false-green**\n- Poison cases genuinely exercise the validator: if validation were removed/no-op, duplicated/unrequested rows would be silently ignored by first-match lookup, both symbols would resolve, theories would FIRE, and the `BLOCK:MARKET_DATA_MISSING` assertion would fail. The test is sensitive to the behavior it claims to prove.\n- Provenance assertions require the exact feed name and attack substring, which only appear in the validator's error strings (`\"batch duplicated requested symbol\"`, `\"batch returned unrequested symbol\"`), confirming end-to-end error propagation rather than incidental failure.\n- `omitted-requested-row` correctly expects SLV FIRE + UNG `BLOCK:MARKET_DATA_MISSING_BARS` with payload present and explicit missing fields — consistent with the validator's deliberate pass-partial-batches design.\n- Minor false-red (not false-green) risk: `measurement_rows` pins to the single latest `observation_id` across all theories; if observation ids are per-row rather than per-cycle the query under-selects and the rehearsal fails — safe direction only.\n**Residual risks (accepted/by-design, non-blocking)**\n1. Single-symbol + single-row unattributed fallback (L5347–5350) can in principle accept a row belonging to a different symbol — explicitly documented as a narrow legacy fallback, undetectable without attribution, and impossible in multi-symbol batches.\n2. Validator trims symbols but `matching_symbol_row` (`eq_ignore_ascii_case`, no trim) doesn't — a whitespace-padded symbol validates then can't match, degrading to `missing`/fail-closed. Safe direction only.\n3. Hostility coverage is scoped to the batched `shadow_market_snapshots` path only; dormant shadow writer, no live-trading impact.",
+    "error": null,
+    "finished": 1797485757324
+   },
+   {
+    "id": "b672c89c-3e0",
+    "status": "complete",
+    "provider": "devin",
+    "created": 1797485160278,
+    "started": 1797485160278,
+    "output": "My shell commands are being rejected, so I cannot run `git fetch` or even read the repository. Without the ability to execute commands or inspect the diff at `140f5dd34dd1884da59865239dcb0b64a6e3eef2` in `crates/wwv-broker/src/lib.rs` and `trading-desk/tools/shadow_hostile_market_rows_rehearsal.py`, I cannot perform the review.\nCan you approve the shell executions (or tell me how you'd like me to access the repo)? The commands I need are read-only: `git fetch origin`, `git show`/`git diff` of the H4 market-row changes.",
+    "error": null,
+    "finished": 1797485174895
+   },
+   {
+    "id": "0ca76443-2f1",
+    "status": "complete",
+    "provider": "ollama",
+    "created": 1797484695097,
+    "started": 1797484695097,
+    "output": "Fetching repository origin and inspecting commit for H7 test analysis...\n\n```bash\ncd \"C:\\Users\\thoma\\Documents\\wolc\\sas-geo-intelligence\" && git remote -v && git log --oneline | head -30\n```",
+    "error": null,
+    "finished": 1797484709398
+   },
+   {
+    "id": "89fd56c0-7a3",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797484169776,
+    "started": 1797484169776,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797484469801
+   },
+   {
+    "id": "312364e3-523",
+    "status": "complete",
+    "provider": "devin",
+    "created": 1797481318382,
+    "started": 1797481318382,
+    "output": "## Design review: operator-visible health model for shadow-entry persistence degradation\n### Current state (what exists, what is invisible)\nAll four degradation classes are currently **log-only** — invisible to any operator surface:\n| Failure class | Site (entry_shadow.rs) | Today |\n|---|---|---|\n| Decision event write failure | L1601-1609, `append_shadow_event_if_signature_changed` Err | `tracing::warn` only; durable-dedupe retry semantics already correct (nothing cached locally) |\n| Measurement enqueue drops | L1254-1261, `DroppedFull`/`DroppedClosed` | `tracing::warn` only |\n| Measurement insert failure | L1233-1238, worker `bounded_measurement_write` Err | `tracing::warn` only, no counter, no surfacing |\n| Overlap skip | L1451-1454, active-flag compare-exchange failure | `tracing::warn` only |\n| Cycle failure | L1462-1467, detached task Err | `tracing::warn` only; also covers `list_theories` failure and DB-unavailable early return (L1499-1510) |\nExisting surface to plug into: `shadow_data_gate_snapshot` (theory_routes.rs L888, exposed read-only at `/api/ai/execution/theories/shadow-data-gate` and `/api/service/theories/shadow-data-gate`). It already distinguishes measured/unmeasured/incomplete days — the right place for a sibling block, since it is already passive, authenticated, and operator-facing.\nProcess-static violations relevant to the constraint: `market_cache()` (L585), both rotation cursors (L642/L647), `shadow_cycle_lock()`/`shadow_cycle_active()` (L1148/L1153) are all process-wide statics. Only `shadow_measurement_sender` is correctly AppState-scoped (state.rs L59-61).\n### Recommended minimal model\n**One struct, one AppState field, one JSON block. No DB schema change, no new endpoint, no trading-path mutation.**\n1. `ShadowPersistenceHealth` (newtype in entry_shadow.rs, `Arc<std::sync::RwLock<..>>` on `AppState`, mirroring `seeder_health`):\n   - Per-class counters + timestamps, all `u64`/epoch, updated in-place at the five existing warn sites — same call sites, one extra line each, no behavior change:\n     - `decision_write_failures`, `last_decision_write_error_at`, `consecutive_decision_write_failures`\n     - `measurement_dropped_full`, `measurement_dropped_closed`, `measurement_insert_failures`, `last_measurement_failure_at`\n     - `overlap_skips`, `last_overlap_skip_at`\n     - `cycle_failures`, `last_cycle_error_at`, plus `last_cycle_attempt_at` / `last_cycle_success_at`\n   - Derived `state` field with explicit tristate: `\"unknown\"` (mode off, or zero cycle attempts since boot — never silently \"ok\"), `\"degraded\"` (any consecutive decision-write failure > 0, any measurement drop/insert failure within the current trading day, or cycle failures with no success in the expected cadence window), `\"ok\"` otherwise. Derivation is a pure function of the counters — no latching, no reset writes.\n   - Monotonic counters, never reset; degradation freshness is expressed via timestamps, so no time-based mutation task is needed.\n2. Surfacing: add a `persistenceHealth` key to the existing `shadow_data_gate_snapshot` JSON. Schema versioned (`\"schemaVersion\": 1`). No secrets — error payloads stored as class labels (`\"timeout\"`, `\"store-error\"`) not raw error strings, since sqlx errors can echo connection details. Optionally also expose in the service-signed route for the cloud orchestrator — same snapshot function, zero extra cost.\n3. Scoping fix prerequisite: move `shadow_cycle_active` (and ideally the cycle lock, market cache, rotation cursors) onto `AppState` alongside the health struct. At minimum the active flag and health must move together — otherwise overlap-skip counters attribute cross-instance in tests and any in-process runtime replacement reports phantom skips. The existing comment at L1213-1214 already establishes this principle for the sender; extend it.\n4. Anti-backpressure invariant preserved: health updates are non-blocking `RwLock` writes on the same sites as today; the measurement worker updates them too (it already runs detached). No write to Postgres, no retry logic, no alert dispatch inside the server — passive observability only.\n### Test recommendations\n1. **Unit (pure, no DB, matches existing test style in entry_shadow.rs L1625+):**\n   - Tristate derivation: zero attempts → `unknown`; success then failure → `degraded`; success after failure with `consecutive == 0` reset semantics on success write.\n   - Counter increments for each of the five sites using the existing fixture adapters (`MissingAdapter`, `UnmeasuredMarketAdapter`) — drive `run_shadow_cycle_at` against a failing-store mock or call the outcome-recording helpers directly.\n   - Overlap skip: hold the active flag set, invoke `maybe_run_shadow_cycle`, assert `overlap_skips == 1` and `last_overlap_skip_at` populated.\n   - Error-label redaction: a sqlx error string containing `postgres://user:pass@` never appears in serialized health JSON.\n   - Serialization: `persistenceHealth` block shape stability (snapshot test on JSON keys, mirroring the gate's existing tests at theory_routes.rs L1097+).\n2. **Gate integration test (extends `summarize_shadow_data_gate` tests):** health block present even when no measurement rows exist — `state: \"unknown\"`, never absent, so consumers can distinguish \"no data yet\" from \"healthy\".\n3. **Isolation regression test (the pr99 measurement-isolation lane concern):** two `AppState` instances in one process record independent health — proves the de-staticing; fails today because of the process-static active flag/lock, so write it as the acceptance test for item 3 above.\n4. **Non-mutation proof:** grep-level or compile-level assertion (feature-gated test like the existing hostile-rehearsal harness) that health recording paths reference no broker mutation methods; reuse the structural proof pattern of `shadow_fire_path_emits_audit_without_any_order_call` (L1734).\n### Explicitly out of scope (recommend against)\n- Persisting health rows to Postgres — doubles the failure domain being measured; the counters measure Postgres health, so Postgres cannot be their store.\n- Auto-remediation, retries, or alerting inside the server — violates passive-only constraint; the orchestrator/operator polls the gate endpoint.\n- Per-theory health granularity — cycle-level granularity is sufficient for degradation detection and keeps the model minimal.",
+    "error": null,
+    "finished": 1797481493971
+   },
+   {
+    "id": "49d716c3-486",
+    "status": "complete",
+    "provider": "devin",
+    "created": 1797480027804,
+    "started": 1797480027804,
+    "output": "**BLOCKED — unable to review.**\nAll tool calls were rejected or denied:\n- `ls`/`curl` shell commands: rejected by user\n- `webfetch` of PR #112 and its /files page: rejected\n- read access to `C:/Users/thoma/Documents/wolc` (repo location): permission denied; scope request rejected\nNo part of PR #112 (diff, tests, or claims about pagination/Postgres-failure atomicity evidence) could be read, so I cannot approve or block on merit. **Recommendation to orchestrator: treat as NOT REVIEWED — do not interpret this as approval.** Either grant this session read access to `C:/Users/thoma/Documents/wolc` and network/webfetch, or paste the PR diff into a steering directive.",
+    "error": null,
+    "finished": 1797480045550
+   },
+   {
+    "id": "c8eed3d6-193",
+    "status": "complete",
+    "provider": "ollama",
+    "created": 1797478962374,
+    "started": 1797478962374,
+    "output": "<invoke name=\"todo\">add</invoke><invoke name=\"read\">path=trading-desk/tools/shadow_hostile_rehearsal.py</invoke><invoke name=\"read\">path=trading-desk/tools/shadow_hostile_input_rehearsal.py</invoke><invoke name=\"read\">path=trading-desk/tools/shadow_hostile_h2_rehearsal.py</invoke><invoke name=\"todo\">add</invoke>",
+    "error": null,
+    "finished": 1797478982971
+   },
+   {
+    "id": "804aebf1-5b6",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797477821716,
+    "started": 1797477821716,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797478121755
+   },
+   {
+    "id": "418be546-6ef",
+    "status": "complete",
+    "provider": "devin",
+    "created": 1797428101048,
+    "started": 1797428101048,
+    "output": "Blocked: every operation I attempted was rejected at the approval layer — including `mkdir`, `git clone`, and even a read-only `ls` of the workspace, plus a scope request for `sas-lanes`. I cannot create the isolated clone, so no work has been done.\nStatus:\n- No clone created, no files read, no code written, nothing touched outside (or inside) the workspace.\n- Nothing modified anywhere — the environment is untouched.\nTo proceed I need approval for at minimum:\n1. `git clone https://github.com/Thpow/sas-geo-intelligence.git` into `C:/Users/thoma/Documents/wolc/sas-lanes/entry-rules-rust-20261216` (network + write access)\n2. `cargo test`/`rustfmt` execution inside that clone\nIf the rejections were accidental, re-run the lane and approve the clone command; otherwise please advise whether the lane is cancelled.",
+    "error": null,
+    "finished": 1797428123868
+   },
+   {
+    "id": "084ea95c-553",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797427216787,
+    "started": 1797427216787,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797428116831
+   },
+   {
+    "id": "d89846c2-cb2",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797301074302,
+    "started": 1797301074302,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797301254322
+   },
+   {
+    "id": "c94dac3b-226",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797296091825,
+    "started": 1797296091825,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797296271857
+   },
+   {
+    "id": "666eb1de-6f0",
+    "status": "complete",
+    "provider": "devin",
+    "created": 1797294245882,
+    "started": 1797294245882,
+    "output": "Dense mode still paints once because `paint(...)` runs unconditionally; filtering can break via an async race where an older `loadSources` response overwrites a newer query (no query/generation guard); no mobile-grid CSS is included in this diff to validate.",
+    "error": null,
+    "finished": 1797294282334
+   },
+   {
+    "id": "19326e42-030",
+    "status": "complete",
+    "provider": "devin",
+    "created": 1797292264884,
+    "started": 1797292264884,
+    "output": "No critical bug identified from the provided patch context.",
+    "error": null,
+    "finished": 1797292274576
+   },
+   {
+    "id": "12acd41e-bda",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797291889686,
+    "started": 1797291889686,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797292189709
+   },
+   {
+    "id": "c97f0b66-3ac",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797291889672,
+    "started": 1797291889672,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797292189694
+   },
+   {
+    "id": "8ea5b990-57c",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797289143306,
+    "started": 1797289143306,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797289443337
+   },
+   {
+    "id": "1234f52e-98d",
+    "status": "complete",
+    "provider": "devin",
+    "created": 1797289143286,
+    "started": 1797289143286,
+    "output": "1. **Dead fallback due to operator precedence — `loadSources` (app.js).** `el.innerHTML = \\`<small>…</small>\\` + (data.sources||[]).map(...).join('') || '<small>No indexed sources matched.</small>'` parses as `(header + rows) || fallback`. Since the summary header is always a non-empty string, the `||` branch is unreachable — an empty result set renders counts with no \"no matches\" notice. Minimal fix: parenthesize the row part: `` `<small>…</small>` + ((data.sources||[]).map(...).join('') || '<small>No indexed sources matched.</small>') ``.\n2. **Unescaped upstream values interpolated into innerHTML — `loadSources` (app.js).** `data.totalDiscovered.toLocaleString()`, `data.totalMatches.toLocaleString()`, `data.activeCount`, and `item.count` are inserted raw. If the wwv service returns any of these as strings (e.g. a malformed/companionship-compromised catalog response), they inject straight into `innerHTML` — stored XSS in the operator UI. Note `toLocaleString()` on a string returns the string unchanged, so there is no implicit coercion safety. Minimal fix: coerce before use — `Number(data.totalDiscovered||0).toLocaleString()` and `esc(String(item.count))` (or `Number(item.count||0)`).\n3. **`.catch(error)` in the activate click handler (app.js `document.onclick`).** `.catch(error)` evaluates `error` as a reference at handler-execution time; if no global function named `error` exists in app.js scope (it is not a standard browser global), every activate click throws `ReferenceError` before the action promise is even chained. Verify `error` is defined; otherwise use `.catch(e=>console.error(e))` or the app's existing error handler. (Could not confirm from the diff context — treat as high-confidence bug if no such function exists.)\n4. **Over-broad route prefix match — server.mjs.** `path?.startsWith('/wwv-sources')` matches any path beginning with that string, including the action-shaped `/wwv-sources/activate` if it were ever requested via GET, and any future `/wwv-sources-*` routes, causing them to be answered with catalog JSON instead of falling through. Minimal fix: match exactly: `path==='/wwv-sources'` (plus parsing of query string, which it already does separately).\n5. **Stale-response race in `loadSources` (app.js).** Rapid consecutive filter submissions fire overlapping fetches; whichever resolves last wins, so a slower stale query can overwrite newer results. Medium-low. Minimal fix: track a request sequence token (`const seq=++loadSources.seq`) and bail out of the innerHTML write if a newer request started.\nNo other high/medium defects: the activation id regex + `encodeURIComponent` is correct, `q` reflection is escaped, dataset attribute naming (`data-source-activate` → `b.sourceActivate`) is consistent, `esc()` is applied to all string-valued catalog fields, and limit/offset clamping handles NaN correctly. One non-blocking note: the regex `[A-Za-z0-9._-]` means any catalog id outside that charset can never be activated (server rejects with \"Invalid source id\") — confirm catalog ids conform, or the activate buttons for those rows are dead UI.",
+    "error": null,
+    "finished": 1797289309033
+   },
+   {
+    "id": "c343b519-3fa",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797287762501,
+    "started": 1797287762501,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797288062913
+   },
+   {
+    "id": "8abcfb5b-50c",
+    "status": "complete",
+    "provider": "devin",
+    "created": 1797259308853,
+    "started": 1797259308853,
+    "output": "# Edge Lab harness",
+    "error": null,
+    "finished": 1797259332762
+   },
+   {
+    "id": "e4eed2ad-81a",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797258783647,
+    "started": 1797258783647,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797259083671
+   },
+   {
+    "id": "423f6fb6-bae",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797258783604,
+    "started": 1797258783604,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797259083640
+   },
+   {
+    "id": "7b2d96fb-8df",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797258588612,
+    "started": 1797258588612,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797258888642
+   },
+   {
+    "id": "6fcc06b8-5ab",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797258303370,
+    "started": 1797258303370,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797258603398
+   },
+   {
+    "id": "23a4d76e-592",
+    "status": "failed",
+    "provider": "devin",
+    "created": 1797258303329,
+    "started": 1797258303329,
+    "output": null,
+    "error": "Timed out",
+    "finished": 1797258603349
+   },
+   {
+    "id": "78bb8efa-4d6",
+    "status": "complete",
+    "provider": "devin",
+    "created": 1797258108250,
+    "started": 1797258108250,
+    "output": "LINK_DEVIN_READY",
+    "error": null,
+    "finished": 1797258120682
+   },
+   {
+    "id": "7b5bb6f6-1b0",
+    "status": "complete",
+    "provider": "ollama",
+    "created": 1797233084813,
+    "started": 1797233084813,
+    "output": "{\"id\":\"sig-01\",\"text\":\"Hormuz tanker disruption signal from Reuters timestamped 2026-12-14T07:00Z indicates potential oil flow halt direction North, confidence 0.62. Source verification via satellite imagery needed next step. Risk includes geopolitical noise without live-action confirmation required before trade impact.\"\n{\"id\":\"sig-02\",\"text\":\"ISO grid LMP spike signal from PJM timestamp 2026-12-14T07:20Z shows intraday price direction positive, confidence 0.71 staleness risk low due fresh real-time data feed. Verification requires checking ISO market closure schedule next step to validate timing accuracy before execution.\"\n{\"id\":\"sig-03\",\"text\":\"SEC filing alert from EDGAR timestamp 2026-12-14T06:45Z for ticker SMALLCAP indicates late quarterly report submission direction material, confidence 0.58 evidence shows Form 10-Q past deadline verification required via EDGAR next step before portfolio action.\"\n{\"id\":\"sig-04\",\"text\":\"BTC fifteen-minute volatility signal from Bloomberg timestamp 2026-12-14T07:15Z for Kalshi maker direction high VIX spike, confidence 0.75 evidence cites options chain data verification via exchange settlement next step before position adjustment.\"\n{\"id\":\"sig-05\",\"text\":\"Hurricane landfall probability alert from NOAA timestamp 2026-12-14T07:10Z direction Southeast coast confidence 0.68 contradictory evidence from hurricane hunter aircraft flight data suggests path uncertainty verification via radar next step before insurance action.\"\n{\"id\":\"sig-06\",\"text\":\"Treasury yield shock signal from CME timestamp 2026-12-14T07:05Z for ten-year direction up, confidence 0.69 evidence shows auction results verification via Fed data feed next step before options desk hedging decisions.\"\n{\"id\":\"sig-07\",\"text\":\"Shipping chokepoint congestion alert from Clarksons timestamp 2026-12-14T06:50Z direction Panama Canal confidence 0.65 staleness risk medium due reporting lag verification via AIS tracking next step before cargo rerouting decisions.\"\n{\"id\":\"the-01\",\"text\":\"SPY pullback thesis based on valuation mean reversion evidence RSI oversold signals invalidation requires rally above 220 stop loss, sizing constraint at two sigma no live action caveat prevents premature execution during earnings season volatility events.\"\n{\"id\":\"the-02\",\"text\":\"BTC range theory for Kalshi predicts consolidation between 105k-112k thesis supported by options flow evidence invalidation if price breaks 115k settlement risk exists at contract expiry verification requires exchange confirmation next step.\"\n{\"id\":\"the-03\",\"text\":\"Volatility crush theory after CPI release shows implied vol above historical levels thesis holds until FOMC meeting invalidation occurs with unexpected headline data risk constraint limits positioning to 5 percent notional before options pricing reset.\"\n{\"id\":\"the-04\",\"text\":\"Gold safe-haven thesis based on USD weakness evidence gold ETF inflows support thesis invalidation if Treasury yields rise 50 basis points contradictory evidence from central bank selling positions requires Fed announcement monitoring verification next step.\"\n{\"id\":\"the-05\",\"text\":\"Small-cap momentum theory identifies sector rotation into emerging markets thesis supported by insider buying evidence invalidation with earnings miss liquidity risk exists for mid-size stocks verification via trading volume analysis before position sizing decisions.\"\n{\"id\":\"the-06\",\"text\":\"Rates repricing theory for PC3 macro signals indicates Fed pivot evidence COT data supports thesis invalidation if inflation prints above 3.5 percent drawdown risk to current carry positions verification requires Treasury auction results next step.\"\n{\"id\":\"the-07\",\"text\":\"Energy supply disruption thesis from pipeline outage evidence confirms gas flow constraint invalidation with weather normalization no live action caveat prevents emergency buy orders during market hours before infrastructure repairs complete verification via EIA data.\"\n{\"id\":\"del-01\",\"text\":\"Vigil Letter weekly issue deliverable plan uses markdown files for content generation interface requires Git commit workflow verification through automated build pipeline stop criterion when newsletter email distribution confirmed receipt metrics trigger next week scheduling.\"\n{\"id\":\"del-02\",\"text\":\"Approval inbox deliverable plan organizes markdown files in vault directory interface requires human review queue verification via approval count tracking audit risk exists with unprocessed items over 7 days requiring escalation workflow before data loss.\"\n{\"id\":\"del-03\",\"text\":\"Center P&L board deliverable plan uses spreadsheet files for real-time interface verification through reconciliation engine ledger matches daily settlement stop criterion when position close confirms accuracy requires CFO signoff next step for compliance.\"\n{\"id\":\"del-04\",\"text\":\"Mindstream radial cockpit deliverable plan creates dashboard files using React interface verification requires visual consistency check visual risk exists with broken chart rendering confirmation before deployment to production environment requires staging approval step.\"\n{\"id\":\"del-05\",\"text\":\"Quota governor deliverable plan configures database files for access control interface requires admin portal verification through user count ledger stop criterion when token budget allocation confirmed prevents over-provisioning next week reset cycle occurs.\"\n{\"id\":\"del-06\",\"text\":\"Research portal track record deliverable plan builds HTML files for public display interface requires API integration verification via hit rate ledger source connects to GitHub commits ensures transparency before archive completion trigger.\"",
+    "error": null,
+    "finished": 1797233108878
+   },
+   {
+    "id": "35017609-b11",
+    "status": "complete",
+    "provider": "ollama",
+    "created": 1797232762618,
+    "started": 1797232762618,
+    "output": "local-link grader test",
+    "error": null,
+    "finished": 1797232786765
+   }
+  ]
+ }
+}
