@@ -103,6 +103,20 @@ function kalshiDiagnostics(diagnosticRows,uniqueKeyPrefix='row'){
   base[`${side}WinRate`]=wins
   base[`${side}CalibrationGap`]=rows.length?mean(rows,'modelProbability')-wins:0
  }
+ const byDay=new Map()
+ for(const row of diagnosticRows){
+  const time=Date.parse(row?.at)
+  const day=Number.isFinite(time)?new Date(time).toISOString().slice(0,10):'unknown'
+  if(!byDay.has(day))byDay.set(day,[])
+  byDay.get(day).push(row)
+ }
+ const dayNets=[...byDay.values()].map(rows=>rows.reduce((sum,row)=>sum+row.pnl,0))
+ base.utcDays=dayNets.length
+ base.positiveUtcDays=dayNets.filter(net=>net>1e-9).length
+ base.negativeUtcDays=dayNets.filter(net=>net<-1e-9).length
+ base.flatUtcDays=dayNets.filter(net=>Math.abs(net)<=1e-9).length
+ base.worstUtcDayNet=dayNets.length?Math.min(...dayNets):0
+ base.bestUtcDayNet=dayNets.length?Math.max(...dayNets):0
  return base
 }
 
@@ -140,7 +154,7 @@ function kalshiEvaluation({decisions,config},rows,options={}){
   const fee=config.feePerContract*(Number(stress.costMultiplier)||1)*config.contracts
   const pnl=payout-cost-fee
   trades.push({at:row?.at,pnl})
-  diagnosticRows.push({ticker:row?.ticker||`row-${decision.index}`,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,win:outcome?1:0,pnl})
+  diagnosticRows.push({at:row?.at,ticker:row?.ticker||`row-${decision.index}`,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,win:outcome?1:0,pnl})
  }
  const metrics=summarizeTrades(trades)
  return {...metrics,diagnostics:{...kalshiDiagnostics(diagnosticRows),...fillDiagnostics}}
