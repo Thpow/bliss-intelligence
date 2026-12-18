@@ -962,6 +962,7 @@ function latestEdgeLabVerdict(adapterId){
    postLatencyQuantityInsufficientTrades:diagnosticValue('postLatencyQuantityInsufficientTrades')?Number(diagnosticValue('postLatencyQuantityInsufficientTrades')):null,
    postLatencyWorseMeanAdverseCents:diagnosticValue('postLatencyWorseMeanAdverseCents')?Number(diagnosticValue('postLatencyWorseMeanAdverseCents')):null,
    postLatencyMissingEvidenceExcluded:diagnosticValue('postLatencyMissingEvidenceExcluded')?Number(diagnosticValue('postLatencyMissingEvidenceExcluded')):null,
+   postLatencyStaleEvidenceExcluded:diagnosticValue('postLatencyStaleEvidenceExcluded')?Number(diagnosticValue('postLatencyStaleEvidenceExcluded')):null,
    postLatencyDeterioratedExcluded:diagnosticValue('postLatencyDeterioratedExcluded')?Number(diagnosticValue('postLatencyDeterioratedExcluded')):null,
    postLatencyCapacityExcluded:diagnosticValue('postLatencyCapacityExcluded')?Number(diagnosticValue('postLatencyCapacityExcluded')):null
   },
