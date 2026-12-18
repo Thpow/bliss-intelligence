@@ -416,6 +416,7 @@ test('vertical spreads adapter requires causal momentum-aligned decision inputs'
 
 test('vertical spreads adapter stress subtracts only duplicated embedded friction',()=>{
  const adapter=defaultEdgeAdapters().find(item=>item.id==='vertical-spreads')
+ assert.equal(adapter.pnlUnit.net,'fractional-return')
  const row={at:'2026-12-18T15:00:00Z',direction:'long',signedMomentumPct:.01,rewardRiskRatio:2.5,entryCostPctOfWidth:.35,returnPct:.2,conservativeFrictionPctOfDebit:.1}
  assert.ok(Math.abs(adapter.evaluate([row]).netPnl-.2)<1e-12)
  assert.ok(Math.abs(adapter.evaluate([row],{stress:{costMultiplier:2}}).netPnl-.1)<1e-12)

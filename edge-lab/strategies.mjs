@@ -476,6 +476,7 @@ export function verticalSpreadsAdapter(genome={}){
   id:'vertical-spreads',
   genome:config,
   hypothesis:'momentum-aligned fixed-strike verticals survive conservative bid/ask reconstruction',
+  pnlUnit:FRACTIONAL_RETURN_UNIT,
   evidenceGate:DEFAULT_EVIDENCE_GATE,
   decisions,
   evaluate
