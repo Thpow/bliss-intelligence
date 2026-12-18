@@ -614,6 +614,12 @@ test('latency stress uses the first through event after modeled submission delay
  assert.equal(adapter.evaluate([{...base,noFillThroughEvents:[base.noFillThroughEvents[0]]}],{stress:{fillLatencySeconds:5}}).trades,0)
  assert.equal(adapter.evaluate([{...base,noFillThroughEvents:[{...base.noFillThroughEvents[1],quantityAtBidObserved:14.99}]}],{stress:{fillLatencySeconds:5}}).trades,0)
  assert.equal(adapter.evaluate([{...base,noFillThroughEvents:undefined}],{stress:{fillLatencySeconds:5}}).trades,0)
+ const milestone={at:'2026-12-18T18:00:06Z',price:.53,throughTradeQuantity:20,quantityAtBidObserved:15,tradesAtBidObserved:2}
+ assert.equal(adapter.evaluate([{...base,noFillThroughEvents:undefined,noFillThroughAfter5s:milestone}],{stress:{fillLatencySeconds:5}}).trades,1)
+ assert.equal(adapter.evaluate([{...base,noFillThroughEvents:undefined,noFillThroughAfter5s:{...milestone,quantityAtBidObserved:14.99}}],{stress:{fillLatencySeconds:5}}).trades,0)
+ assert.equal(adapter.evaluate([{...base,noFillThroughEvents:undefined,noFillThroughAfter5s:null}],{stress:{fillLatencySeconds:5}}).trades,0)
+ assert.equal(adapter.evaluate([{...base,noFillAt:'2026-12-18T18:00:06Z',noFillQuantityAtBidObserved:15,noFillThroughEvents:undefined,noFillThroughAfter5s:undefined}]).trades,0)
+ assert.equal(adapter.evaluate([{...base,noFillAt:'2026-12-18T18:00:04.999Z',noFillQuantityAtBidObserved:15,noFillThroughEvents:undefined,noFillThroughAfter5s:undefined}]).trades,1)
 })
 
 test('stress gates reject a positive backtest that adverse fills ruin',()=>{

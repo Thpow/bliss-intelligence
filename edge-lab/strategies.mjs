@@ -3,7 +3,7 @@ export const EDGE_STRESS_SCENARIOS=[
  {id:'double-cost',description:'transaction costs double (Kalshi: twice the standard quadratic maker coefficient)',options:{costMultiplier:2,makerFeeCoefficient:.035}},
  {id:'adverse-fill',description:'asset-specific adverse fills: 2 probability points Kalshi, 20bp spread cost options, 5bp SPY',options:{kalshiAdverseMove:.02,spreadAdverseMove:.002,priceAdverseMove:.0005}},
  {id:'sparse-liquidity',description:'only every second observation is available',rowStride:2,options:{}},
- {id:'submission-latency',description:'conservative maker fill evidence must occur at least five seconds after decision',options:{fillLatencySeconds:5}},
+ {id:'submission-latency',description:'conservative maker fill evidence must occur inside the five-second resting-order lifetime after a five-second submission delay',options:{fillLatencySeconds:5}},
  {id:'maker-fee',description:'standard quadratic maker fee is charged even though the current KXBTC15M plain-quadratic schedule charges resting makers nothing',options:{makerFeeCoefficient:.0175}}
 ]
 
@@ -285,15 +285,27 @@ function kalshiEvaluation({decisions,config},rows,options={}){
    const decisionAt=Date.parse(row?.at||'')
    const latencySeconds=num(options?.stress?.fillLatencySeconds)||0
    const fillPrefix=decision.side==='no'?'noFill':'yesFill'
+   const milestoneKey=`${fillPrefix}ThroughAfter5s`
+   const hasLatencyMilestone=latencySeconds===5&&row&&typeof row==='object'&&Object.prototype.hasOwnProperty.call(row,milestoneKey)
    const throughEvents=Array.isArray(row?.[`${fillPrefix}ThroughEvents`])?row[`${fillPrefix}ThroughEvents`]:null
-   if(fillState==='through'&&throughEvents?.length){
+   const orderLifetimeSeconds=num(config.orderLifetimeSeconds)??5
+   const activeWindowEnd=latencySeconds+orderLifetimeSeconds
+   if(fillState==='through'&&hasLatencyMilestone){
+    const milestone=row[milestoneKey]
+    const eventAt=Date.parse(milestone?.at||'')
+    const eventLatency=Number.isFinite(eventAt)&&Number.isFinite(decisionAt)?(eventAt-decisionAt)/1000:null
+    selectedThroughEvent=milestone&&Number.isFinite(eventLatency)&&eventLatency>=latencySeconds&&eventLatency<=activeWindowEnd?milestone:null
+   }else if(fillState==='through'&&throughEvents?.length){
     selectedThroughEvent=throughEvents.find(event=>{
      const eventAt=Date.parse(event?.at||'')
      if(!Number.isFinite(eventAt)||!Number.isFinite(decisionAt))return false
-     return latencySeconds<=0||(eventAt-decisionAt)/1000>=latencySeconds
+     const eventLatency=(eventAt-decisionAt)/1000
+     return eventLatency>=latencySeconds&&eventLatency<=activeWindowEnd
     })||null
    }
-   const latencyExcluded=fillState==='through'&&latencySeconds>0&&(throughEvents?.length?!selectedThroughEvent:Number.isFinite(fillAt)&&Number.isFinite(decisionAt)&&(fillAt-decisionAt)/1000<latencySeconds)
+   const firstFillLatency=Number.isFinite(fillAt)&&Number.isFinite(decisionAt)?(fillAt-decisionAt)/1000:null
+   const firstFillOutsideWindow=fillState==='through'&&Number.isFinite(firstFillLatency)&&(firstFillLatency<latencySeconds||firstFillLatency>activeWindowEnd)
+   const latencyExcluded=fillState==='through'&&(hasLatencyMilestone?!selectedThroughEvent:throughEvents?.length?!selectedThroughEvent:firstFillOutsideWindow)
    if(fillState==='through'&&!latencyExcluded)fillDiagnostics.fillEligibleTrades++
    else if(fillState==='through'&&latencyExcluded)fillDiagnostics.fillLatencyExcluded++
    else if(fillState==='touched-only')fillDiagnostics.fillTouchedOnly++
@@ -416,14 +428,14 @@ function kalshiTwoSidedDecisions(config){
 }
 
 export function kalshiMakerAdapter(genome={}){
- const config={minEdge:.03,contracts:10,makerFeeCoefficient:0,maxOpenPositionsPerMarket:1,entrySides:'no',maxVolatilityPerSecond:.0001,maxSecondsToClose:840,minNoPrice:.54,minPreEntryTrades30:70,prospectiveStart:'2026-12-18T18:45:00Z',...genome}
+ const config={minEdge:.03,contracts:10,makerFeeCoefficient:0,maxOpenPositionsPerMarket:1,orderLifetimeSeconds:5,entrySides:'no',maxVolatilityPerSecond:.0001,maxSecondsToClose:840,minNoPrice:.54,minPreEntryTrades30:70,prospectiveStart:'2026-12-18T18:45:00Z',...genome}
  const decisions=kalshiTwoSidedDecisions(config)
  const evaluate=(rows,options={})=>kalshiEvaluation({decisions,config},rows,options)
  const incumbentDecisions=kalshiYesOnlyDecisions(config)
  return {
   id:'kalshi-maker',
   genome:config,
-  hypothesis:'inventory-capped NO-side maker underpricing edge survives only in low-volatility regimes (at most one basis point per second), outside the first opening minute, with active pre-entry tape, and at NO prices of at least 54 cents after conservative trade-through fill eligibility, minimum same-price tape capacity evidence for the full modeled size, standard maker-fee stress, and adverse-fill stress; opening, quiet, high-volatility, and low-price rows are excluded because formation evidence associated them with weaker outcomes',
+  hypothesis:'inventory-capped NO-side maker underpricing edge survives only in low-volatility regimes (at most one basis point per second), outside the first opening minute, with active pre-entry tape, and at NO prices of at least 54 cents after a five-second resting-order lifetime, conservative trade-through fill eligibility, minimum same-price tape capacity evidence for the full modeled size, standard maker-fee stress, and adverse-fill stress; opening, quiet, high-volatility, and low-price rows are excluded because formation evidence associated them with weaker outcomes',
   pnlUnit:USD_MODEL_UNIT,
   evidenceGate:{...DEFAULT_EVIDENCE_GATE,minUtcDayExpectancyTStat:2},
   prospectiveStart:config.prospectiveStart,
@@ -574,7 +586,7 @@ export function kalshiMakerBandAdapter(genome={}){
  return {
   ...base,
   id:'kalshi-maker-band',
-  hypothesis:'inventory-capped NO-side maker underpricing edge survives in low-volatility active-tape markets when the NO price is inside the 40–75 cent risk/reward band after conservative trade-through fill eligibility, minimum same-price tape capacity evidence for the full modeled size, standard maker-fee stress, and adverse-fill stress; sub-40 cent longshots and above-75 cent low-payoff rows are excluded because formation evidence associated them with weaker or unstable outcomes'
+  hypothesis:'inventory-capped NO-side maker underpricing edge survives in low-volatility active-tape markets when the NO price is inside the 40–75 cent risk/reward band after a five-second resting-order lifetime, conservative trade-through fill eligibility, minimum same-price tape capacity evidence for the full modeled size, standard maker-fee stress, and adverse-fill stress; sub-40 cent longshots and above-75 cent low-payoff rows are excluded because formation evidence associated them with weaker or unstable outcomes'
  }
 }
 
