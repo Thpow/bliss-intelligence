@@ -4,6 +4,7 @@ import {dirname,join} from 'node:path'
 import {outcomeMaturityForResult,runEdgeLab} from './harness.mjs'
 import {defaultEdgeAdapters} from './strategies.mjs'
 import {edgeDatasetQuality} from './data-quality.mjs'
+import {readJsonFileCached} from './json-file-cache.mjs'
 
 const methodologyHash=createHash('sha256')
  .update(readFileSync(new URL('./strategies.mjs',import.meta.url)))
@@ -186,7 +187,7 @@ export function scanEdgeEvidence({dataDir='/edge-data',corpusDir='runtime/corpus
   let rows=[]
   try{
    if(!existsSync(file))throw Error('dataset file unavailable')
-   rows=JSON.parse(readFileSync(file,'utf8'))
+   rows=readJsonFileCached(file)
    if(!Array.isArray(rows)||rows.length<2)throw Error('dataset has fewer than two truthful rows')
   }catch(error){
    result.missing.push({id:meta.id,error:error.message})

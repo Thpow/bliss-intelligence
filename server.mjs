@@ -55,6 +55,7 @@ import {canSpendUnits,governorDecision,loadQuota,quotaStatus,recordCycle,recordO
 import {quotaEvidence,writeQuotaEvidence} from './tools/quota-evidence.mjs'
 import {prepareWorkerWorkspace,scopedWorkerEnvironment,teardownWorkerWorkspace,validateScopedSecretKeys} from './worker-isolation.mjs'
 import {parseRemoteOperators,validRemoteHost,verifyCloudflareAccess} from './remote-access.mjs'
+import {readJsonFileCached} from './edge-lab/json-file-cache.mjs'
 
 process.chdir(import.meta.dirname)
 for(const dir of ['vault','runtime']) mkdirSync(dir,{recursive:true})
@@ -1031,18 +1032,8 @@ function readJsonIfExists(file){
  catch{return {}}
 }
 
-const jsonFileCache=new Map()
 function readJsonCachedIfExists(file){
- try{
-  if(!existsSync(file))return {}
-  const stat=statSync(file)
-  const key=`${stat.dev}:${stat.ino}:${stat.mtimeMs}:${stat.size}`
-  const cached=jsonFileCache.get(file)
-  if(cached?.key===key)return cached.value
-  const value=JSON.parse(readFileSync(file,'utf8'))
-  jsonFileCache.set(file,{key,value})
-  return value
- }catch{return {}}
+ try{return existsSync(file)?readJsonFileCached(file):{}}catch{return {}}
 }
 
 function edgeEvidence(){
