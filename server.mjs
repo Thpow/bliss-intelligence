@@ -959,7 +959,10 @@ function latestEdgeLabVerdict(adapterId){
    postLatencyEmptyTrades:diagnosticValue('postLatencyEmptyTrades')?Number(diagnosticValue('postLatencyEmptyTrades')):null,
    postLatencyUnmeasuredTrades:diagnosticValue('postLatencyUnmeasuredTrades')?Number(diagnosticValue('postLatencyUnmeasuredTrades')):null,
    postLatencyQuantityInsufficientTrades:diagnosticValue('postLatencyQuantityInsufficientTrades')?Number(diagnosticValue('postLatencyQuantityInsufficientTrades')):null,
-   postLatencyWorseMeanAdverseCents:diagnosticValue('postLatencyWorseMeanAdverseCents')?Number(diagnosticValue('postLatencyWorseMeanAdverseCents')):null
+   postLatencyWorseMeanAdverseCents:diagnosticValue('postLatencyWorseMeanAdverseCents')?Number(diagnosticValue('postLatencyWorseMeanAdverseCents')):null,
+   postLatencyMissingEvidenceExcluded:diagnosticValue('postLatencyMissingEvidenceExcluded')?Number(diagnosticValue('postLatencyMissingEvidenceExcluded')):null,
+   postLatencyDeterioratedExcluded:diagnosticValue('postLatencyDeterioratedExcluded')?Number(diagnosticValue('postLatencyDeterioratedExcluded')):null,
+   postLatencyCapacityExcluded:diagnosticValue('postLatencyCapacityExcluded')?Number(diagnosticValue('postLatencyCapacityExcluded')):null
   },
   stressRuined:(stressText.match(/ruined/g)||[]).length,
   stressCount:(stressText.match(/net /g)||[]).length,

@@ -635,6 +635,14 @@ test('kalshi taker band uses complement ask capacity fees and latency protection
  assert.equal(worse.diagnostics.postLatencyWorseMeanAdverseCents,3)
  assert.equal(worse.diagnostics.postLatencyStaleTrades,1)
  assert.equal(worse.diagnostics.postLatencyQuantityInsufficientTrades,1)
+ const prospectiveBase={...base,at:'2026-12-18T21:03:00Z'}
+ assert.equal(adapter.evaluate([{...prospectiveBase,postLatencyLiquidity:null}]).trades,0)
+ assert.equal(adapter.evaluate([{...prospectiveBase,postLatencyLiquidity:null}]).diagnostics.postLatencyMissingEvidenceExcluded,1)
+ assert.equal(adapter.evaluate([{...prospectiveBase,postLatencyLiquidity:{buyNo:{state:'worse',observedAfterSeconds:5,referenceBidCents:50,bestBidCents:47,quantityAtOrAboveReference:25}}}]).trades,0)
+ assert.equal(adapter.evaluate([{...prospectiveBase,postLatencyLiquidity:{buyNo:{state:'worse',observedAfterSeconds:5,referenceBidCents:50,bestBidCents:47,quantityAtOrAboveReference:25}}}]).diagnostics.postLatencyDeterioratedExcluded,1)
+ assert.equal(adapter.evaluate([{...prospectiveBase,postLatencyLiquidity:{buyNo:{state:'maintained-or-better',observedAfterSeconds:5,referenceBidCents:50,bestBidCents:50,quantityAtOrAboveReference:9}}}]).trades,0)
+ assert.equal(adapter.evaluate([{...prospectiveBase,postLatencyLiquidity:{buyNo:{state:'maintained-or-better',observedAfterSeconds:5,referenceBidCents:50,bestBidCents:50,quantityAtOrAboveReference:9}}}]).diagnostics.postLatencyCapacityExcluded,1)
+ assert.equal(adapter.evaluate([prospectiveBase]).trades,1)
  assert.equal(adapter.prospectiveStart,'2026-12-18T21:00:00Z')
 })
 
