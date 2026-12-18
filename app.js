@@ -16,6 +16,31 @@ const geoExpansionCache=new WeakMap()
 const atlasWorldCache={key:'',canvas:null}
 const atlasEntityCache={key:'',bloom:null,core:null}
 const nebulaSceneCache={torus:{key:''},spiral:{key:''}}
+const earthLayerSpec=[
+ ['all','All','#eaf6f4'],
+ ['aurora','Aurora','#bba1ff'],
+ ['airports','Airports','#8fe7ff'],
+ ['aircraft','Aircraft','#70eeb6'],
+ ['buoys','Buoys','#ffd166'],
+ ['ports','Ports','#f7ba7c'],
+ ['quakes','Quakes','#ff9b62'],
+ ['other','Other','#81bdf7']
+]
+function earthLayerKey(entity){
+ const source=String(entity?.source||'')
+ if(source==='earth.noaa-aurora-ovation')return 'aurora'
+ if(source==='earth.ourairports-airports')return 'airports'
+ if(source.includes('adsb'))return 'aircraft'
+ if(source==='earth.noaa-ndbc-buoys')return 'buoys'
+ if(source==='earth.naturalearth-ports')return 'ports'
+ if(source==='earthquakes')return 'quakes'
+ return 'other'
+}
+function filteredEarthEvents(events,layer=earthLayer){
+ return layer==='all'?events||[]:(events||[]).filter(entity=>earthLayerKey(entity)===layer)
+}
+let earthLayer='all'
+try{earthLayer=earthLayerSpec.some(([key])=>key===localStorage.getItem('earth-layer'))?localStorage.getItem('earth-layer'):'all'}catch{}
 function expandGeoPayload(desk){
   if(desk?.eventEncoding!=='wwv-geo-compact-v1')return desk
   if(geoExpansionCache.has(desk))return geoExpansionCache.get(desk)
@@ -2000,16 +2025,11 @@ function diverseTopEntities(events,limit=18){
 
 function earthView(){
  const d=state.desk||{events:[],entityStats:{}}
- const top=diverseTopEntities(d.events,18)
- const legendSpec=[
-  ['Aurora','#bba1ff',entity=>entity.source==='earth.noaa-aurora-ovation'],
-  ['Airports','#8fe7ff',entity=>entity.source==='earth.ourairports-airports'],
-  ['Aircraft','#70eeb6',entity=>String(entity.source||'').includes('adsb')],
-  ['Buoys','#ffd166',entity=>entity.source==='earth.noaa-ndbc-buoys'],
-  ['Ports','#f7ba7c',entity=>entity.source==='earth.naturalearth-ports'],
-  ['Quakes','#ff9b62',entity=>entity.source==='earthquakes']
- ]
- const legend=legendSpec.filter(([,,match])=>d.events.some(match)).map(([label,color])=>`<span><i style="background:${color};box-shadow:0 0 8px ${color}"></i>${label}</span>`).join('')
+ const visibleEvents=filteredEarthEvents(d.events)
+ const top=diverseTopEntities(visibleEvents,18)
+ const counts={all:(d.events||[]).length}
+ for(const entity of d.events||[])counts[earthLayerKey(entity)]=(counts[earthLayerKey(entity)]||0)+1
+ const legend=earthLayerSpec.filter(([key])=>key==='all'||counts[key]).map(([key,label,color])=>`<button type="button" class="${earthLayer===key?'on':''}" data-earth-layer="${key}" aria-pressed="${earthLayer===key}" title="Filter the living-earth globe and evidence list to ${esc(label.toLowerCase())} entities"><i style="background:${color};box-shadow:0 0 8px ${color}"></i>${label}<em>${Number(counts[key]||0).toLocaleString()}</em></button>`).join('')
  const rows=top.map((entity)=>{
   const location=entity.city&&entity.city!==entity.title?entity.city:null
   const fullSource=entity.source||'unknown'
@@ -2019,7 +2039,7 @@ function earthView(){
  }).join('')
  return `<article class="earthview"><div class="row"><h2>Living earth</h2><small>ORTHOGRAPHIC geo-entity substrate · drag to rotate · click a point for sealed evidence</small></div>
  <div class="earthgrid"><section class="earthpanel"><canvas id="earthglobe" aria-label="Interactive living earth entity globe"></canvas><div class="earthhud" id="earthhud" aria-hidden="true"></div><div class="earthlegend">${legend}</div><small id="earthprobe">Drag the planet. Hover or tap a luminous entity for its evidence trail.</small></section>
- <aside class="earthside"><div class="metrics earthmetrics"><small title="Entities persisted in the living-earth substrate">Stored<b>${Number(d.entityStats?.storedEntities||0).toLocaleString()}</b></small><small title="Signed source-provenanced entities currently rendered by the WebGL globe">Rendered<b>${Number(d.events.length||0).toLocaleString()}</b></small><small title="Distinct source layers contributing to this sample">Layers<b>${Number(d.entityStats?.layerCount||0).toLocaleString()}</b></small><small title="Bounded means the visible sample is intentionally capped; stored truth is larger">Sample<b>${d.entityStats?.truncated?'bounded':'complete'}</b></small></div><h3>Highest-severity entities</h3><div class="earthlist" data-preserve-scroll="earth-list">${rows||'<small>No geo entities yet.</small>'}</div></aside></div></article>`
+ <aside class="earthside"><div class="metrics earthmetrics"><small title="Entities persisted in the living-earth substrate">Stored<b>${Number(d.entityStats?.storedEntities||0).toLocaleString()}</b></small><small title="Signed source-provenanced entities currently rendered by the selected living-earth lens">Rendered<b>${Number(visibleEvents.length||0).toLocaleString()}</b></small><small title="Distinct source layers contributing to this sample">Layers<b>${Number(d.entityStats?.layerCount||0).toLocaleString()}</b></small><small title="Bounded means the visible sample is intentionally capped; stored truth is larger">Sample<b>${d.entityStats?.truncated?'bounded':'complete'}</b></small></div><h3>Highest-severity entities</h3><div class="earthlist" data-preserve-scroll="earth-list">${rows||'<small>No geo entities yet.</small>'}</div></aside></div></article>`
 }
 function paintEarth2d(canvas){
  const d=state.desk||{events:[]}
@@ -2029,7 +2049,7 @@ function paintEarth2d(canvas){
  const palette=['#87efc0','#81bdf7','#f7ba7c','#df8c88','#ece5ad','#bba1ff','#56c9ff','#ff8ab7']
  const themes={}
  for(const e of d.events)if(!(e.theme in themes))themes[e.theme]=palette[Object.keys(themes).length%palette.length]
- const entities=d.events.map((entity,index)=>{
+ const entities=filteredEarthEvents(d.events||[]).map((entity,index)=>{
   const lon=Number(entity.coords?.[0])*Math.PI/180,lat=Number(entity.coords?.[1])*Math.PI/180
   const sourceColor=entity.source==='earth.noaa-aurora-ovation'?'#bba1ff':entity.source==='earth.ourairports-airports'?'#8fe7ff':String(entity.source||'').includes('adsb')?'#70eeb6':entity.source==='earth.noaa-ndbc-buoys'?'#ffd166':entity.source==='earth.naturalearth-ports'?'#f7ba7c':entity.source==='earthquakes'?'#ff9b62':null
   return {entity,index,lon,lat,color:sourceColor||themes[entity.theme]||'#81bdf7'}
@@ -2203,7 +2223,7 @@ function paintEarth(canvas){
  const palette=['#87efc0','#81bdf7','#f7ba7c','#df8c88','#ece5ad','#bba1ff','#56c9ff','#ff8ab7']
  const themes={}
  for(const entity of d.events||[])if(!(entity.theme in themes))themes[entity.theme]=palette[Object.keys(themes).length%palette.length]
- const entities=(d.events||[]).map((entity,index)=>{
+ const entities=filteredEarthEvents(d.events||[]).map((entity,index)=>{
   const lon=Number(entity.coords?.[0])*Math.PI/180,lat=Number(entity.coords?.[1])*Math.PI/180
   const sourceColor=entity.source==='earth.noaa-aurora-ovation'?'#bba1ff':entity.source==='earth.ourairports-airports'?'#8fe7ff':String(entity.source||'').includes('adsb')?'#70eeb6':entity.source==='earth.noaa-ndbc-buoys'?'#ffd166':entity.source==='earth.naturalearth-ports'?'#f7ba7c':entity.source==='earthquakes'?'#ff9b62':null
   return {entity,index,lon,lat,color:sourceColor||themes[entity.theme]||'#81bdf7'}
@@ -3090,6 +3110,7 @@ document.onclick=e=>{
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);$('#unified')?.repaint?.();return}
   if(b.newMission!=null)mission()
   if(b.view){view=b.view;history.replaceState(null,'',view==='Overview'?'/':'#'+view.toLowerCase());resetViewData();load(true);scrollTo(0,0)}
+  if(b.earthLayer){earthLayer=b.earthLayer;try{localStorage.setItem('earth-layer',earthLayer)}catch{}render();return}
   if(b.cite){selectedBrainId=b.cite;render();return}
   if(b.workspacePrompt!=null){
    const form=$('#workspaceask'),input=form?.querySelector('input[name="query"]')
