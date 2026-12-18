@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["git", "-C", "C:/Users/thoma/Documents/wolc/sas-geo-intelligence", "log", "-1", "--format=%H%x20%ci%x20%s"]}}
