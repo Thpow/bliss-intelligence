@@ -98,7 +98,7 @@ test('json and underlying-bar health probes validate freshness truthfully',()=>{
  assert.match(probe,/maxAgeSeconds/)
  assert.match(probe,/--require-true/)
  const bars=read('infra/healthcheck-underlying-bars.py')
- for(const needle of ['underlying-bars.json','options-spread.json','spy-rules.json','validJson','UNDERLYING_BARS_LOOP_MINUTES'])assert.ok(bars.includes(needle),needle)
+ for(const needle of ['underlying-bars.json','options-spread.json','vertical-spreads.json','spy-rules.json','validJson','UNDERLYING_BARS_LOOP_MINUTES'])assert.ok(bars.includes(needle),needle)
  assert.match(bars,/max\(900\.0, loop_minutes \* 120\.0 \+ 300\.0\)/)
 })
 
@@ -151,6 +151,7 @@ test('runtime stack does not bake secrets or live trading into images',()=>{
 
 test('underlying bars pipeline feeds bliss edge lab evidence read-only',()=>{
  assert.match(compose,/underlying-bars:[\s\S]*?--edge-export[\s\S]*?\/data\/options-spread\.json/)
+ assert.match(compose,/underlying-bars:[\s\S]*?--vertical-export[\s\S]*?\/data\/vertical-spreads\.json/)
  assert.match(compose,/underlying-bars:[\s\S]*?--spy-rules-export[\s\S]*?\/data\/spy-rules\.json/)
  assert.match(compose,/underlying-bars-data:\/data/)
  assert.match(compose,/chain-timeseries\.sqlite3:\/seed\/chain-timeseries\.sqlite3:ro/)

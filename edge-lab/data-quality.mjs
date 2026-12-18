@@ -23,6 +23,10 @@ const COVERAGE={
   decisionInput(row){return finiteNumber(row?.expectedMovePct)!==null&&finiteNumber(row?.atmIvPct??row?.ivPct)!==null&&finiteNumber(row?.spreadPct)!==null},
   realizedOutcome(row){return finiteNumber(row?.returnPct)!==null}
  },
+ 'vertical-spreads':{
+  decisionInput(row){return finiteNumber(row?.signedMomentumPct)!==null&&finiteNumber(row?.rewardRiskRatio)!==null&&finiteNumber(row?.entryCostPctOfWidth)!==null&&['long','short'].includes(row?.direction)},
+  realizedOutcome(row){return finiteNumber(row?.returnPct)!==null}
+ },
  'spy-rules':{
   decisionInput(row){return positiveNumber(row?.close)!==null},
   realizedOutcome(row,index,rows){return positiveNumber(row?.close)!==null&&positiveNumber(rows[index+1]?.close)!==null},

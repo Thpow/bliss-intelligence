@@ -16,6 +16,7 @@ export const EDGE_QUALITY_HISTORY_LIMIT=96
 export const EDGE_DATASET_META=[
  {id:'kalshi-maker',label:'Kalshi maker',recorderFile:'/mooney-recorder/kalshi-maker.json'},
  {id:'options-spread',label:'Options spread'},
+ {id:'vertical-spreads',label:'Vertical spreads'},
  {id:'spy-rules',label:'SPY rules'}
 ]
 

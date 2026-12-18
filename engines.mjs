@@ -56,13 +56,15 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
    const openCount=Number(deskSnapshot.openCount||0)
    const openPnlPct=Number(deskSnapshot.openPnlPct||0)
    const inputById=new Map((edge.datasets||[]).map(dataset=>[dataset.id,dataset]))
-   const replayRows=['options-spread','spy-rules'].map(id=>{
+   const replayLabels={'options-spread':'options','vertical-spreads':'verticals','spy-rules':'SPY'}
+   const replayRows=['options-spread','vertical-spreads','spy-rules'].map(id=>{
     const input=inputById.get(id)
     const result=edge.runner?.datasets?.[id]
-    if(!result?.verdict)return `${id==='options-spread'?'options':'SPY'} unobserved`
+    const label=replayLabels[id]||id
+    if(!result?.verdict)return `${label} unobserved`
     const pending=input?.hash&&result.hash&&input.hash!==result.hash
     const verdict=String(result.verdict).replace('insufficient-evidence','insufficient').replace('research-accepted','accepted')
-    return `${id==='options-spread'?'options':'SPY'} ${pending?'reeval pending':`${verdict} · ${result.outOfSampleTrades??'—'} OOS`}`
+    return `${label} ${pending?'reeval pending':`${verdict} · ${result.outOfSampleTrades??'—'} OOS`}`
    })
    edgeTruth=replayRows.join(' · ')
    edgeTruthDetail=replayRows.some(row=>row.includes('reeval pending'))?'input changed since the sealed verdict; continuous replay is catching up':'latest directional walk-forward replay truth · no execution authority'

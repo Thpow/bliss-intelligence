@@ -436,6 +436,52 @@ export function optionSpreadAdapter(genome={}){
  }
 }
 
+export function verticalSpreadsAdapter(genome={}){
+ const config={minAbsMomentumPct:0,minRewardRiskRatio:0,maxEntryCostPctOfWidth:1,...genome}
+ const decisions=(rows,{tradesFrom=0}={})=>{
+  const series=rows||[]
+  const output=[]
+  for(let index=Math.max(0,tradesFrom);index<series.length;index++){
+   const row=series[index]
+   const momentum=num(row?.signedMomentumPct)
+   const rewardRisk=num(row?.rewardRiskRatio)
+   const costOfWidth=num(row?.entryCostPctOfWidth)
+   if(momentum===null||rewardRisk===null||costOfWidth===null)continue
+   if(!['long','short'].includes(row?.direction))continue
+   if(row.direction==='long'&&momentum<=0)continue
+   if(row.direction==='short'&&momentum>=0)continue
+   if(Math.abs(momentum)<config.minAbsMomentumPct)continue
+   if(rewardRisk<=0||costOfWidth<=0||costOfWidth>=1)continue
+   if(rewardRisk<config.minRewardRiskRatio||costOfWidth>config.maxEntryCostPctOfWidth)continue
+   output.push({index,at:row?.at,action:'enter-vertical',direction:row.direction,signedMomentumPct:momentum,rewardRiskRatio:rewardRisk,entryCostPctOfWidth:costOfWidth})
+  }
+  return output
+ }
+ const evaluate=(rows,options={})=>{
+  const stress=options.stress||{}
+  const series=rows||[]
+  const trades=[]
+  for(const decision of decisions(series,options)){
+   const row=series[decision.index]
+   const realized=num(row?.returnPct)
+   if(realized===null)continue
+   const embeddedFriction=num(row?.conservativeFrictionPctOfDebit)||0
+   const costMultiplier=Number(stress.costMultiplier)||1
+   const adverseMove=Number(stress.verticalAdverseMove??stress.spreadAdverseMove??stress.adversePriceMove)||0
+   trades.push({at:row?.at,pnl:realized-Math.max(0,costMultiplier-1)*embeddedFriction-adverseMove})
+  }
+  return summarizeTrades(trades)
+ }
+ return {
+  id:'vertical-spreads',
+  genome:config,
+  hypothesis:'momentum-aligned fixed-strike verticals survive conservative bid/ask reconstruction',
+  evidenceGate:DEFAULT_EVIDENCE_GATE,
+  decisions,
+  evaluate
+ }
+}
+
 export function spyMomentumAdapter(genome={}){
  const config={lookback:5,threshold:.01,costBps:2,...genome}
  const decisions=(rows,{tradesFrom=0}={})=>{
@@ -479,5 +525,5 @@ export function spyMomentumAdapter(genome={}){
 }
 
 export function defaultEdgeAdapters(){
- return [kalshiMakerAdapter(),optionSpreadAdapter(),spyMomentumAdapter()]
+ return [kalshiMakerAdapter(),optionSpreadAdapter(),verticalSpreadsAdapter(),spyMomentumAdapter()]
 }
