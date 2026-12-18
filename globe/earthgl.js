@@ -338,7 +338,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   w=nextW;h=nextH;dpr=nextDpr
   canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr))
   gl.viewport(0,0,canvas.width,canvas.height)
-  cx=w*.5;cy=h*.52;radius=Math.min(w,h)*.435
+  cx=w*.5;cy=h*.52;radius=Math.min(w,h)*(h<500?.42:.49)
   lineKey=''
  }
  function updateHits(){
