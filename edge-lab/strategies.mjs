@@ -117,6 +117,27 @@ function kalshiDiagnostics(diagnosticRows,uniqueKeyPrefix='row'){
  base.flatUtcDays=dayNets.filter(net=>Math.abs(net)<=1e-9).length
  base.worstUtcDayNet=dayNets.length?Math.min(...dayNets):0
  base.bestUtcDayNet=dayNets.length?Math.max(...dayNets):0
+ const exposureEvents=[]
+ for(const row of diagnosticRows){
+  const start=Date.parse(row?.at)
+  const seconds=num(row?.secondsToClose)
+  if(!Number.isFinite(start)||!Number.isFinite(seconds)||!Number.isFinite(row?.capitalAtRisk))continue
+  const end=start+Math.max(0,seconds)*1000
+  exposureEvents.push({at:start,kind:'enter',capital:row.capitalAtRisk},{at:end,kind:'exit',capital:row.capitalAtRisk})
+ }
+ exposureEvents.sort((a,b)=>a.at-b.at||(a.kind==='exit'?-1:1)-(b.kind==='exit'?-1:1))
+ let openPositions=0,openCapital=0
+ base.maxConcurrentPositions=0
+ base.maxConcurrentCapitalAtRisk=0
+ for(const event of exposureEvents){
+  if(event.kind==='exit'){openPositions=Math.max(0,openPositions-1);openCapital=Math.max(0,openCapital-event.capital)}
+  else{
+   openPositions++
+   openCapital+=event.capital
+   base.maxConcurrentPositions=Math.max(base.maxConcurrentPositions,openPositions)
+   base.maxConcurrentCapitalAtRisk=Math.max(base.maxConcurrentCapitalAtRisk,openCapital)
+  }
+ }
  return base
 }
 
@@ -154,7 +175,7 @@ function kalshiEvaluation({decisions,config},rows,options={}){
   const fee=config.feePerContract*(Number(stress.costMultiplier)||1)*config.contracts
   const pnl=payout-cost-fee
   trades.push({at:row?.at,pnl})
-  diagnosticRows.push({at:row?.at,ticker:row?.ticker||`row-${decision.index}`,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,win:outcome?1:0,pnl})
+  diagnosticRows.push({at:row?.at,ticker:row?.ticker||`row-${decision.index}`,symbol:row?.symbol,secondsToClose:num(row?.secondsToClose),capitalAtRisk:cost+fee,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,win:outcome?1:0,pnl})
  }
  const metrics=summarizeTrades(trades)
  return {...metrics,diagnostics:{...kalshiDiagnostics(diagnosticRows),...fillDiagnostics}}
