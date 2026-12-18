@@ -41,3 +41,18 @@ test('low confidence and ephemeral market rows are not sealed as synthesized evi
  assert.equal(mindstreamSignalCandidates([event('sas-desk',.7)]).length,0)
  assert.equal(mindstreamSignalCandidates([event('kalshi-market',.95)]).length,0)
 })
+
+test('mindstream candidates treat source-count refreshes as the same semantic signal',()=>{
+ const a=event('sas-desk')
+ const b=event('wwv-ai')
+ b.brief=thesis.replace('5 source(s)','6 source(s)')
+ assert.equal(mindstreamSignalCandidates([a,b]).length,1)
+})
+
+test('mindstream candidates rank newest semantic signals first and bound backlog',()=>{
+ const events=[]
+ for(let index=0;index<14;index++)events.push({provider:'sas-desk',symbol:'SPY',confidence:.9,at:`2026-12-18T12:${String(index).padStart(2,'0')}:00Z`,brief:`signal ${index}`})
+ const candidates=mindstreamSignalCandidates(events)
+ assert.equal(candidates.length,12)
+ assert.equal(candidates[0].thesis,'signal 13')
+})
