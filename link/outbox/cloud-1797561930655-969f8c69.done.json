@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797561930655-969f8c69",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "meridian/node_modules true\nmeridian/node_modules/d3-array true\nmeridian/node_modules/d3-geo true\nmeridian/node_modules/ajv true\nmeridian/node_modules/@modelcontextprotocol/sdk true\n",
+  "err": ""
+ }
+}
