@@ -91,6 +91,8 @@ function mooneyRecorderProofRow(){
    const errorTruth=window.captureCriticalErrorCount===undefined?`${totalErrors} errors`:`${window.captureCriticalErrorCount} capture-critical · ${window.maintenanceErrorCount??0} maintenance`
    highlights.push(`30d window ${errorTruth} · ${gaps} coverage gaps${breakdown.length?` (${breakdown.join('/')})`:''}`)
   }
+  const settlementCoverage=data.settlementCoverage||{}
+  if(settlementCoverage.missingSettlementCount!==undefined)highlights.push(`${settlementCoverage.missingSettlementCount} missing settlements${settlementCoverage.missingSettlementCountInAcceptanceWindow!==undefined?` · ${settlementCoverage.missingSettlementCountInAcceptanceWindow} in window`:''}`)
   if(data.latestCapture?.ageSeconds!==undefined)highlights.push(`capture ${data.latestCapture.ageSeconds}s old`)
   if(data.edgeExport?.ageSeconds!==undefined)highlights.push(`edge export ${data.edgeExport.ageSeconds}s old · ${data.edgeExport.rows??0} rows`)
   if(data.checks?.noArchiveIssues===false)highlights.push('archive truncation present')

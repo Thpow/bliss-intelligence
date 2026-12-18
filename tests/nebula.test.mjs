@@ -93,3 +93,12 @@ test('recorder capture gate distinguishes capture-critical and maintenance error
  assert.equal(gate.captureCriticalErrorCount,89)
  assert.equal(gate.maintenanceErrorCount,166)
 })
+
+test('recorder capture gate exposes settlement outcome coverage',()=>{
+ const gate=recorderCaptureGate({settlementCoverage:{marketsTracked:642,settledCount:623,pendingSettlementCount:2,missingSettlementCount:16,missingSettlementCountInAcceptanceWindow:16}})
+ assert.equal(gate.missingSettlementCount,16)
+ assert.equal(gate.missingSettlementWindowCount,16)
+ assert.equal(gate.pendingSettlementCount,2)
+ assert.equal(gate.settledCount,623)
+ assert.equal(gate.marketsTracked,642)
+})
