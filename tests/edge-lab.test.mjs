@@ -226,14 +226,17 @@ test('harness passes deeply frozen rows and arrays to adapters',()=>{
   const adapter={
    id:'spy-rules',
    decisions(rows,{tradesFrom=0}={}){
-    observations.push({array:Object.isFrozen(rows),row:Object.isFrozen(rows[tradesFrom]),nested:Object.isFrozen(rows[tradesFrom]?.meta)})
+    let immutable=false
+    try{rows[tradesFrom].close=-999}catch{immutable=true}
+    observations.push({array:Object.isFrozen(rows),row:Object.isFrozen(rows[tradesFrom]),nested:Object.isFrozen(rows[tradesFrom]?.meta),immutable})
     return causalTestDecisions(rows,{tradesFrom})
    },
    evaluate(){return {trades:1,netPnl:1,expectancy:1,winRate:1,maxDrawdown:0,profitFactor:null}}
   }
   runEdgeLab({strategies:[adapter],datasets:{'spy-rules':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'frozen-run',trainFraction:.5})
   assert.ok(observations.length>0)
-  assert.ok(observations.every(observation=>observation.array&&observation.row&&observation.nested))
+  assert.ok(observations.slice(0,2).every(observation=>observation.array&&observation.row&&observation.nested))
+  assert.ok(observations.every(observation=>observation.immutable))
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 

@@ -47,7 +47,7 @@ import {appendAlertLabel,atlasAlertsReport,authorizeApiKey,authorizeOperatorToke
 import {loadEdgeLabDatasets,runCoachExperiment} from './coach.mjs'
 import {resolveEdgeLabDataDir} from './edge-data-dir.mjs'
 import {edgeEvidenceSummary} from './edge-evidence.mjs'
-import {edgeRunnerState,scanEdgeEvidence} from './edge-lab/runner.mjs'
+import {edgeRunnerState} from './edge-lab/runner.mjs'
 import {readMissionStatus} from './plan-status.mjs'
 import {nebulaReport,recorderCaptureGate} from './nebula.mjs'
 import {engineCockpits} from './engines.mjs'
@@ -1039,8 +1039,17 @@ function readJsonCachedIfExists(file){
 function edgeEvidence(){
  return {...edgeEvidenceSummary({dataDir:resolveEdgeLabDataDir(),corpusDir:'runtime/corpus'}),runner:edgeRunnerState()}
 }
+let edgeScanChild=null
 function runEdgeEvidenceCycle({force=false}={}){
- return scanEdgeEvidence({dataDir:resolveEdgeLabDataDir(),corpusDir:'runtime/corpus',vaultDir:'vault',stateFile:'runtime/edge-runner.json',force})
+ if(edgeScanChild&&edgeScanChild.exitCode===null&&!edgeScanChild.killed)return {status:'already-running',pid:edgeScanChild.pid}
+ edgeScanChild=execFile(process.execPath,['edge-lab/scan-worker.mjs'],{
+  cwd:process.cwd(),
+  env:{...process.env,EDGE_SCAN_FORCE:force?'1':'0'},
+  maxBuffer:1024*1024
+ },error=>{
+  if(error)console.warn('edge evidence scan worker failed',error.message)
+ })
+ return {status:'started',pid:edgeScanChild?.pid||null}
 }
 
 function epochSecondsIso(value){

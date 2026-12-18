@@ -74,7 +74,7 @@ test('outcome maturity distinguishes no decisions, pending outcomes, partial mat
 
 test('server schedules continuous evidence scans and exposes runner state',()=>{
  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
- for(const needle of ['scanEdgeEvidence','runEdgeEvidenceCycle','edgeRunnerState','setInterval(()=>runEdgeEvidenceCycle(),900e3)'])assert.ok(server.includes(needle),needle)
+ for(const needle of ['edge-lab/scan-worker.mjs','runEdgeEvidenceCycle','edgeRunnerState','setInterval(()=>runEdgeEvidenceCycle(),900e3)'])assert.ok(server.includes(needle),needle)
 })
 
 test('kalshi evidence falls back to the read-only recorder mount',()=>{
