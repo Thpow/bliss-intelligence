@@ -140,16 +140,42 @@ function kalshiEvaluation({decisions,config},rows,options={}){
  return {...metrics,diagnostics:{...kalshiDiagnostics(diagnosticRows),...fillDiagnostics}}
 }
 
+function kalshiPositionTracker(config){
+ const maxPositions=Math.max(1,Math.floor(Number(config.maxOpenPositionsPerMarket)||1))
+ const active=new Map()
+ const expire=at=>{
+  for(const [ticker,until] of active)if(Number.isFinite(at)&&at>=until)active.delete(ticker)
+ }
+ return {
+  blocked(row){
+   const ticker=row?.ticker
+   if(!ticker)return false
+   const at=Date.parse(row?.at||'')/1000
+   expire(at)
+   return (active.get(ticker)?1:0)>=maxPositions
+  },
+  enter(row){
+   const ticker=row?.ticker
+   if(!ticker)return
+   const at=Date.parse(row?.at||'')/1000
+   const seconds=num(row?.secondsToClose)
+   active.set(ticker,Number.isFinite(at)&&Number.isFinite(seconds)?at+Math.max(0,seconds):Infinity)
+  }
+ }
+}
+
 function kalshiYesOnlyDecisions(config){
  return (rows,{tradesFrom=0}={})=>{
   const series=rows||[]
   const output=[]
-  for(let index=Math.max(0,tradesFrom);index<series.length;index++){
+  const positions=kalshiPositionTracker(config)
+  for(let index=0;index<series.length;index++){
    const row=series[index]
    const price=price01(row?.yesPrice??row?.price)
    const fair=price01(row?.fairProbability??row?.modelProbability)
-   if(price===null||fair===null||fair-price<config.minEdge)continue
-   output.push({index,at:row?.at,action:'buy-yes',side:'yes',price,fairProbability:fair,edge:fair-price})
+   if(price===null||fair===null||fair-price<config.minEdge||positions.blocked(row))continue
+   if(index>=Math.max(0,tradesFrom))output.push({index,at:row?.at,action:'buy-yes',side:'yes',price,fairProbability:fair,edge:fair-price})
+   positions.enter(row)
   }
   return output
  }
@@ -159,10 +185,11 @@ function kalshiTwoSidedDecisions(config){
  return (rows,{tradesFrom=0}={})=>{
   const series=rows||[]
   const output=[]
-  for(let index=Math.max(0,tradesFrom);index<series.length;index++){
+  const positions=kalshiPositionTracker(config)
+  for(let index=0;index<series.length;index++){
    const row=series[index]
    const yesFair=price01(row?.fairProbability??row?.modelProbability)
-   if(yesFair===null)continue
+   if(yesFair===null||positions.blocked(row))continue
    const yesPrice=price01(row?.yesPrice??row?.price)
    const noPrice=price01(row?.bestNoBidCents??row?.noPrice)
    const candidates=[]
@@ -173,21 +200,22 @@ function kalshiTwoSidedDecisions(config){
    }
    if(!candidates.length)continue
    const selected=candidates.sort((a,b)=>b.edge-a.edge)[0]
-   output.push({index,at:row?.at,action:`buy-${selected.side}`,...selected})
+   if(index>=Math.max(0,tradesFrom))output.push({index,at:row?.at,action:`buy-${selected.side}`,...selected})
+   positions.enter(row)
   }
   return output
  }
 }
 
 export function kalshiMakerAdapter(genome={}){
- const config={minEdge:.03,contracts:10,feePerContract:.01,...genome}
+ const config={minEdge:.03,contracts:10,feePerContract:.01,maxOpenPositionsPerMarket:1,...genome}
  const decisions=kalshiTwoSidedDecisions(config)
  const evaluate=(rows,options={})=>kalshiEvaluation({decisions,config},rows,options)
  const incumbentDecisions=kalshiYesOnlyDecisions(config)
  return {
   id:'kalshi-maker',
   genome:config,
-  hypothesis:'two-sided maker underpricing edge survives conservative trade-through fill eligibility, maker fees, and adverse-fill stress better than the yes-only incumbent',
+  hypothesis:'inventory-capped two-sided maker underpricing edge survives conservative trade-through fill eligibility, maker fees, and adverse-fill stress better than the yes-only incumbent',
   pnlUnit:USD_MODEL_UNIT,
   evidenceGate:DEFAULT_EVIDENCE_GATE,
   decisions,

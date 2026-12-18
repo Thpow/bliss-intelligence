@@ -26,7 +26,7 @@ test('legacy rows without tape evidence remain explicitly idealized instead of b
 
 test('mixed evidence fails closed for rows missing side-specific tape evidence',()=>{
  const adapter=kalshiMakerAdapter()
- const metrics=adapter.evaluate([row({yesFillEvidence:'none'}),row({})])
+ const metrics=adapter.evaluate([row({yesFillEvidence:'none'}),row({ticker:'T2'})])
  assert.equal(metrics.trades,0)
  assert.equal(metrics.diagnostics.fillUnmeasured,1)
 })

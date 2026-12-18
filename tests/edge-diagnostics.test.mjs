@@ -3,7 +3,7 @@ import test from 'node:test'
 import {mkdtempSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
-import {defaultEdgeAdapters} from '../edge-lab/strategies.mjs'
+import {defaultEdgeAdapters,kalshiMakerAdapter} from '../edge-lab/strategies.mjs'
 import {runEdgeLab} from '../edge-lab/harness.mjs'
 import {readEntries} from '../corpus/sealed.mjs'
 
@@ -13,7 +13,7 @@ test('kalshi diagnostics expose calibration gap and unique-market truth',()=>{
   {at:'2026-01-01T00:01:00Z',ticker:'A',yesPrice:.4,fairProbability:.55,settledYes:false},
   {at:'2026-01-02T00:00:00Z',ticker:'B',yesPrice:.4,fairProbability:.55,settledYes:true}
  ]
- const adapter=defaultEdgeAdapters().find(a=>a.id==='kalshi-maker')
+ const adapter=kalshiMakerAdapter({maxOpenPositionsPerMarket:Infinity})
  const metrics=adapter.evaluate(rows)
  assert.equal(metrics.diagnostics.calibrationGap,.21666666666666673)
  assert.equal(metrics.diagnostics.uniqueMarkets,2)
