@@ -4,7 +4,7 @@ import {mkdtempSync,readFileSync,rmSync,writeFileSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {outcomeMaturityForResult} from '../edge-lab/harness.mjs'
-import {EDGE_QUALITY_HISTORY_LIMIT,scanEdgeEvidence} from '../edge-lab/runner.mjs'
+import {EDGE_HARNESS_VERSION,EDGE_QUALITY_HISTORY_LIMIT,scanEdgeEvidence} from '../edge-lab/runner.mjs'
 
 function tempdir(){return mkdtempSync(join(tmpdir(),'edge-runner-'))}
 function rows(count=6){
@@ -86,6 +86,12 @@ test('kalshi evidence falls back to the read-only recorder mount',()=>{
 })
 
 
+
+test('methodology version derives from evaluator source and changes with measurement semantics',()=>{
+ assert.match(EDGE_HARNESS_VERSION,/^causal-audit-v2-[0-9a-f]{12}$/)
+ assert.notEqual(EDGE_HARNESS_VERSION,'causal-audit-v2-evidence-gate')
+})
+
 test('harness methodology version invalidates unchanged data hashes exactly once',()=>{
  const dir=tempdir()
  try{
@@ -93,9 +99,9 @@ test('harness methodology version invalidates unchanged data hashes exactly once
   writeFileSync(join(dataDir,'spy-rules.json'),JSON.stringify(rows()))
   const options={dataDir,corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),stateFile:join(dir,'runner.json'),now:new Date('2026-02-01T00:00:00Z')}
   const first=scanEdgeEvidence(options)
-  assert.equal(first.harnessVersion,'causal-audit-v2-evidence-gate')
+  assert.equal(first.harnessVersion,EDGE_HARNESS_VERSION)
   const state=JSON.parse(readFileSync(join(dir,'runner.json'),'utf8'))
-  assert.equal(state.datasets['spy-rules'].harnessVersion,'causal-audit-v2-evidence-gate')
+  assert.equal(state.datasets['spy-rules'].harnessVersion,EDGE_HARNESS_VERSION)
   state.datasets['spy-rules'].harnessVersion='pre-stress'
   writeFileSync(join(dir,'runner.json'),JSON.stringify(state))
   const second=scanEdgeEvidence({...options,now:new Date('2026-02-01T01:00:00Z')})
@@ -201,7 +207,7 @@ test('failed changed input keeps prior verdict namespaced instead of mixing it w
   assert.equal(dataset.hash,undefined)
   assert.equal(dataset.verdict,undefined)
   assert.equal(dataset.lastCompletedRun.hash,completedHash)
-  assert.equal(dataset.lastCompletedRun.harnessVersion,'causal-audit-v2-evidence-gate')
+  assert.equal(dataset.lastCompletedRun.harnessVersion,EDGE_HARNESS_VERSION)
   assert.equal(dataset.rows,7)
   assert.equal(dataset.qualityHistory.at(-1).rows,7)
   const retry=scanEdgeEvidence({...base,corpusDir:corpusFile,now:new Date('2026-02-01T02:00:00Z')})

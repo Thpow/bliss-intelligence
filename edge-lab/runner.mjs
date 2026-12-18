@@ -5,7 +5,12 @@ import {outcomeMaturityForResult,runEdgeLab} from './harness.mjs'
 import {defaultEdgeAdapters} from './strategies.mjs'
 import {edgeDatasetQuality} from './data-quality.mjs'
 
-export const EDGE_HARNESS_VERSION='causal-audit-v2-evidence-gate'
+const methodologyHash=createHash('sha256')
+ .update(readFileSync(new URL('./strategies.mjs',import.meta.url)))
+ .update(readFileSync(new URL('./harness.mjs',import.meta.url)))
+ .digest('hex')
+ .slice(0,12)
+export const EDGE_HARNESS_VERSION=`causal-audit-v2-${methodologyHash}`
 export const EDGE_QUALITY_HISTORY_LIMIT=96
 
 export const EDGE_DATASET_META=[
