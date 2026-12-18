@@ -48,7 +48,8 @@ export function mindstreamSignalCandidates(events=[],{limit=12}={}){
 export function mindstreamEvidenceBody(candidate){
  const providers=candidate.providers.join(' + ')
  const centers=candidate.centerIds.length?` Centers ${candidate.centerIds.join(', ')}.`:''
- return `Mindstream signal evidence: ${candidate.thesis}. Provider evidence ${providers}; symbol ${candidate.symbol}; confidence ${confidenceBand(candidate.confidence)}; status observed.${centers} This machine-generated signal was sealed because independent synthesized desk/world-model lanes surfaced it; it is evidence for review, not causal proof or an execution instruction.`
+ const provenance=candidate.providers.length>1?'independent synthesized desk/world-model lanes surfaced it':`the synthesized ${candidate.providers[0]} lane surfaced it`
+ return `Mindstream signal evidence: ${candidate.thesis}. Provider evidence ${providers}; symbol ${candidate.symbol}; confidence ${confidenceBand(candidate.confidence)}; status observed.${centers} This machine-generated signal was sealed because ${provenance}; it is evidence for review, not causal proof or an execution instruction.`
 }
 
 export function syncMindstreamEvidence({events=[],corpusDir='runtime/corpus',at=new Date().toISOString()}={}){

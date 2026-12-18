@@ -65,6 +65,8 @@ test('coach proposal runs through edge lab and writes a cited verdict note',()=>
    atmIvPct:.05,
    spreadPct:.01,
    returnPct:.025,
+   direction:'long',
+   directionalReturnPct:.025,
    underlying:'SPY',
    strategy:'put_spread'
   }))

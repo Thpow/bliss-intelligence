@@ -37,6 +37,14 @@ test('mindstream evidence sync seals once and keeps the hash chain valid',()=>{
  assert.equal(verifyCorpus(corpusDir).ok,true)
 })
 
+test('single-provider signal provenance is not overstated as independent lanes',()=>{
+ const corpusDir=mkdtempSync(join(tmpdir(),'mindstream-single-'))
+ syncMindstreamEvidence({events:[event('wwv-ai')],corpusDir,at:'2026-12-18T12:00:00Z'})
+ const body=readEntries(corpusDir)[0].body
+ assert.match(body,/the synthesized wwv-ai lane surfaced it/)
+ assert.doesNotMatch(body,/independent synthesized desk\/world-model lanes/)
+})
+
 test('low confidence and ephemeral market rows are not sealed as synthesized evidence',()=>{
  assert.equal(mindstreamSignalCandidates([event('sas-desk',.7)]).length,0)
  assert.equal(mindstreamSignalCandidates([event('kalshi-market',.95)]).length,0)

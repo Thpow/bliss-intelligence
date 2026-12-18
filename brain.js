@@ -26,13 +26,16 @@ function neuronColor(entry){
 }
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 
-export function brainView(brain){
+export function brainView(brain,activeRegion='all'){
  const count=brain?.count||0
+ const counts=brain?.counts||{}
+ const ordered=[...regionOrder.filter(key=>counts[key]),...Object.keys(counts).filter(key=>!regionOrder.includes(key))]
+ const lenses=[['all',count],...ordered.map(key=>[key,counts[key]])]
  return `<div class="grid brain"><article class="braincanvas"><div class="row"><h2>Growing brain</h2><small>SEALED CORPUS &middot; DRAG PAN &middot; WHEEL ZOOM</small></div>
+ <div class="key brainlenses" id="brainkey">${lenses.map(([key,value])=>`<button type="button" class="brainlens ${activeRegion===key?'on':''}" data-brain-region="${esc(key)}" aria-pressed="${activeRegion===key}" style="color:${colors[key]||'#62d8ff'}">&#9679; ${esc(key)} ${value}</button>`).join('')}</div>
  <canvas id="braingraph" aria-label="Growing brain visualization of sealed corpus entries"></canvas>
- <div class="key" id="brainkey">${Object.entries(brain?.counts||{}).map(([k,v])=>`<span style="color:${colors[k]}">&#9679; ${k} ${v}</span>`).join('')}</div>
  <div class="braintime"><button id="brainplay" type="button">REPLAY</button><input id="braintime" type="range" min="0" max="0" value="0" step="1" aria-label="Replay corpus growth through time"><small id="brainclock">live</small></div>
- <small id="brainprobe">${count} sealed entries &middot; head ${esc(brain?.head?.slice(0,12)||'empty')} &middot; hover/click a neuron</small></article>
+ <small id="brainprobe">${count} sealed entries &middot; lens ${esc(activeRegion)} &middot; head ${esc(brain?.head?.slice(0,12)||'empty')} &middot; hover/click a neuron</small></article>
  <article><div class="row"><h2>Entry reader</h2><small>CLICK-TO-READ</small></div><div id="braindetail" class="scroll"><p>Select a neuron to inspect its sealed memory entry, provenance, parents and source references.</p></div></article></div>`
 }
 
