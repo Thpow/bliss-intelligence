@@ -71,6 +71,8 @@ test('recorder capture gate compresses acceptance truth without fabricating miss
  assert.equal(gate.status,'insufficient-history')
  assert.equal(gate.continuousSeconds,9000)
  assert.equal(gate.errorCount,2)
+ assert.equal(gate.captureCriticalErrorCount,2)
+ assert.equal(gate.maintenanceErrorCount,null)
  assert.equal(gate.coverageGapCount,8)
  assert.equal(gate.latestCaptureAgeSeconds,27.4)
  assert.equal(gate.projectedBytesPerMonth,6e8)
@@ -83,4 +85,11 @@ test('recorder capture gate compresses acceptance truth without fabricating miss
 test('nebula cockpit exposes the recorder capture gate strip',async()=>{
  const app=await import('node:fs').then(fs=>fs.readFileSync(new URL('../app.js',import.meta.url),'utf8'))
  for(const needle of ['nebulagate','M3.1 CAPTURE GATE','30D WINDOW','captureGate'])assert.ok(app.includes(needle),needle)
+})
+
+test('recorder capture gate distinguishes capture-critical and maintenance errors when available',()=>{
+ const gate=recorderCaptureGate({status:'insufficient-history',acceptanceWindow:{errorCount:255,captureCriticalErrorCount:89,maintenanceErrorCount:166,heartbeatGapCount:0,bookGapCount:0,spotGapCount:0}})
+ assert.equal(gate.errorCount,255)
+ assert.equal(gate.captureCriticalErrorCount,89)
+ assert.equal(gate.maintenanceErrorCount,166)
 })

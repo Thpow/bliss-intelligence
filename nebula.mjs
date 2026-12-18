@@ -48,6 +48,8 @@ export function recorderCaptureGate(acceptance={}){
   continuousSeconds:Number.isFinite(Number(acceptance?.continuousCapture?.seconds))?Number(acceptance.continuousCapture.seconds):null,
   requiredSeconds:30*24*60*60,
   errorCount:Number.isFinite(Number(window.errorCount))?Number(window.errorCount):null,
+  captureCriticalErrorCount:Number.isFinite(Number(window.captureCriticalErrorCount))?Number(window.captureCriticalErrorCount):(Number.isFinite(Number(window.errorCount))?Number(window.errorCount):null),
+  maintenanceErrorCount:Number.isFinite(Number(window.maintenanceErrorCount))?Number(window.maintenanceErrorCount):null,
   coverageGapCount:gapParts.length?gapParts.reduce((sum,count)=>sum+count,0):null,
   latestCaptureAgeSeconds:Number.isFinite(Number(acceptance?.latestCapture?.ageSeconds))?Number(acceptance.latestCapture.ageSeconds):null,
   projectedBytesPerMonth:Number.isFinite(Number(storage.projectedBytesPerMonth))?Number(storage.projectedBytesPerMonth):null,
