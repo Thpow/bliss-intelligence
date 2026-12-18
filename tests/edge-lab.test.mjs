@@ -81,7 +81,9 @@ test('three adapters pass the same harness and write cited living-note verdicts'
    expectedMovePct:.08,
    atmIvPct:.05,
    spreadPct:.01,
-   returnPct:.025
+   returnPct:.025,
+   direction:'long',
+   directionalReturnPct:.025
   }))
   const spy=Array.from({length:90},(_,index)=>({
    at:new Date(Date.UTC(2026,0,1+index)).toISOString(),
@@ -362,7 +364,7 @@ test('options adapter skips explicit null inputs instead of treating them as zer
 
 test('options adapter scales annualized iv into the measurement horizon',()=>{
  const adapter=defaultEdgeAdapters().find(item=>item.id==='options-spread')
- const row={at:'2026-12-14T20:01:53Z',expectedMovePct:.008,atmIvPct:.2756,spreadPct:.02,returnPct:.01,horizonHours:1}
+ const row={at:'2026-12-14T20:01:53Z',expectedMovePct:.008,atmIvPct:.2756,spreadPct:.02,returnPct:.01,direction:'long',directionalReturnPct:.01,horizonHours:1}
  assert.equal(adapter.evaluate([row]).trades,1)
  assert.equal(adapter.evaluate([{...row,expectedMovePct:.003}]).trades,0)
 })
@@ -380,6 +382,15 @@ test('options adapter uses directional realized outcome when exported',()=>{
  assert.equal(adapter.decisions([shortWin])[0].direction,'short')
 })
 
+
+test('options adapter requires an explicit long or short direction',()=>{
+ const adapter=defaultEdgeAdapters().find(item=>item.id==='options-spread')
+ const row={at:'2026-12-14T20:01:53Z',expectedMovePct:.08,atmIvPct:.05,spreadPct:.01,returnPct:.025,directionalReturnPct:.025,horizonHours:24}
+ assert.equal(adapter.evaluate([row]).trades,0)
+ assert.equal(adapter.evaluate([{...row,direction:'flat'}]).trades,0)
+ assert.equal(adapter.evaluate([{...row,direction:'long'}]).trades,1)
+})
+
 test('kalshi adapter skips unsettled contracts instead of booking losses',()=>{
  const adapter=defaultEdgeAdapters().find(item=>item.id==='kalshi-maker')
  const row={at:'2026-01-01T00:00:00Z',yesPrice:.4,fairProbability:.8}
@@ -392,7 +403,7 @@ test('default adapter admission decisions ignore future-row mutations',()=>{
  const adapters=defaultEdgeAdapters()
  const at=index=>`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`
  const kalshi=Array.from({length:9},(_,index)=>({at:at(index),yesPrice:.4,fairProbability:.72,settledYes:index%2===0}))
- const options=Array.from({length:9},(_,index)=>({at:at(index),expectedMovePct:.08,atmIvPct:.05,spreadPct:.01,returnPct:.025}))
+ const options=Array.from({length:9},(_,index)=>({at:at(index),expectedMovePct:.08,atmIvPct:.05,spreadPct:.01,returnPct:.025,direction:'long',directionalReturnPct:.025}))
  const spy=Array.from({length:12},(_,index)=>({at:at(index),close:100+index*1.3}))
  for(const [adapter,rows,tradesFrom] of [
   [adapters.find(item=>item.id==='kalshi-maker'),kalshi,4],
@@ -406,7 +417,7 @@ test('admission decisions are separate from missing realized outcomes',()=>{
  const kalshi=adapters.find(item=>item.id==='kalshi-maker')
  const options=adapters.find(item=>item.id==='options-spread')
  const kalshiRow={at:'2026-01-01T00:00:00Z',yesPrice:.4,fairProbability:.8}
- const optionRow={at:'2026-01-01T00:00:00Z',expectedMovePct:.08,atmIvPct:.05,spreadPct:.01,returnPct:null}
+ const optionRow={at:'2026-01-01T00:00:00Z',expectedMovePct:.08,atmIvPct:.05,spreadPct:.01,returnPct:null,direction:'long'}
  assert.equal(kalshi.decisions([kalshiRow]).length,1)
  assert.equal(kalshi.evaluate([kalshiRow]).trades,0)
  assert.equal(options.decisions([optionRow]).length,1)

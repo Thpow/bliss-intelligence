@@ -21,7 +21,7 @@ JavaScript cannot create a hard temporal boundary while `evaluate` receives the 
 ## Adapters
 
 - `kalshi-maker`: binary-contract rows with `at`, `yesPrice`/`price`, `fairProbability`/`modelProbability`, and `settledYes`/`outcome`
-- `options-spread`: rows with `at`, `expectedMovePct`, `atmIvPct`/`ivPct`, `spreadPct`, and realized `returnPct`; directional sas exports may additionally carry `direction` and `directionalReturnPct`, in which case evaluation uses the direction-signed realized move rather than treating every candidate as long. Sas exports may additionally carry `dataQuality` severity/flags and `qualityPolicy: report-only-not-filtered`, which the Engines cockpit summarizes without treating as a filtering decision
+- `options-spread`: rows with `at`, `expectedMovePct`, `atmIvPct`/`ivPct`, `spreadPct`, and realized `returnPct`; directional sas exports must carry an explicit `direction` of `long` or `short`; `flat`/missing directions are not admission candidates. When `directionalReturnPct` is present, evaluation uses the direction-signed realized move rather than treating every candidate as long. Sas exports may additionally carry `dataQuality` severity/flags and `qualityPolicy: report-only-not-filtered`, which the Engines cockpit summarizes without treating as a filtering decision
 - `spy-rules`: rows with `at` and `close`, evaluated with explicit momentum lookback and transaction cost
 
 For `kalshi-maker` and `options-spread`, the outcome field on the decision row is settlement evidence only. For `spy-rules`, closes through row `i` are decision inputs; row `i+1` is used only as the realized outcome for a row-`i` decision.
