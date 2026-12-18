@@ -92,6 +92,8 @@ services:
       - /data/options-spread.json
       - --vertical-export
       - /data/vertical-spreads.json
+      - --vertical-horizon-hours
+      - "${VERTICAL_EDGE_HORIZON_HOURS:-24}"
       - --spy-rules-export
       - /data/spy-rules.json
       - --horizon-hours
