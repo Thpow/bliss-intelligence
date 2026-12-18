@@ -1305,6 +1305,7 @@ function planProofLabel(artifact){
  if(schema.startsWith('edge-lab-verdict/'))return `${schema.split('/')[1]?.replaceAll('-',' ')||'strategy'} replay verdict`
  const schemaLabels={
   'm31-recorder-acceptance/v1':'recorder capture acceptance',
+  'm34-chain-timeseries/v1':'options chain time series',
   'grader-eval/frozen20/v1':'frozen grader evaluation',
   'visual-performance/earth/v1':'earth interaction performance',
   'visual-performance/nebula/v1':'nebula visual performance'
