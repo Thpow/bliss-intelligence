@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797552614388-186ebf35",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "[\r\n  [\r\n    \"b5cff4a4-a6e8-440d-8346-fad9a9d19832\",\r\n    \"windsurf-ide\",\r\n    \"sk-d09e1a1d8\",\r\n    \"d09e1a1d8643be00\",\r\n    null,\r\n    null,\r\n    1,\r\n    \"[\\\"self:usage\\\"]\",\r\n    \"[]\",\r\n    \"manual\"\r\n  ],\r\n  [\r\n    \"537c96ae-c037-4df4-abe4-cc502260e882\",\r\n    \"devin-default\",\r\n    \"sk-c9dc300b0\",\r\n    \"c9dc300b021c6483\",\r\n    null,\r\n    null,\r\n    1,\r\n    \"[\\\"self:usage\\\"]\",\r\n    \"[]\",\r\n    \"manual\"\r\n  ]\r\n]\r\n",
+  "err": ""
+ }
+}
