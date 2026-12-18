@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797552119949-42778771",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": ".env\n.env.example\n@omniroute\nbin\nconfig\ndist\nLICENSE\nmktok3.mjs\nnode_modules\nopen-sse\npackage.json\nREADME.md\nscripts\nsrc\nTHIRD_PARTY_NOTICES.md\n",
+  "err": ""
+ }
+}
