@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["node", "-e", "const fs=require('fs'); for(const p of ['meridian/node_modules','meridian/node_modules/d3-array','meridian/node_modules/d3-geo','meridian/node_modules/ajv','meridian/node_modules/@modelcontextprotocol/sdk']) console.log(p,fs.existsSync('C:/Users/thoma/Documents/wolc/'+p))"]}}
