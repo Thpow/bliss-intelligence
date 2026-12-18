@@ -2,7 +2,8 @@
 export const EDGE_STRESS_SCENARIOS=[
  {id:'double-cost',description:'transaction costs double',options:{costMultiplier:2}},
  {id:'adverse-fill',description:'asset-specific adverse fills: 2 probability points Kalshi, 20bp spread cost options, 5bp SPY',options:{kalshiAdverseMove:.02,spreadAdverseMove:.002,priceAdverseMove:.0005}},
- {id:'sparse-liquidity',description:'only every second observation is available',rowStride:2,options:{}}
+ {id:'sparse-liquidity',description:'only every second observation is available',rowStride:2,options:{}},
+ {id:'submission-latency',description:'conservative maker fill evidence must occur at least five seconds after decision',options:{fillLatencySeconds:5}}
 ]
 
 export const DEFAULT_EVIDENCE_GATE=Object.freeze({minOutOfSampleTrades:30,minOutOfSampleDays:10})
@@ -111,7 +112,7 @@ function kalshiEvaluation({decisions,config},rows,options={}){
  const trades=[]
  const diagnosticRows=[]
  const fillEvidencePresent=series.some(row=>row?.yesFillEvidence||row?.noFillEvidence)
- const fillDiagnostics={fillEvidenceRows:0,fillEligibleTrades:0,fillTouchedOnly:0,fillNone:0,fillUnmeasured:0}
+ const fillDiagnostics={fillEvidenceRows:0,fillEligibleTrades:0,fillTouchedOnly:0,fillNone:0,fillUnmeasured:0,fillLatencyExcluded:0}
  for(const decision of decisions(series,options)){
   const row=series[decision.index]
   const outcomeText=typeof row?.outcome==='string'?row.outcome.toLowerCase():''
@@ -120,11 +121,16 @@ function kalshiEvaluation({decisions,config},rows,options={}){
   if(fillEvidencePresent){
    const fillState=decision.side==='no'?row?.noFillEvidence:row?.yesFillEvidence
    if(fillState)fillDiagnostics.fillEvidenceRows++
-   if(fillState==='through')fillDiagnostics.fillEligibleTrades++
+   const fillAt=Date.parse((decision.side==='no'?row?.noFillAt:row?.yesFillAt)||'')
+   const decisionAt=Date.parse(row?.at||'')
+   const latencySeconds=num(options?.stress?.fillLatencySeconds)||0
+   const latencyExcluded=fillState==='through'&&latencySeconds>0&&Number.isFinite(fillAt)&&Number.isFinite(decisionAt)&&(fillAt-decisionAt)/1000<latencySeconds
+   if(fillState==='through'&&!latencyExcluded)fillDiagnostics.fillEligibleTrades++
+   else if(fillState==='through'&&latencyExcluded)fillDiagnostics.fillLatencyExcluded++
    else if(fillState==='touched-only')fillDiagnostics.fillTouchedOnly++
    else if(fillState==='none')fillDiagnostics.fillNone++
    else fillDiagnostics.fillUnmeasured++
-   if(fillState!=='through')continue
+   if(fillState!=='through'||latencyExcluded)continue
   }
   const settledYes=row.settledYes===true||outcomeText==='yes'
   const outcome=decision.side==='no'?settledYes===false:settledYes===true
