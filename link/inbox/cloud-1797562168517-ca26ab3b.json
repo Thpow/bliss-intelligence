@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["node", "-e", "fetch('http://127.0.0.1:4317/engines',{headers:{'x-meridian':'desk'}}).then(async r=>console.log('status',r.status,(await r.text()).slice(0,500))).catch(e=>{console.error('ERR',e.message);process.exit(1)})"]}}
