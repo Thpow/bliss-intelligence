@@ -936,7 +936,7 @@ function nebulaData(){
  try{
   const orders=db.prepare("select raw_json from orders where center_id='PC4' and mode='paper' order by placed_at").all().map(row=>JSON.parse(row.raw_json))
   const cashflows=db.prepare("select amount,kind,occurred_at,raw_json from cashflows where center_id='PC4' and mode='paper' order by occurred_at").all().map(row=>({...JSON.parse(row.raw_json),amount:row.amount,kind:row.kind,occurred_at:row.occurred_at}))
-  const research=readJsonIfExists(process.env.KALSHI_MAKER_DATA||'/mooney-recorder/kalshi-maker.json')
+  const research=readJsonCachedIfExists(process.env.KALSHI_MAKER_DATA||'/mooney-recorder/kalshi-maker.json')
   const report=nebulaReport({orders,cashflows,research:Array.isArray(research)?research:[]})
   report.captureGate=recorderCaptureGate(readJsonIfExists(process.env.MOONEY_RECORDER_ACCEPTANCE||'/mooney-recorder/m31-acceptance.json'))
   report.edgeVerdict=latestEdgeLabVerdict('kalshi-maker')
@@ -959,6 +959,20 @@ function readSasDeskSnapshot(){
 function readJsonIfExists(file){
  try{return existsSync(file)?JSON.parse(readFileSync(file,'utf8')):{}}
  catch{return {}}
+}
+
+const jsonFileCache=new Map()
+function readJsonCachedIfExists(file){
+ try{
+  if(!existsSync(file))return {}
+  const stat=statSync(file)
+  const key=`${stat.dev}:${stat.ino}:${stat.mtimeMs}:${stat.size}`
+  const cached=jsonFileCache.get(file)
+  if(cached?.key===key)return cached.value
+  const value=JSON.parse(readFileSync(file,'utf8'))
+  jsonFileCache.set(file,{key,value})
+  return value
+ }catch{return {}}
 }
 
 function edgeEvidence(){

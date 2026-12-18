@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,writeFileSync,mkdirSync} from 'node:fs'
+import {mkdtempSync,writeFileSync,mkdirSync,utimesSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {appendEntry} from '../corpus/sealed.mjs'
@@ -79,4 +79,24 @@ test('edge evidence exposes timestamp integrity and adapter input coverage as ma
  assert.equal(options.integrity.coverage.decisionInputRows,1)
  assert.equal(options.integrity.coverage.realizedOutcomeRows,2)
  assert.equal(options.integrity.coverage.realizedOutcomeCoverage,1)
+})
+
+test('edge evidence dataset cache refreshes only when file identity or content metadata changes',()=>{
+ const root=mkdtempSync(join(tmpdir(),'edge-cache-'))
+ const dataDir=join(root,'data'),corpusDir=join(root,'corpus')
+ mkdirSync(dataDir,{recursive:true})
+ const file=join(dataDir,'kalshi-maker.json')
+ const row=at=>({at,yesPrice:.4,fairProbability:.8,outcome:'yes'})
+ writeFileSync(file,JSON.stringify([row('2026-01-01T00:00:00Z')]))
+ utimesSync(file,new Date('2026-01-01T00:00:00Z'),new Date('2026-01-01T00:00:00Z'))
+ const first=edgeEvidenceSummary({dataDir,corpusDir}).datasets.find(row=>row.id==='kalshi-maker')
+ const second=edgeEvidenceSummary({dataDir,corpusDir}).datasets.find(row=>row.id==='kalshi-maker')
+ assert.equal(first.rows,1)
+ assert.equal(second.rows,1)
+ assert.equal(second.hash,first.hash)
+ writeFileSync(file,JSON.stringify([row('2026-01-01T00:00:00Z'),row('2026-01-01T00:01:00Z')]))
+ utimesSync(file,new Date('2026-01-01T00:00:01Z'),new Date('2026-01-01T00:00:01Z'))
+ const third=edgeEvidenceSummary({dataDir,corpusDir}).datasets.find(row=>row.id==='kalshi-maker')
+ assert.equal(third.rows,2)
+ assert.notEqual(third.hash,first.hash)
 })
