@@ -20,6 +20,7 @@ test('edge evidence summarizes real datasets and sealed verdicts without fabrica
  const spy=result.datasets.find(row=>row.id==='spy-rules')
  assert.equal(spy.rows,2)
  assert.equal(spy.missing,false)
+ assert.match(spy.hash,/^[0-9a-f]{64}$/)
  const options=result.datasets.find(row=>row.id==='options-spread')
  assert.equal(options.missing,false)
  assert.equal(options.quality.rowsWithQuality,2)

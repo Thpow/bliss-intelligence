@@ -990,7 +990,7 @@ function enginesData(allocationRows=allocationReport().rows){
  }finally{db.close()}
  const m=market(),geo=deskData()
  const revenue=outlets({market:m,desk:geo,jobs:state.jobs})
- return engineCockpits({outlets:revenue.outlets,pnlEntries:pnl.entries,allocationRows:allocationRows,pipeline,mindstream:currentMindstream(),strata:strataData(),nebula:nebulaData(),atlasAlerts:atlasAlertsReport('runtime/atlas-alerts'),recorder:{...readJsonIfExists(process.env.MOONEY_RECORDER_REPORT||'/mooney-recorder/gap-report.json'),liveCaptureAt:Number(readJsonIfExists(process.env.MOONEY_RECORDER_STATE||'/mooney-recorder/recorder-state.json').lastCycle?.at||0)||null},deskSnapshot:readSasDeskSnapshot()})
+ return engineCockpits({outlets:revenue.outlets,pnlEntries:pnl.entries,allocationRows:allocationRows,pipeline,mindstream:currentMindstream(),strata:strataData(),nebula:nebulaData(),atlasAlerts:atlasAlertsReport('runtime/atlas-alerts'),recorder:{...readJsonIfExists(process.env.MOONEY_RECORDER_REPORT||'/mooney-recorder/gap-report.json'),liveCaptureAt:Number(readJsonIfExists(process.env.MOONEY_RECORDER_STATE||'/mooney-recorder/recorder-state.json').lastCycle?.at||0)||null},deskSnapshot:readSasDeskSnapshot(),edge:edgeEvidence()})
 }
 
 async function action(path,data){

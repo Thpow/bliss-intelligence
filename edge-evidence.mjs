@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto'
 import {existsSync,readFileSync} from 'node:fs'
 import {readEntries} from './corpus/sealed.mjs'
 import {edgeDatasetFile} from './edge-lab/runner.mjs'
@@ -41,7 +42,7 @@ export function edgeEvidenceSummary({dataDir='/edge-data',corpusDir='runtime/cor
   }
   const summary=summarizeRows(rows)
   const endSeconds=summary.end?(now.getTime()-Date.parse(summary.end))/1000:null
-  return {...meta,file:existsSync(file)?file:null,error,...summary,quality:summarizeQuality(rows),integrity:Array.isArray(rows)?edgeDatasetQuality(rows,{adapterId:meta.id}):null,ageSeconds:Number.isFinite(endSeconds)?Math.max(0,Math.round(endSeconds)):null,missing:!existsSync(file)||error!==null||!rows.length}
+  return {...meta,file:existsSync(file)?file:null,error,...summary,hash:Array.isArray(rows)?createHash('sha256').update(JSON.stringify(rows)).digest('hex'):null,quality:summarizeQuality(rows),integrity:Array.isArray(rows)?edgeDatasetQuality(rows,{adapterId:meta.id}):null,ageSeconds:Number.isFinite(endSeconds)?Math.max(0,Math.round(endSeconds)):null,missing:!existsSync(file)||error!==null||!rows.length}
  })
  const entries=readEntries(corpusDir)
  const verdicts=entries.filter(entry=>(entry.sourceRefs||[]).some(ref=>String(ref).startsWith('edge-lab:'))).slice(-6).reverse().map(entry=>({

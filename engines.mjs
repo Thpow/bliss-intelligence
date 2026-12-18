@@ -15,7 +15,7 @@ export function outletProgress(outlet){
  return clamp(status*.72+delivery*.28)
 }
 
-export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipeline={},mindstream={},strata={},nebula={},atlasAlerts={},recorder={},deskSnapshot={},now=new Date()}={}){
+export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipeline={},mindstream={},strata={},nebula={},atlasAlerts={},recorder={},deskSnapshot={},edge={},now=new Date()}={}){
  return Object.entries(ENGINE_META).map(([centerId,meta])=>{
   const linked=outlets.filter(outlet=>meta.outlets.includes(outlet.id))
   const allocation=allocationRows.filter(row=>row.centerId===centerId)
@@ -25,7 +25,7 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
   const revenue=pnlBuckets.length===1?pnlBuckets[0].revenue:0
   const outletGate=linked.length?linked.reduce((sum,outlet)=>sum+outletProgress(outlet),0)/linked.length:0
   const share=allocation.reduce((sum,row)=>sum+Number(row.share||0),0)
-  let activity=0,metric='no runtime evidence',next='Produce the first evidence artifact.',progress=outletGate
+  let activity=0,metric='no runtime evidence',next='Produce the first evidence artifact.',progress=outletGate,edgeTruth=null,edgeTruthDetail=null
   if(meta.key==='letter'){
    const graded=(mindstream.events||[]).filter(event=>event.role==='Research'&&String(event.eventId||'').startsWith('pulse:')&&['accepted','review'].includes(event.decision)).length
    activity=clamp(graded/8)
@@ -46,6 +46,17 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
    const meanR=Number(strata.summary?.meanR||0)
    const openCount=Number(deskSnapshot.openCount||0)
    const openPnlPct=Number(deskSnapshot.openPnlPct||0)
+   const inputById=new Map((edge.datasets||[]).map(dataset=>[dataset.id,dataset]))
+   const replayRows=['options-spread','spy-rules'].map(id=>{
+    const input=inputById.get(id)
+    const result=edge.runner?.datasets?.[id]
+    if(!result?.verdict)return `${id==='options-spread'?'options':'SPY'} unobserved`
+    const pending=input?.hash&&result.hash&&input.hash!==result.hash
+    const verdict=String(result.verdict).replace('insufficient-evidence','insufficient').replace('research-accepted','accepted')
+    return `${id==='options-spread'?'options':'SPY'} ${pending?'reeval pending':`${verdict} · ${result.outOfSampleTrades??'—'} OOS`}`
+   })
+   edgeTruth=replayRows.join(' · ')
+   edgeTruthDetail=replayRows.some(row=>row.includes('reeval pending'))?'input changed since the sealed verdict; continuous replay is catching up':'latest directional walk-forward replay truth · no execution authority'
    activity=clamp(count/10+openCount/4)
    progress=clamp(outletGate*.45+(meanR>0?.3:meanR===0?.12:0)+clamp(count/10)*.15+(openCount?.18:0))
    metric=`${count} round trips · mean ${meanR}R · ${openCount} open ${openCount?`(${openPnlPct>=0?'+':''}${Math.round(openPnlPct*10)/10}% unrlzd)`:''}`
@@ -84,6 +95,6 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
   }
   progress=clamp(progress*.62+activity*.28+clamp(share*2)*.1)
   const state=progress>=.65&&net>=0?'healthy':progress>=.35?'progressing':activity>0?'attention':'idle'
-  return {centerId,...meta,outlets:linked,allocationShare:share,net,revenue,cost,pnlBuckets,activity,progress,state,metric,next,replayVerdict:meta.key==='maker'?nebula.edgeVerdict||null:null,generatedAt:now.toISOString()}
+  return {centerId,...meta,outlets:linked,allocationShare:share,net,revenue,cost,pnlBuckets,activity,progress,state,metric,next,edgeTruth,edgeTruthDetail,replayVerdict:meta.key==='maker'?nebula.edgeVerdict||null:null,generatedAt:now.toISOString()}
  })
 }
