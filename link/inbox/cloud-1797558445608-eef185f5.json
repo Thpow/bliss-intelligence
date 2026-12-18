@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import os; print('pgpass',bool(os.environ.get('PGPASSWORD')),'backup',bool(os.environ.get('WWV_BACKUP_PGPASSWORD')))"]}}
