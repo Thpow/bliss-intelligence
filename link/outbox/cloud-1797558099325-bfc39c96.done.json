@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797558099325-bfc39c96",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "meridian/runtime/server.pid missing\nmeridian/runtime/process.json missing\nmeridian/runtime/state.json 62848\n",
+  "err": ""
+ }
+}
