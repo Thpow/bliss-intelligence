@@ -13,7 +13,7 @@ test('kalshi diagnostics expose calibration gap and unique-market truth',()=>{
   {at:'2026-01-01T00:01:00Z',ticker:'A',yesPrice:.4,fairProbability:.55,settledYes:false},
   {at:'2026-01-02T00:00:00Z',ticker:'B',yesPrice:.4,fairProbability:.55,settledYes:true}
  ]
- const adapter=kalshiMakerAdapter({maxOpenPositionsPerMarket:Infinity})
+ const adapter=kalshiMakerAdapter({maxOpenPositionsPerMarket:Infinity,entrySides:'both'})
  const metrics=adapter.evaluate(rows)
  assert.equal(metrics.diagnostics.calibrationGap,.21666666666666673)
  assert.equal(metrics.diagnostics.uniqueMarkets,2)
@@ -25,7 +25,7 @@ test('sealed verdict includes win rate profit factor and machine-readable diagno
  const dir=mkdtempSync(join(tmpdir(),'edge-diag-'))
  try{
   const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,ticker:`T${index}`,yesPrice:.4,fairProbability:.55,settledYes:index%2===0}))
-  const adapter=defaultEdgeAdapters().find(a=>a.id==='kalshi-maker')
+  const adapter=kalshiMakerAdapter({entrySides:'both'})
   runEdgeLab({strategies:[adapter],datasets:{'kalshi-maker':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),at:'2026-02-01T00:00:00Z'})
   const body=readEntries(join(dir,'corpus')).at(-1).body
   assert.match(body,/; win rate [\d.]+, profit factor [\d.]+; diagnostics /)

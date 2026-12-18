@@ -8,7 +8,7 @@ test('kalshi decisions cap overlapping positions per market until close',()=>{
   {at:'2026-01-01T00:01:00Z',ticker:'T',yesPrice:.4,bestNoBidCents:80,fairProbability:.72,secondsToClose:540},
   {at:'2026-01-01T00:11:00Z',ticker:'T',yesPrice:.4,bestNoBidCents:80,fairProbability:.72,secondsToClose:-10}
  ]
- const adapter=kalshiMakerAdapter()
+ const adapter=kalshiMakerAdapter({entrySides:'both'})
  const decisions=adapter.decisions(rows)
  assert.equal(decisions.length,2)
  assert.equal(decisions[0].index,0)
@@ -20,6 +20,6 @@ test('position state is reconstructed causally before tradesFrom without emittin
   {at:'2026-01-01T00:00:00Z',ticker:'T',yesPrice:.4,fairProbability:.72,secondsToClose:600},
   {at:'2026-01-01T00:01:00Z',ticker:'T',yesPrice:.4,fairProbability:.72,secondsToClose:540}
  ]
- const adapter=kalshiMakerAdapter()
+ const adapter=kalshiMakerAdapter({entrySides:'both'})
  assert.equal(adapter.decisions(rows,{tradesFrom:1}).length,0)
 })
