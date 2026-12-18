@@ -3,7 +3,7 @@ import {mkdtempSync,readFileSync,rmSync,writeFileSync,mkdirSync,existsSync} from
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import test from 'node:test'
-import {appendSignalEvents,ingestMindstream,mindstreamNextAction,mindstreamProducerProfile,kalshiMarketSignals,pulseFeedSignals,makeSignal,polymarketMarketSignals,readSignalEvents,readSignalFirstSeenIndex,wwvOptionSignals} from '../mindstream-ingest.mjs'
+import {appendSignalEvents,deskFileSignals,ingestMindstream,mindstreamNextAction,mindstreamProducerProfile,kalshiMarketSignals,pulseFeedSignals,makeSignal,polymarketMarketSignals,readSignalEvents,readSignalFirstSeenIndex,wwvOptionSignals} from '../mindstream-ingest.mjs'
 import {validateContract} from '../contracts/index.mjs'
 
 function fixture(t){
@@ -82,6 +82,31 @@ test('signal storage counts schema validity separately from duplicate dispositio
  const sameInvalid={...invalid,sourceRef:'unit:invalid-twice'}
  const sameInvalidTwice=appendSignalEvents(dir,[sameInvalid,sameInvalid])
  assert.deepEqual({rows:sameInvalidTwice.rows,valid:sameInvalidTwice.valid,invalid:sameInvalidTwice.invalid,added:sameInvalidTwice.added,deduped:sameInvalidTwice.deduped,quarantined:sameInvalidTwice.quarantined},{rows:2,valid:0,invalid:2,added:0,deduped:1,quarantined:1})
+})
+
+
+test('desk parser accepts volatility structures emitted by the live sas snapshot',t=>{
+ const root=fixture(t)
+ const desk=join(root,'latest.md')
+ writeFileSync(desk,`# Intelligence snapshot — 2026-12-18T10:23:06.818Z
+
+## Open positions
+- none
+
+## Option signals
+- SPY volatility long_straddle conf=0.92 score=58.8 | SPY shows volatility pressure from ai-semiconductors, china-trade across 6 source(s)
+- GLD volatility long_straddle conf=0.92 score=43.0 | GLD shows volatility pressure from fed-rates across 5 source(s)
+
+## Top news
+`)
+ const signals=deskFileSignals(desk)
+ assert.equal(signals.length,2)
+ assert.equal(signals[0].direction,'volatility')
+ assert.equal(signals[0].symbol,'SPY')
+ assert.equal(signals[0].confidence,.92)
+ assert.match(signals[0].thesis,/long_straddle: SPY shows volatility pressure/)
+ assert.equal(signals[0].source,'sas-desk')
+ assert.equal(validateContract('Signal',signals[0]).valid,true)
 })
 
 test('pulse files fall back to valid metadata when discovered text is malformed',t=>{
