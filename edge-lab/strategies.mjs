@@ -73,9 +73,64 @@ export function validateMetrics(metrics){
  return {...metrics,trades:metrics.trades,netPnl:Number(metrics.netPnl),expectancy:Number(metrics.expectancy),winRate:Number(metrics.winRate),maxDrawdown:Number(metrics.maxDrawdown),profitFactor:metrics.profitFactor===null?null:Number(metrics.profitFactor)}
 }
 
-export function kalshiMakerAdapter(genome={}){
- const config={minEdge:.03,contracts:10,feePerContract:.01,...genome}
- const decisions=(rows,{tradesFrom=0}={})=>{
+function kalshiDiagnostics(diagnosticRows,uniqueKeyPrefix='row'){
+ const mean=(rows,key)=>rows.length?rows.reduce((sum,row)=>sum+row[key],0)/rows.length:0
+ const uniqueMarkets=new Map()
+ for(const row of diagnosticRows){
+  const key=`${row.side}:${row.ticker||uniqueKeyPrefix}`
+  if(!uniqueMarkets.has(key))uniqueMarkets.set(key,row)
+ }
+ const uniqueRows=[...uniqueMarkets.values()]
+ const uniqueWinRate=uniqueRows.length?uniqueRows.reduce((sum,row)=>sum+row.win,0)/uniqueRows.length:0
+ const uniqueModelMean=mean(uniqueRows,'modelProbability')
+ const realizedWinRate=diagnosticRows.length?diagnosticRows.reduce((sum,row)=>sum+row.win,0)/diagnosticRows.length:0
+ const base={
+  modelProbabilityMean:mean(diagnosticRows,'modelProbability'),
+  marketPriceMean:mean(diagnosticRows,'marketPrice'),
+  quotedEdgeMean:mean(diagnosticRows,'quotedEdge'),
+  realizedWinRate,
+  calibrationGap:mean(diagnosticRows,'modelProbability')-realizedWinRate,
+  uniqueMarkets:uniqueRows.length,
+  uniqueMarketWinRate:uniqueWinRate,
+  uniqueMarketCalibrationGap:uniqueModelMean-uniqueWinRate
+ }
+ for(const side of ['yes','no']){
+  const rows=diagnosticRows.filter(row=>row.side===side)
+  const wins=rows.length?rows.reduce((sum,row)=>sum+row.win,0)/rows.length:0
+  base[`${side}Trades`]=rows.length
+  base[`${side}NetPnl`]=rows.reduce((sum,row)=>sum+row.pnl,0)
+  base[`${side}WinRate`]=wins
+  base[`${side}CalibrationGap`]=rows.length?mean(rows,'modelProbability')-wins:0
+ }
+ return base
+}
+
+function kalshiEvaluation({decisions,config},rows,options={}){
+ const stress=options.stress||{}
+ const series=rows||[]
+ const trades=[]
+ const diagnosticRows=[]
+ for(const decision of decisions(series,options)){
+  const row=series[decision.index]
+  const outcomeText=typeof row?.outcome==='string'?row.outcome.toLowerCase():''
+  const outcomeKnown=typeof row?.settledYes==='boolean'||['yes','no'].includes(outcomeText)
+  if(!outcomeKnown)continue
+  const settledYes=row.settledYes===true||outcomeText==='yes'
+  const outcome=decision.side==='no'?settledYes===false:settledYes===true
+  const fillPrice=Math.min(.99,decision.price+(Number(stress.kalshiAdverseMove??stress.adversePriceMove)||0))
+  const cost=fillPrice*config.contracts
+  const payout=outcome?config.contracts:0
+  const fee=config.feePerContract*(Number(stress.costMultiplier)||1)*config.contracts
+  const pnl=payout-cost-fee
+  trades.push({at:row?.at,pnl})
+  diagnosticRows.push({ticker:row?.ticker||`row-${decision.index}`,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,win:outcome?1:0,pnl})
+ }
+ const metrics=summarizeTrades(trades)
+ return {...metrics,diagnostics:kalshiDiagnostics(diagnosticRows)}
+}
+
+function kalshiYesOnlyDecisions(config){
+ return (rows,{tradesFrom=0}={})=>{
   const series=rows||[]
   const output=[]
   for(let index=Math.max(0,tradesFrom);index<series.length;index++){
@@ -83,55 +138,54 @@ export function kalshiMakerAdapter(genome={}){
    const price=price01(row?.yesPrice??row?.price)
    const fair=price01(row?.fairProbability??row?.modelProbability)
    if(price===null||fair===null||fair-price<config.minEdge)continue
-   output.push({index,at:row?.at,action:'buy-yes',price,fairProbability:fair,edge:fair-price})
+   output.push({index,at:row?.at,action:'buy-yes',side:'yes',price,fairProbability:fair,edge:fair-price})
   }
   return output
  }
- const evaluate=(rows,options={})=>{
-  const stress=options.stress||{}
+}
+
+function kalshiTwoSidedDecisions(config){
+ return (rows,{tradesFrom=0}={})=>{
   const series=rows||[]
-  const trades=[]
-  const diagnosticRows=[]
-  const uniqueMarkets=new Map()
-  for(const decision of decisions(series,options)){
-   const row=series[decision.index]
-   const outcomeText=typeof row?.outcome==='string'?row.outcome.toLowerCase():''
-   const outcomeKnown=typeof row?.settledYes==='boolean'||['yes','no'].includes(outcomeText)
-   if(!outcomeKnown)continue
-   const outcome=row.settledYes===true||outcomeText==='yes'
-   const fillPrice=Math.min(.99,decision.price+(Number(stress.kalshiAdverseMove??stress.adversePriceMove)||0))
-   const cost=fillPrice*config.contracts
-   const payout=outcome?config.contracts:0
-   const fee=config.feePerContract*(Number(stress.costMultiplier)||1)*config.contracts
-   trades.push({at:row?.at,pnl:payout-cost-fee})
-   const diagnostic={ticker:row?.ticker||`row-${decision.index}`,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,win:outcome?1:0}
-   diagnosticRows.push(diagnostic)
-   if(!uniqueMarkets.has(diagnostic.ticker))uniqueMarkets.set(diagnostic.ticker,diagnostic)
+  const output=[]
+  for(let index=Math.max(0,tradesFrom);index<series.length;index++){
+   const row=series[index]
+   const yesFair=price01(row?.fairProbability??row?.modelProbability)
+   if(yesFair===null)continue
+   const yesPrice=price01(row?.yesPrice??row?.price)
+   const noPrice=price01(row?.bestNoBidCents??row?.noPrice)
+   const candidates=[]
+   if(yesPrice!==null&&yesFair-yesPrice>=config.minEdge)candidates.push({side:'yes',price:yesPrice,fairProbability:yesFair,edge:yesFair-yesPrice})
+   if(noPrice!==null){
+    const noFair=1-yesFair
+    if(noFair-noPrice>=config.minEdge)candidates.push({side:'no',price:noPrice,fairProbability:noFair,edge:noFair-noPrice})
+   }
+   if(!candidates.length)continue
+   const selected=candidates.sort((a,b)=>b.edge-a.edge)[0]
+   output.push({index,at:row?.at,action:`buy-${selected.side}`,...selected})
   }
-  const metrics=summarizeTrades(trades)
-  const mean=(rows,key)=>rows.length?rows.reduce((sum,row)=>sum+row[key],0)/rows.length:0
-  const uniqueRows=[...uniqueMarkets.values()]
-  const uniqueWinRate=uniqueRows.length?uniqueRows.reduce((sum,row)=>sum+row.win,0)/uniqueRows.length:0
-  const uniqueModelMean=mean(uniqueRows,'modelProbability')
-  return {...metrics,diagnostics:{
-   modelProbabilityMean:mean(diagnosticRows,'modelProbability'),
-   marketPriceMean:mean(diagnosticRows,'marketPrice'),
-   quotedEdgeMean:mean(diagnosticRows,'quotedEdge'),
-   realizedWinRate:metrics.winRate,
-   calibrationGap:mean(diagnosticRows,'modelProbability')-metrics.winRate,
-   uniqueMarkets:uniqueRows.length,
-   uniqueMarketWinRate:uniqueWinRate,
-   uniqueMarketCalibrationGap:uniqueModelMean-uniqueWinRate
-  }}
+  return output
  }
+}
+
+export function kalshiMakerAdapter(genome={}){
+ const config={minEdge:.03,contracts:10,feePerContract:.01,...genome}
+ const decisions=kalshiTwoSidedDecisions(config)
+ const evaluate=(rows,options={})=>kalshiEvaluation({decisions,config},rows,options)
+ const incumbentDecisions=kalshiYesOnlyDecisions(config)
  return {
   id:'kalshi-maker',
   genome:config,
-  hypothesis:'positive model-versus-market probability edge exceeds maker fees',
+  hypothesis:'two-sided maker underpricing edge exceeds maker fees and adverse-fill stress better than the yes-only incumbent',
   pnlUnit:USD_MODEL_UNIT,
   evidenceGate:DEFAULT_EVIDENCE_GATE,
   decisions,
-  evaluate
+  evaluate,
+  incumbent:{
+   id:'kalshi-maker-yes-only-incumbent',
+   decisions:incumbentDecisions,
+   evaluate:(rows,options={})=>kalshiEvaluation({decisions:incumbentDecisions,config},rows,options)
+  }
  }
 }
 
