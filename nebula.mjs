@@ -38,6 +38,23 @@ export function nebulaReport({orders=[],cashflows=[],research=[],now=new Date()}
  return {generatedAt:now.toISOString(),points,researchPoints:renderedResearch,days,summary:{pointCount:points.length,researchCount:researchTotal,researchRenderedCount:renderedResearch.length,positiveResearchEdgeCount:researchPoints.filter(point=>point.edge>=0).length,dayCount:days.length,grossNotionalUsd:money(points.reduce((sum,point)=>sum+point.notionalUsd,0)),realizedPnlUsd:money(cashflows.filter(flow=>flow.kind==='pnl').reduce((sum,flow)=>sum+Number(flow.amount||0),0))}}
 }
 
+export function recorderCaptureGate(acceptance={}){
+ const window=acceptance&&typeof acceptance.acceptanceWindow==='object'?acceptance.acceptanceWindow:{}
+ const gapParts=[window.heartbeatGapCount,window.bookGapCount,window.spotGapCount].map(Number).filter(Number.isFinite)
+ const storage=acceptance&&typeof acceptance.storage==='object'?acceptance.storage:{}
+ return {
+  status:acceptance?.status||'unobserved',
+  accepted:acceptance?.accepted===true,
+  continuousSeconds:Number.isFinite(Number(acceptance?.continuousCapture?.seconds))?Number(acceptance.continuousCapture.seconds):null,
+  requiredSeconds:30*24*60*60,
+  errorCount:Number.isFinite(Number(window.errorCount))?Number(window.errorCount):null,
+  coverageGapCount:gapParts.length?gapParts.reduce((sum,count)=>sum+count,0):null,
+  latestCaptureAgeSeconds:Number.isFinite(Number(acceptance?.latestCapture?.ageSeconds))?Number(acceptance.latestCapture.ageSeconds):null,
+  projectedBytesPerMonth:Number.isFinite(Number(storage.projectedBytesPerMonth))?Number(storage.projectedBytesPerMonth):null,
+  budgetBytesPerMonth:Number.isFinite(Number(storage.budgetBytesPerMonth))?Number(storage.budgetBytesPerMonth):null
+ }
+}
+
 export function torusSurfacePoint(phaseTurns,minor,{width,height,rotation=0}={}){
  const phase=(phaseTurns+rotation)*Math.PI*2
  const cx=width/2,cy=height/2,R=Math.min(width,height)*.305,r=Math.min(width,height)*.128

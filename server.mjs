@@ -45,7 +45,7 @@ import {loadEdgeLabDatasets,runCoachExperiment} from './coach.mjs'
 import {edgeEvidenceSummary} from './edge-evidence.mjs'
 import {edgeRunnerState,scanEdgeEvidence} from './edge-lab/runner.mjs'
 import {readMissionStatus} from './plan-status.mjs'
-import {nebulaReport} from './nebula.mjs'
+import {nebulaReport,recorderCaptureGate} from './nebula.mjs'
 import {engineCockpits} from './engines.mjs'
 import {canSpendUnits,governorDecision,loadQuota,quotaStatus,recordCycle,recordOffHoursWake} from './quota.mjs'
 import {quotaEvidence,writeQuotaEvidence} from './tools/quota-evidence.mjs'
@@ -737,7 +737,9 @@ function nebulaData(){
   const orders=db.prepare("select raw_json from orders where center_id='PC4' and mode='paper' order by placed_at").all().map(row=>JSON.parse(row.raw_json))
   const cashflows=db.prepare("select amount,kind,occurred_at,raw_json from cashflows where center_id='PC4' and mode='paper' order by occurred_at").all().map(row=>({...JSON.parse(row.raw_json),amount:row.amount,kind:row.kind,occurred_at:row.occurred_at}))
   const research=readJsonIfExists(process.env.KALSHI_MAKER_DATA||'/mooney-recorder/kalshi-maker.json')
-  return nebulaReport({orders,cashflows,research:Array.isArray(research)?research:[]})
+  const report=nebulaReport({orders,cashflows,research:Array.isArray(research)?research:[]})
+  report.captureGate=recorderCaptureGate(readJsonIfExists(process.env.MOONEY_RECORDER_ACCEPTANCE||'/mooney-recorder/m31-acceptance.json'))
+  return report
  }finally{db.close()}
 }
 function readSasDeskSnapshot(){
