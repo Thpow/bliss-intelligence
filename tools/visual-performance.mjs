@@ -145,22 +145,28 @@ async function waitFor(cdp,sessionId,expression,description,timeout=15000){
  throw Error(`timed out waiting for ${description}`)
 }
 
-function frameMeasurementExpression({durationMs,canvasSelector}){
+function frameMeasurementExpression({durationMs,canvasSelector,drag=false}){
  return `new Promise(resolve=>{
   const canvas=document.querySelector(${JSON.stringify(canvasSelector)})
   const frames=[]
   let last=performance.now()
   const started=last
   let moves=0
+  const rect=canvas?.getBoundingClientRect()
+  if(${JSON.stringify(drag)}&&canvas)canvas.dispatchEvent(new PointerEvent('pointerdown',{clientX:rect.left+rect.width*.5,clientY:rect.top+rect.height*.5,bubbles:true,pointerType:'mouse',pointerId:7,isPrimary:true,buttons:1}))
   const mover=canvas?setInterval(()=>{
    moves++
    const rect=canvas.getBoundingClientRect()
    const x=rect.left+rect.width*(0.18+0.64*((moves*37)%100)/100)
    const y=rect.top+rect.height*(0.18+0.64*((moves*53)%100)/100)
-   canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:x,clientY:y,bubbles:true,pointerType:'mouse'}))
+   canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:x,clientY:y,bubbles:true,pointerType:'mouse',pointerId:7,isPrimary:true,buttons:${JSON.stringify(drag)}?1:0}))
   },16):0
   function finish(now){
    clearInterval(mover)
+   if(${JSON.stringify(drag)}&&canvas){
+    const rect=canvas.getBoundingClientRect()
+    canvas.dispatchEvent(new PointerEvent('pointerup',{clientX:rect.left+rect.width*.5,clientY:rect.top+rect.height*.5,bubbles:true,pointerType:'mouse',pointerId:7,isPrimary:true,buttons:0}))
+   }
    resolve({elapsedMs:now-started,frames:frames.slice(1),pointerMoves:moves})
   }
   function tick(now){
@@ -243,15 +249,68 @@ export async function measureNebulaPerformance({url='http://127.0.0.1:4317',outD
  }
 }
 
+export async function measureEarthPerformance({url='http://127.0.0.1:4317',outDir='runtime/visual-performance',headed=false,cpuThrottle=1,durationMs=3000}={}){
+ mkdirSync(outDir,{recursive:true})
+ const browser=await launchChrome({headed})
+ let cdp
+ try{
+  cdp=await Cdp.connect(browser.wsUrl)
+  const {targetId}=await cdp.send('Target.createTarget',{url:'about:blank'})
+  const {sessionId}=await cdp.send('Target.attachToTarget',{targetId,flatten:true})
+  await cdp.send('Runtime.enable',{},sessionId)
+  await cdp.send('Page.enable',{},sessionId)
+  if(cpuThrottle>1)await cdp.send('Emulation.setCPUThrottlingRate',{rate:cpuThrottle},sessionId)
+  const targetUrl=`${url}/#earth`
+  await cdp.send('Page.navigate',{url:targetUrl},sessionId)
+  await waitFor(cdp,sessionId,'document.querySelector("#earthhud")?.textContent.includes("SIGNED")','Living Earth signed-entity globe')
+  await wait(350)
+  const before=await evaluate(cdp,sessionId,`(()=>({hud:document.querySelector('#earthhud')?.textContent||'',rendered:document.querySelector('.earthmetrics small:nth-of-type(2) b')?.textContent||'',webgl:(document.querySelector('#earthhud')?.textContent||'').includes('WEBGL')}))()`)
+  const measurement=await evaluate(cdp,sessionId,frameMeasurementExpression({durationMs,canvasSelector:'#earthglobe',drag:true}),{awaitPromise:true,timeout:durationMs+10000})
+  const summary=summarizeFrames(measurement)
+  const shot=await cdp.send('Page.captureScreenshot',{format:'png'},sessionId)
+  writeFileSync(join(outDir,'earth.png'),Buffer.from(shot.data,'base64'))
+  const chromeVersion=await evaluate(cdp,sessionId,'navigator.userAgent')
+  const entityCount=Number(String(before?.rendered||'').replace(/[^0-9]/g,''))||null
+  const result={
+   generatedAt:new Date().toISOString(),
+   view:'earth',
+   acceptance:'Globe renders ≥10k entities at interactive framerate; clicking an entity opens its corpus entries',
+   url:targetUrl,
+   headed,
+   cpuThrottle,
+   chromeVersion,
+   hardwareEvidenceScope:headed?'headed-browser-host':'headless-browser-process-not-representative-hardware',
+   renderer:before?.webgl?'webgl':'canvas-2d-fallback',
+   signedEntities:entityCount,
+   interaction:'pointer-drag rotation',
+   ...summary,
+   meets60hzDisplayTarget:summary.fps>=58,
+   pass10kInteractive:entityCount>=10000&&summary.fps>=58&&summary.longFramesOver34ms===0,
+  }
+  writeFileSync(join(outDir,'earth-report.json'),JSON.stringify(result,null,2))
+  await cdp.send('Target.closeTarget',{targetId}).catch(()=>{})
+  return result
+ }finally{
+  cdp?.close()
+  browser.child.kill()
+  await wait(350)
+  try{rmSync(browser.profile,{recursive:true,force:true,maxRetries:4,retryDelay:250})}catch{}
+ }
+}
+
 if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
  const arg=name=>{const prefix=`--${name}=`;const hit=process.argv.find(item=>item.startsWith(prefix));return hit?hit.slice(prefix.length):null}
- const result=await measureNebulaPerformance({
+ const view=arg('view')||'nebula'
+ const shared={
   url:arg('url')||'http://127.0.0.1:4317',
   outDir:arg('out')||'runtime/visual-performance',
   headed:process.argv.includes('--headed'),
-  reducedMotion:process.argv.includes('--reduced-motion'),
   cpuThrottle:Number(arg('cpu-throttle'))||1,
   durationMs:Number(arg('duration-ms'))||3000,
+ }
+ const result=view==='earth'?await measureEarthPerformance(shared):await measureNebulaPerformance({
+  ...shared,
+  reducedMotion:process.argv.includes('--reduced-motion'),
   pointCount:Number(arg('points'))||5000,
  })
  console.log(JSON.stringify(result,null,2))

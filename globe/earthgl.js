@@ -223,7 +223,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  gl.bindBuffer(gl.ARRAY_BUFFER,entityBuffer)
  gl.bufferData(gl.ARRAY_BUFFER,entityAttributeData(entities),gl.STATIC_DRAW)
  let rotation=0,ambientRotation=0,userRotation=0,tilt=-.36,drag=null,moved=0,hover=null,dead=false,lineKey='',frame=0,ambientTimer=0,ambientPaused=false
- let rendered=[]
+ let rendered=[],hitGrid=new Map(),hitGridRotation=null,hitGridTilt=null
  function resize(){
   const nextW=canvas.clientWidth||1,nextH=canvas.clientHeight||1
   const nextDpr=Math.min(window.devicePixelRatio||1,1.5)
@@ -236,10 +236,18 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  }
  function updateHits(){
   rendered=[]
+  hitGrid=new Map()
   for(const row of entities){
    const p=projectLatLon(row.lat,row.lon,rotation,tilt,cx,cy,radius)
-   if(p.z>0)rendered.push({...p,row})
+   if(p.z<=0)continue
+   const hit={...p,row}
+   rendered.push(hit)
+   const key=`${Math.floor(hit.x/15)}:${Math.floor(hit.y/15)}`
+   if(!hitGrid.has(key))hitGrid.set(key,[])
+   hitGrid.get(key).push(hit)
   }
+  hitGridRotation=rotation
+  hitGridTilt=tilt
   if(hud)hud.textContent=`${rendered.length.toLocaleString()} VISIBLE / ${entities.length.toLocaleString()} SIGNED · WEBGL`
  }
  function drawSphere(){
@@ -345,11 +353,13 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   if(!rect.width||!rect.height)return null
   const x=(e.clientX-rect.left)*(w/rect.width),y=(e.clientY-rect.top)*(h/rect.height)
   let best=null,bestD=15
-  for(const row of entities){
-   const p=projectLatLon(row.lat,row.lon,rotation,tilt,cx,cy,radius)
-   if(p.z<=0)continue
-   const distance=Math.hypot(p.x-x,p.y-y)
-   if(distance<bestD){best={...p,row};bestD=distance}
+  if(hitGridRotation!==rotation||hitGridTilt!==tilt)updateHits()
+  const gx=Math.floor(x/15),gy=Math.floor(y/15)
+  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+   for(const row of hitGrid.get(`${gx+dx}:${gy+dy}`)||[]){
+    const distance=Math.hypot(row.x-x,row.y-y)
+    if(distance<bestD){best=row;bestD=distance}
+   }
   }
   return best
  }

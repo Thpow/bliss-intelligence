@@ -2083,7 +2083,7 @@ function paintEarth2d(canvas){
   const sourceColor=entity.source==='earth.noaa-aurora-ovation'?'#bba1ff':entity.source==='earth.ourairports-airports'?'#8fe7ff':String(entity.source||'').includes('adsb')?'#70eeb6':entity.source==='earth.noaa-ndbc-buoys'?'#ffd166':entity.source==='earth.naturalearth-ports'?'#f7ba7c':entity.source==='earthquakes'?'#ff9b62':null
   return {entity,index,lon,lat,color:sourceColor||themes[entity.theme]||'#81bdf7'}
  }).filter(row=>Number.isFinite(row.lon)&&Number.isFinite(row.lat))
- let rotation=0,ambientRotation=0,userRotation=0,tilt=-.36,drag=null,moved=0,rendered=[],hover=null,dead=false,sceneKey='',paintFrame=0,ambientPaused=false
+ let rotation=0,ambientRotation=0,userRotation=0,tilt=-.36,drag=null,moved=0,rendered=[],hitGrid=new Map(),hitGridRotation=null,hitGridTilt=null,hover=null,dead=false,sceneKey='',paintFrame=0,ambientPaused=false
  const sceneCanvas=document.createElement('canvas')
  sceneCanvas.width=canvas.width;sceneCanvas.height=canvas.height
  const scene=sceneCanvas.getContext('2d')
@@ -2093,11 +2093,13 @@ function paintEarth2d(canvas){
   if(!rect.width||!rect.height)return null
   const x=(e.clientX-rect.left)*(w/rect.width),y=(e.clientY-rect.top)*(h/rect.height)
   let best=null,bestD=15
-  for(const row of entities){
-   const p=projectLatLon(row.lat,row.lon,rotation,tilt)
-   if(p.z<=0)continue
-   const distance=Math.hypot(p.x-x,p.y-y)
-   if(distance<bestD){best={...p,...row};bestD=distance}
+  if(hitGridRotation!==rotation||hitGridTilt!==tilt)return null
+  const gx=Math.floor(x/15),gy=Math.floor(y/15)
+  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+   for(const row of hitGrid.get(`${gx+dx}:${gy+dy}`)||[]){
+    const distance=Math.hypot(row.x-x,row.y-y)
+    if(distance<bestD){best=row;bestD=distance}
+   }
   }
   return best
  }
@@ -2191,6 +2193,14 @@ function paintEarth2d(canvas){
    visible.push(row)
   }
   rendered=visible
+  hitGrid=new Map()
+  for(const row of visible){
+   const key=`${Math.floor(row.x/15)}:${Math.floor(row.y/15)}`
+   if(!hitGrid.has(key))hitGrid.set(key,[])
+   hitGrid.get(key).push(row)
+  }
+  hitGridRotation=rot
+  hitGridTilt=tiltAngle
   x.save();x.globalCompositeOperation='lighter'
   const byColor=new Map()
   for(const row of visible){

@@ -139,6 +139,26 @@ function documentedProofRows(){
    rows.push({id:'M3.6',file:'docs/grader-eval.json',schema:'grader-eval/frozen20/v1',generatedAt:null,status:'unreadable',highlights:['artifact unreadable'],noteCount:0,limitationCount:0})
   }
  }
+ const earthPerformanceDir='docs/evidence/m4-2'
+ if(existsSync(earthPerformanceDir)){
+  try{
+   const files=readdirSync(earthPerformanceDir).filter(name=>name.endsWith('.json')).sort()
+   const runs=files.map(file=>({file,data:read(`${earthPerformanceDir}/${file}`)})).filter(({file})=>file.startsWith('earth-'))
+   const interactivePasses=runs.filter(({data})=>data.pass10kInteractive===true).length
+   const latest=runs.map(({data})=>data.generatedAt).filter(Boolean).sort().at(-1)||null
+   const best=runs.map(({data})=>data).sort((a,b)=>(Number(b.fps)||0)-(Number(a.fps)||0))[0]||{}
+   const scope=best.hardwareEvidenceScope||'unknown hardware scope'
+   const representative=scope==='headed-browser-host'
+   rows.push({
+    id:'M4.2',file:earthPerformanceDir,schema:'visual-performance/earth/v1',generatedAt:latest,
+    pass:undefined,passed:interactivePasses,total:runs.length,status:runs.length&&interactivePasses?'observed':'failing',
+    highlights:[`${interactivePasses}/${runs.length} interactive 10k drag runs`,`${Number(best.signedEntities||0).toLocaleString()} entities · ${Number(best.fps||0).toFixed(2)}fps · p95 ${Number(best.p95FrameMs||0).toFixed(1)}ms`,`${best.longFramesOver34ms??'—'} long frames · ${best.renderer||'unknown renderer'}`,`${scope}${representative?'':' — not representative hardware proof'}`].slice(0,6),
+    noteCount:0,limitationCount:representative?0:1
+   })
+  }catch(error){
+   rows.push({id:'M4.2',file:earthPerformanceDir,schema:'visual-performance/earth/v1',generatedAt:null,status:'unreadable',highlights:['artifact unreadable'],noteCount:0,limitationCount:0})
+  }
+ }
  const performanceDir='docs/evidence/m4-7'
  if(existsSync(performanceDir)){
   try{
