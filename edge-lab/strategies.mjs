@@ -277,13 +277,23 @@ function kalshiEvaluation({decisions,config},rows,options={}){
   const outcomeText=typeof row?.outcome==='string'?row.outcome.toLowerCase():''
   const outcomeKnown=typeof row?.settledYes==='boolean'||['yes','no'].includes(outcomeText)
   if(!outcomeKnown)continue
+  let selectedThroughEvent=null
   if(fillEvidencePresent){
    const fillState=decision.side==='no'?row?.noFillEvidence:row?.yesFillEvidence
    if(fillState)fillDiagnostics.fillEvidenceRows++
    const fillAt=Date.parse((decision.side==='no'?row?.noFillAt:row?.yesFillAt)||'')
    const decisionAt=Date.parse(row?.at||'')
    const latencySeconds=num(options?.stress?.fillLatencySeconds)||0
-   const latencyExcluded=fillState==='through'&&latencySeconds>0&&Number.isFinite(fillAt)&&Number.isFinite(decisionAt)&&(fillAt-decisionAt)/1000<latencySeconds
+   const fillPrefix=decision.side==='no'?'noFill':'yesFill'
+   const throughEvents=Array.isArray(row?.[`${fillPrefix}ThroughEvents`])?row[`${fillPrefix}ThroughEvents`]:null
+   if(fillState==='through'&&throughEvents?.length){
+    selectedThroughEvent=throughEvents.find(event=>{
+     const eventAt=Date.parse(event?.at||'')
+     if(!Number.isFinite(eventAt)||!Number.isFinite(decisionAt))return false
+     return latencySeconds<=0||(eventAt-decisionAt)/1000>=latencySeconds
+    })||null
+   }
+   const latencyExcluded=fillState==='through'&&latencySeconds>0&&(throughEvents?.length?!selectedThroughEvent:Number.isFinite(fillAt)&&Number.isFinite(decisionAt)&&(fillAt-decisionAt)/1000<latencySeconds)
    if(fillState==='through'&&!latencyExcluded)fillDiagnostics.fillEligibleTrades++
    else if(fillState==='through'&&latencyExcluded)fillDiagnostics.fillLatencyExcluded++
    else if(fillState==='touched-only')fillDiagnostics.fillTouchedOnly++
@@ -292,7 +302,7 @@ function kalshiEvaluation({decisions,config},rows,options={}){
    if(fillState!=='through'||latencyExcluded)continue
    const capacityPrefix=decision.side==='no'?'noFill':'yesFill'
    const visibleDepth=num(decision.side==='no'?row?.bestNoBidQuantity:row?.bestYesBidQuantity)
-   const quantityAtBid=num(row?.[`${capacityPrefix}QuantityAtBidObserved`])
+   const quantityAtBid=selectedThroughEvent?num(selectedThroughEvent.quantityAtBidObserved):num(row?.[`${capacityPrefix}QuantityAtBidObserved`])
    const requiredQuantity=Number.isFinite(visibleDepth)&&Number.isFinite(num(config.contracts))?visibleDepth+num(config.contracts):null
    const observedAtBidQuantity=Number.isFinite(quantityAtBid)?quantityAtBid:null
    if(!Number.isFinite(requiredQuantity)||!Number.isFinite(observedAtBidQuantity)||observedAtBidQuantity+1e-9<requiredQuantity){
@@ -310,8 +320,8 @@ function kalshiEvaluation({decisions,config},rows,options={}){
   trades.push({at:row?.at,pnl})
   const fillPrefix=decision.side==='no'?'noFill':'yesFill'
   const visibleDepthContracts=num(decision.side==='no'?row?.bestNoBidQuantity:row?.bestYesBidQuantity)
-  const fillQuantityAtBidObserved=num(row?.[`${fillPrefix}QuantityAtBidObserved`])
-  const fillThroughTradeQuantity=num(row?.[`${fillPrefix}ThroughTradeQuantity`])
+  const fillQuantityAtBidObserved=selectedThroughEvent?num(selectedThroughEvent.quantityAtBidObserved):num(row?.[`${fillPrefix}QuantityAtBidObserved`])
+  const fillThroughTradeQuantity=selectedThroughEvent?num(selectedThroughEvent.throughTradeQuantity):num(row?.[`${fillPrefix}ThroughTradeQuantity`])
   const coverageDenominator=Number.isFinite(visibleDepthContracts)&&Number.isFinite(num(config.contracts))?visibleDepthContracts+num(config.contracts):null
   const tapeCoverageLower=Number.isFinite(fillQuantityAtBidObserved)&&coverageDenominator>0?fillQuantityAtBidObserved/coverageDenominator:null
   const tapeCoverageUpper=Number.isFinite(fillQuantityAtBidObserved)&&Number.isFinite(fillThroughTradeQuantity)&&coverageDenominator>0?(fillQuantityAtBidObserved+fillThroughTradeQuantity)/coverageDenominator:null
