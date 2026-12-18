@@ -221,6 +221,27 @@ function kalshiDiagnostics(diagnosticRows,uniqueKeyPrefix='row'){
   base[`${label}MedianDeltaCents`]=percentile(deltas,.5)
   base[`${label}AdverseRatio`]=deltas.length?adverse/deltas.length:null
  }
+ const latencyRows=diagnosticRows.filter(row=>row.postLatencyLiquidity&&typeof row.postLatencyLiquidity==='object')
+ base.postLatencyEvidenceTrades=latencyRows.length
+ base.postLatencyMissingTrades=diagnosticRows.length-latencyRows.length
+ const latencyObserved=latencyRows.filter(row=>Number.isFinite(num(row.postLatencyLiquidity.observedAfterSeconds)))
+ base.postLatencyMeasuredTrades=latencyObserved.filter(row=>num(row.postLatencyLiquidity.observedAfterSeconds)<=10).length
+ base.postLatencyStaleTrades=latencyObserved.filter(row=>num(row.postLatencyLiquidity.observedAfterSeconds)>10).length
+ for(const [state,label] of [['maintained-or-better','Maintained'],['worse','Worse'],['empty','Empty'],['unmeasured','Unmeasured']]){
+  base[`postLatency${label}Trades`]=latencyRows.filter(row=>row.postLatencyLiquidity.state===state).length
+ }
+ const latencyWorseDeltas=latencyRows.map(row=>{
+  const evidence=row.postLatencyLiquidity
+  const reference=num(evidence.referenceBidCents)
+  const best=num(evidence.bestBidCents)
+  return evidence.state==='worse'&&reference!==null&&best!==null?reference-best:null
+ }).filter(value=>value!==null)
+ base.postLatencyWorseMeanAdverseCents=latencyWorseDeltas.length?latencyWorseDeltas.reduce((sum,value)=>sum+value,0)/latencyWorseDeltas.length:null
+ base.postLatencyQuantityInsufficientTrades=latencyRows.filter(row=>{
+  const quantity=num(row.postLatencyLiquidity.quantityAtOrAboveReference)
+  return quantity!==null&&Number.isFinite(row.modeledContracts)&&quantity+1e-9<row.modeledContracts
+ }).length
+
  const exposureEvents=[]
  for(const row of diagnosticRows){
   const start=Date.parse(row?.at)
@@ -526,7 +547,8 @@ function kalshiTakerEvaluation({decisions,config},rows,options={}){
   const fee=kalshiExecutionFeeDollars(config,fillPrice,stress)
   const pnl=payout-cost-fee
   trades.push({at:row?.at,pnl})
-  diagnosticRows.push({at:row?.at,ticker:row?.ticker||`row-${decision.index}`,symbol:row?.symbol,secondsToClose:num(row?.secondsToClose),volatilityPerSecond:num(row?.volatilityPerSecond),capitalAtRisk:cost+fee,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,visibleDepthContracts:num(decision.visibleAskQuantity),modeledContracts:num(config.contracts),entryMarks:row.postEntryMarks?.no,win:outcome?1:0,pnl})
+  const postLatencyLiquidity=decision.side==='yes'?row.postLatencyLiquidity?.buyYes:row.postLatencyLiquidity?.buyNo
+  diagnosticRows.push({at:row?.at,ticker:row?.ticker||`row-${decision.index}`,symbol:row?.symbol,secondsToClose:num(row?.secondsToClose),volatilityPerSecond:num(row?.volatilityPerSecond),capitalAtRisk:cost+fee,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,visibleDepthContracts:num(decision.visibleAskQuantity),modeledContracts:num(config.contracts),entryMarks:row.postEntryMarks?.no,postLatencyLiquidity,win:outcome?1:0,pnl})
  }
  const metrics=summarizeTrades(trades)
  return {...metrics,diagnostics:{...kalshiDiagnostics(diagnosticRows),...diagnostics}}
