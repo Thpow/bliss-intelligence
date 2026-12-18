@@ -177,7 +177,7 @@ export function deskFileSignals(path){
  const text=readFileSync(path,'utf8')
  const date=text.split('\n')[0].match(/\d{4}-\d\d-\d\dT[\d:.]+Z/)?.[0]
  const section=text.split('## Option signals')[1]?.split('\n##')[0]||''
- return section.split('\n').map(line=>line.match(/^- ([A-Z]+) (bullish|bearish) (\S+) conf=([\d.]+) score=([\d.]+) \| (.+)$/)).filter(Boolean).map(match=>{
+ return section.split('\n').map(line=>line.match(/^- ([A-Z]+) (bullish|bearish|volatility|neutral) (\S+) conf=([\d.]+) score=([\d.]+) \| (.+)$/)).filter(Boolean).map(match=>{
   const [,symbol,dir,structure,confidence,score,summary]=match
   const at=dateIso(date,statSync(path).mtime)
   return makeSignal({
