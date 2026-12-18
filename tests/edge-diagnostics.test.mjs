@@ -24,6 +24,8 @@ test('kalshi diagnostics expose calibration gap and unique-market truth',()=>{
  assert.equal(metrics.diagnostics.positiveUtcDays,1)
  assert.ok(metrics.diagnostics.worstUtcDayNet<0)
  assert.ok(metrics.diagnostics.bestUtcDayNet>0)
+ assert.equal(metrics.diagnostics.maxConcurrentPositions,0)
+ assert.equal(metrics.diagnostics.maxConcurrentCapitalAtRisk,0)
 })
 
 test('sealed verdict includes win rate profit factor and machine-readable diagnostics',()=>{
