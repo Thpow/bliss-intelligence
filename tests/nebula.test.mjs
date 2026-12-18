@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {nebulaReport,projectMany,spiralPoint,torusPoint,torusSurfacePoint} from '../nebula.mjs'
+import {nebulaReport,projectMany,recorderCaptureGate,spiralPoint,torusPoint,torusSurfacePoint} from '../nebula.mjs'
 
 const orders=[
  {trade_id:'a',ticker:'KXBTC15M-SIM-0',side:'yes',count:2,price_cents:'40',fee_cents:'2',timestamp:1800000000},
@@ -63,4 +63,24 @@ test('nebula deterministically downsamples research without hiding the total cou
  assert.equal(report.researchPoints.length,4000)
  assert.equal(report.researchPoints[0].ticker,'T0')
  assert.equal(report.researchPoints.at(-1).ticker,'T5000')
+})
+
+
+test('recorder capture gate compresses acceptance truth without fabricating missing evidence',()=>{
+ const gate=recorderCaptureGate({status:'insufficient-history',accepted:false,continuousCapture:{seconds:9000},latestCapture:{ageSeconds:27.4},acceptanceWindow:{errorCount:2,heartbeatGapCount:1,bookGapCount:3,spotGapCount:4},storage:{projectedBytesPerMonth:6e8,budgetBytesPerMonth:1e9}})
+ assert.equal(gate.status,'insufficient-history')
+ assert.equal(gate.continuousSeconds,9000)
+ assert.equal(gate.errorCount,2)
+ assert.equal(gate.coverageGapCount,8)
+ assert.equal(gate.latestCaptureAgeSeconds,27.4)
+ assert.equal(gate.projectedBytesPerMonth,6e8)
+ const missing=recorderCaptureGate({})
+ assert.equal(missing.status,'unobserved')
+ assert.equal(missing.errorCount,null)
+ assert.equal(missing.coverageGapCount,null)
+})
+
+test('nebula cockpit exposes the recorder capture gate strip',async()=>{
+ const app=await import('node:fs').then(fs=>fs.readFileSync(new URL('../app.js',import.meta.url),'utf8'))
+ for(const needle of ['nebulagate','M3.1 CAPTURE GATE','30D WINDOW','captureGate'])assert.ok(app.includes(needle),needle)
 })
