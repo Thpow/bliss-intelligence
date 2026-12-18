@@ -258,9 +258,11 @@ function kalshiExecutionFeeDollars(config,price,stress){
  const configuredFixed=num(config.feePerContract)
  if(configuredFixed!==null)return configuredFixed*(Number(stress.costMultiplier)||1)*config.contracts
  const explicitStress=num(stress.makerFeeCoefficient)
- const coefficient=explicitStress??num(config.takerFeeCoefficient)??num(config.makerFeeCoefficient)??0
+ const configuredTaker=num(config.takerFeeCoefficient)
+ const baseCoefficient=configuredTaker??num(config.makerFeeCoefficient)??0
+ const coefficient=configuredTaker!==null?baseCoefficient*(Number(stress.costMultiplier)||1):(explicitStress??baseCoefficient)
  if(coefficient<=0)return 0
- const multiplier=explicitStress===null?(Number(stress.costMultiplier)||1):1
+ const multiplier=configuredTaker!==null?1:(explicitStress===null?(Number(stress.costMultiplier)||1):1)
  const rawDollars=coefficient*config.contracts*price*(1-price)
  return Math.ceil(rawDollars*100)/100*multiplier
 }
@@ -685,7 +687,7 @@ export function spyMomentumAdapter(genome={}){
 }
 
 export function kalshiTakerBandAdapter(genome={}){
- const config={minEdge:.03,contracts:10,takerFeeCoefficient:.0175,maxOpenPositionsPerMarket:1,entrySides:'no',maxVolatilityPerSecond:.0001,maxSecondsToClose:840,minNoPrice:.4,maxNoPrice:.75,minPreEntryTrades30:70,latencyProtectionMove:.05,prospectiveStart:'2026-12-18T21:00:00Z',...genome}
+ const config={minEdge:.03,contracts:10,takerFeeCoefficient:.07,maxOpenPositionsPerMarket:1,entrySides:'no',maxVolatilityPerSecond:.0001,maxSecondsToClose:840,minNoPrice:.4,maxNoPrice:.75,minPreEntryTrades30:70,latencyProtectionMove:.05,prospectiveStart:'2026-12-18T21:00:00Z',...genome}
  const decisions=kalshiNoTakerDecisions(config)
  const evaluate=(rows,options={})=>kalshiTakerEvaluation({decisions,config},rows,options)
  const incumbentConfig={...config,entrySides:'yes',minYesPrice:.4,maxYesPrice:.75}
@@ -702,7 +704,7 @@ export function kalshiTakerBandAdapter(genome={}){
  return {
   id:'kalshi-taker-band',
   genome:config,
-  hypothesis:'inventory-capped NO-side taker edge survives in low-volatility active-tape markets when the complement-implied NO ask is inside the 40–75 cent risk/reward band, visible top-level ask liquidity covers the full modeled size, standard taker fees are charged, and adverse-fill plus bounded five-second latency-protection cost stress is applied; it is compared with an analogous YES-side taker incumbent; snapshot liquidity is not guaranteed future fill evidence, so this remains research-only pending orderbook/latency evidence',
+  hypothesis:'inventory-capped NO-side taker edge survives in low-volatility active-tape markets when the complement-implied NO ask is inside the 40–75 cent risk/reward band, visible top-level ask liquidity covers the full modeled size, standard taker fees are charged at the 0.07 quadratic coefficient, and adverse-fill plus bounded five-second latency-protection cost stress is applied; it is compared with an analogous YES-side taker incumbent; snapshot liquidity is not guaranteed future fill evidence, so this remains research-only pending orderbook/latency evidence',
   pnlUnit:USD_MODEL_UNIT,
   evidenceGate:{...DEFAULT_EVIDENCE_GATE,minUtcDayExpectancyTStat:2},
   prospectiveStart:config.prospectiveStart,
