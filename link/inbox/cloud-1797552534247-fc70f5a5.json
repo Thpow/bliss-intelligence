@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["node", "-e", "const fs=require('fs');const lines=fs.readFileSync('C:/Users/thoma/AppData/Roaming/npm/node_modules/omniroute/README.md','utf8').split(/\\r?\\n/);for(let i=185;i<240;i++)console.log((i+1)+': '+lines[i])"]}}
