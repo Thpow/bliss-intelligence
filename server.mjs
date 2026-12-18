@@ -962,6 +962,7 @@ function nebulaData(){
   report.captureGate=recorderCaptureGate(readJsonIfExists(process.env.MOONEY_RECORDER_ACCEPTANCE||'/mooney-recorder/m31-acceptance.json'))
   report.edgeVerdict=latestEdgeLabVerdict('kalshi-maker')
   report.edgeBandVerdict=latestEdgeLabVerdict('kalshi-maker-band')
+  report.edgeTakerVerdict=latestEdgeLabVerdict('kalshi-taker-band')
   return report
  }finally{db.close()}
 }

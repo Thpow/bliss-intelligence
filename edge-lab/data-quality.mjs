@@ -35,6 +35,7 @@ const COVERAGE={
 }
 
 COVERAGE['kalshi-maker-band']=COVERAGE['kalshi-maker']
+COVERAGE['kalshi-taker-band']=COVERAGE['kalshi-maker']
 
 function median(values){
  if(!values.length)return null
