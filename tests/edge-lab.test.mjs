@@ -92,7 +92,7 @@ test('four adapters pass the same harness and write cited living-note verdicts',
    signedMomentumPct:.01,
    rewardRiskRatio:2.5,
    entryCostPctOfWidth:.35,
-   returnPct:.025,
+   returnPct:.02+(index%3)*.005,
    conservativeFrictionPctOfDebit:0
   }))
   const spy=Array.from({length:90},(_,index)=>({
@@ -412,6 +412,12 @@ test('vertical spreads adapter requires causal momentum-aligned decision inputs'
  assert.equal(adapter.evaluate([{...row,direction:'flat'}]).trades,0)
  assert.equal(adapter.evaluate([{...row,rewardRiskRatio:0}]).trades,0)
  assert.equal(adapter.evaluate([{...row,entryCostPctOfWidth:1}]).trades,0)
+})
+
+test('vertical spreads adapter uses fractional units and clustered-day evidence gate',()=>{
+ const adapter=defaultEdgeAdapters().find(item=>item.id==='vertical-spreads')
+ assert.equal(adapter.pnlUnit.net,'fractional-return')
+ assert.equal(adapter.evidenceGate.minUtcDayExpectancyTStat,2)
 })
 
 test('vertical spreads adapter stress subtracts only duplicated embedded friction',()=>{

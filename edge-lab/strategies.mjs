@@ -84,6 +84,30 @@ function tStat(values){
  return deviation>0?avg/(deviation/Math.sqrt(count.length)):null
 }
 
+function clusteredTradeDiagnostics(trades){
+ const rows=(trades||[]).filter(trade=>Number.isFinite(Number(trade?.pnl)))
+ const byDay=new Map()
+ for(const row of rows){
+  const time=Date.parse(row?.at)
+  const day=Number.isFinite(time)?new Date(time).toISOString().slice(0,10):'unknown'
+  if(!byDay.has(day))byDay.set(day,[])
+  byDay.get(day).push(row)
+ }
+ const dayGroups=[...byDay.values()]
+ const dayNets=dayGroups.map(group=>group.reduce((sum,row)=>sum+row.pnl,0))
+ const diagnostics={
+  expectancyTStat:tStat(rows.map(row=>row.pnl)),
+  utcDayExpectancyTStat:tStat(dayGroups.map(group=>group.reduce((sum,row)=>sum+row.pnl,0)/group.length)),
+  utcDays:dayNets.length,
+  positiveUtcDays:dayNets.filter(net=>net>1e-9).length,
+  negativeUtcDays:dayNets.filter(net=>net<-1e-9).length,
+  flatUtcDays:dayNets.filter(net=>Math.abs(net)<=1e-9).length,
+  worstUtcDayNet:dayNets.length?Math.min(...dayNets):0,
+  bestUtcDayNet:dayNets.length?Math.max(...dayNets):0
+ }
+ return Object.fromEntries(Object.entries(diagnostics).filter(([,value])=>Number.isFinite(value)))
+}
+
 function percentile(values,ratio){
  const ordered=(values||[]).filter(value=>Number.isFinite(value)).sort((a,b)=>a-b)
  if(!ordered.length)return null
@@ -470,13 +494,14 @@ export function verticalSpreadsAdapter(genome={}){
    const adverseMove=Number(stress.verticalAdverseMove??stress.spreadAdverseMove??stress.adversePriceMove)||0
    trades.push({at:row?.at,pnl:realized-Math.max(0,costMultiplier-1)*embeddedFriction-adverseMove})
   }
-  return summarizeTrades(trades)
+  return {...summarizeTrades(trades),diagnostics:clusteredTradeDiagnostics(trades)}
  }
  return {
   id:'vertical-spreads',
   genome:config,
   hypothesis:'momentum-aligned fixed-strike verticals survive conservative bid/ask reconstruction',
-  evidenceGate:DEFAULT_EVIDENCE_GATE,
+  pnlUnit:FRACTIONAL_RETURN_UNIT,
+  evidenceGate:{...DEFAULT_EVIDENCE_GATE,minUtcDayExpectancyTStat:2},
   decisions,
   evaluate
  }
