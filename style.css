@@ -538,7 +538,7 @@ button.line:hover,button.line:focus-visible{color:#eaf6f4;outline:none;backgroun
 .earthentity{display:block;width:100%;text-align:left;border:1px solid #143844;border-radius:9px;background:#07141c;color:#d5e7eb;padding:8px;margin:0 0 7px;cursor:pointer}
 .earthentity b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.earthentity small{color:#789ca6;font-size:9px}
 .earthlist{overflow:auto;min-height:0}
-@media(max-width:900px){.earthgrid{grid-template-columns:1fr}.earthpanel{min-height:440px}.earthpanel canvas{height:420px}}
+@media(max-width:900px){.earthgrid{grid-template-columns:1fr}.earthpanel{min-height:440px}.earthpanel canvas{height:420px}.earthhud{bottom:52px}.earthpanel small{right:14px;line-height:1.35}}
 
 .allocationpanel{margin:0 0 14px;padding:14px;border:1px solid rgba(86,244,183,.22);border-radius:14px;background:radial-gradient(circle at 12% 0,rgba(86,244,183,.12),transparent 36%),radial-gradient(circle at 86% 10%,rgba(195,155,255,.12),transparent 34%),linear-gradient(145deg,rgba(8,19,23,.92),rgba(4,10,15,.76));box-shadow:inset 0 0 34px rgba(86,244,183,.04)}
 .allocationpanel>.row small{color:#8fe7c9}.allocationpanel>small{display:block;margin-top:9px;color:#7895a0;font-size:9px}

@@ -2019,13 +2019,13 @@ function earthView(){
  }).join('')
  return `<article class="earthview"><div class="row"><h2>Living earth</h2><small>ORTHOGRAPHIC geo-entity substrate · drag to rotate · click a point for sealed evidence</small></div>
  <div class="earthgrid"><section class="earthpanel"><canvas id="earthglobe" aria-label="Interactive living earth entity globe"></canvas><div class="earthhud" id="earthhud" aria-hidden="true"></div><div class="earthlegend">${legend}</div><small id="earthprobe">Drag the planet. Hover or tap a luminous entity for its evidence trail.</small></section>
- <aside class="earthside"><div class="metrics earthmetrics"><small>Stored<b>${Number(d.entityStats?.storedEntities||0).toLocaleString()}</b></small><small>Rendered<b>${Number(d.events.length||0).toLocaleString()}</b></small><small>Layers<b>${Number(d.entityStats?.layerCount||0).toLocaleString()}</b></small><small>Sample<b>${d.entityStats?.truncated?'bounded':'complete'}</b></small></div><h3>Highest-severity entities</h3><div class="earthlist" data-preserve-scroll="earth-list">${rows||'<small>No geo entities yet.</small>'}</div></aside></div></article>`
+ <aside class="earthside"><div class="metrics earthmetrics"><small title="Entities persisted in the living-earth substrate">Stored<b>${Number(d.entityStats?.storedEntities||0).toLocaleString()}</b></small><small title="Signed source-provenanced entities currently rendered by the WebGL globe">Rendered<b>${Number(d.events.length||0).toLocaleString()}</b></small><small title="Distinct source layers contributing to this sample">Layers<b>${Number(d.entityStats?.layerCount||0).toLocaleString()}</b></small><small title="Bounded means the visible sample is intentionally capped; stored truth is larger">Sample<b>${d.entityStats?.truncated?'bounded':'complete'}</b></small></div><h3>Highest-severity entities</h3><div class="earthlist" data-preserve-scroll="earth-list">${rows||'<small>No geo entities yet.</small>'}</div></aside></div></article>`
 }
 function paintEarth2d(canvas){
  const d=state.desk||{events:[]}
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const {ctx:c,w,h}=surface(canvas,{maxDpr:d.events.length>2000?1:Infinity})
- const cx=w*.5,cy=h*.52,R=Math.min(w,h)*.39
+ const cx=w*.5,cy=h*.52,R=Math.min(w,h)*.435
  const palette=['#87efc0','#81bdf7','#f7ba7c','#df8c88','#ece5ad','#bba1ff','#56c9ff','#ff8ab7']
  const themes={}
  for(const e of d.events)if(!(e.theme in themes))themes[e.theme]=palette[Object.keys(themes).length%palette.length]
@@ -2034,12 +2034,33 @@ function paintEarth2d(canvas){
   const sourceColor=entity.source==='earth.noaa-aurora-ovation'?'#bba1ff':entity.source==='earth.ourairports-airports'?'#8fe7ff':String(entity.source||'').includes('adsb')?'#70eeb6':entity.source==='earth.noaa-ndbc-buoys'?'#ffd166':entity.source==='earth.naturalearth-ports'?'#f7ba7c':entity.source==='earthquakes'?'#ff9b62':null
   return {entity,index,lon,lat,color:sourceColor||themes[entity.theme]||'#81bdf7'}
  }).filter(row=>Number.isFinite(row.lon)&&Number.isFinite(row.lat))
- let rotation=0,ambientRotation=0,userRotation=0,tilt=-.36,drag=null,moved=0,rendered=[],hover=null,dead=false,sceneKey='',paintFrame=0
+ let rotation=0,ambientRotation=0,userRotation=0,tilt=-.36,drag=null,moved=0,rendered=[],hover=null,dead=false,sceneKey='',paintFrame=0,ambientPaused=false
  const sceneCanvas=document.createElement('canvas')
  sceneCanvas.width=canvas.width;sceneCanvas.height=canvas.height
  const scene=sceneCanvas.getContext('2d')
  scene.scale(canvas.width/w,canvas.height/h)
- canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,userRotation,tilt};moved=0;canvas.setPointerCapture?.(e.pointerId)})
+ function hitTestEvent(e){
+  const rect=canvas.getBoundingClientRect()
+  if(!rect.width||!rect.height)return null
+  const x=(e.clientX-rect.left)*(w/rect.width),y=(e.clientY-rect.top)*(h/rect.height)
+  let best=null,bestD=15
+  for(const row of entities){
+   const p=projectLatLon(row.lat,row.lon,rotation,tilt)
+   if(p.z<=0)continue
+   const distance=Math.hypot(p.x-x,p.y-y)
+   if(distance<bestD){best={...p,...row};bestD=distance}
+  }
+  return best
+ }
+ function setHover(next){
+  if(next===hover)return
+  hover=next
+  canvas.style.cursor=drag?'grabbing':hover?'pointer':'grab'
+  const probe=$('#earthprobe')
+  if(probe)probe.textContent=hover?`${hover.entity.title} — ${hover.entity.city} / ${hover.entity.source} · click for corpus evidence`:`${entities.length.toLocaleString()} signed geo entities · drag the planet`
+  requestPaint()
+ }
+ canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,userRotation,tilt};moved=0;setHover(hitTestEvent(e));canvas.setPointerCapture?.(e.pointerId);canvas.style.cursor='grabbing'})
  canvas.addEventListener('pointermove',e=>{
   if(drag){
    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
@@ -2047,27 +2068,13 @@ function paintEarth2d(canvas){
    userRotation=drag.userRotation+dx*.008
    rotation=ambientRotation+userRotation
    tilt=Math.max(-1.2,Math.min(1.2,drag.tilt+dy*.006))
+   setHover(null)
    requestPaint()
-  }else{
-   const rect=canvas.getBoundingClientRect()
-   const x=(e.clientX-rect.left)*(w/rect.width),y=(e.clientY-rect.top)*(h/rect.height)
-   let best=null,bestD=15
-   for(const row of rendered){
-    const distance=Math.hypot(row.x-x,row.y-y)
-    if(distance<bestD){best=row;bestD=distance}
-   }
-   if(best!==hover){
-    hover=best
-    canvas.style.cursor=best?'pointer':'grab'
-    const probe=$('#earthprobe')
-    if(probe)probe.textContent=best?`${best.entity.title} — ${best.entity.city} / ${best.entity.source} · click for corpus evidence`:`${entities.length.toLocaleString()} signed geo entities · drag the planet`
-    requestPaint()
-   }
-  }
+  }else setHover(hitTestEvent(e))
  })
- canvas.addEventListener('pointerup',()=>{drag=null;requestPaint()})
- canvas.addEventListener('pointerleave',()=>{hover=null;canvas.style.cursor='grab';requestPaint()})
- canvas.onclick=()=>{if(moved<=5&&hover)openAtlasEntity(hover.entity)}
+ canvas.addEventListener('pointerup',e=>{drag=null;setHover(hitTestEvent(e));requestPaint()})
+ canvas.addEventListener('pointerleave',()=>setHover(null))
+ canvas.onclick=e=>{const hit=hitTestEvent(e);setHover(hit);if(moved<=5&&hit)openAtlasEntity(hit.entity)}
  function projectLatLon(lat,lon,rot,tiltAngle){
   const cosLat=Math.cos(lat),sinLat=Math.sin(lat),angle=lon+rot
   const x0=cosLat*Math.sin(angle),z0=cosLat*Math.cos(angle)
@@ -2099,7 +2106,7 @@ function paintEarth2d(canvas){
   const ocean=x.createRadialGradient(cx-R*.35,cy-R*.42,R*.08,cx,cy,R)
   ocean.addColorStop(0,'#16465e');ocean.addColorStop(.48,'#071d2d');ocean.addColorStop(1,'#020911')
   x.fillStyle=ocean;x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.fill()
-  x.strokeStyle='rgba(125,205,232,.18)'
+  x.strokeStyle='rgba(125,215,238,.32)'
   x.lineWidth=.55
   x.beginPath()
   for(const feature of borders||[]){
@@ -2151,8 +2158,8 @@ function paintEarth2d(canvas){
   }
   x.restore()
   x.strokeStyle='#9beeff66';x.lineWidth=1;x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.stroke()
-  x.fillStyle='#8fb9c4';x.font='9px Consolas,monospace'
-  x.fillText(`${visible.length.toLocaleString()} VISIBLE / ${entities.length.toLocaleString()} SIGNED`,14,h-14)
+  const hud=$('#earthhud')
+  if(hud)hud.textContent=`${visible.length.toLocaleString()} VISIBLE / ${entities.length.toLocaleString()} SIGNED`
  }
  function present(){
   c.clearRect(0,0,w,h)
@@ -2164,8 +2171,14 @@ function paintEarth2d(canvas){
  function paint(now){
   if(dead||!canvas.isConnected){dead=true;return}
   if(!reduced){
-   const ambient=now/90000
-   ambientRotation=Math.floor(ambient/.012)*.012
+   const ambient=Math.floor((now/90000)/.012)*.012
+   if(hover||drag){
+    ambientPaused=true
+   }else{
+    if(ambientPaused)userRotation+=ambientRotation-ambient
+    ambientPaused=false
+    ambientRotation=ambient
+   }
    rotation=ambientRotation+userRotation
   }
   const key=[Math.round(rotation*10000),Math.round(tilt*10000),entities.length,w,h,d.geoVersion||0].join(':')

@@ -222,7 +222,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  const entityBuffer=gl.createBuffer()
  gl.bindBuffer(gl.ARRAY_BUFFER,entityBuffer)
  gl.bufferData(gl.ARRAY_BUFFER,entityAttributeData(entities),gl.STATIC_DRAW)
- let rotation=0,ambientRotation=0,userRotation=0,tilt=-.36,drag=null,moved=0,hover=null,dead=false,lineKey='',frame=0,ambientTimer=0
+ let rotation=0,ambientRotation=0,userRotation=0,tilt=-.36,drag=null,moved=0,hover=null,dead=false,lineKey='',frame=0,ambientTimer=0,ambientPaused=false
  let rendered=[]
  function resize(){
   const nextW=canvas.clientWidth||1,nextH=canvas.clientHeight||1
@@ -231,7 +231,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   w=nextW;h=nextH;dpr=nextDpr
   canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr))
   gl.viewport(0,0,canvas.width,canvas.height)
-  cx=w*.5;cy=h*.52;radius=Math.min(w,h)*.39
+  cx=w*.5;cy=h*.52;radius=Math.min(w,h)*.435
   lineKey=''
  }
  function updateHits(){
@@ -295,8 +295,14 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   if(dead||!canvas.isConnected){dead=true;return}
   resize()
   if(!reduced){
-   const ambient=now/90000
-   ambientRotation=Math.floor(ambient/.0025)*.0025
+   const ambient=Math.floor((now/90000)/.0025)*.0025
+   if(hover||drag){
+    ambientPaused=true
+   }else{
+    if(ambientPaused)userRotation+=ambientRotation-ambient
+    ambientPaused=false
+    ambientRotation=ambient
+   }
    rotation=ambientRotation+userRotation
   }else rotation=userRotation
   const key=[Math.round(rotation*10000),Math.round(tilt*10000),entities.length,w,h].join(':')
@@ -307,7 +313,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
   drawLines('grid',[0.20,0.62,0.90,0.11])
-  drawLines('coast',[0.34,0.72,0.86,0.21])
+  drawLines('coast',[0.46,0.86,0.98,0.34])
   drawEntities()
  }
  function requestRender(){
@@ -333,6 +339,19 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
    }
   }
  }
+ function hitTestEvent(e){
+  const rect=canvas.getBoundingClientRect()
+  if(!rect.width||!rect.height)return null
+  const x=(e.clientX-rect.left)*(w/rect.width),y=(e.clientY-rect.top)*(h/rect.height)
+  let best=null,bestD=15
+  for(const row of entities){
+   const p=projectLatLon(row.lat,row.lon,rotation,tilt,cx,cy,radius)
+   if(p.z<=0)continue
+   const distance=Math.hypot(p.x-x,p.y-y)
+   if(distance<bestD){best={...p,row};bestD=distance}
+  }
+  return best
+ }
  function pointerMove(e){
   if(drag){
    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
@@ -340,22 +359,16 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
    userRotation=drag.userRotation+dx*.008
    rotation=ambientRotation+userRotation
    tilt=Math.max(-1.2,Math.min(1.2,drag.tilt+dy*.006))
+   setHover(null)
    requestRender()
    return
   }
-  const rect=canvas.getBoundingClientRect()
-  const x=(e.clientX-rect.left)*(w/rect.width),y=(e.clientY-rect.top)*(h/rect.height)
-  let best=null,bestD=15
-  for(const row of rendered){
-   const distance=Math.hypot(row.x-x,row.y-y)
-   if(distance<bestD){best=row;bestD=distance}
-  }
-  setHover(best)
+  setHover(hitTestEvent(e))
  }
- const onDown=e=>{drag={x:e.clientX,y:e.clientY,userRotation,tilt};moved=0;canvas.setPointerCapture?.(e.pointerId)}
- const onUp=()=>{drag=null;requestRender()}
+ const onDown=e=>{drag={x:e.clientX,y:e.clientY,userRotation,tilt};moved=0;setHover(hitTestEvent(e));canvas.setPointerCapture?.(e.pointerId);canvas.style.cursor='grabbing'}
+ const onUp=e=>{drag=null;setHover(hitTestEvent(e));requestRender()}
  const onLeave=()=>setHover(null)
- const onClick=()=>{if(moved<=5&&hover&&onOpen)onOpen(hover.row.entity)}
+ const onClick=e=>{const hit=hitTestEvent(e);setHover(hit);if(moved<=5&&hit&&onOpen)onOpen(hit.row.entity)}
  canvas.addEventListener('pointerdown',onDown)
  canvas.addEventListener('pointermove',pointerMove)
  canvas.addEventListener('pointerup',onUp)
