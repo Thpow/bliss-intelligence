@@ -70,21 +70,21 @@ test('three adapters pass the same harness and write cited living-note verdicts'
  try{
   const corpusDir=join(dir,'corpus')
   const vaultDir=join(dir,'vault')
-  const kalshi=Array.from({length:10},(_,index)=>({
-   at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,
+  const kalshi=Array.from({length:90},(_,index)=>({
+   at:new Date(Date.UTC(2026,0,1+index)).toISOString(),
    yesPrice:.4,
    fairProbability:.72,
    settledYes:true
   }))
-  const options=Array.from({length:10},(_,index)=>({
-   at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,
+  const options=Array.from({length:90},(_,index)=>({
+   at:new Date(Date.UTC(2026,0,1+index)).toISOString(),
    expectedMovePct:.08,
    atmIvPct:.05,
    spreadPct:.01,
    returnPct:.025
   }))
-  const spy=Array.from({length:14},(_,index)=>({
-   at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,
+  const spy=Array.from({length:90},(_,index)=>({
+   at:new Date(Date.UTC(2026,0,1+index)).toISOString(),
    close:100+index*1.2
   }))
   const result=runEdgeLab({
@@ -99,8 +99,11 @@ test('three adapters pass the same harness and write cited living-note verdicts'
   assert.equal(result.results.length,3)
   for(const row of result.results){
    assert.ok(row.outOfSampleMetrics.trades>0,row.adapterId)
-   assert.equal(row.outOfSampleMetrics.trades,row.adapterId==='spy-rules'?5:4,row.adapterId)
+   assert.equal(row.outOfSampleMetrics.trades,row.adapterId==='spy-rules'?35:36,row.adapterId)
    assert.equal(row.verdict,'research-accepted')
+   assert.equal(row.evidenceGate.status,'satisfied')
+   assert.equal(row.evidenceGate.outOfSampleTrades,row.outOfSampleMetrics.trades)
+   assert.ok(row.evidenceGate.outOfSampleDays>=10)
    assert.ok(row.hypothesis.length>10)
    assert.ok(row.dataWindow.start<row.dataWindow.end)
    assert.equal(row.dataWindow.train.rows+row.dataWindow.outOfSample.rows,row.dataWindow.rows)
@@ -127,8 +130,8 @@ test('three adapters pass the same harness and write cited living-note verdicts'
   assert.match(note,/hypothesis/)
   assert.match(note,/OOS trades/)
   assert.match(note,/window 2026-01-01/)
-  assert.match(note,/train window 2026-01-01T00:00:00Z\.\.2026-01-06T00:00:00Z/)
-  assert.match(note,/final OOS holdout window 2026-01-07T00:00:00Z\.\.2026-01-10T00:00:00Z/)
+  assert.match(note,/train window 2026-01-01T00:00:00\.000Z\.\.2026-02-23T00:00:00\.000Z/)
+  assert.match(note,/final OOS holdout window 2026-02-24T00:00:00\.000Z\.\.2026-03-31T00:00:00\.000Z/)
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 
@@ -437,6 +440,21 @@ test('coach verdict notes preserve millisecond data windows despite long context
 })
 
 
+test('small positive samples are insufficient evidence rather than research validation',()=>{
+ const dir=tempdir()
+ try{
+  const rows=Array.from({length:14},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index*1.2}))
+  const adapter=defaultEdgeAdapters().find(item=>item.id==='spy-rules')
+  const result=runEdgeLab({strategies:[adapter],datasets:{'spy-rules':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'small-sample-run',trainFraction:.6})
+  const verdict=result.results[0]
+  assert.ok(verdict.outOfSampleMetrics.netPnl>0)
+  assert.equal(verdict.verdict,'insufficient-evidence')
+  assert.equal(verdict.evidenceGate.status,'insufficient')
+  assert.ok(verdict.evidenceGate.reasons.some(reason=>reason.includes('below minimum 30')))
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+
 test('stress gates reject a positive backtest that adverse fills ruin',()=>{
  const dir=tempdir()
  try{
@@ -460,7 +478,7 @@ test('incumbent comparison blocks candidates that do not improve out-of-sample r
   const rows=Array.from({length:8},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,close:100+index}))
   const evaluate=rows=>({trades:1,netPnl:2,expectancy:2,winRate:1,maxDrawdown:0,profitFactor:null})
   const decisions=causalTestDecisions
-  const candidate={id:'spy-rules',genome:{variant:'candidate'},incumbent:{evaluate,decisions},evaluate,decisions,stressProof:true}
+  const candidate={id:'spy-rules',genome:{variant:'candidate'},evidenceGate:{minOutOfSampleTrades:1,minOutOfSampleDays:1},incumbent:{evaluate,decisions},evaluate,decisions,stressProof:true}
   const result=runEdgeLab({strategies:[candidate],datasets:{'spy-rules':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'incumbent-run',trainFraction:.5})
   assert.equal(result.results[0].beatsIncumbent,false)
   assert.equal(result.results[0].verdict,'rejected')

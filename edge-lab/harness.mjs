@@ -3,7 +3,7 @@ import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:f
 import {dirname,join} from 'node:path'
 import {appendEntries,canonical,readEntries} from '../corpus/sealed.mjs'
 import {updateLivingNoteFile} from '../corpus/living.mjs'
-import {EDGE_STRESS_SCENARIOS,validateMetrics,walkForwardSplit} from './strategies.mjs'
+import {DEFAULT_EVIDENCE_GATE,EDGE_STRESS_SCENARIOS,validateMetrics,walkForwardSplit} from './strategies.mjs'
 
 function round(value,places=6){
  return Number(Number(value).toFixed(places))
@@ -11,6 +11,24 @@ function round(value,places=6){
 
 function roundNullable(value){
  return value===null?null:round(value)
+}
+
+function distinctUtcDays(rows){
+ return new Set((rows||[]).map(row=>{
+  const time=Date.parse(row?.at)
+  return Number.isFinite(time)?new Date(time).toISOString().slice(0,10):null
+ }).filter(Boolean)).size
+}
+
+function evidenceGateResult(adapter,outOfSampleRows,oosMetrics){
+ const configured=adapter?.evidenceGate||adapter?.genome?.evidenceGate||DEFAULT_EVIDENCE_GATE
+ const minTrades=Number.isFinite(Number(configured.minOutOfSampleTrades))?Number(configured.minOutOfSampleTrades):0
+ const minDays=Number.isFinite(Number(configured.minOutOfSampleDays))?Number(configured.minOutOfSampleDays):0
+ const days=distinctUtcDays(outOfSampleRows)
+ const reasons=[]
+ if(oosMetrics.trades<minTrades)reasons.push(`out-of-sample trades ${oosMetrics.trades} below minimum ${minTrades}`)
+ if(days<minDays)reasons.push(`out-of-sample independent UTC days ${days} below minimum ${minDays}`)
+ return {status:reasons.length?'insufficient':'satisfied',minOutOfSampleTrades:minTrades||null,minOutOfSampleDays:minDays||null,outOfSampleTrades:oosMetrics.trades,outOfSampleDays:days,reasons}
 }
 
 function windowOf(rows){
@@ -309,7 +327,11 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
   const window=windowOf(evaluationRows)
   const trainWindow=segmentWindow(trainRows)
   const outOfSampleWindow=segmentWindow(outOfSampleRows)
-  const accepted=oosMetrics.trades>0&&oosMetrics.netPnl>0&&beatsIncumbent&&stressMetrics.every(stress=>!stress.ruined)
+  const evidenceGate=evidenceGateResult(adapter,outOfSampleRows,oosMetrics)
+  const evidenceSatisfied=evidenceGate.status==='satisfied'
+  const performancePositive=oosMetrics.trades>0&&oosMetrics.netPnl>0&&beatsIncumbent&&stressMetrics.every(stress=>!stress.ruined)
+  const accepted=evidenceSatisfied&&performancePositive
+  const verdict=accepted?'research-accepted':(performancePositive||oosMetrics.trades===0?'insufficient-evidence':'rejected')
   const result={
    adapterId:adapter.id,
    genome:adapter.genome||{},
@@ -320,9 +342,10 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
    stressMetrics,
    incumbentMetrics,
    beatsIncumbent,
+   evidenceGate,
    causalAudit:{train:trainAudit,outOfSample:outOfSampleAudit,incumbent:incumbentAudit},
    outcomeMaturity:null,
-   verdict:accepted?'research-accepted':'rejected'
+   verdict
   }
   result.outcomeMaturity=outcomeMaturityForResult(result)
   const context=[adapter.coachProposalId,adapter.coachSetup].filter(Boolean).join(' ')
@@ -330,7 +353,8 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
   const hypothesis=result.hypothesis.replace(/\s+/g,' ')
   const stressText=stressMetrics.map(stress=>`${stress.id} net ${round(stress.metrics.netPnl)}${stress.ruined?' ruined':' survived'}`).join(', ')
   const incumbentText=incumbentMetrics?`; incumbent net ${round(incumbentMetrics.netPnl)}; beats incumbent ${beatsIncumbent}`:''
-  const body=`Edge lab verdict: ${result.verdict}; adapter ${adapter.id}${contextText}; train window ${trainWindow.start}..${trainWindow.end} (${trainWindow.rows} rows); final OOS holdout window ${outOfSampleWindow.start}..${outOfSampleWindow.end} (${outOfSampleWindow.rows} rows); OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)}, expectancy ${round(oosMetrics.expectancy)}, drawdown ${round(oosMetrics.maxDrawdown)}; stress ${stressText}${incumbentText}; window ${window.start}..${window.end}; hypothesis ${hypothesis}`
+  const evidenceText=evidenceGate.status==='insufficient'?`; evidence gate insufficient (${evidenceGate.reasons.join('; ')})`:(evidenceGate.status==='satisfied'?`; evidence gate satisfied (${evidenceGate.outOfSampleTrades} trades across ${evidenceGate.outOfSampleDays} UTC days)`:'')
+  const body=`Edge lab verdict: ${result.verdict}; adapter ${adapter.id}${contextText}; train window ${trainWindow.start}..${trainWindow.end} (${trainWindow.rows} rows); final OOS holdout window ${outOfSampleWindow.start}..${outOfSampleWindow.end} (${outOfSampleWindow.rows} rows); OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)}, expectancy ${round(oosMetrics.expectancy)}, drawdown ${round(oosMetrics.maxDrawdown)}; stress ${stressText}${incumbentText}${evidenceText}; window ${window.start}..${window.end}; hypothesis ${hypothesis}`
   const sourceRefs=[`edge-lab:${runId}`,`edge-lab-input:${inputFingerprint}`,`edge-lab-adapter:${adapter.id}`]
   if(adapter.coachProposalId)sourceRefs.push(`coach-proposal:${adapter.coachProposalId}`)
   pendingEntries.push({

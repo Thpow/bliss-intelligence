@@ -5,7 +5,7 @@ import {outcomeMaturityForResult,runEdgeLab} from './harness.mjs'
 import {defaultEdgeAdapters} from './strategies.mjs'
 import {edgeDatasetQuality} from './data-quality.mjs'
 
-export const EDGE_HARNESS_VERSION='causal-audit-v1'
+export const EDGE_HARNESS_VERSION='causal-audit-v2-evidence-gate'
 export const EDGE_QUALITY_HISTORY_LIMIT=96
 
 export const EDGE_DATASET_META=[
