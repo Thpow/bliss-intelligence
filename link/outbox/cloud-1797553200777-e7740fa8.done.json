@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797553200777-e7740fa8",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "seen_models ['provider', 'model_id', 'is_free', 'first_seen_at', 'acknowledged_at']\r\n('codex', 'gpt-reserve', 0, '2026-12-08T02:08:19.339Z', '2026-12-08T02:08:19.339Z')\r\nmodel_capabilities ['provider', 'model_id', 'tool_call', 'reasoning', 'attachment', 'structured_output', 'temperature', 'modalities_input']\r\n('openrouter', 'stealth/tinsel-alpha', 1, 1, None, 1, None, '[\"audio\",\"file\",\"image\",\"text\",\"video\"]', '[\"text\"]', None, None, None, None, None, None, 1048576, None, 943718, None, '2026-12-08T02:41:34.487Z', None)\r\nmodel_intelligence ['model', 'source', 'category', 'score', 'elo_raw', 'confidence', 'synced_at', 'expires_at']\r\n('aion-labs/aion-2.0', 'models_dev_tier', 'analysis', 0.95, None, 'high', '2026-12-08 02:41:34', None)\r\n",
+  "err": ""
+ }
+}
