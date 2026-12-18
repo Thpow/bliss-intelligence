@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["node", "-e", "const fs=require('fs');const p='C:/Users/thoma/AppData/Roaming/npm/node_modules/omniroute/bin/cli/commands';console.log(fs.readdirSync(p).slice(0,200).join('\\n'))"]}}
