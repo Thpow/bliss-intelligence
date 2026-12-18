@@ -890,7 +890,7 @@ function latestEdgeLabVerdict(adapterId){
  const entry=(edgeEvidence().verdicts||[]).find(row=>String(row.body||'').includes(`adapter ${adapterId};`))
  if(!entry)return null
  const body=String(entry.body||'')
- const metrics=body.match(/OOS trades ([\d.]+), net (-?[\d.]+)(?: [^,]+)?, expectancy (-?[\d.]+)(?: [^,]+)?, drawdown ([\d.]+)(?: [^,;]+)?/)
+ const metrics=body.match(/OOS trades ([\d.]+), net (-?[\d.]+)(?: ([^,]+))?, expectancy (-?[\d.]+)(?: ([^,]+))?, drawdown ([\d.]+)(?: ([^,;]+))?/)
  const stressText=body.match(/; stress (.+?)(?:; incumbent|; evidence gate|; window)/)?.[1]||''
  const insufficient=body.match(/evidence gate insufficient \(([^)]+)\)/)?.[1]||''
  const satisfied=body.match(/evidence gate satisfied \((\d+) trades across (\d+) UTC days\)/)
@@ -901,8 +901,11 @@ function latestEdgeLabVerdict(adapterId){
   verdict:body.match(/verdict: ([^;]+)/)?.[1]||'unparsed',
   oosTrades:metrics?Number(metrics[1]):null,
   oosNet:metrics?Number(metrics[2]):null,
-  expectancy:metrics?Number(metrics[3]):null,
-  drawdown:metrics?Number(metrics[4]):null,
+  oosNetUnit:metrics?.[3]||null,
+  expectancy:metrics?Number(metrics[4]):null,
+  expectancyUnit:metrics?.[5]||null,
+  drawdown:metrics?Number(metrics[6]):null,
+  drawdownUnit:metrics?.[7]||null,
   stressRuined:(stressText.match(/ruined/g)||[]).length,
   stressCount:(stressText.match(/net /g)||[]).length,
   beatsIncumbent:body.match(/beats incumbent (true|false)/)?.[1]||null,
@@ -988,7 +991,7 @@ function livePlanTruthNotes(){
   const evidence=verdict.evidenceGate||{}
   const evidenceText=evidence.status==='satisfied'?`evidence satisfied (${evidence.trades} trades across ${evidence.days} UTC days)`:evidence.status==='insufficient'?`evidence insufficient (${evidence.trades??verdict.oosTrades??'—'}/${evidence.minTrades??30} trades · ${evidence.days??'—'}/${evidence.minDays??10} independent UTC days)`:'evidence gate unparsed'
   const stressText=verdict.stressCount?`${verdict.stressCount-(verdict.stressRuined||0)}/${verdict.stressCount} stress regimes survived`:'stress regimes unparsed'
-  notes['M3.2']=`Live replay authority at ${verdict.at||'unknown time'}: ${verdict.verdict}; ${verdict.oosTrades??'—'} OOS trades, net ${verdict.oosNet??'—'}, expectancy ${verdict.expectancy??'—'}, drawdown ${verdict.drawdown??'—'}; ${stressText}; ${evidenceText}. Earlier positive or accepted outputs are historical and superseded unless identical to this live verdict; none is live trading authority or scale approval.`
+  notes['M3.2']=`Live replay authority at ${verdict.at||'unknown time'}: ${verdict.verdict}; ${verdict.oosTrades??'—'} OOS trades, net ${verdict.oosNet??'—'}${verdict.oosNetUnit?` ${verdict.oosNetUnit}`:''}, expectancy ${verdict.expectancy??'—'}${verdict.expectancyUnit?` ${verdict.expectancyUnit}`:''}, drawdown ${verdict.drawdown??'—'}${verdict.drawdownUnit?` ${verdict.drawdownUnit}`:''}; ${stressText}; ${evidenceText}. Earlier positive or accepted outputs are historical and superseded unless identical to this live verdict; none is live trading authority or scale approval.`
  }
  return notes
 }
