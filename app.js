@@ -39,6 +39,20 @@ function earthLayerKey(entity){
 function filteredEarthEvents(events,layer=earthLayer){
  return layer==='all'?events||[]:(events||[]).filter(entity=>earthLayerKey(entity)===layer)
 }
+function earthObservedText(entity){
+ const raw=entity?.date||entity?.at||entity?.observedAt
+ const at=raw?new Date(raw):null
+ if(!at||Number.isNaN(at.valueOf()))return 'time unavailable'
+ const ageMs=Date.now()-at.valueOf()
+ const absolute=at.toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
+ if(ageMs<0)return `${absolute} · future timestamp`
+ const minutes=Math.floor(ageMs/60000)
+ if(minutes<1)return `${absolute} · just observed`
+ if(minutes<60)return `${absolute} · ${minutes}m ago`
+ const hours=Math.floor(minutes/60)
+ if(hours<48)return `${absolute} · ${hours}h ago`
+ return `${absolute} · ${Math.floor(hours/24)}d ago`
+}
 function earthHitParts(hit){
  const packed=hit?.row||hit||{}
  const entity=packed.entity||hit?.entity||{}
@@ -2064,7 +2078,7 @@ function earthView(){
   const fullSource=entity.source||'unknown'
   const sourceLabel=String(fullSource).replace(/^earth\./,'')
   const detail=[location,entity.theme||'uncategorized',sourceLabel,`sev ${entity.severity??'—'}`].filter(Boolean).join(' · ')
-  return `<button class="earthentity" data-atlas-entity="${d.events.indexOf(entity)}" title="${esc(String(fullSource))}"><b>${esc(entity.title)}</b><small>${esc(detail)}</small></button>`
+  return `<button class="earthentity" data-atlas-entity="${d.events.indexOf(entity)}" title="${esc(String(fullSource))}"><b>${esc(entity.title)}</b><small>${esc(detail)}</small><em>${esc(earthObservedText(entity))}</em></button>`
  }).join('')
  return `<article class="earthview"><div class="row"><h2>Living earth</h2><small>ORTHOGRAPHIC geo-entity substrate · drag to rotate · click a point for sealed evidence</small></div>
  <div class="earthgrid"><section class="earthpanel"><canvas id="earthglobe" aria-label="Interactive living earth entity globe"></canvas><div class="earthhud" id="earthhud" aria-hidden="true"></div><div class="earthlegend">${legend}</div><small id="earthprobe">Drag the planet. Hover or tap a luminous entity for its evidence trail.</small></section>
@@ -2158,8 +2172,6 @@ function paintEarth2d(canvas){
   const ocean=x.createRadialGradient(cx-R*.35,cy-R*.42,R*.08,cx,cy,R)
   ocean.addColorStop(0,'#16465e');ocean.addColorStop(.48,'#071d2d');ocean.addColorStop(1,'#020911')
   x.fillStyle=ocean;x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.fill()
-  x.strokeStyle='rgba(125,215,238,.32)'
-  x.lineWidth=.55
   x.beginPath()
   for(const feature of borders||[]){
    const geometry=feature.geometry||{}
@@ -2178,8 +2190,9 @@ function paintEarth2d(canvas){
     if(ring.length){const [lon,lat]=ring.at(-1);const projected=projectLatLon(lat*Math.PI/180,lon*Math.PI/180,rot,tiltAngle);if(projected.z>0&&last&&Math.hypot(projected.x-last.x,projected.y-last.y)<=28)x.lineTo(projected.x,projected.y)}
    }
   }
-  x.stroke()
-  x.strokeStyle='#56c9ff30';x.lineWidth=.55
+  x.strokeStyle='rgba(125,215,238,.13)';x.lineWidth=2.1;x.stroke()
+  x.strokeStyle='rgba(150,235,248,.48)';x.lineWidth=.65;x.stroke()
+  x.strokeStyle='#56c9ff24';x.lineWidth=.55
   for(let lat=-60;lat<=60;lat+=30)globeLine(x,Array.from({length:73},(_,i)=>[lat,i*5]),rot,tiltAngle)
   for(let lon=-180;lon<180;lon+=30)globeLine(x,Array.from({length:37},(_,i)=>[-90+i*5,lon]),rot,tiltAngle)
   const projected=entities.map(row=>({...project(row,rot,tiltAngle),...row}))

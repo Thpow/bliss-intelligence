@@ -538,7 +538,7 @@ button.line:hover,button.line:focus-visible{color:#eaf6f4;outline:none;backgroun
 .earthmetrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
 .earthmetrics small{border:1px solid #173a45;border-radius:9px;padding:8px;background:#071620;color:#82a5ad}.earthmetrics b{display:block;color:#eaf6f4;font-size:18px;margin-top:2px}
 .earthentity{display:block;width:100%;text-align:left;border:1px solid #143844;border-radius:9px;background:#07141c;color:#d5e7eb;padding:8px;margin:0 0 7px;cursor:pointer}
-.earthentity b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.earthentity small{color:#789ca6;font-size:9px}
+.earthentity b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.earthentity small{color:#789ca6;font-size:9px}.earthentity em{display:block;margin-top:4px;color:#8fe7c9;font:8px Consolas,monospace;font-style:normal;letter-spacing:.04em}
 .earthlist{overflow:auto;min-height:0}
 @media(max-width:900px){.earthgrid{grid-template-columns:1fr}.earthpanel{min-height:440px}.earthpanel canvas{height:420px}.earthhud{bottom:52px}.earthpanel>small{right:14px;line-height:1.35}}
 
