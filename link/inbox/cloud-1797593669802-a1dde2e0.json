@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["node", "C:/Program", "Files/nodejs/node_modules/npm/bin/npm-cli.js", "--prefix", "C:/Users/thoma/Documents/wolc/meridian", "test"]}}
