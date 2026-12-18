@@ -15,7 +15,7 @@ export function outletProgress(outlet){
  return clamp(status*.72+delivery*.28)
 }
 
-export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipeline={},mindstream={},strata={},nebula={},atlasAlerts={},recorder={},deskSnapshot={},edge={},letter={},now=new Date()}={}){
+export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipeline={},mindstream={},strata={},nebula={},atlasAlerts={},recorder={},deskSnapshot={},edge={},letter={},plan={},now=new Date()}={}){
  return Object.entries(ENGINE_META).map(([centerId,meta])=>{
   const linked=outlets.filter(outlet=>meta.outlets.includes(outlet.id))
   const allocation=allocationRows.filter(row=>row.centerId===centerId)
@@ -100,9 +100,16 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
    next=replay?.verdict==='rejected'?`M3.2 replay rejected; continue recorder capture and model research, with no promotion or execution authority.${evidenceText}`:replay?.verdict==='insufficient-evidence'?`M3.2 positive evidence is not yet sufficient; continue independent-day capture before any acceptance interpretation.${evidenceText}`:replay?.verdict==='research-accepted'?'M3.2 replay is research-accepted only; M3.1 clean-capture completion and operator review still gate any promotion.':count?'Collect more independent 15m windows before any promotion.':books?`Recorder is ${recorderFresh?'fresh':'stale'}${recorderAgeText}; keep the 30-day continuous capture soaking before replay acceptance.`:'Start the recorder/paper replay to produce maker evidence.'
   }else if(meta.key==='kits'){
    const deliverables=linked.reduce((sum,outlet)=>sum+(outlet.deliverables||0),0)
+   const kitDeliverables=linked.filter(outlet=>outlet.id==='desk-kit').reduce((sum,outlet)=>sum+(outlet.deliverables||0),0)
+   const companionDeliverables=deliverables-kitDeliverables
+   const tasks=new Map((plan.tasks||[]).map(task=>[task.id,task]))
+   const gateIds=['M5.2','M5.3','M5.5']
+   const gateRows=gateIds.map(id=>tasks.get(id)).filter(Boolean)
+   const complete=gateRows.filter(task=>task.status==='completed').length
+   const openGates=gateRows.filter(task=>task.status!=='completed').map(task=>`${task.id} ${task.status==='human_required'?'human':task.status}`)
    activity=clamp(deliverables/4)
-   metric=`${deliverables} kit/tool artifacts`
-   next=deliverables?'Validate one operator setup end-to-end.':'Package the first operator checklist artifact.'
+   metric=gateRows.length?`M5 ${complete}/${gateRows.length} · ${kitDeliverables} kit proofs · ${companionDeliverables} companion artifacts`:`${deliverables} kit/tool artifacts`
+   next=openGates.length?`${openGates.join(' · ')}; validate one operator setup end-to-end before distribution claims.`:deliverables?'Validate one operator setup end-to-end.':'Package the first operator checklist artifact.'
   }
   progress=clamp(progress*.62+activity*.28+clamp(share*2)*.1)
   const state=progress>=.65&&net>=0?'healthy':progress>=.35?'progressing':activity>0?'attention':'idle'
