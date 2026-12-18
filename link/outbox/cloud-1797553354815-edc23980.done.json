@@ -1,0 +1,512 @@
+{
+ "id": "cloud-1797553354815-edc23980",
+ "ok": true,
+ "result": {
+  "entries": [
+   {
+    "name": "080b4f03-d89",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797199557995.0842
+   },
+   {
+    "name": "0af0f15a-143",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797208161462.0605
+   },
+   {
+    "name": "0b1b8da3-2d1",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797227487366.9868
+   },
+   {
+    "name": "0d0b40fc-9ad",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797208911822.8838
+   },
+   {
+    "name": "1624c028-226",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797238285531.7173
+   },
+   {
+    "name": "1ac0dcfa-3a5",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797204058224.3005
+   },
+   {
+    "name": "1e27f5eb-437",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797236487417.9912
+   },
+   {
+    "name": "241cd811-fb4",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797199558018.7717
+   },
+   {
+    "name": "2d5088f0-3c3",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797211223148.177
+   },
+   {
+    "name": "39eb99f4-852",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797207447723.655
+   },
+   {
+    "name": "43f69143-53a",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797208696146.6694
+   },
+   {
+    "name": "4735a4b8-afe",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797199557970.9153
+   },
+   {
+    "name": "4c432a88-ed8",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797207357313.146
+   },
+   {
+    "name": "4d0d0503-2ed",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797207669972.5627
+   },
+   {
+    "name": "51c2e37e-ff4",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797220282236.424
+   },
+   {
+    "name": "52adc955-769",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797207759390.2268
+   },
+   {
+    "name": "5340b6e0-d52",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797223878834.1477
+   },
+   {
+    "name": "56152063-bac",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797211367684.708
+   },
+   {
+    "name": "6096b53c-67a",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797231080603.7576
+   },
+   {
+    "name": "6a4cdbec-fe4",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797218485904.9036
+   },
+   {
+    "name": "6deed3fa-ff9",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797207245926.9922
+   },
+   {
+    "name": "702ff7dd-6e1",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797210418451.5442
+   },
+   {
+    "name": "7433471d-b93",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797204256767.5732
+   },
+   {
+    "name": "7c67b156-734",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797207788726.1746
+   },
+   {
+    "name": "7f4d003e-60e",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797222083761.0986
+   },
+   {
+    "name": "7fa6ff18-14c",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797207907020.9255
+   },
+   {
+    "name": "84808937-2be",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797204732349.7534
+   },
+   {
+    "name": "87d6deb7-d00",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797199629883.3223
+   },
+   {
+    "name": "89cc8a41-55e",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797208509242.1023
+   },
+   {
+    "name": "8f3e3329-3cf",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797199558162.848
+   },
+   {
+    "name": "8fb0bc56-1b3",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797208933195.0608
+   },
+   {
+    "name": "90f7e1e1-c0a",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797205537651.4639
+   },
+   {
+    "name": "922a72eb-5ff",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797211208438.9763
+   },
+   {
+    "name": "93631f62-854",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797199558073.6978
+   },
+   {
+    "name": "9f7a0b33-54c",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797204134308.7305
+   },
+   {
+    "name": "a0ad19d2-6e8",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797232877694.3032
+   },
+   {
+    "name": "agent-parallel",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797265459062.1128
+   },
+   {
+    "name": "b88cd8fe-45a",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797208300050.573
+   },
+   {
+    "name": "b942ca31-a0c",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797199624659.2957
+   },
+   {
+    "name": "b9cb516a-2e6",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797199641946.9048
+   },
+   {
+    "name": "bea63e89-bd5",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797202680003.9426
+   },
+   {
+    "name": "bin",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797219712288.605
+   },
+   {
+    "name": "bridge.err.log",
+    "dir": false,
+    "size": 0,
+    "mtime": 1797207247187.0818
+   },
+   {
+    "name": "bridge.log",
+    "dir": false,
+    "size": 599,
+    "mtime": 1797239513189.9797
+   },
+   {
+    "name": "c13f16cb-e75",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797216690382.8484
+   },
+   {
+    "name": "corpus-manifest.json",
+    "dir": false,
+    "size": 248352,
+    "mtime": 1797238251713.8054
+   },
+   {
+    "name": "d3b26655-b7a",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797225673186.6636
+   },
+   {
+    "name": "d94cb0c9-4af",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797204058072.302
+   },
+   {
+    "name": "devin-bench-12",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797261842944.5059
+   },
+   {
+    "name": "devin-bench-16",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797261949038.084
+   },
+   {
+    "name": "devin-bench-2",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797261201753.2283
+   },
+   {
+    "name": "devin-bench-4",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797261415256.0378
+   },
+   {
+    "name": "devin-bench-8",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797261759228.6616
+   },
+   {
+    "name": "devin-force-8",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797262579521.5522
+   },
+   {
+    "name": "devin-test-config.json",
+    "dir": false,
+    "size": 260,
+    "mtime": 1797203086502.9148
+   },
+   {
+    "name": "e774e2e0-5f9",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797234685614.2356
+   },
+   {
+    "name": "e7fb0331-7b4",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797200098044.0647
+   },
+   {
+    "name": "ea757736-5ae",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797213088836.9243
+   },
+   {
+    "name": "eb856e8e-ed3",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797229285346.5952
+   },
+   {
+    "name": "f585e606-d48",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797214886027.5906
+   },
+   {
+    "name": "feed-seen.json",
+    "dir": false,
+    "size": 1379,
+    "mtime": 1797238252485.5842
+   },
+   {
+    "name": "inspiration",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797202824213.9568
+   },
+   {
+    "name": "link-sessions",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797547991612.3926
+   },
+   {
+    "name": "link-sessions.json",
+    "dir": false,
+    "size": 50507,
+    "mtime": 1797548591640.6355
+   },
+   {
+    "name": "link-token.txt",
+    "dir": false,
+    "size": 49,
+    "mtime": 1797257701314.9417
+   },
+   {
+    "name": "link-url.txt",
+    "dir": false,
+    "size": 56,
+    "mtime": 1797485412951.1472
+   },
+   {
+    "name": "link-wt",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797426209113.8977
+   },
+   {
+    "name": "linkd.log",
+    "dir": false,
+    "size": 654,
+    "mtime": 1797426018736.9463
+   },
+   {
+    "name": "local-agents",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797268154309.649
+   },
+   {
+    "name": "plan-centers.png",
+    "dir": false,
+    "size": 122822,
+    "mtime": 1797214024097.851
+   },
+   {
+    "name": "plan-refs.png",
+    "dir": false,
+    "size": 112604,
+    "mtime": 1797214802550.8237
+   },
+   {
+    "name": "plan-tasks.png",
+    "dir": false,
+    "size": 113969,
+    "mtime": 1797214024045.5522
+   },
+   {
+    "name": "plan-top.png",
+    "dir": false,
+    "size": 94956,
+    "mtime": 1797214802500.3447
+   },
+   {
+    "name": "probe",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797199477837.0193
+   },
+   {
+    "name": "pulse-state.json",
+    "dir": false,
+    "size": 64,
+    "mtime": 1797238252149.8584
+   },
+   {
+    "name": "revisions",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797200012109.964
+   },
+   {
+    "name": "server.log",
+    "dir": false,
+    "size": 31,
+    "mtime": 1797211250031.7122
+   },
+   {
+    "name": "shared-repos",
+    "dir": true,
+    "size": 0,
+    "mtime": 1797259287523.9526
+   },
+   {
+    "name": "slack-app.xml",
+    "dir": false,
+    "size": 1894,
+    "mtime": 1797201992852.6775
+   },
+   {
+    "name": "slack-bot.xml",
+    "dir": false,
+    "size": 1574,
+    "mtime": 1797202215933.3994
+   },
+   {
+    "name": "slack-profile.xml",
+    "dir": false,
+    "size": 3824,
+    "mtime": 1797202256588.0713
+   },
+   {
+    "name": "slack-T0CN1A8EJNB-C0CNAET2CBD-U0CNAESJ1CK.json",
+    "dir": false,
+    "size": 636,
+    "mtime": 1797238288402.5393
+   },
+   {
+    "name": "SPY.json",
+    "dir": false,
+    "size": 8178,
+    "mtime": 1797199537965.0852
+   },
+   {
+    "name": "state.json",
+    "dir": false,
+    "size": 62848,
+    "mtime": 1797238285553.9202
+   }
+  ]
+ }
+}
