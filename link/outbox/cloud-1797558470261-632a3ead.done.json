@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797558470261-632a3ead",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "pgpassfile False appdata False\r\n",
+  "err": ""
+ }
+}
