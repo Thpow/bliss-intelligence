@@ -6,6 +6,8 @@ export const EDGE_STRESS_SCENARIOS=[
 ]
 
 export const DEFAULT_EVIDENCE_GATE=Object.freeze({minOutOfSampleTrades:30,minOutOfSampleDays:10})
+const USD_MODEL_UNIT=Object.freeze({net:'USD-model',expectancy:'USD-model/trade',drawdown:'USD-model'})
+const FRACTIONAL_RETURN_UNIT=Object.freeze({net:'fractional-return',expectancy:'fractional-return/trade',drawdown:'fractional-return'})
 
 function num(value){
  if(value===null||value===undefined||value==='')return null
@@ -103,6 +105,7 @@ export function kalshiMakerAdapter(genome={}){
   id:'kalshi-maker',
   genome:config,
   hypothesis:'positive model-versus-market probability edge exceeds maker fees',
+  pnlUnit:USD_MODEL_UNIT,
   evidenceGate:DEFAULT_EVIDENCE_GATE,
   decisions,
   evaluate
@@ -145,6 +148,7 @@ export function optionSpreadAdapter(genome={}){
   id:'options-spread',
   genome:config,
   hypothesis:'directional expected-move edge survives realized spread cost',
+  pnlUnit:FRACTIONAL_RETURN_UNIT,
   evidenceGate:DEFAULT_EVIDENCE_GATE,
   decisions,
   evaluate
@@ -186,6 +190,7 @@ export function spyMomentumAdapter(genome={}){
   id:'spy-rules',
   genome:config,
   hypothesis:'short-horizon SPY momentum persists after explicit transaction cost',
+  pnlUnit:FRACTIONAL_RETURN_UNIT,
   evidenceGate:DEFAULT_EVIDENCE_GATE,
   decisions,
   evaluate
