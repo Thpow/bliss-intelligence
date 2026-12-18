@@ -1,4 +1,5 @@
 const money=value=>Math.round((Number(value)||0)*100)/100
+const signedMoney=value=>`${Number(value)>0?'+':''}${money(value)}`
 const clamp=(value,lo=0,hi=1)=>Math.max(lo,Math.min(hi,value))
 
 const ENGINE_META={
@@ -97,11 +98,18 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
    const gapTruth=acceptanceWindow?`${captureGaps} capture gaps (30d)`:`${gaps} heartbeat/book capture gaps`
    const verdictLabel=replay?.verdict?String(replay.verdict).replace('insufficient-evidence','insufficient').replace('research-accepted','accepted'):'unobserved'
    metric=books?`M3.2 ${verdictLabel} · ${count} fills · ${criticalErrors} critical · ${captureGaps} gaps/30d`:`${count} fills · realized ${money(pnl)} USD${replayLabel}`
+   if(replay){
+    const prospectiveNet=replay.oosNet===null||replay.oosNet===undefined?'—':`${signedMoney(replay.oosNet)}${replay.oosNetUnit?` ${replay.oosNetUnit}`:''}`
+    const formationNet=replay.formationNet===null||replay.formationNet===undefined?'—':`${signedMoney(replay.formationNet)}${replay.formationNetUnit?` ${replay.formationNetUnit}`:''}`
+    edgeTruth=`prospective ${replay.oosTrades??'—'} · net ${prospectiveNet} · formation ${formationNet}`
+    edgeTruthDetail='prospective rows are acceptance-relevant; formation rows are diagnostic-motivated research lead only'
+   }
    const evidence=replay?.evidenceGate||{}
    const trades=Number(evidence.trades??replay?.oosTrades)
    const minTrades=Number(evidence.minTrades??30)
    const evidenceText=evidence.status==='insufficient'?Number.isFinite(trades)&&trades>=minTrades?` Trade count satisfied; independent-day evidence is ${evidence.days??'—'}/${evidence.minDays??10} UTC days.`:` Evidence gate ${evidence.trades??replay?.oosTrades??'—'}/${evidence.minTrades??30} trades · ${evidence.days??'—'}/${evidence.minDays??10} independent UTC days.`:''
    next=replay?.verdict==='rejected'?`M3.2 replay rejected; continue recorder capture and model research, with no promotion or execution authority.${evidenceText}`:replay?.verdict==='insufficient-evidence'?`M3.2 positive evidence is not yet sufficient; continue independent-day capture before any acceptance interpretation.${evidenceText}`:replay?.verdict==='research-accepted'?'M3.2 replay is research-accepted only; M3.1 clean-capture completion and operator review still gate any promotion.':count?'Collect more independent 15m windows before any promotion.':books?`Recorder is ${recorderFresh?'fresh':'stale'}${recorderAgeText}; keep the 30-day continuous capture soaking before replay acceptance.`:'Start the recorder/paper replay to produce maker evidence.'
+   if(replay?.formationNet!==null&&replay?.formationNet!==undefined)next+=` Formation lead ${signedMoney(replay.formationNet)}${replay.formationNetUnit?` ${replay.formationNetUnit}`:''} is diagnostic-motivated and excluded from acceptance.`
   }else if(meta.key==='kits'){
    const deliverables=linked.reduce((sum,outlet)=>sum+(outlet.deliverables||0),0)
    const kitDeliverables=linked.filter(outlet=>outlet.id==='desk-kit').reduce((sum,outlet)=>sum+(outlet.deliverables||0),0)

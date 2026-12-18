@@ -897,8 +897,9 @@ function latestEdgeLabVerdict(adapterId){
  const winRate=body.match(/; win rate ([\d.]+), profit factor/)?.[1]
  const insufficient=body.match(/evidence gate insufficient \(([^)]+)\)/)?.[1]||''
  const satisfied=body.match(/evidence gate satisfied \((\d+) trades across (\d+) UTC days\)/)
+ const formation=body.match(/formation OOS trades (\d+), net (-?[\d.]+)(?: ([^,()]+))? \(diagnostic-motivated; excluded from acceptance\)(?:, formation incumbent net (-?[\d.]+)(?: ([^,;()]+))?)?/)
  const tradeMinimum=insufficient.match(/out-of-sample trades (\d+) below minimum (\d+)/)
- const dayMinimum=insufficient.match(/out-of-sample independent UTC days (\d+) below minimum (\d+)/)
+ const dayMinimum=insufficient.match(/out-of-sample independent UTC days with realized trades (\d+) below minimum (\d+)/)||insufficient.match(/out-of-sample independent UTC days (\d+) below minimum (\d+)/)
  return {
   id:entry.id,at:entry.at,
   verdict:body.match(/verdict: ([^;]+)/)?.[1]||'unparsed',
@@ -909,6 +910,10 @@ function latestEdgeLabVerdict(adapterId){
   expectancyUnit:metrics?.[5]||null,
   drawdown:metrics?Number(metrics[6]):null,
   drawdownUnit:metrics?.[7]||null,
+  formationTrades:formation?Number(formation[1]):null,
+  formationNet:formation?Number(formation[2]):null,
+  formationNetUnit:formation?.[3]||null,
+  formationIncumbentNet:formation?.[4]?Number(formation[4]):null,
   winRate:winRate?Number(winRate):null,
   diagnostics:{
    calibrationGap:diagnosticValue('calibrationGap')?Number(diagnosticValue('calibrationGap')):null,
