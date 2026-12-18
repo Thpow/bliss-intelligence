@@ -258,7 +258,7 @@ function kalshiExecutionFeeDollars(config,price,stress){
  const configuredFixed=num(config.feePerContract)
  if(configuredFixed!==null)return configuredFixed*(Number(stress.costMultiplier)||1)*config.contracts
  const explicitStress=num(stress.makerFeeCoefficient)
- const coefficient=explicitStress??num(config.makerFeeCoefficient)??0
+ const coefficient=explicitStress??num(config.takerFeeCoefficient)??num(config.makerFeeCoefficient)??0
  if(coefficient<=0)return 0
  const multiplier=explicitStress===null?(Number(stress.costMultiplier)||1):1
  const rawDollars=coefficient*config.contracts*price*(1-price)
@@ -427,6 +427,71 @@ function kalshiTwoSidedDecisions(config){
  }
 }
 
+function kalshiNoTakerDecisions(config){
+ return (rows,{tradesFrom=0}={})=>{
+  const series=rows||[]
+  const output=[]
+  const positions=kalshiPositionTracker(config)
+  for(let index=0;index<series.length;index++){
+   const row=series[index]
+   const yesFair=price01(row?.fairProbability??row?.modelProbability)
+   const volatility=num(row?.volatilityPerSecond)
+   const volatilityLimit=num(config.maxVolatilityPerSecond)
+   if(yesFair===null||positions.blocked(row))continue
+   if(volatilityLimit!==null&&(volatility===null||volatility>volatilityLimit))continue
+   const yesBid=price01(row?.bestYesBidCents)
+   const noAsk=yesBid===null?null:1-yesBid
+   const visibleAskQuantity=num(row?.bestYesBidQuantity)
+   const contracts=num(config.contracts)
+   if(noAsk===null||!kalshiSideEnabled(config,'no'))continue
+   const noFair=1-yesFair
+   const secondsToClose=num(row?.secondsToClose)
+   const maxSecondsToClose=num(config.maxSecondsToClose)
+   const minNoPrice=num(config.minNoPrice)
+   const maxNoPrice=num(config.maxNoPrice)
+   const minPreEntryTrades30=num(config.minPreEntryTrades30)
+   const preEntryTrades30=num(row?.preEntryFlow?.horizon30?.trades)
+   const openingWindowBlocked=maxSecondsToClose!==null&&(secondsToClose===null||secondsToClose>maxSecondsToClose)
+   const priceBlocked=(minNoPrice!==null&&noAsk<minNoPrice)||(maxNoPrice!==null&&noAsk>=maxNoPrice)
+   const flowBlocked=minPreEntryTrades30!==null&&minPreEntryTrades30>0&&(preEntryTrades30===null||preEntryTrades30<minPreEntryTrades30)
+   const snapshotCapacityBlocked=contracts!==null&&(!Number.isFinite(visibleAskQuantity)||visibleAskQuantity+1e-9<contracts)
+   if(openingWindowBlocked||priceBlocked||flowBlocked||snapshotCapacityBlocked||noFair-noAsk<config.minEdge)continue
+   const selected={side:'no',price:noAsk,fairProbability:noFair,edge:noFair-noAsk,visibleAskQuantity}
+   if(index>=Math.max(0,tradesFrom))output.push({index,at:row?.at,action:'buy-no-taker',...selected})
+   positions.enter(row)
+  }
+  return output
+ }
+}
+
+function kalshiTakerEvaluation({decisions,config},rows,options={}){
+ const stress=options.stress||{}
+ const series=rows||[]
+ const trades=[]
+ const diagnosticRows=[]
+ const diagnostics={snapshotLiquidityDecisions:0}
+ for(const decision of decisions(series,options)){
+  const row=series[decision.index]
+  const outcomeText=typeof row?.outcome==='string'?row.outcome.toLowerCase():''
+  const outcomeKnown=typeof row?.settledYes==='boolean'||['yes','no'].includes(outcomeText)
+  if(!outcomeKnown)continue
+  diagnostics.snapshotLiquidityDecisions++
+  const latencySeconds=num(options?.stress?.fillLatencySeconds)||0
+  const adverseMove=Number(stress.kalshiAdverseMove??stress.adversePriceMove)||0
+  const latencyProtectionMove=latencySeconds>0?(num(config.latencyProtectionMove)??.05):0
+  const fillPrice=Math.min(.99,decision.price+adverseMove+latencyProtectionMove)
+  const cost=fillPrice*config.contracts
+  const outcome=(row.settledYes===true||outcomeText==='yes')===false
+  const payout=outcome?config.contracts:0
+  const fee=kalshiExecutionFeeDollars(config,fillPrice,stress)
+  const pnl=payout-cost-fee
+  trades.push({at:row?.at,pnl})
+  diagnosticRows.push({at:row?.at,ticker:row?.ticker||`row-${decision.index}`,symbol:row?.symbol,secondsToClose:num(row?.secondsToClose),volatilityPerSecond:num(row?.volatilityPerSecond),capitalAtRisk:cost+fee,side:'no',marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,visibleDepthContracts:num(decision.visibleAskQuantity),modeledContracts:num(config.contracts),entryMarks:row.postEntryMarks?.no,win:outcome?1:0,pnl})
+ }
+ const metrics=summarizeTrades(trades)
+ return {...metrics,diagnostics:{...kalshiDiagnostics(diagnosticRows),...diagnostics}}
+}
+
 export function kalshiMakerAdapter(genome={}){
  const config={minEdge:.03,contracts:10,makerFeeCoefficient:0,maxOpenPositionsPerMarket:1,orderLifetimeSeconds:5,entrySides:'no',maxVolatilityPerSecond:.0001,maxSecondsToClose:840,minNoPrice:.54,minPreEntryTrades30:70,prospectiveStart:'2026-12-18T18:45:00Z',...genome}
  const decisions=kalshiTwoSidedDecisions(config)
@@ -581,6 +646,22 @@ export function spyMomentumAdapter(genome={}){
  }
 }
 
+export function kalshiTakerBandAdapter(genome={}){
+ const config={minEdge:.03,contracts:10,takerFeeCoefficient:.0175,maxOpenPositionsPerMarket:1,entrySides:'no',maxVolatilityPerSecond:.0001,maxSecondsToClose:840,minNoPrice:.4,maxNoPrice:.75,minPreEntryTrades30:70,latencyProtectionMove:.05,prospectiveStart:'2026-12-18T21:00:00Z',...genome}
+ const decisions=kalshiNoTakerDecisions(config)
+ const evaluate=(rows,options={})=>kalshiTakerEvaluation({decisions,config},rows,options)
+ return {
+  id:'kalshi-taker-band',
+  genome:config,
+  hypothesis:'inventory-capped NO-side taker edge survives in low-volatility active-tape markets when the complement-implied NO ask is inside the 40–75 cent risk/reward band, visible top-level ask liquidity covers the full modeled size, standard taker fees are charged, and adverse-fill plus bounded five-second latency-protection cost stress is applied; snapshot liquidity is not guaranteed future fill evidence, so this remains research-only pending orderbook/latency evidence',
+  pnlUnit:USD_MODEL_UNIT,
+  evidenceGate:{...DEFAULT_EVIDENCE_GATE,minUtcDayExpectancyTStat:2},
+  prospectiveStart:config.prospectiveStart,
+  decisions,
+  evaluate
+ }
+}
+
 export function kalshiMakerBandAdapter(genome={}){
  const base=kalshiMakerAdapter({minNoPrice:.4,maxNoPrice:.75,prospectiveStart:'2026-12-18T19:30:00Z',...genome})
  return {
@@ -591,5 +672,5 @@ export function kalshiMakerBandAdapter(genome={}){
 }
 
 export function defaultEdgeAdapters(){
- return [kalshiMakerAdapter(),kalshiMakerBandAdapter(),optionSpreadAdapter(),verticalSpreadsAdapter(),spyMomentumAdapter()]
+ return [kalshiMakerAdapter(),kalshiMakerBandAdapter(),kalshiTakerBandAdapter(),optionSpreadAdapter(),verticalSpreadsAdapter(),spyMomentumAdapter()]
 }

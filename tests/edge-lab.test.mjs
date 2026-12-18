@@ -5,7 +5,7 @@ import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {appendEntry,readEntries,verifyCorpus} from '../corpus/sealed.mjs'
 import {runEdgeLab} from '../edge-lab/harness.mjs'
-import {defaultEdgeAdapters,kalshiMakerAdapter,kalshiMakerBandAdapter,summarizeTrades,validateMetrics,walkForwardSplit} from '../edge-lab/strategies.mjs'
+import {defaultEdgeAdapters,kalshiMakerAdapter,kalshiMakerBandAdapter,kalshiTakerBandAdapter,summarizeTrades,validateMetrics,walkForwardSplit} from '../edge-lab/strategies.mjs'
 
 function tempdir(){return mkdtempSync(join(tmpdir(),'edge-lab-'))}
 
@@ -65,7 +65,7 @@ test('trade metrics summarize expectancy drawdown and invalid metrics fail close
  assert.throws(()=>validateMetrics({trades:1,netPnl:0,expectancy:0,winRate:1.2,maxDrawdown:0}),/winRate/)
 })
 
-test('five adapters pass the same harness and write cited living-note verdicts',()=>{
+test('six adapters pass the same harness and write cited living-note verdicts',()=>{
  const dir=tempdir()
  try{
   const corpusDir=join(dir,'corpus')
@@ -74,6 +74,8 @@ test('five adapters pass the same harness and write cited living-note verdicts',
    at:new Date(Date.UTC(2026,0,1+index)).toISOString(),
    yesPrice:.8,
    bestNoBidCents:40,
+   bestYesBidCents:50,
+   bestYesBidQuantity:25,
    fairProbability:.28,volatilityPerSecond:.00005,
    settledYes:index%10===9
   }))
@@ -100,15 +102,15 @@ test('five adapters pass the same harness and write cited living-note verdicts',
    close:100+index*1.2
   }))
   const result=runEdgeLab({
-   strategies:defaultEdgeAdapters().map(adapter=>adapter.id==='kalshi-maker'?kalshiMakerAdapter({minNoPrice:null,maxSecondsToClose:null,minPreEntryTrades30:null,prospectiveStart:null}):adapter.id==='kalshi-maker-band'?kalshiMakerBandAdapter({maxSecondsToClose:null,minPreEntryTrades30:null,prospectiveStart:null}):adapter),
-   datasets:{'kalshi-maker':kalshi,'kalshi-maker-band':kalshi,'options-spread':options,'vertical-spreads':vertical,'spy-rules':spy},
+   strategies:defaultEdgeAdapters().map(adapter=>adapter.id==='kalshi-maker'?kalshiMakerAdapter({minNoPrice:null,maxSecondsToClose:null,minPreEntryTrades30:null,prospectiveStart:null}):adapter.id==='kalshi-maker-band'?kalshiMakerBandAdapter({maxSecondsToClose:null,minPreEntryTrades30:null,prospectiveStart:null}):adapter.id==='kalshi-taker-band'?kalshiTakerBandAdapter({maxSecondsToClose:null,minPreEntryTrades30:null,prospectiveStart:null}):adapter),
+   datasets:{'kalshi-maker':kalshi,'kalshi-maker-band':kalshi,'kalshi-taker-band':kalshi,'options-spread':options,'vertical-spreads':vertical,'spy-rules':spy},
    corpusDir,
    vaultDir,
    at:'2026-02-01T00:00:00Z',
    runId:'test-run',
    trainFraction:.6
   })
-  assert.equal(result.results.length,5)
+  assert.equal(result.results.length,6)
   for(const row of result.results){
    assert.ok(row.outOfSampleMetrics.trades>0,row.adapterId)
    assert.equal(row.outOfSampleMetrics.trades,row.adapterId==='spy-rules'?35:36,row.adapterId)
@@ -136,9 +138,9 @@ test('five adapters pass the same harness and write cited living-note verdicts',
    assert.ok(row.causalAudit.outOfSample.probes>0)
    assert.ok(row.stressMetrics.every(stress=>stress.causalAudit.status==='passed'))
   }
-  assert.equal(verifyCorpus(corpusDir).count,5)
+  assert.equal(verifyCorpus(corpusDir).count,6)
   const note=readFileSync(join(vaultDir,'Edge lab test-run.md'),'utf8')
-  assert.equal((note.match(/\[entry:[0-9a-f]{64}\]/g)||[]).length,5)
+  assert.equal((note.match(/\[entry:[0-9a-f]{64}\]/g)||[]).length,6)
   assert.match(note,/hypothesis/)
   assert.match(note,/OOS trades/)
   assert.match(note,/window 2026-01-01/)
@@ -562,18 +564,18 @@ test('prospective freeze excludes diagnostic-motivated formation rows from kalsh
    yesPrice:.8,
    bestNoBidCents:40,
    fairProbability:.28,volatilityPerSecond:.00005,
-   settledYes:false,
+   settledYes:index>=5,
    secondsToClose:600
   })
   const result=runEdgeLab({strategies:[kalshiMakerAdapter({minNoPrice:null,maxSecondsToClose:null,minPreEntryTrades30:null})],datasets:{'kalshi-maker':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'prospective-run',trainFraction:.25})
   const verdict=result.results[0]
   assert.equal(verdict.prospectiveEvidence.tradesFrom,5)
   assert.equal(verdict.outOfSampleMetrics.trades,3)
-  assert.equal(verdict.formationOutOfSampleMetrics.trades,6)
+  assert.equal(verdict.formationOutOfSampleMetrics.trades,3)
   assert.ok(verdict.formationOutOfSampleMetrics.netPnl>verdict.outOfSampleMetrics.netPnl)
   const note=readFileSync(join(dir,'vault','Edge lab prospective-run.md'),'utf8')
   assert.ok(note.includes('prospective evidence starts'))
-  assert.ok(note.includes('formation OOS trades 6'))
+  assert.ok(note.includes('formation OOS trades 3'))
   assert.ok(note.includes('diagnostic-motivated; excluded from acceptance'))
   assert.ok(note.includes('formation stress '))
   assert.ok(note.includes('maxVolatilityPerSecond=0.0001'))
@@ -581,9 +583,9 @@ test('prospective freeze excludes diagnostic-motivated formation rows from kalsh
   for(const stress of verdict.stressMetrics)assert.ok(stress.metrics.trades<=3,`${stress.id} must not count formation trades`)
   assert.equal(verdict.formationStressMetrics.length,5)
   const formationStressById=Object.fromEntries(verdict.formationStressMetrics.map(stress=>[stress.id,stress]))
-  assert.equal(formationStressById['adverse-fill'].metrics.trades,6)
-  assert.equal(formationStressById['sparse-liquidity'].metrics.trades,3)
-  assert.ok(verdict.formationStressMetrics.every(stress=>stress.metrics.trades<=6))
+  assert.equal(formationStressById['adverse-fill'].metrics.trades,3)
+  assert.equal(formationStressById['sparse-liquidity'].metrics.trades,2)
+  assert.ok(verdict.formationStressMetrics.every(stress=>stress.metrics.trades<=3))
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 
@@ -598,6 +600,23 @@ test('kalshi capacity evidence requires same-price tape to cover visible queue p
  assert.equal(adapter.evaluate([{...base,noFillQuantityAtBidObserved:15}]).trades,1)
  assert.equal(adapter.evaluate([{...base,noFillQuantityAtBidObserved:null}]).trades,0)
  assert.equal(adapter.evaluate([{...base,bestNoBidQuantity:null,noFillQuantityAtBidObserved:100}]).trades,0)
+})
+
+test('kalshi taker band uses complement ask capacity fees and latency protection cost',()=>{
+ const adapter=kalshiTakerBandAdapter({maxSecondsToClose:null,minPreEntryTrades30:null})
+ const base={
+  at:'2026-12-18T20:30:00Z',ticker:'TAKER',yesPrice:.4,bestYesBidCents:50,bestYesBidQuantity:25,bestNoBidCents:48,fairProbability:.4,volatilityPerSecond:.00005,secondsToClose:600,settledYes:false
+ }
+ const result=adapter.evaluate([base])
+ assert.equal(result.trades,1)
+ assert.equal(result.netPnl,4.95)
+ assert.equal(adapter.evaluate([{...base,bestYesBidQuantity:9.99}]).trades,0)
+ assert.equal(adapter.evaluate([{...base,bestYesBidCents:61}]).trades,0)
+ assert.equal(adapter.evaluate([{...base,bestYesBidCents:25}]).trades,0)
+ assert.equal(adapter.evaluate([{...base,fairProbability:.53}]).trades,0)
+ assert.equal(adapter.evaluate([base],{stress:{kalshiAdverseMove:.02}}).netPnl,4.75)
+ assert.equal(adapter.evaluate([base],{stress:{fillLatencySeconds:5}}).netPnl,4.45)
+ assert.equal(adapter.prospectiveStart,'2026-12-18T21:00:00Z')
 })
 
 test('latency stress uses the first through event after modeled submission delay with matching capacity evidence',()=>{

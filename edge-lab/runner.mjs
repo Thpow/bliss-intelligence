@@ -16,6 +16,7 @@ export const EDGE_QUALITY_HISTORY_LIMIT=96
 export const EDGE_DATASET_META=[
  {id:'kalshi-maker',label:'Kalshi maker',recorderFile:'/mooney-recorder/kalshi-maker.json'},
  {id:'kalshi-maker-band',label:'Kalshi maker band',recorderFile:'/mooney-recorder/kalshi-maker.json'},
+ {id:'kalshi-taker-band',label:'Kalshi taker band',recorderFile:'/mooney-recorder/kalshi-maker.json'},
  {id:'options-spread',label:'Options spread'},
  {id:'vertical-spreads',label:'Vertical spreads'},
  {id:'spy-rules',label:'SPY rules'}
@@ -23,7 +24,7 @@ export const EDGE_DATASET_META=[
 
 
 export function edgeDatasetFile(meta,dataDir='/edge-data'){
- if(meta.id.startsWith('kalshi-maker')&&process.env.KALSHI_MAKER_DATA)return process.env.KALSHI_MAKER_DATA
+ if(meta.id.startsWith('kalshi-')&&process.env.KALSHI_MAKER_DATA)return process.env.KALSHI_MAKER_DATA
  const primary=join(dataDir,`${meta.id}.json`)
  if(existsSync(primary)||!meta.recorderFile)return primary
  return existsSync(meta.recorderFile)?meta.recorderFile:primary

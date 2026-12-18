@@ -339,11 +339,12 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
   assertTradesHaveDecisions(adapter,trainMetrics,trainAudit,'train evaluation')
   const oosMetrics=validateMetrics(adapter.evaluate(evaluationRows,{tradesFrom:evidenceTradesFrom}))
   assertTradesHaveDecisions(adapter,oosMetrics,outOfSampleAudit,'out-of-sample evaluation')
-  const formationAudit=adapter?.prospectiveStart?auditNoLookahead(adapter,evaluationRows,{tradesFrom:trainRows.length}):null
-  const formationRawMetrics=adapter?.prospectiveStart?validateMetrics(adapter.evaluate(evaluationRows,{tradesFrom:trainRows.length})):null
+  const formationEvaluationRows=adapter?.prospectiveStart?freezeDeep(evaluationRows.slice(0,evidenceTradesFrom)):null
+  const formationAudit=adapter?.prospectiveStart?auditNoLookahead(adapter,formationEvaluationRows,{tradesFrom:trainRows.length}):null
+  const formationRawMetrics=adapter?.prospectiveStart?validateMetrics(adapter.evaluate(formationEvaluationRows,{tradesFrom:trainRows.length})):null
   if(formationRawMetrics)assertTradesHaveDecisions(adapter,formationRawMetrics,formationAudit,'formation out-of-sample evaluation')
   const stressMetrics=evaluateStress(adapter,evaluationRows,{tradesFrom:evidenceTradesFrom})
-  const formationStressMetrics=adapter?.prospectiveStart?evaluateStress(adapter,evaluationRows,{tradesFrom:trainRows.length}):null
+  const formationStressMetrics=adapter?.prospectiveStart?evaluateStress(adapter,formationEvaluationRows,{tradesFrom:trainRows.length}):null
   let incumbentRawMetrics=null
   let incumbentAudit=null
   let formationIncumbentRawMetrics=null
