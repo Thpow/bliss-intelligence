@@ -54,6 +54,19 @@ function diagnosticsText(metrics){
  const text=Object.entries(metrics.diagnostics).filter(([,value])=>value!==null&&value!==undefined&&Number.isFinite(Number(value))).map(([key,value])=>`${key}=${round(value)}`).join(', ')
  return text?`; diagnostics ${text}`:''
 }
+
+function fillTruthText(diagnostics={}){
+ const values=['fillEligibleTrades','fillLatencyExcluded','fillCapacityEvidenceInsufficient','fillTouchedOnly','fillNone','fillUnmeasured'].map(key=>Number(diagnostics[key])||0)
+ const [eligible,latency,capacity,touched,none,unmeasured]=values
+ const measured=eligible+latency+touched+none+unmeasured
+ if(measured===0&&capacity===0)return ''
+ return `fill ${eligible}/${measured} eligible · timing ${latency} · capacity ${capacity} · touch ${touched} · none ${none} · unmeasured ${unmeasured}`
+}
+function stressFillSuffix(metrics){
+ const text=fillTruthText(metrics?.diagnostics||{})
+ return text?` (${text})`:''
+}
+
 function prospectiveTradesFrom(adapter,rows,minimum){
  const start=Date.parse(adapter?.prospectiveStart||'')
  if(!Number.isFinite(start))return minimum
@@ -388,14 +401,16 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
   const context=[adapter.coachProposalId,adapter.coachSetup].filter(Boolean).join(' ')
   const contextText=context?` ${context}`:''
   const hypothesis=result.hypothesis.replace(/\s+/g,' ')
-  const stressText=stressMetrics.map(stress=>`${stress.id} net ${round(stress.metrics.netPnl)}${stress.ruined?' ruined':' survived'}`).join(', ')
+  const stressText=stressMetrics.map(stress=>`${stress.id} net ${round(stress.metrics.netPnl)}${stressFillSuffix(stress.metrics)}${stress.ruined?' ruined':' survived'}`).join(', ')
   const incumbentText=incumbentMetrics?`; incumbent net ${round(incumbentMetrics.netPnl)}; beats incumbent ${beatsIncumbent}`:''
   const unit=key=>adapter.pnlUnit?.[key]||'adapter-native-units'
   const formationDiagnostics=formationRawMetrics?.diagnostics||{}
   const formationRegimeText=Number.isFinite(formationDiagnostics.lowVolatilityNetPnl)&&Number.isFinite(formationDiagnostics.highVolatilityNetPnl)?`, formation low/high volatility net ${round(formationDiagnostics.lowVolatilityNetPnl)}/${round(formationDiagnostics.highVolatilityNetPnl)} ${unit('net')} (in-sample median split diagnostic)`:''
   const formationTapeText=Number.isFinite(formationDiagnostics.tapeCoverageLowNetPnl)&&Number.isFinite(formationDiagnostics.tapeCoverageMiddleNetPnl)&&Number.isFinite(formationDiagnostics.tapeCoverageHighNetPnl)?`, formation tape coverage low/middle/high net ${round(formationDiagnostics.tapeCoverageLowNetPnl)}/${round(formationDiagnostics.tapeCoverageMiddleNetPnl)}/${round(formationDiagnostics.tapeCoverageHighNetPnl)} ${unit('net')} (same-price tape tercile diagnostic; not queue-position proof)`:''
-  const formationText=result.formationOutOfSampleMetrics?`; formation OOS trades ${formationRawMetrics.trades}, net ${round(formationRawMetrics.netPnl)} ${unit('net')} (diagnostic-motivated; excluded from acceptance)${formationIncumbentMetrics?`, formation incumbent net ${round(formationIncumbentMetrics.netPnl)} ${unit('net')}`:''}${formationRegimeText}${formationTapeText}`:''
-  const formationStressText=formationStressMetrics?`; formation stress ${formationStressMetrics.map(stress=>`${stress.id} net ${round(stress.metrics.netPnl)} trades ${stress.metrics.trades}${stress.ruined?' ruined':' survived'}`).join(', ')}`:''
+  const formationFill=fillTruthText(formationRawMetrics?.diagnostics||{})
+  const formationFillText=formationFill?`, formation ${formationFill}`:''
+  const formationText=result.formationOutOfSampleMetrics?`; formation OOS trades ${formationRawMetrics.trades}, net ${round(formationRawMetrics.netPnl)} ${unit('net')} (diagnostic-motivated; excluded from acceptance)${formationIncumbentMetrics?`, formation incumbent net ${round(formationIncumbentMetrics.netPnl)} ${unit('net')}`:''}${formationRegimeText}${formationTapeText}${formationFillText}`:''
+  const formationStressText=formationStressMetrics?`; formation stress ${formationStressMetrics.map(stress=>`${stress.id} net ${round(stress.metrics.netPnl)} trades ${stress.metrics.trades}${stressFillSuffix(stress.metrics)}${stress.ruined?' ruined':' survived'}`).join(', ')}`:''
   const evidenceText=evidenceGate.status==='insufficient'?`; evidence gate insufficient (${evidenceGate.reasons.join('; ')})`:(evidenceGate.status==='satisfied'?`; evidence gate satisfied (${evidenceGate.outOfSampleTrades} trades across ${evidenceGate.outOfSampleDays} UTC days)`:'')
   const genomeText=adapter.genome?`; genome ${Object.entries(adapter.genome).map(([key,value])=>`${key}=${JSON.stringify(value)}`).join(' ')}`:''
   const body=`Edge lab verdict: ${result.verdict}; adapter ${adapter.id}${contextText}; train window ${trainWindow.start}..${trainWindow.end} (${trainWindow.rows} rows); final OOS holdout window ${outOfSampleWindow.start}..${outOfSampleWindow.end} (${outOfSampleWindow.rows} rows); train net ${round(trainMetrics.netPnl)} ${unit('net')}, train expectancy ${round(trainMetrics.expectancy)} ${unit('expectancy')}; OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)} ${unit('net')}, expectancy ${round(oosMetrics.expectancy)} ${unit('expectancy')}, drawdown ${round(oosMetrics.maxDrawdown)} ${unit('drawdown')}; win rate ${round(oosMetrics.winRate)}, profit factor ${roundNullable(oosMetrics.profitFactor)}${diagnosticsText(oosMetrics)}${formationText}${formationStressText}; stress ${stressText}${incumbentText}${evidenceText}${result.prospectiveEvidence?`; prospective evidence starts ${result.prospectiveEvidence.start} after ${result.prospectiveEvidence.formationRowsExcluded} formation rows`:''}${genomeText}; window ${window.start}..${window.end}; hypothesis ${hypothesis}`
