@@ -10,9 +10,9 @@ import {readEntries} from '../corpus/sealed.mjs'
 test('kalshi diagnostics expose calibration gap and unique-market truth',()=>{
  const mark=bid=>({yes:{plus30:{bidCents:bid},plus60:{bidCents:44},plus120:null}})
  const rows=[
-  {at:'2026-01-01T00:00:00Z',ticker:'A',yesPrice:.4,fairProbability:.55,settledYes:false,postEntryMarks:mark(36)},
-  {at:'2026-01-01T00:01:00Z',ticker:'A',yesPrice:.4,fairProbability:.55,settledYes:false,postEntryMarks:mark(36)},
-  {at:'2026-01-02T00:00:00Z',ticker:'B',yesPrice:.4,fairProbability:.55,settledYes:true,postEntryMarks:mark(36)}
+  {at:'2026-01-01T00:00:00Z',ticker:'A',yesPrice:.4,fairProbability:.55,settledYes:false,postEntryMarks:mark(36),volatilityPerSecond:.00008},
+  {at:'2026-01-01T00:01:00Z',ticker:'A',yesPrice:.4,fairProbability:.55,settledYes:false,postEntryMarks:mark(36),volatilityPerSecond:.00008},
+  {at:'2026-01-02T00:00:00Z',ticker:'B',yesPrice:.4,fairProbability:.55,settledYes:true,postEntryMarks:mark(36),volatilityPerSecond:.00018}
  ]
  const adapter=kalshiMakerAdapter({maxOpenPositionsPerMarket:Infinity,entrySides:'both'})
  const metrics=adapter.evaluate(rows)
@@ -36,6 +36,13 @@ test('kalshi diagnostics expose calibration gap and unique-market truth',()=>{
  assert.equal(metrics.diagnostics.postEntry60AdverseRatio,0)
  assert.equal(metrics.diagnostics.postEntry120MeasuredTrades,0)
  assert.equal(metrics.diagnostics.postEntry120MeanDeltaCents,null)
+ assert.equal(metrics.diagnostics.volatilityMeasuredTrades,3)
+ assert.equal(metrics.diagnostics.volatilityMedianPerSecond,.00008)
+ assert.equal(metrics.diagnostics.lowVolatilityTrades,2)
+ assert.equal(metrics.diagnostics.highVolatilityTrades,1)
+ assert.ok(metrics.diagnostics.lowVolatilityNetPnl<0)
+ assert.ok(metrics.diagnostics.highVolatilityNetPnl>0)
+ assert.ok(metrics.diagnostics.volatilityRegimeNetGap<0)
 })
 
 test('sealed verdict includes win rate profit factor and machine-readable diagnostics',()=>{
@@ -47,6 +54,7 @@ test('sealed verdict includes win rate profit factor and machine-readable diagno
   const body=readEntries(join(dir,'corpus')).at(-1).body
   assert.match(body,/; win rate [\d.]+, profit factor [\d.]+; diagnostics /)
   assert.match(body,/calibrationGap=-?[\d.]+/)
+  assert.match(body,/volatilityMedianPerSecond=-?[\d.]+/)
   assert.match(body,/uniqueMarketCalibrationGap=-?[\d.]+/)
   assert.ok(!body.includes('postEntry120MeanDeltaCents=0'))
  }finally{rmSync(dir,{recursive:true,force:true})}

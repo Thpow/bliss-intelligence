@@ -137,6 +137,24 @@ function kalshiDiagnostics(diagnosticRows,uniqueKeyPrefix='row'){
  base.flatUtcDays=dayNets.filter(net=>Math.abs(net)<=1e-9).length
  base.worstUtcDayNet=dayNets.length?Math.min(...dayNets):0
  base.bestUtcDayNet=dayNets.length?Math.max(...dayNets):0
+ const volatilityValues=diagnosticRows.map(row=>row.volatilityPerSecond).filter(value=>Number.isFinite(value))
+ const volatilityMedian=percentile(volatilityValues,.5)
+ const volatilityLowRows=volatilityMedian===null?[]:diagnosticRows.filter(row=>Number.isFinite(row.volatilityPerSecond)&&row.volatilityPerSecond<=volatilityMedian)
+ const volatilityHighRows=volatilityMedian===null?[]:diagnosticRows.filter(row=>Number.isFinite(row.volatilityPerSecond)&&row.volatilityPerSecond>volatilityMedian)
+ const regime=(rows)=>{
+  const net=rows.reduce((sum,row)=>sum+row.pnl,0)
+  return {trades:rows.length,net,wins:rows.length?rows.reduce((sum,row)=>sum+row.win,0)/rows.length:0}
+ }
+ const lowVolatility=regime(volatilityLowRows),highVolatility=regime(volatilityHighRows)
+ base.volatilityMeasuredTrades=volatilityValues.length
+ base.volatilityMedianPerSecond=volatilityMedian??0
+ base.lowVolatilityTrades=lowVolatility.trades
+ base.lowVolatilityNetPnl=lowVolatility.net
+ base.lowVolatilityWinRate=lowVolatility.wins
+ base.highVolatilityTrades=highVolatility.trades
+ base.highVolatilityNetPnl=highVolatility.net
+ base.highVolatilityWinRate=highVolatility.wins
+ base.volatilityRegimeNetGap=lowVolatility.net-highVolatility.net
  const depthValues=diagnosticRows.map(row=>row.visibleDepthContracts).filter(value=>Number.isFinite(value))
  base.depthMeasuredTrades=depthValues.length
  base.depthBelowModeledContracts=diagnosticRows.filter(row=>Number.isFinite(row.visibleDepthContracts)&&Number.isFinite(row.modeledContracts)&&row.visibleDepthContracts<row.modeledContracts).length
@@ -240,7 +258,7 @@ function kalshiEvaluation({decisions,config},rows,options={}){
   const fee=kalshiExecutionFeeDollars(config,fillPrice,stress)
   const pnl=payout-cost-fee
   trades.push({at:row?.at,pnl})
-  diagnosticRows.push({at:row?.at,ticker:row?.ticker||`row-${decision.index}`,symbol:row?.symbol,secondsToClose:num(row?.secondsToClose),capitalAtRisk:cost+fee,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,visibleDepthContracts:num(decision.side==='no'?row?.bestNoBidQuantity:row?.bestYesBidQuantity),modeledContracts:num(config.contracts),entryMarks:row.postEntryMarks?.[decision.side],win:outcome?1:0,pnl})
+  diagnosticRows.push({at:row?.at,ticker:row?.ticker||`row-${decision.index}`,symbol:row?.symbol,secondsToClose:num(row?.secondsToClose),volatilityPerSecond:num(row?.volatilityPerSecond),capitalAtRisk:cost+fee,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,visibleDepthContracts:num(decision.side==='no'?row?.bestNoBidQuantity:row?.bestYesBidQuantity),modeledContracts:num(config.contracts),entryMarks:row.postEntryMarks?.[decision.side],win:outcome?1:0,pnl})
  }
  const metrics=summarizeTrades(trades)
  return {...metrics,diagnostics:{...kalshiDiagnostics(diagnosticRows),...fillDiagnostics}}
