@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797588648439-3984864a",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "{\n  \"ok\": true,\n  \"snapshot\": \"C:/Users/thoma/Documents/wolc/backups/20261218T101037Z\",\n  \"verified\": [\n    {\n      \"name\": \"trading-desk-artifacts-20261218T101037Z.tar.gz\",\n      \"bytes\": 38191770,\n      \"sha256\": \"3c8edbea1fe6d12d527e529af386e330fd4e684af483ead7afb3a88982884332\"\n    },\n    {\n      \"name\": \"wwv-cloud-20261218T101037Z.dump\",\n      \"bytes\": 2442564,\n      \"sha256\": \"fd6b7ea9497c76f6fcb02aec879b83f792986b5c032b9a6bbb65beec64f00a27\"\n    }\n  ]\n}\n",
+  "err": ""
+ }
+}
