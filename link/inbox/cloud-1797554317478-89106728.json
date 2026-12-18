@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "omni_chat.py", "omni-test-model.txt", "gemini-3.1-flash-lite"]}}
