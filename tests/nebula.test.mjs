@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {nebulaReport,projectMany,recorderCaptureGate,spiralPoint,torusPoint,torusSurfacePoint} from '../nebula.mjs'
 
 const orders=[
@@ -103,4 +104,12 @@ test('recorder capture gate exposes settlement outcome coverage',()=>{
  assert.equal(gate.pendingSettlementCount,2)
  assert.equal(gate.settledCount,623)
  assert.equal(gate.marketsTracked,642)
+})
+
+test('nebula exposes the separate frozen band candidate as research truth',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
+ for(const needle of ['edgeBandVerdict','BAND CANDIDATE','bandProspective','bandFormation','research only'])assert.ok(app.includes(needle)||server.includes(needle),needle)
+ assert.ok(server.includes("latestEdgeLabVerdict('kalshi-maker-band')"))
+ assert.ok(server.includes('maxNoPrice'))
 })

@@ -919,6 +919,7 @@ function latestEdgeLabVerdict(adapterId){
   maxVolatilityPerSecond:(()=>{const value=body.match(/maxVolatilityPerSecond=([\d.eE+-]+)/)?.[1];return value===undefined?null:Number(value)})(),
   maxSecondsToClose:(()=>{const value=body.match(/maxSecondsToClose=([\d.eE+-]+)/)?.[1];return value===undefined?null:Number(value)})(),
   minNoPrice:(()=>{const value=body.match(/minNoPrice=([\d.eE+-]+)/)?.[1];return value===undefined?null:Number(value)})(),
+  maxNoPrice:(()=>{const value=body.match(/maxNoPrice=([\d.eE+-]+)/)?.[1];return value===undefined?null:Number(value)})(),
   minPreEntryTrades30:(()=>{const value=body.match(/minPreEntryTrades30=([\d.eE+-]+)/)?.[1];return value===undefined?null:Number(value)})(),
   entrySides:body.match(/entrySides=\\?"(yes|no|both)\\?"|entrySides=(yes|no|both)(?=\s|;)/)?.[1]||body.match(/entrySides=\\?"(yes|no|both)\\?"|entrySides=(yes|no|both)(?=\s|;)/)?.[2]||null,
   formationLowVolatilityNet:formationVolatility?Number(formationVolatility[1]):null,
@@ -957,6 +958,7 @@ function nebulaData(){
   const report=nebulaReport({orders,cashflows,research:Array.isArray(research)?research:[]})
   report.captureGate=recorderCaptureGate(readJsonIfExists(process.env.MOONEY_RECORDER_ACCEPTANCE||'/mooney-recorder/m31-acceptance.json'))
   report.edgeVerdict=latestEdgeLabVerdict('kalshi-maker')
+  report.edgeBandVerdict=latestEdgeLabVerdict('kalshi-maker-band')
   return report
  }finally{db.close()}
 }
