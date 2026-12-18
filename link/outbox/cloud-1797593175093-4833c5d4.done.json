@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797593175093-4833c5d4",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "dirty 37 upstreamChanged 33 overlap 0\r\noverlapFiles\r\nupstreamKeyFiles\r\ndocs/edge-lab.md\r\nedge-lab/harness.mjs\r\nedge-lab/runner.mjs\r\nedge-lab/strategies.mjs\r\nserver.mjs\r\ntests/atlas-visual.test.mjs\r\ntests/canvas-animation.test.mjs\r\ntests/earthgl.test.mjs\r\ntests/edge-evidence.test.mjs\r\ntests/edge-lab.test.mjs\r\ntests/edge-runner.test.mjs\r\ntests/engine-instrument-ui.test.mjs\r\ntests/engines.test.mjs\r\ntests/live-plan-truth.test.mjs\r\ntests/mindstream-ingest.test.mjs\r\ntests/mindstream-ui.test.mjs\r\ntests/mindstream.test.mjs\r\ntests/nebula-replay-gate-ui.test.mjs\r\ntests/nebula.test.mjs\r\ntests/plan-proof-vault-ui.test.mjs\r\ntests/runtime-stack.test.mjs\r\ntests/visual-verify.test.mjs\r\n",
+  "err": ""
+ }
+}
