@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797552160721-eb977d93",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "C:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\src\\lib\\db\\secrets.ts\nC:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\src\\lib\\env\\runtimeEnv.ts\nC:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\src\\lib\\obsidianSync.ts\nC:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\src\\lib\\plugins\\hooks.ts\nC:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\src\\lib\\services\\installers\\ninerouter.ts\nC:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\src\\shared\\utils\\apiKey.ts\nC:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\src\\shared\\utils\\secretsValidator.ts\nC:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\src\\types\\global.d.ts\n",
+  "err": ""
+ }
+}
