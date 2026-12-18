@@ -206,7 +206,7 @@ test('mobile navigation exposes every cockpit instead of clipping overflow',()=>
 test('living earth uses webgl with a cached 2d fallback instead of repainting the planet every frame',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  const fallback=app.slice(app.indexOf('function paintEarth2d(canvas){'),app.indexOf('function paintEarth(canvas){'))
- for(const needle of ['const sceneCanvas=document.createElement','paintScene(rotation,tilt)','c.drawImage(sceneCanvas,0,0,w,h)','setTimeout(ambientTick,420)','Math.floor(ambient/.012)*.012','ourairports-airports','userRotation','ambientRotation+userRotation'])assert.ok(fallback.includes(needle),needle)
+ for(const needle of ['const sceneCanvas=document.createElement','paintScene(rotation,tilt)','c.drawImage(sceneCanvas,0,0,w,h)','setTimeout(ambientTick,420)','Math.floor((now/90000)/.012)*.012','ambientPaused','hitTestEvent','ourairports-airports','userRotation','ambientRotation+userRotation'])assert.ok(fallback.includes(needle),needle)
  assert.equal(fallback.includes('scheduleCanvasFrame(canvas,paint)'),false)
  const wrapper=app.slice(app.indexOf('function paintEarth(canvas){'),app.indexOf('function unified(canvas){'))
  assert.ok(wrapper.includes('paintEarthGl'))
