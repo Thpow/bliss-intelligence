@@ -25,7 +25,7 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
   const revenue=pnlBuckets.length===1?pnlBuckets[0].revenue:0
   const outletGate=linked.length?linked.reduce((sum,outlet)=>sum+outletProgress(outlet),0)/linked.length:0
   const share=allocation.reduce((sum,row)=>sum+Number(row.share||0),0)
-  let activity=0,metric='no runtime evidence',next='Produce the first evidence artifact.',progress=outletGate,edgeTruth=null,edgeTruthDetail=null
+  let activity=0,metric='no runtime evidence',next='Produce the first evidence artifact.',progress=outletGate,edgeTruth=null,edgeTruthDetail=null,economicNet=net,economicTruthDetail='conservative minimum across cash-flow modes'
   if(meta.key==='letter'){
    const graded=(mindstream.events||[]).filter(event=>event.role==='Research'&&String(event.eventId||'').startsWith('pulse:')&&['accepted','review'].includes(event.decision)).length
    const researchCount=(letter.sources?.gradedResearch||[]).length
@@ -67,7 +67,11 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
    edgeTruthDetail=replayRows.some(row=>row.includes('reeval pending'))?'input changed since the sealed verdict; continuous replay is catching up':'latest directional walk-forward replay truth · no execution authority'
    activity=clamp(count/10+openCount/4)
    progress=clamp(outletGate*.45+(meanR>0?.3:meanR===0?.12:0)+clamp(count/10)*.15+(openCount?.18:0))
-   metric=`${count} round trips · mean ${meanR}R · ${openCount} open ${openCount?`(${openPnlPct>=0?'+':''}${Math.round(openPnlPct*10)/10}% unrlzd)`:''}`
+   metric=`${count} round trips · mean ${count?meanR:'—'}R · ${openCount} open ${openCount?`(${openPnlPct>=0?'+':''}${Math.round(openPnlPct*10)/10}% unrlzd)`:''}`
+   if(!pnlBuckets.length&&count>0&&Number.isFinite(Number(strata.summary?.netPnlUsd))){
+    economicNet=money(strata.summary.netPnlUsd)
+    economicTruthDetail=`reconstructed track record · ${strata.summary.unverifiedCount??0}/${count||strata.summary.count||0} unverified`
+   }
    next=count?meanR>0?'Review scale only through expectancy approval.':'Fix negative expectancy before scaling; inspect attribution splits.':openCount?'Manage the live open book honestly; closed round trips are still required before expectancy or coach conclusions.':'Produce the first closed round trip before judging expectancy.'
   }else if(meta.key==='maker'){
    const count=Number(nebula.summary?.pointCount||0)
@@ -112,7 +116,7 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
    next=openGates.length?`${openGates.join(' · ')}; validate one operator setup end-to-end before distribution claims.`:deliverables?'Validate one operator setup end-to-end.':'Package the first operator checklist artifact.'
   }
   progress=clamp(progress*.62+activity*.28+clamp(share*2)*.1)
-  const state=progress>=.65&&net>=0?'healthy':progress>=.35?'progressing':activity>0?'attention':'idle'
-  return {centerId,...meta,outlets:linked,allocationShare:share,net,revenue,cost,pnlBuckets,activity,progress,state,metric,next,edgeTruth,edgeTruthDetail,replayVerdict:meta.key==='maker'?nebula.edgeVerdict||null:null,generatedAt:now.toISOString()}
+  const state=progress>=.65&&economicNet>=0?'healthy':progress>=.35?'progressing':activity>0?'attention':'idle'
+  return {centerId,...meta,outlets:linked,allocationShare:share,net:economicNet,economicTruthDetail,revenue,cost,pnlBuckets,activity,progress,state,metric,next,edgeTruth,edgeTruthDetail,replayVerdict:meta.key==='maker'?nebula.edgeVerdict||null:null,generatedAt:now.toISOString()}
  })
 }
