@@ -43,6 +43,11 @@ function roundMetrics(metrics){
  return {...metrics,netPnl:round(metrics.netPnl),expectancy:round(metrics.expectancy),winRate:round(metrics.winRate),maxDrawdown:round(metrics.maxDrawdown),profitFactor:roundNullable(metrics.profitFactor)}
 }
 
+function diagnosticsText(metrics){
+ if(!metrics?.diagnostics||typeof metrics.diagnostics!=='object')return ''
+ const text=Object.entries(metrics.diagnostics).filter(([,value])=>Number.isFinite(Number(value))).map(([key,value])=>`${key}=${round(value)}`).join(', ')
+ return text?`; diagnostics ${text}`:''
+}
 function stressInput(rows,scenario){
  const stride=Math.max(1,Number(scenario.rowStride)||1)
  return stride===1?rows:rows.filter((_,index)=>index%stride===0)
@@ -355,7 +360,7 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
   const incumbentText=incumbentMetrics?`; incumbent net ${round(incumbentMetrics.netPnl)}; beats incumbent ${beatsIncumbent}`:''
   const evidenceText=evidenceGate.status==='insufficient'?`; evidence gate insufficient (${evidenceGate.reasons.join('; ')})`:(evidenceGate.status==='satisfied'?`; evidence gate satisfied (${evidenceGate.outOfSampleTrades} trades across ${evidenceGate.outOfSampleDays} UTC days)`:'')
   const unit=key=>adapter.pnlUnit?.[key]||'adapter-native-units'
-  const body=`Edge lab verdict: ${result.verdict}; adapter ${adapter.id}${contextText}; train window ${trainWindow.start}..${trainWindow.end} (${trainWindow.rows} rows); final OOS holdout window ${outOfSampleWindow.start}..${outOfSampleWindow.end} (${outOfSampleWindow.rows} rows); OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)} ${unit('net')}, expectancy ${round(oosMetrics.expectancy)} ${unit('expectancy')}, drawdown ${round(oosMetrics.maxDrawdown)} ${unit('drawdown')}; stress ${stressText}${incumbentText}${evidenceText}; window ${window.start}..${window.end}; hypothesis ${hypothesis}`
+  const body=`Edge lab verdict: ${result.verdict}; adapter ${adapter.id}${contextText}; train window ${trainWindow.start}..${trainWindow.end} (${trainWindow.rows} rows); final OOS holdout window ${outOfSampleWindow.start}..${outOfSampleWindow.end} (${outOfSampleWindow.rows} rows); OOS trades ${oosMetrics.trades}, net ${round(oosMetrics.netPnl)} ${unit('net')}, expectancy ${round(oosMetrics.expectancy)} ${unit('expectancy')}, drawdown ${round(oosMetrics.maxDrawdown)} ${unit('drawdown')}; win rate ${round(oosMetrics.winRate)}, profit factor ${roundNullable(oosMetrics.profitFactor)}${diagnosticsText(oosMetrics)}; stress ${stressText}${incumbentText}${evidenceText}; window ${window.start}..${window.end}; hypothesis ${hypothesis}`
   const sourceRefs=[`edge-lab:${runId}`,`edge-lab-input:${inputFingerprint}`,`edge-lab-adapter:${adapter.id}`]
   if(adapter.coachProposalId)sourceRefs.push(`coach-proposal:${adapter.coachProposalId}`)
   pendingEntries.push({

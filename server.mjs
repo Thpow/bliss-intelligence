@@ -892,6 +892,9 @@ function latestEdgeLabVerdict(adapterId){
  const body=String(entry.body||'')
  const metrics=body.match(/OOS trades ([\d.]+), net (-?[\d.]+)(?: ([^,]+))?, expectancy (-?[\d.]+)(?: ([^,]+))?, drawdown ([\d.]+)(?: ([^,;]+))?/)
  const stressText=body.match(/; stress (.+?)(?:; incumbent|; evidence gate|; window)/)?.[1]||''
+ const diagnosticText=body.match(/; diagnostics (.+?)(?:; stress|; incumbent|; evidence gate|; window)/)?.[1]||''
+ const diagnosticValue=key=>diagnosticText.match(new RegExp(`(?:^|,\\s*)${key}=(-?[\\d.]+)`))?.[1]
+ const winRate=body.match(/; win rate ([\d.]+), profit factor/)?.[1]
  const insufficient=body.match(/evidence gate insufficient \(([^)]+)\)/)?.[1]||''
  const satisfied=body.match(/evidence gate satisfied \((\d+) trades across (\d+) UTC days\)/)
  const tradeMinimum=insufficient.match(/out-of-sample trades (\d+) below minimum (\d+)/)
@@ -906,6 +909,12 @@ function latestEdgeLabVerdict(adapterId){
   expectancyUnit:metrics?.[5]||null,
   drawdown:metrics?Number(metrics[6]):null,
   drawdownUnit:metrics?.[7]||null,
+  winRate:winRate?Number(winRate):null,
+  diagnostics:{
+   calibrationGap:diagnosticValue('calibrationGap')?Number(diagnosticValue('calibrationGap')):null,
+   uniqueMarketWinRate:diagnosticValue('uniqueMarketWinRate')?Number(diagnosticValue('uniqueMarketWinRate')):null,
+   uniqueMarketCalibrationGap:diagnosticValue('uniqueMarketCalibrationGap')?Number(diagnosticValue('uniqueMarketCalibrationGap')):null
+  },
   stressRuined:(stressText.match(/ruined/g)||[]).length,
   stressCount:(stressText.match(/net /g)||[]).length,
   beatsIncumbent:body.match(/beats incumbent (true|false)/)?.[1]||null,
