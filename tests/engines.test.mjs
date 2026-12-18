@@ -45,8 +45,15 @@ test('engine cockpits expose health and gate progress per profit center',()=>{
  assert.match(pc2.next,/weakest detector/)
  assert.ok(pc2.progress>0&&pc2.progress<1)
  const pc4=rows.find(row=>row.centerId==='PC4')
- assert.equal(pc4.metric,'42 fills · 600 books · 2.4 MB · 2 critical · 1 maint errors · 7 capture gaps (30d) · M3.2 rejected')
+ assert.equal(pc4.metric,'M3.2 rejected · 42 fills · 2 critical · 7 gaps/30d')
  assert.match(pc4.next,/M3.2 replay rejected/)
- assert.match(pc4.next,/1466\/30 trades · 3\/10 independent UTC days/)
+ assert.match(pc4.next,/Trade count satisfied; independent-day evidence is 3\/10 UTC days/)
  assert.equal(pc4.replayVerdict.verdict,'rejected')
+})
+
+test('pc4 renders truthful unobserved replay truth when no sealed verdict exists',()=>{
+ const rows=engineCockpits({nebula:{summary:{pointCount:0}},recorder:{counts:{book:5},compressedBytes:1}})
+ const pc4=rows.find(row=>row.centerId==='PC4')
+ assert.equal(pc4.metric,'M3.2 unobserved · 0 fills · 0 critical · 0 gaps/30d')
+ assert.match(pc4.next,/keep the 30-day continuous capture soaking/)
 })
