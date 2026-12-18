@@ -921,8 +921,45 @@ function runEdgeEvidenceCycle({force=false}={}){
  return scanEdgeEvidence({dataDir:resolveEdgeLabDataDir(),corpusDir:'runtime/corpus',vaultDir:'vault',stateFile:'runtime/edge-runner.json',force})
 }
 
+function epochSecondsIso(value){
+ const numeric=Number(value)
+ return Number.isFinite(numeric)&&numeric>0?new Date(numeric*1000).toISOString():null
+}
+function livePlanTruthNotes(){
+ const notes={}
+ const acceptance=readJsonIfExists(process.env.MOONEY_RECORDER_ACCEPTANCE||'/mooney-recorder/m31-acceptance.json')
+ if(acceptance?.status){
+  const window=acceptance.acceptanceWindow&&typeof acceptance.acceptanceWindow==='object'?acceptance.acceptanceWindow:{}
+  const captureGaps=['heartbeatGapCount','bookGapCount','spotGapCount'].map(key=>Number(window[key]||0)).reduce((sum,value)=>sum+value,0)
+  const continuousSeconds=Number(acceptance.continuousCapture?.seconds)
+  const requiredSeconds=Number(acceptance.requiredContinuousSeconds||30*24*3600)
+  const critical=Number.isFinite(Number(window.captureCriticalErrorCount))?Number(window.captureCriticalErrorCount):Number(window.errorCount||0)
+  const maintenance=Number.isFinite(Number(window.maintenanceErrorCount))?Number(window.maintenanceErrorCount):0
+  const settlements=acceptance.settlementCoverage&&typeof acceptance.settlementCoverage==='object'?acceptance.settlementCoverage:{}
+  const captureAge=Number(acceptance.latestCapture?.ageSeconds)
+  const storage=acceptance.storage&&typeof acceptance.storage==='object'?acceptance.storage:{}
+  notes['M3.1']=`Live recorder authority at ${epochSecondsIso(acceptance.generatedAt)||'unknown time'}: ${acceptance.status}; ${Number.isFinite(continuousSeconds)?`${(continuousSeconds/3600).toFixed(1)}/${Math.round(requiredSeconds/3600)}h clean continuous capture`:'continuous capture unmeasured'}; rolling 30d ${critical} capture-critical/${maintenance} maintenance errors, ${captureGaps} capture-critical coverage gaps (${Number(window.heartbeatGapCount||0)} heartbeat/${Number(window.bookGapCount||0)} book/${Number(window.spotGapCount||0)} spot), ${Number(window.tradeGapCount||0)} sparse-trade diagnostics; settlements ${Number(settlements.missingSettlementCount||0)} missing/${Number(settlements.pendingSettlementCount||0)} pending; capture ${Number.isFinite(captureAge)?`${Math.round(captureAge)}s old`:'age unknown'}; projected storage ${Number.isFinite(Number(storage.projectedBytesPerMonth))?`${(Number(storage.projectedBytesPerMonth)/1e9).toFixed(2)}/${(Number(storage.budgetBytesPerMonth||1e9)/1e9).toFixed(1)} GB/month`:'unmeasured'}.`
+ }
+ const verdict=latestEdgeLabVerdict('kalshi-maker')
+ if(verdict){
+  const evidence=verdict.evidenceGate||{}
+  const evidenceText=evidence.status==='satisfied'?`evidence satisfied (${evidence.trades} trades across ${evidence.days} UTC days)`:evidence.status==='insufficient'?`evidence insufficient (${evidence.trades??verdict.oosTrades??'—'}/${evidence.minTrades??30} trades · ${evidence.days??'—'}/${evidence.minDays??10} independent UTC days)`:'evidence gate unparsed'
+  const stressText=verdict.stressCount?`${verdict.stressCount-(verdict.stressRuined||0)}/${verdict.stressCount} stress regimes survived`:'stress regimes unparsed'
+  notes['M3.2']=`Live replay authority at ${verdict.at||'unknown time'}: ${verdict.verdict}; ${verdict.oosTrades??'—'} OOS trades, net ${verdict.oosNet??'—'}, expectancy ${verdict.expectancy??'—'}, drawdown ${verdict.drawdown??'—'}; ${stressText}; ${evidenceText}. Earlier positive or accepted outputs are historical and superseded unless identical to this live verdict; none is live trading authority or scale approval.`
+ }
+ return notes
+}
+
 function missionStatusWithLiveEvidence(){
  const mission=readMissionStatus()
+ const liveTruth=livePlanTruthNotes()
+ for(const task of mission.tasks||[]){
+  if(liveTruth[task.id])task.notes=`${liveTruth[task.id]}
+
+Historical implementation notes follow; older positive or partial evidence there is historical unless identical to the live authority above.
+
+${task.notes||''}`
+ }
  const geo=wwvDeskCache?.entityStats||{}
  const mindstream=mindstreamIngestInfo||{}
  const mindstreamLastRunMs=+new Date(mindstream.lastRun||0)
