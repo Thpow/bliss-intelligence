@@ -50,7 +50,7 @@ test('engine cockpits expose health and gate progress per profit center',()=>{
  assert.match(pc2.next,/sec-late-filing insufficient-history · grid-power insufficient-labels/)
  assert.ok(pc2.progress>0&&pc2.progress<1)
  const pc5=rows.find(row=>row.centerId==='PC5')
- assert.equal(pc5.metric,'M5 0/3 · 0 kit proofs · 2 companion artifacts')
+ assert.equal(pc5.metric,'M5 0/3 · 0 kit packages · 2 companion artifacts')
  assert.match(pc5.next,/M5.2 blocked · M5.3 blocked · M5.5 human/)
  const pc4=rows.find(row=>row.centerId==='PC4')
  assert.equal(pc4.metric,'M3.2 rejected · 42 fills · 2 critical · 7 gaps/30d')

@@ -1,0 +1,57 @@
+{
+  "schema": "strategy-lab.m5-3-separate-machine/v1",
+  "generatedAt": "2026-12-15T22:36:18Z",
+  "host": {
+    "name": "DESKTOP-TP65VOR",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "Python 3.14.2",
+    "node": "v24.12.0",
+    "npm": "11.6.2"
+  },
+  "source": {
+    "clone": "https://github.com/Thpow/strategy-lab.git",
+    "commit": "d26703371fd21cf072324eeed9edeb57e26267fb",
+    "cloneMode": "fresh depth-1 clone into a new empty directory"
+  },
+  "commands": [
+    {
+      "command": "python -m venv .venv",
+      "passed": true
+    },
+    {
+      "command": ".venv/Scripts/python -m pip install .",
+      "passed": true
+    },
+    {
+      "command": ".venv/Scripts/strategylab-demo --adapter toy-momentum --seed 2 --generations 3 --population 8",
+      "passed": true,
+      "accepted": true,
+      "reason": "candidate beats incumbent out-of-sample and survives coarse stress regimes",
+      "bestGenome": {
+        "cost_bps": 1.061094053343003,
+        "lookback": 11,
+        "threshold": 0.0025158329759496566
+      },
+      "outOfSample": {
+        "trades": 65,
+        "net_pnl": 0.01971518829647592,
+        "profit_factor": 1.2028311640640095
+      }
+    },
+    {
+      "command": ".venv/Scripts/python -m unittest discover -s tests",
+      "passed": true,
+      "tests": 11,
+      "failures": 0
+    },
+    {
+      "command": ".venv/Scripts/python -m compileall -q src tests examples",
+      "passed": true
+    }
+  ],
+  "pass": true,
+  "limitations": [
+    "The Windows host is a separate physical machine from the Linux Devin VM, but it is a normally provisioned operator machine rather than a factory-reset computer.",
+    "The toy evolution verdict is deterministic educational evidence only; it is not a live-market edge claim."
+  ]
+}
