@@ -121,6 +121,7 @@ export function optionSpreadAdapter(genome={}){
    const iv=num(row?.atmIvPct??row?.ivPct)
    const spread=num(row?.spreadPct)
    if(expected===null||iv===null||spread===null)continue
+   if(!['long','short'].includes(row?.direction))continue
    const horizonIv=iv*Math.sqrt((num(row?.horizonHours)||24)/annualEquityHours)
    if(expected<=horizonIv*config.ivMultiple||spread>config.maxSpreadPct)continue
    output.push({index,at:row?.at,action:'enter-spread',direction:row?.direction||'long',expectedMovePct:expected,horizonIv,spreadPct:spread})
