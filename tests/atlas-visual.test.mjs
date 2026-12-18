@@ -21,4 +21,6 @@ test('living earth serves the WebGL renderer module',()=>{
  assert.ok(app.includes('paintEarthGl'))
  assert.ok(gl.includes('gl.drawArrays(gl.POINTS'))
  assert.ok(gl.includes('buildGlobeLineCoordinates'))
+ assert.ok(gl.includes('coastLow:gl.createBuffer()'),'adaptive drag coastline buffer must actually exist')
+ assert.ok(gl.includes("detail:'low'"),'adaptive drag coastline geometry must be built explicitly')
 })

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T06:30:56.187Z",
+  "generatedAt": "2026-12-18T07:13:10.312Z",
   "view": "earth",
   "acceptance": "Globe renders ≥10k entities at interactive framerate; clicking an entity opens its corpus entries",
   "url": "http://127.0.0.1:4317/#earth",
@@ -11,15 +11,15 @@
   "signedEntities": 10000,
   "borderFeatures": 241,
   "interaction": "pointer-drag rotation",
-  "frameCount": 155,
-  "fps": 51.47,
-  "meanFrameMs": 19.46,
+  "frameCount": 178,
+  "fps": 59.03,
+  "meanFrameMs": 16.95,
   "p50FrameMs": 16.699999999999818,
-  "p95FrameMs": 33.399999999999864,
-  "worstFrameMs": 50,
-  "longFramesOver34ms": 1,
-  "pointerMoves": 125,
-  "elapsedMs": 3011,
-  "meets60hzDisplayTarget": false,
-  "pass10kInteractive": false
+  "p95FrameMs": 16.799999999999727,
+  "worstFrameMs": 33.40000000000009,
+  "longFramesOver34ms": 0,
+  "pointerMoves": 155,
+  "elapsedMs": 3015,
+  "meets60hzDisplayTarget": true,
+  "pass10kInteractive": true
 }

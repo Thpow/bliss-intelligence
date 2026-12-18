@@ -2147,19 +2147,20 @@ function paintEarth2d(canvas){
   return {width,height,pixels:maskContext.getImageData(0,0,width,height).data}
  }
  const landMask=buildMask()
- const terrainSize=144
- const terrainCanvas=document.createElement('canvas')
- terrainCanvas.width=terrainSize;terrainCanvas.height=terrainSize
- const terrainContext=terrainCanvas.getContext('2d')
- const terrainImage=terrainContext.createImageData(terrainSize,terrainSize)
- let terrainCacheKey='',terrainCache=null
- function terrainBase(tiltAngle){
+ function createTerrainRenderer(size){
+  const canvas=document.createElement('canvas')
+  canvas.width=size;canvas.height=size
+  const context=canvas.getContext('2d')
+  return {size,canvas,context,image:context.createImageData(size,size),cacheKey:'',cache:null}
+ }
+ const terrainLow=createTerrainRenderer(144),terrainHigh=createTerrainRenderer(256)
+ function terrainBase(renderer,tiltAngle){
   const key=String(Math.round(tiltAngle*200))
-  if(key===terrainCacheKey&&terrainCache)return terrainCache
-  const data=new Float32Array(terrainSize*terrainSize*5)
+  if(key===renderer.cacheKey&&renderer.cache)return renderer.cache
+  const size=renderer.size,data=new Float32Array(size*size*5)
   const cosTilt=Math.cos(tiltAngle),sinTilt=Math.sin(tiltAngle)
-  for(let py=0;py<terrainSize;py++)for(let px=0;px<terrainSize;px++){
-   const nx=((px+.5)/terrainSize-.5)*2,ny=(0.5-(py+.5)/terrainSize)*2,d2=nx*nx+ny*ny,index=(py*terrainSize+px)*5
+  for(let py=0;py<size;py++)for(let px=0;px<size;px++){
+   const nx=((px+.5)/size-.5)*2,ny=(0.5-(py+.5)/size)*2,d2=nx*nx+ny*ny,index=(py*size+px)*5
    if(d2>1){data[index+4]=-1;continue}
    const shade=Math.sqrt(Math.max(0,1-d2))
    const tiltedY=ny*cosTilt+shade*sinTilt
@@ -2172,11 +2173,12 @@ function paintEarth2d(canvas){
    data[index+3]=ny
    data[index+4]=shade
   }
-  terrainCacheKey=key;terrainCache=data
+  renderer.cacheKey=key;renderer.cache=data
   return data
  }
  function paintTerrain(x,rot,tiltAngle){
-  const base=terrainBase(tiltAngle),image=terrainImage,pixels=image.data
+  const renderer=drag?terrainLow:terrainHigh,size=renderer.size
+  const base=terrainBase(renderer,tiltAngle),image=renderer.image,pixels=image.data
   for(let index=0,out=0;index<base.length;index+=5,out+=4){
    const shade=base[index+4]
    if(shade<0){pixels[out+3]=0;continue}
@@ -2205,8 +2207,8 @@ function paintEarth2d(canvas){
    pixels[out+2]=Math.min(255,b+255*limb)
    pixels[out+3]=255
   }
-  terrainContext.putImageData(image,0,0)
-  x.drawImage(terrainCanvas,cx-R,cy-R,R*2,R*2)
+  renderer.context.putImageData(image,0,0)
+  x.drawImage(renderer.canvas,cx-R,cy-R,R*2,R*2)
  }
  function projectBase(ax,ay,az,cosRot,sinRot,cosTilt,sinTilt){
   const x0=ax*cosRot+az*sinRot
