@@ -900,6 +900,7 @@ function latestEdgeLabVerdict(adapterId){
  const formation=body.match(/formation OOS trades (\d+), net (-?[\d.]+)(?: ([^,()]+))? \(diagnostic-motivated; excluded from acceptance\)(?:, formation incumbent net (-?[\d.]+)(?: ([^,;()]+))?)?/)
  const formationVolatility=body.match(/formation low\/high volatility net (-?[\d.]+)\/(-?[\d.]+)(?: ([^()]+?))? \(in-sample median split diagnostic\)/)
  const formationTape=body.match(/formation tape coverage low\/middle\/high net (-?[\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)(?: ([^()]+?))? \(same-price tape tercile diagnostic; not queue-position proof\)/)
+  const formationStressText=body.match(/; formation stress (.+?)(?:; stress|; incumbent|; evidence gate|; window)/)?.[1]||''
  const tradeMinimum=insufficient.match(/out-of-sample trades (\d+) below minimum (\d+)/)
  const dayMinimum=insufficient.match(/out-of-sample independent UTC days with realized trades (\d+) below minimum (\d+)/)||insufficient.match(/out-of-sample independent UTC days (\d+) below minimum (\d+)/)
  return {
@@ -944,6 +945,8 @@ function latestEdgeLabVerdict(adapterId){
   },
   stressRuined:(stressText.match(/ruined/g)||[]).length,
   stressCount:(stressText.match(/net /g)||[]).length,
+  formationStressRuined:(formationStressText.match(/ruined/g)||[]).length,
+  formationStressCount:(formationStressText.match(/net /g)||[]).length,
   beatsIncumbent:body.match(/beats incumbent (true|false)/)?.[1]||null,
   evidenceGate:satisfied?{status:'satisfied',trades:Number(satisfied[1]),days:Number(satisfied[2])}:insufficient?{status:'insufficient',trades:tradeMinimum?Number(tradeMinimum[1]):null,minTrades:tradeMinimum?Number(tradeMinimum[2]):null,days:dayMinimum?Number(dayMinimum[1]):null,minDays:dayMinimum?Number(dayMinimum[2]):null,reasons:insufficient}:{status:'unparsed'}
  }
