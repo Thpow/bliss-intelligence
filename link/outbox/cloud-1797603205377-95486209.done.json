@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797603205377-95486209",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "  \u001b[2m📋 Loaded env from C:\\Users\\thoma\\.omniroute\\.env\u001b[0m\n  \u001b[2m📋 Loaded env from C:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\.env\u001b[0m\nMaterial flaw: Premarket triggers lack standardization and transparency. Pre-registered lower trigger (24.75) after a failed open (25.2 → 24.9) reflects market inefficiency exploitation. Positioning “not crowded-short” with short crypto exposure (BTC 43.9k) against non-correlated ETH/SOL negativity lacks rigorous dependency validation. The max debit (0.60) and min RR (2.5) ratio is excessive for directional bets, especially in illiquid premarket conditions. Transaction triggers (15m below 24.75 after 10:15 ET and 24.30) conflict with liquidity windows and lacks stop-loss integrity. Crypto dependencies (BTC <45k) are poorly defined with no correlation coefficients or hedge ratios. No stress-test for regime changes or liquidity breakdown.\n",
+  "err": "  \u001b[33m⚠ STORAGE_ENCRYPTION_KEY in C:\\Users\\thoma\\AppData\\Roaming\\npm\\node_modules\\omniroute\\.env is ignored, C:\\Users\\thoma\\.omniroute\\.env set it first\u001b[0m\n\n[koboldcpp/Apertus-v1.5-8B · 19376ms · 425 tok]\n"
+ }
+}
