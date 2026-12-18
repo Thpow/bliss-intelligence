@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-18T04:49:26Z",
+  "updated": "2026-12-18T09:48:56Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -150,7 +150,7 @@
     },
     "M3.3": {
       "status": "blocked",
-      "notes": "Three adapters still share one deterministic chronological harness with train/OOS windows, stress gates, idempotent outbox recovery, and living-note verdicts. The causal-audit increment requires outcome-independent decisions(rows), probes those decisions under truncation/future mutation before any verdict append, deep-freezes adapter inputs, rejects trades without causal decisions, and reruns continuous evidence under harness causal-audit-v1. Harness results and continuous runner state now expose edge-outcome-maturity-v1 facts—causal decisions, realized trades, unmatured decisions, coverage, expectancy sign, and maturity diagnostics—while unchanged legacy runs are backfilled from the manifest without duplicate verdicts. JavaScript still cannot prove arbitrary adapter internals without review/sandboxing, so this is an enforced behavioral contract rather than a hard security boundary.",
+      "notes": "Three adapters still share one deterministic chronological harness with train/OOS windows, stress gates, idempotent outbox recovery, and living-note verdicts. The causal-audit increment requires outcome-independent decisions(rows), probes those decisions under truncation/future mutation before any verdict append, deep-freezes adapter inputs, rejects trades without causal decisions, and reruns continuous evidence under harness causal-audit-v1. Harness results and continuous runner state now expose edge-outcome-maturity-v1 facts\u2014causal decisions, realized trades, unmatured decisions, coverage, expectancy sign, and maturity diagnostics\u2014while unchanged legacy runs are backfilled from the manifest without duplicate verdicts. JavaScript still cannot prove arbitrary adapter internals without review/sandboxing, so this is an enforced behavioral contract rather than a hard security boundary.",
       "updated": "2026-12-15T20:52:00Z"
     },
     "M3.4": {
@@ -160,7 +160,7 @@
     },
     "M3.5": {
       "status": "completed",
-      "notes": "ledger/attribution.mjs reconstructs closed round trips from sas order records, links terminal contracts, extracts explicit T-YYYY-NNN ids or deterministic LEGACY ids, computes initial-risk R and cent-reconciling thesis/timing/haircut/exit attribution. Frozen fixture evidence: 10 theory-attributed terminal round trips reproduce 3W/7L with net -$41.84 ≈ -$43; complete reconstruction covers 12/12 closed positions with theory ids. /attribution exposes the runtime PC3 audit; docs/attribution-audit.md/json preserve the report. Caveat documented: historical closes are mostly unconfirmed order intents, not broker fill truth.",
+      "notes": "ledger/attribution.mjs reconstructs closed round trips from sas order records, links terminal contracts, extracts explicit T-YYYY-NNN ids or deterministic LEGACY ids, computes initial-risk R and cent-reconciling thesis/timing/haircut/exit attribution. Frozen fixture evidence: 10 theory-attributed terminal round trips reproduce 3W/7L with net -$41.84 \u2248 -$43; complete reconstruction covers 12/12 closed positions with theory ids. /attribution exposes the runtime PC3 audit; docs/attribution-audit.md/json preserve the report. Caveat documented: historical closes are mostly unconfirmed order intents, not broker fill truth.",
       "updated": "2026-12-14T07:51:24.205136Z"
     },
     "M3.6": {
@@ -215,13 +215,13 @@
     },
     "M4.8": {
       "status": "completed",
-      "notes": "Workspace cockpit places the living brain, sealed-note reader and agent chat side by side. Neuron click-to-read works in the embedded brain; chat uses workspaceAnswer/packRecall over the sealed corpus under a 900-token budget, deduplicates repeated excerpts, explicitly reports no-evidence cases and cites full entry:<sha256> ids as clickable citation chips. Latest query terms are highlighted in the note. Browser-verified end-to-end: asked “How are live orders approved?”, received cited corpus answers, clicked a neuron and a citation chip, and the note updated with highlighted key terms.",
+      "notes": "Workspace cockpit places the living brain, sealed-note reader and agent chat side by side. Neuron click-to-read works in the embedded brain; chat uses workspaceAnswer/packRecall over the sealed corpus under a 900-token budget, deduplicates repeated excerpts, explicitly reports no-evidence cases and cites full entry:<sha256> ids as clickable citation chips. Latest query terms are highlighted in the note. Browser-verified end-to-end: asked \u201cHow are live orders approved?\u201d, received cited corpus answers, clicked a neuron and a citation chip, and the note updated with highlighted key terms.",
       "updated": "2026-12-14T07:35:19.803208Z"
     },
     "M4.9": {
       "status": "blocked",
-      "notes": "Per-engine cockpits, mission control and visual verification exist. After the corrected per-page-load timing harness in PR #142 and the single-page-load screenshot+DOM capture harness, live verification passed 19/19 views, including Atlas at 3.806s max page-load proof in the software-rendered VM. Formal acceptance remains blocked by dependency-chain completion and final evidence review.",
-      "updated": "2026-12-15T17:18:20.220651Z"
+      "notes": "Dedicated routable instrument screens now exist for PC1-PC5 at #engines-pc1 through #engines-pc5. Each screen answers health, gate progress, primary metric, economic truth, agent-time share, input\u2192engine\u2192output\u2192gate flow, mapped master-plan dependencies, real linked datasets, commercial outlets, and the next operating action in one look; desktop and 390x844 mobile browser verification passed with no horizontal overflow, and aggregate cards navigate into the matching screen. Formal acceptance remains blocked by dependency-chain completion and final evidence review.",
+      "updated": "2026-12-18T09:48:56Z"
     },
     "M4.10": {
       "status": "completed",
@@ -295,7 +295,7 @@
     },
     "M7.1": {
       "status": "completed",
-      "notes": "allocation.mjs implements share proportional to (target monthly revenue × gate progress) ÷ cost basis, where cost basis is outlet fixed cost plus current-month ledger cost and a $1 denominator floor. outlets.mjs now maps products to profit centers. server.mjs exposes /allocation and POST /allocation/write, writes vault/Allocation.md once per ISO week, checks every six hours, and sweepOutlets selects armed work with chooseOutlet instead of least-deliverables-first. Operator overrides are mailbox lines `allocator-override: <outlet-or-center-id> <0-10 multiplier> [reason]`; later notes win. Runtime verification for 2026-W51 produced signal-brief 28.5%, atlas-api 21.0%, risk-memo 20.9%, shuffle-calc 13.9%, replay-pro 11.4%, desk-kit 4.3%, with rationale in vault/Allocation.md.",
+      "notes": "allocation.mjs implements share proportional to (target monthly revenue \u00d7 gate progress) \u00f7 cost basis, where cost basis is outlet fixed cost plus current-month ledger cost and a $1 denominator floor. outlets.mjs now maps products to profit centers. server.mjs exposes /allocation and POST /allocation/write, writes vault/Allocation.md once per ISO week, checks every six hours, and sweepOutlets selects armed work with chooseOutlet instead of least-deliverables-first. Operator overrides are mailbox lines `allocator-override: <outlet-or-center-id> <0-10 multiplier> [reason]`; later notes win. Runtime verification for 2026-W51 produced signal-brief 28.5%, atlas-api 21.0%, risk-memo 20.9%, shuffle-calc 13.9%, replay-pro 11.4%, desk-kit 4.3%, with rationale in vault/Allocation.md.",
       "updated": "2026-12-14T08:24:47.211855Z"
     },
     "M7.2": {
