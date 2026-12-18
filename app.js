@@ -1540,7 +1540,13 @@ function engineInstrumentScreen(engine,evidence,plan,allocation){
   if(!task)return ''
   return `<button class="missiontask ${esc(task.status)}" data-plan-task="${esc(task.id)}"><small>${esc(task.id)} · ${esc(task.pri)} · ${esc(task.status)}</small><b>${esc(task.title)}</b><span>${task.blockedBy?.length?`blocked by ${esc(task.blockedBy.join(', '))}`:esc(task.notes||task.accept||'')}</span></button>`
  }).join('')
- const datasetCards=datasets.map(dataset=>`<div class="instrumentdataset ${dataset.missing?'missing':''}"><small>${esc(dataset.id)}</small><b>${dataset.rows.toLocaleString()}</b><span>${dataset.missing?'awaiting truthful rows':`${esc((dataset.start||'').slice(0,10))} → ${esc((dataset.end||'').slice(0,10))}`}</span><em>${dataset.error?esc(dataset.error):dataset.missing?'NO FABRICATED DATA':dataset.ageSeconds===null?'windowed':dataset.ageSeconds<21600?'FRESH':'ACCUMULATING'}</em></div>`).join('')
+ const datasetCards=datasets.map(dataset=>{
+  const sev=dataset.quality?.severities||{}
+  const quality=Object.keys(sev).length?`quality ${sev.pass||0} pass · ${sev.warning||0} warning · ${sev.high||0} high`:''
+  const age=dataset.ageSeconds
+  const ageLabel=age===null?'windowed':age<21600?'FRESH':age<86400?`LAST OBSERVED ${Math.max(1,Math.round(age/3600))}H AGO`:`LAST OBSERVED ${(age/86400).toFixed(1)}D AGO`
+  return `<div class="instrumentdataset ${dataset.missing?'missing':''}"><small>${esc(dataset.id)}</small><b>${dataset.rows.toLocaleString()}</b><span>${dataset.missing?'awaiting truthful rows':`${esc((dataset.start||'').slice(0,10))} → ${esc((dataset.end||'').slice(0,10))}${quality?` · ${esc(quality)}`:''}`}</span><em>${dataset.error?esc(dataset.error):dataset.missing?'NO FABRICATED DATA':ageLabel}</em></div>`
+ }).join('')
  const outletRows=engine.outlets.map(outlet=>`<div class="instrumentoutlet"><small>${esc(outlet.status)} · ${esc(outlet.id)}</small><b>${esc(outlet.name)}</b><span>${esc(outlet.gate)}</span><em>${outlet.deliverables||0} deliverables</em></div>`).join('')
  const deliverables=engine.outlets.reduce((sum,outlet)=>sum+Number(outlet.deliverables||0),0)
  const allocationRows=(allocation.rows||[]).filter(row=>row.centerId===engine.centerId)
