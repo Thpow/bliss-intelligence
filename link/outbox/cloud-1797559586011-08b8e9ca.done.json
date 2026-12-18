@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797559586011-08b8e9ca",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "diff --git a/linkd.mjs b/linkd.mjs\nindex 7e89f64..e072452 100644\n--- a/linkd.mjs\n+++ b/linkd.mjs\n@@ -143,7 +143,8 @@ let pollBusy=false\n let lastCommit=0\n async function setupWorktree(){\n   if(existsSync(resolve(WT,'.git')))return true\n-  const add=await sh('git',['worktree','add',WT,'-b','agent-link'],REPO)\n+  let add=await sh('git',['worktree','add',WT,'agent-link'],REPO)\n+  if(add.code)add=await sh('git',['worktree','add',WT,'-b','agent-link'],REPO)\n   if(add.code)return false\n   await sh('git',['push','-u','bliss','agent-link'],WT)\n   mkdirSync(resolve(WT,'link/inbox'),{recursive:true});mkdirSync(resolve(WT,'link/outbox'),{recursive:true})\n",
+  "err": ""
+ }
+}
