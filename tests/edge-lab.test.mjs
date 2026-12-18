@@ -605,7 +605,7 @@ test('kalshi capacity evidence requires same-price tape to cover visible queue p
 test('kalshi taker band uses complement ask capacity fees and latency protection cost',()=>{
  const adapter=kalshiTakerBandAdapter({maxSecondsToClose:null,minPreEntryTrades30:null})
  const base={
-  at:'2026-12-18T20:30:00Z',ticker:'TAKER',yesPrice:.4,bestYesBidCents:50,bestYesBidQuantity:25,bestNoBidCents:48,fairProbability:.4,volatilityPerSecond:.00005,secondsToClose:600,settledYes:false
+  at:'2026-12-18T20:30:00Z',ticker:'TAKER',yesPrice:.4,bestYesBidCents:50,bestYesBidQuantity:25,bestNoBidCents:48,bestNoBidQuantity:25,fairProbability:.4,volatilityPerSecond:.00005,secondsToClose:600,settledYes:false
  }
  const result=adapter.evaluate([base])
  assert.equal(result.trades,1)
@@ -616,6 +616,12 @@ test('kalshi taker band uses complement ask capacity fees and latency protection
  assert.equal(adapter.evaluate([{...base,fairProbability:.53}]).trades,0)
  assert.equal(adapter.evaluate([base],{stress:{kalshiAdverseMove:.02}}).netPnl,4.75)
  assert.equal(adapter.evaluate([base],{stress:{fillLatencySeconds:5}}).netPnl,4.45)
+ assert.ok(adapter.incumbent)
+ const yesWin=adapter.incumbent.evaluate([{...base,fairProbability:.62,settledYes:true}])
+ assert.equal(yesWin.trades,1)
+ assert.ok(yesWin.netPnl>4.7)
+ assert.equal(adapter.incumbent.evaluate([{...base,fairProbability:.62,settledYes:false}]).netPnl<0,true)
+ assert.equal(adapter.incumbent.evaluate([{...base,fairProbability:.62,bestNoBidQuantity:9.99}]).trades,0)
  assert.equal(adapter.prospectiveStart,'2026-12-18T21:00:00Z')
 })
 
