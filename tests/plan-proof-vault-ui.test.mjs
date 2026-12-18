@@ -11,7 +11,7 @@ test('evidence cockpit exposes bounded master-plan machine proof vault',()=>{
  assert.ok(app.indexOf('${planProofVault(planEvidenceData)}${shadow}')>=0,'proof vault leads evidence before the large shadow panel')
  const css=readFileSync('style.css','utf8')
  for(const needle of ['.proofvault','.proofgrid','.proofcard.pass','.proofcard.superseded'])assert.ok(css.includes(needle),needle)
- for(const needle of ['planProofLabel','recorder capture acceptance','options chain time series','frozen grader evaluation','earth interaction performance','nebula visual performance','replay verdict'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['planProofLabel','recorder capture acceptance','options chain time series','frozen grader evaluation','earth interaction performance','nebula visual performance','replay verdict','Bliss Kit fresh-machine install','Strategy Lab fresh-machine install'])assert.ok(app.includes(needle),needle)
  assert.ok(css.includes('-webkit-line-clamp:2'),'proof summaries may use two readable lines instead of disappearing into one truncated hash-heavy line')
  assert.ok(app.includes('title="${esc(summary)}"'),'full proof summary remains available as bounded browser chrome')
 })
