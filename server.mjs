@@ -29,6 +29,8 @@ import {decideApproval,refreshApprovals,requestApproval,requireApproval} from '.
 import {gradeJobOutput} from './grader.mjs'
 import {appendEntry,readEntries} from './corpus/sealed.mjs'
 import {workspaceAnswer} from './workspace.mjs'
+import {syncMasterPlanEvidence} from './corpus/plan-status.mjs'
+import {syncMindstreamEvidence} from './corpus/mindstream-evidence.mjs'
 import {packRecall} from './corpus/recall.mjs'
 import {attributeRoundTrips} from './ledger/attribution.mjs'
 import {importSasOrders} from './ledger/sas-adapter.mjs'
@@ -1025,7 +1027,12 @@ ${task.notes||''}`
 
 function syncMasterPlanCorpusEvidence(){
  try{return syncMasterPlanEvidence({mission:missionStatusWithLiveEvidence(),corpusDir:'runtime/corpus'})}
- catch(error){return {added:false,error:error.message}}
+ catch(error){console.warn(`master-plan corpus sync failed: ${error.message}`);return {added:false,error:error.message}}
+}
+
+function syncMindstreamCorpusEvidence(){
+ try{return syncMindstreamEvidence({events:currentMindstream().events,corpusDir:'runtime/corpus'})}
+ catch(error){console.warn(`mindstream corpus sync failed: ${error.message}`);return {added:0,error:error.message}}
 }
 function enginesData(allocationRows=allocationReport().rows){
  const db=openLedger('runtime/ledger.sqlite')
@@ -1447,5 +1454,7 @@ setTimeout(()=>runEdgeEvidenceCycle(),20000)
 setInterval(()=>runEdgeEvidenceCycle(),900e3).unref()
 setTimeout(()=>syncMasterPlanCorpusEvidence(),25000)
 setInterval(()=>syncMasterPlanCorpusEvidence(),300e3).unref()
+setTimeout(()=>syncMindstreamCorpusEvidence(),35000)
+setInterval(()=>syncMindstreamCorpusEvidence(),300e3).unref()
 setTimeout(offHoursWake,15000)
 setInterval(offHoursWake,3600e3).unref()

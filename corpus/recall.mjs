@@ -105,7 +105,7 @@ function sentenceParts(text){
 }
 
 function evidenceMetadataSentence(part){
- return /^(Source|Coordinates|Severity|Observed at|Sealed because|This is observational evidence)\b/.test(part)
+ return /^(Source|Provider evidence|Coordinates|Severity|Observed at|Sealed because|This is observational evidence)\b/.test(part)
 }
 
 export function excerptFor(entry,query,maxChars=420){
