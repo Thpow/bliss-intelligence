@@ -74,7 +74,7 @@ function prospectiveTradesFrom(adapter,rows,minimum){
   const at=Date.parse(row?.at)
   return Number.isFinite(at)&&at>=start
  })
- return Math.max(minimum,index>=0?index:(rows||[]).length)
+ return index>=0?index:(rows||[]).length
 }
 
 function stressInput(rows,scenario,tradesFrom=0){
