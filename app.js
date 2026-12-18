@@ -1,6 +1,6 @@
 import {brainView,paintBrain,brainDetail} from './brain.js'
 import {torusPoint,spiralPoint,torusSurfacePoint} from './nebula.mjs'
-import {paintEarthGl} from './globe/earthgl.js'
+import {buildGlobeLineCoordinates,paintEarthGl} from './globe/earthgl.js'
 import {mindlinkHits} from './atlas-mindlinks.mjs'
 const $=s=>document.querySelector(s)
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -2102,6 +2102,131 @@ function paintEarth2d(canvas){
  sceneCanvas.width=canvas.width;sceneCanvas.height=canvas.height
  const scene=sceneCanvas.getContext('2d')
  scene.scale(canvas.width/w,canvas.height/h)
+ for(const row of entities){
+  const cosLat=Math.cos(row.lat)
+  row.baseX=cosLat*Math.sin(row.lon)
+  row.baseY=Math.sin(row.lat)
+  row.baseZ=cosLat*Math.cos(row.lon)
+ }
+ const lineCoordinates=buildGlobeLineCoordinates({borders})
+ function appendMaskRing(context,ring,width,height){
+  if(!ring?.length)return
+  let previous=ring[0][0]
+  ring.forEach(([rawLon,lat],index)=>{
+   let lon=rawLon
+   if(index){
+    while(lon-previous>180)lon-=360
+    while(lon-previous<-180)lon+=360
+   }
+   previous=lon
+   const x=(lon+180)/360*width
+   const y=(90-lat)/180*height
+   if(index)context.lineTo(x,y)
+   else context.moveTo(x,y)
+  })
+  context.closePath()
+ }
+ function buildMask(){
+  const width=1024,height=512,maskCanvas=document.createElement('canvas')
+  maskCanvas.width=width;maskCanvas.height=height
+  const maskContext=maskCanvas.getContext('2d',{willReadFrequently:true})
+  maskContext.fillStyle='#000';maskContext.fillRect(0,0,width,height)
+  maskContext.fillStyle='#fff'
+  for(const feature of borders||[]){
+   const geometry=feature?.geometry||{}
+   const polygons=geometry.type==='Polygon'?[geometry.coordinates]:geometry.type==='MultiPolygon'?geometry.coordinates:[]
+   for(const polygon of polygons)for(const shift of [-width,0,width]){
+    maskContext.save()
+    maskContext.translate(shift,0)
+    maskContext.beginPath()
+    for(const ring of polygon||[])appendMaskRing(maskContext,ring,width,height)
+    maskContext.fill('evenodd')
+    maskContext.restore()
+   }
+  }
+  return {width,height,pixels:maskContext.getImageData(0,0,width,height).data}
+ }
+ const landMask=buildMask()
+ const terrainSize=144
+ const terrainCanvas=document.createElement('canvas')
+ terrainCanvas.width=terrainSize;terrainCanvas.height=terrainSize
+ const terrainContext=terrainCanvas.getContext('2d')
+ const terrainImage=terrainContext.createImageData(terrainSize,terrainSize)
+ let terrainCacheKey='',terrainCache=null
+ function terrainBase(tiltAngle){
+  const key=String(Math.round(tiltAngle*200))
+  if(key===terrainCacheKey&&terrainCache)return terrainCache
+  const data=new Float32Array(terrainSize*terrainSize*5)
+  const cosTilt=Math.cos(tiltAngle),sinTilt=Math.sin(tiltAngle)
+  for(let py=0;py<terrainSize;py++)for(let px=0;px<terrainSize;px++){
+   const nx=((px+.5)/terrainSize-.5)*2,ny=(0.5-(py+.5)/terrainSize)*2,d2=nx*nx+ny*ny,index=(py*terrainSize+px)*5
+   if(d2>1){data[index+4]=-1;continue}
+   const shade=Math.sqrt(Math.max(0,1-d2))
+   const tiltedY=ny*cosTilt+shade*sinTilt
+   const tiltedZ=-ny*sinTilt+shade*cosTilt
+   const lat=Math.asin(Math.max(-1,Math.min(1,tiltedY)))
+   const orientedLon=Math.atan2(nx,tiltedZ)
+   data[index]=(orientedLon+Math.PI)/(Math.PI*2)
+   data[index+1]=0.5-lat/Math.PI
+   data[index+2]=nx
+   data[index+3]=ny
+   data[index+4]=shade
+  }
+  terrainCacheKey=key;terrainCache=data
+  return data
+ }
+ function paintTerrain(x,rot,tiltAngle){
+  const base=terrainBase(tiltAngle),image=terrainImage,pixels=image.data
+  for(let index=0,out=0;index<base.length;index+=5,out+=4){
+   const shade=base[index+4]
+   if(shade<0){pixels[out+3]=0;continue}
+   let u=base[index]-rot/(Math.PI*2)
+   u-=Math.floor(u)
+   const v=Math.max(0,Math.min(0.999999,base[index+1]))
+   const mx=Math.min(landMask.width-1,Math.floor(u*landMask.width)),my=Math.min(landMask.height-1,Math.floor(v*landMask.height))
+   const land=landMask.pixels[(my*landMask.width+mx)*4]>90
+   const nx=base[index+2],ny=base[index+3]
+   const lit=0.48+0.52*Math.max(0,nx*-0.4435138+ny*0.6652707+shade*0.6005916)
+   const shadeMix=0.58+0.42*shade
+   let r,g,b
+   if(land){
+    const terrainMix=0.68+0.32*shade
+    r=(6+(47-6)*lit)*terrainMix
+    g=(37+(110-37)*lit)*terrainMix
+    b=(31+(78-31)*lit)*terrainMix
+   }else{
+    r=(2.5+(14-2.5)*lit)*shadeMix
+    g=(19+(62-19)*lit)*shadeMix
+    b=(32+(86-32)*lit)*shadeMix
+   }
+   const limb=Math.max(0,Math.min(1,(Math.hypot(nx,ny)-0.965)/0.035))
+   pixels[out]=Math.min(255,r+76*limb)
+   pixels[out+1]=Math.min(255,g+209*limb)
+   pixels[out+2]=Math.min(255,b+255*limb)
+   pixels[out+3]=255
+  }
+  terrainContext.putImageData(image,0,0)
+  x.drawImage(terrainCanvas,cx-R,cy-R,R*2,R*2)
+ }
+ function projectBase(ax,ay,az,cosRot,sinRot,cosTilt,sinTilt){
+  const x0=ax*cosRot+az*sinRot
+  const z0=az*cosRot-ax*sinRot
+  const y=ay*cosTilt-z0*sinTilt
+  const z=ay*sinTilt+z0*cosTilt
+  return {x:cx+x0*R,y:cy-y*R,z}
+ }
+ function strokePackedLines(x,key,color,width,cosRot,sinRot,cosTilt,sinTilt){
+  const rows=lineCoordinates[key]
+  x.strokeStyle=color;x.lineWidth=width;x.lineCap='round';x.lineJoin='round'
+  x.beginPath()
+  for(let index=0;index<rows.length;index+=12){
+   const a=projectBase(rows[index],rows[index+1],rows[index+2],cosRot,sinRot,cosTilt,sinTilt)
+   const b=projectBase(rows[index+3],rows[index+4],rows[index+5],cosRot,sinRot,cosTilt,sinTilt)
+   if(a.z<=0||b.z<=0)continue
+   x.moveTo(a.x,a.y);x.lineTo(b.x,b.y)
+  }
+  x.stroke()
+ }
  function hitTestEvent(e){
   const rect=canvas.getBoundingClientRect()
   if(!rect.width||!rect.height)return null
@@ -2141,26 +2266,15 @@ function paintEarth2d(canvas){
  canvas.addEventListener('pointerup',e=>{drag=null;setHover(hitTestEvent(e));requestPaint()})
  canvas.addEventListener('pointerleave',()=>setHover(null))
  canvas.onclick=e=>{const hit=hitTestEvent(e);setHover(hit);if(moved<=5&&hit)openAtlasEntity(hit.entity)}
- function projectLatLon(lat,lon,rot,tiltAngle){
-  const cosLat=Math.cos(lat),sinLat=Math.sin(lat),angle=lon+rot
-  const x0=cosLat*Math.sin(angle),z0=cosLat*Math.cos(angle)
-  const y0=sinLat
-  const y=y0*Math.cos(tiltAngle)-z0*Math.sin(tiltAngle)
-  const z=y0*Math.sin(tiltAngle)+z0*Math.cos(tiltAngle)
-  return {x:cx+x0*R,y:cy-y*R,z}
- }
- function project(row,rot,tiltAngle){return {...projectLatLon(row.lat,row.lon,rot,tiltAngle),row}}
- function globeLine(x,points,rot,tiltAngle){
-  x.beginPath()
-  let open=false
-  for(const [lat,lon] of points){
-   const p=projectLatLon(lat*Math.PI/180,lon*Math.PI/180,rot,tiltAngle)
-   if(p.z>0){
-    if(open)x.lineTo(p.x,p.y);else x.moveTo(p.x,p.y)
-    open=true
-   }else open=false
+ function projector(rot,tiltAngle){
+  const cosRot=Math.cos(rot),sinRot=Math.sin(rot),cosTilt=Math.cos(tiltAngle),sinTilt=Math.sin(tiltAngle)
+  return row=>{
+   const x0=row.baseX*cosRot+row.baseZ*sinRot
+   const z0=row.baseZ*cosRot-row.baseX*sinRot
+   const y=row.baseY*cosTilt-z0*sinTilt
+   const z=row.baseY*sinTilt+z0*cosTilt
+   return {x:cx+x0*R,y:cy-y*R,z,row}
   }
-  x.stroke()
  }
  function paintScene(rot,tiltAngle){
   const x=scene
@@ -2172,33 +2286,16 @@ function paintEarth2d(canvas){
   const ocean=x.createRadialGradient(cx-R*.35,cy-R*.42,R*.08,cx,cy,R)
   ocean.addColorStop(0,'#16465e');ocean.addColorStop(.48,'#071d2d');ocean.addColorStop(1,'#020911')
   x.fillStyle=ocean;x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.fill()
-  x.beginPath()
-  for(const feature of borders||[]){
-   const geometry=feature.geometry||{}
-   const polygons=geometry.type==='Polygon'?[geometry.coordinates]:geometry.type==='MultiPolygon'?geometry.coordinates:[]
-   for(const polygon of polygons)for(const ring of polygon||[]){
-    let open=false,last=null
-    const stride=ring.length>900?3:ring.length>240?2:1
-    for(let index=0;index<ring.length;index+=stride){
-     const [lon,lat]=ring[index]
-     const projected=projectLatLon(lat*Math.PI/180,lon*Math.PI/180,rot,tiltAngle)
-     if(projected.z<=0){open=false;last=null;continue}
-     if(!open||!last||Math.hypot(projected.x-last.x,projected.y-last.y)>28)x.moveTo(projected.x,projected.y)
-     else x.lineTo(projected.x,projected.y)
-     open=true;last=projected
-    }
-    if(ring.length){const [lon,lat]=ring.at(-1);const projected=projectLatLon(lat*Math.PI/180,lon*Math.PI/180,rot,tiltAngle);if(projected.z>0&&last&&Math.hypot(projected.x-last.x,projected.y-last.y)<=28)x.lineTo(projected.x,projected.y)}
-   }
-  }
-  x.strokeStyle='rgba(125,215,238,.13)';x.lineWidth=2.1;x.stroke()
-  x.strokeStyle='rgba(150,235,248,.48)';x.lineWidth=.65;x.stroke()
-  x.strokeStyle='#56c9ff24';x.lineWidth=.55
-  for(let lat=-60;lat<=60;lat+=30)globeLine(x,Array.from({length:73},(_,i)=>[lat,i*5]),rot,tiltAngle)
-  for(let lon=-180;lon<180;lon+=30)globeLine(x,Array.from({length:37},(_,i)=>[-90+i*5,lon]),rot,tiltAngle)
-  const projected=entities.map(row=>({...project(row,rot,tiltAngle),...row}))
+  paintTerrain(x,rot,tiltAngle)
+  const cosRot=Math.cos(rot),sinRot=Math.sin(rot),cosTilt=Math.cos(tiltAngle),sinTilt=Math.sin(tiltAngle)
+  strokePackedLines(x,'coast','rgba(125,215,238,.13)',2.1,cosRot,sinRot,cosTilt,sinTilt)
+  strokePackedLines(x,'coast','rgba(150,235,248,.48)',.65,cosRot,sinRot,cosTilt,sinTilt)
+  strokePackedLines(x,'grid','#56c9ff24',.55,cosRot,sinRot,cosTilt,sinTilt)
+  const projectEntity=projector(rot,tiltAngle)
+  const projected=entities.map(row=>({...projectEntity(row),...row}))
   const visible=[]
   const occupied=new Set()
-  for(const row of projected.sort((a,b)=>a.z-b.z)){
+  for(const row of projected){
    if(row.z<=0)continue
    const key=`${Math.floor(row.x/2)}:${Math.floor(row.y/2)}`
    if(entities.length>1500&&occupied.has(key))continue
