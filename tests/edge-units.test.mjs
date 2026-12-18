@@ -15,7 +15,7 @@ test('edge adapters declare native pnl units',()=>{
 })
 
 test('sealed verdict text labels kalshi units instead of implying cross-adapter comparability',()=>{
- const rows=Array.from({length:12},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,yesPrice:.4,fairProbability:.8,settledYes:index%2===0}))
+ const rows=Array.from({length:12},(_,index)=>({at:`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`,yesPrice:.4,fairProbability:.8,volatilityPerSecond:.00005,settledYes:index%2===0}))
  const dir=mkdtempSync(join(tmpdir(),'edge-units-'))
  try{
   const adapter=defaultEdgeAdapters().find(a=>a.id==='kalshi-maker')

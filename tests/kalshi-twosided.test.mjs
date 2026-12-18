@@ -4,8 +4,8 @@ import {kalshiMakerAdapter} from '../edge-lab/strategies.mjs'
 
 test('kalshi candidate trades both underpriced sides and compares against yes-only incumbent',()=>{
  const rows=[
-  {at:'2026-01-01T00:00:00Z',ticker:'Y',yesPrice:.4,bestNoBidCents:80,fairProbability:.72,settledYes:true},
-  {at:'2026-01-01T00:01:00Z',ticker:'N',yesPrice:.8,bestNoBidCents:40,fairProbability:.28,settledYes:false}
+  {at:'2026-01-01T00:00:00Z',ticker:'Y',yesPrice:.4,bestNoBidCents:80,fairProbability:.72,volatilityPerSecond:.00005,settledYes:true},
+  {at:'2026-01-01T00:01:00Z',ticker:'N',yesPrice:.8,bestNoBidCents:40,fairProbability:.28,volatilityPerSecond:.00005,settledYes:false}
  ]
  const adapter=kalshiMakerAdapter({entrySides:'both'})
  const decisions=adapter.decisions(rows)
@@ -24,7 +24,7 @@ test('kalshi candidate trades both underpriced sides and compares against yes-on
 })
 
 test('missing no-bid truth skips no-side rather than fabricating a complement',()=>{
- const rows=[{at:'2026-01-01T00:00:00Z',yesPrice:.8,fairProbability:.1,settledYes:false}]
+ const rows=[{at:'2026-01-01T00:00:00Z',yesPrice:.8,fairProbability:.1,volatilityPerSecond:.00005,settledYes:false}]
  const adapter=kalshiMakerAdapter({entrySides:'both'})
  assert.equal(adapter.decisions(rows).length,0)
  assert.equal(adapter.evaluate(rows).trades,0)
@@ -32,8 +32,8 @@ test('missing no-bid truth skips no-side rather than fabricating a complement',(
 
 test('default kalshi candidate is NO-side only because YES calibration is adverse',()=>{
  const rows=[
-  {at:'2026-01-01T00:00:00Z',ticker:'Y',yesPrice:.4,bestNoBidCents:80,fairProbability:.72,settledYes:true},
-  {at:'2026-01-01T00:01:00Z',ticker:'N',yesPrice:.8,bestNoBidCents:40,fairProbability:.28,settledYes:false}
+  {at:'2026-01-01T00:00:00Z',ticker:'Y',yesPrice:.4,bestNoBidCents:80,fairProbability:.72,volatilityPerSecond:.00005,settledYes:true},
+  {at:'2026-01-01T00:01:00Z',ticker:'N',yesPrice:.8,bestNoBidCents:40,fairProbability:.28,volatilityPerSecond:.00005,settledYes:false}
  ]
  const adapter=kalshiMakerAdapter()
  assert.deepEqual(adapter.decisions(rows).map(row=>row.side),['no'])
@@ -41,7 +41,7 @@ test('default kalshi candidate is NO-side only because YES calibration is advers
 
 
 test('base kalshi maker economics use zero plain-quadratic maker fee while stress applies rounded quadratic fees',()=>{
- const rows=[{at:'2026-01-01T00:00:00Z',ticker:'Y',yesPrice:.4,fairProbability:.72,settledYes:true}]
+ const rows=[{at:'2026-01-01T00:00:00Z',ticker:'Y',yesPrice:.4,fairProbability:.72,volatilityPerSecond:.00005,settledYes:true}]
  const adapter=kalshiMakerAdapter({entrySides:'yes'})
  assert.equal(adapter.evaluate(rows).netPnl,6)
  const stressed=adapter.evaluate(rows,{stress:{makerFeeCoefficient:.0175}})

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {kalshiMakerAdapter} from '../edge-lab/strategies.mjs'
 
-function row(overrides){return {at:'2026-01-01T00:00:00Z',ticker:'T',yesPrice:.4,bestNoBidCents:80,fairProbability:.72,settledYes:true,...overrides}}
+function row(overrides){return {at:'2026-01-01T00:00:00Z',ticker:'T',yesPrice:.4,bestNoBidCents:80,fairProbability:.72,volatilityPerSecond:.00005,settledYes:true,...overrides}}
 
 test('strict trade-through evidence is required when fill evidence exists',()=>{
  const adapter=kalshiMakerAdapter({entrySides:'both'})
