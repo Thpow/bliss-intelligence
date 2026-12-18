@@ -67,7 +67,7 @@ test('nebula deterministically downsamples research without hiding the total cou
 
 
 test('recorder capture gate compresses acceptance truth without fabricating missing evidence',()=>{
- const gate=recorderCaptureGate({status:'insufficient-history',accepted:false,continuousCapture:{seconds:9000},latestCapture:{ageSeconds:27.4},acceptanceWindow:{errorCount:2,heartbeatGapCount:1,bookGapCount:3,spotGapCount:4},storage:{projectedBytesPerMonth:6e8,budgetBytesPerMonth:1e9}})
+ const gate=recorderCaptureGate({status:'insufficient-history',accepted:false,continuousCapture:{seconds:9000},latestCapture:{ageSeconds:27.4},acceptanceWindow:{errorCount:2,heartbeatGapCount:1,bookGapCount:3,spotGapCount:4},storage:{projectedBytesPerMonth:6e8,budgetBytesPerMonth:1e9},settlementCoverage:{finalMinutePublicSpotCapture:{recent20SettledMarkets:{latestSettledMarketSpotSamples:32,spotSamplesMedian:9.5}}}})
  assert.equal(gate.status,'insufficient-history')
  assert.equal(gate.continuousSeconds,9000)
  assert.equal(gate.errorCount,2)
@@ -76,6 +76,8 @@ test('recorder capture gate compresses acceptance truth without fabricating miss
  assert.equal(gate.coverageGapCount,8)
  assert.equal(gate.latestCaptureAgeSeconds,27.4)
  assert.equal(gate.projectedBytesPerMonth,6e8)
+ assert.equal(gate.latestFinalMinuteSpotSamples,32)
+ assert.equal(gate.recentFinalMinuteSpotSamplesMedian,9.5)
  const missing=recorderCaptureGate({})
  assert.equal(missing.status,'unobserved')
  assert.equal(missing.errorCount,null)
@@ -84,7 +86,7 @@ test('recorder capture gate compresses acceptance truth without fabricating miss
 
 test('nebula cockpit exposes the recorder capture gate strip',async()=>{
  const app=await import('node:fs').then(fs=>fs.readFileSync(new URL('../app.js',import.meta.url),'utf8'))
- for(const needle of ['nebulagate','M3.1 CAPTURE GATE','30D WINDOW','captureGate'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['nebulagate','M3.1 CAPTURE GATE','30D WINDOW','captureGate','pub spots'])assert.ok(app.includes(needle),needle)
 })
 
 test('recorder capture gate distinguishes capture-critical and maintenance errors when available',()=>{

@@ -56,6 +56,8 @@ export function recorderCaptureGate(acceptance={}){
   pendingSettlementCount:Number.isFinite(Number(settlements.pendingSettlementCount))?Number(settlements.pendingSettlementCount):null,
   settledCount:Number.isFinite(Number(settlements.settledCount))?Number(settlements.settledCount):null,
   marketsTracked:Number.isFinite(Number(settlements.marketsTracked))?Number(settlements.marketsTracked):null,
+  latestFinalMinuteSpotSamples:Number.isFinite(Number(settlements.finalMinutePublicSpotCapture?.recent20SettledMarkets?.latestSettledMarketSpotSamples))?Number(settlements.finalMinutePublicSpotCapture.recent20SettledMarkets.latestSettledMarketSpotSamples):null,
+  recentFinalMinuteSpotSamplesMedian:Number.isFinite(Number(settlements.finalMinutePublicSpotCapture?.recent20SettledMarkets?.spotSamplesMedian))?Number(settlements.finalMinutePublicSpotCapture.recent20SettledMarkets.spotSamplesMedian):null,
   coverageGapCount:gapParts.length?gapParts.reduce((sum,count)=>sum+count,0):null,
   latestCaptureAgeSeconds:Number.isFinite(Number(acceptance?.latestCapture?.ageSeconds))?Number(acceptance.latestCapture.ageSeconds):null,
   projectedBytesPerMonth:Number.isFinite(Number(storage.projectedBytesPerMonth))?Number(storage.projectedBytesPerMonth):null,
