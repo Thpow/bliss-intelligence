@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["node", "-e", "const fs=require('fs');for(const f of ['meridian/runtime/server.pid','meridian/runtime/process.json','meridian/runtime/state.json'])console.log(f,fs.existsSync(f)?fs.statSync(f).size:'missing')"]}}
