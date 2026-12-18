@@ -646,7 +646,16 @@ async function openStreamTrace(id){
 }
 function mindstreamView(){
  const report=mindstreamData||{events:[],counts:{}}
- const cards=report.events.map(event=>`<article class="alertcard ${event.decision}" data-focus-key="stream-${esc(event.id)}" data-stream-id="${esc(event.id)}" tabindex="0" role="button"><div class="row"><b>${esc(event.source)}</b><span class="tag">${esc(event.decision)}</span></div>
+ const diverseCards=[]
+ const seenCardProviders=new Set()
+ for(const event of report.events){
+  const provider=event.provider||event.source||'unknown'
+  if(seenCardProviders.has(provider))continue
+  seenCardProviders.add(provider)
+  diverseCards.push(event)
+ }
+ for(const event of report.events)if(!diverseCards.includes(event))diverseCards.push(event)
+ const cards=diverseCards.map(event=>`<article class="alertcard ${event.decision}" data-focus-key="stream-${esc(event.id)}" data-stream-id="${esc(event.id)}" tabindex="0" role="button"><div class="row"><b>${esc(event.source)}</b><span class="tag">${esc(event.decision)}</span></div>
  <small>${esc(event.role)} · ${esc(event.provider)}${event.worker?' · '+esc(event.worker):''} · ${time(event.created)}</small><p>${esc((event.brief||'').slice(0,220))}</p>
  <div class="streamgrade"><span>GRADE ${event.grade?`${event.grade.score}/10`:'—'}</span><span>DECISION ${esc(event.decision.toUpperCase())}</span>${event.grade?.offTask?'<span class="down">OFF TASK</span>':''}</div>${event.grade?.reasons?.length?`<small>${esc(event.grade.reasons.join(' · '))}</small>`:''}</article>`).join('')
  const ingest=mindstreamIngestData||{sources:[],totals:{}}
