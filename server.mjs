@@ -890,7 +890,7 @@ function latestEdgeLabVerdict(adapterId){
  const entry=(edgeEvidence().verdicts||[]).find(row=>String(row.body||'').includes(`adapter ${adapterId};`))
  if(!entry)return null
  const body=String(entry.body||'')
- const metrics=body.match(/OOS trades ([\d.]+), net (-?[\d.]+), expectancy (-?[\d.]+), drawdown ([\d.]+)/)
+ const metrics=body.match(/OOS trades ([\d.]+), net (-?[\d.]+)(?: [^,]+)?, expectancy (-?[\d.]+)(?: [^,]+)?, drawdown ([\d.]+)(?: [^,;]+)?/)
  const stressText=body.match(/; stress (.+?)(?:; incumbent|; evidence gate|; window)/)?.[1]||''
  const insufficient=body.match(/evidence gate insufficient \(([^)]+)\)/)?.[1]||''
  const satisfied=body.match(/evidence gate satisfied \((\d+) trades across (\d+) UTC days\)/)

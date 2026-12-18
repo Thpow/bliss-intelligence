@@ -24,7 +24,7 @@ JavaScript cannot create a hard temporal boundary while `evaluate` receives the 
 - `options-spread`: rows with `at`, `expectedMovePct`, `atmIvPct`/`ivPct`, `spreadPct`, and realized `returnPct`; directional sas exports must carry an explicit `direction` of `long` or `short`; `flat`/missing directions are not admission candidates. When `directionalReturnPct` is present, evaluation uses the direction-signed realized move rather than treating every candidate as long. Sas exports may additionally carry `dataQuality` severity/flags and `qualityPolicy: report-only-not-filtered`, which the Engines cockpit summarizes without treating as a filtering decision
 - `spy-rules`: rows with `at` and `close`, evaluated with explicit momentum lookback and transaction cost
 
-For `kalshi-maker` and `options-spread`, the outcome field on the decision row is settlement evidence only. For `spy-rules`, closes through row `i` are decision inputs; row `i+1` is used only as the realized outcome for a row-`i` decision.
+For `kalshi-maker` and `options-spread`, the outcome field on the decision row is settlement evidence only. For `spy-rules`, closes through row `i` are decision inputs; row `i+1` is used only as the realized outcome for a row-`i` decision. Metrics carry explicit native units in verdict text: `kalshi-maker` is fixed-size USD-model P&L, while `options-spread` and `spy-rules` are fractional returns net of modeled cost; never compare raw net values across adapters as if they share units.
 
 These adapters are harness-compliant research scaffolds, not evidence of a live trading edge. Synthetic rows establish software behavior only.
 
