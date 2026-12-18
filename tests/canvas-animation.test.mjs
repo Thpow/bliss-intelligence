@@ -115,7 +115,7 @@ test('nebula spiral is pc4-labeled animated and inspectable',()=>{
 
 test('browser hash edits re-enter the matching cockpit route',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
- for(const needle of ['const viewForHash=()=>hashViews','window.onhashchange','resetViewData()','view=viewForHash()'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['const viewForHash=()=>engineCenterFromHash()','window.onhashchange','resetViewData()','view=viewForHash()'])assert.ok(app.includes(needle),needle)
 })
 
 test('mind corpus uses bounded cluster layout instead of quadratic force simulation',()=>{

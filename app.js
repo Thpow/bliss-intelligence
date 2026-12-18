@@ -109,7 +109,8 @@ function expandGeoPayload(desk){
 }
 const active=j=>['waiting','running','queued'].includes(j.status)
 const hashViews={memory:'Memory',atlas:'Atlas',earth:'Earth',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets',evidence:'Evidence'}
-const viewForHash=()=>hashViews[location.hash.slice(1)]||'Overview'
+const engineCenterFromHash=()=>location.hash.slice(1).match(/^engines-(pc[1-5])$/i)?.[1]?.toUpperCase()
+const viewForHash=()=>engineCenterFromHash()?'Engines':hashViews[location.hash.slice(1)]||'Overview'
 let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,trackRecordData,expectancyData,businessReviewData,approvalInbox,letterPreviewData,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,missionPlanData,quotaEvidenceData,workerIsolationData,planEvidenceData,selectedBrainId,workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
 function resetViewData(){
  if(view==='Brain')brain=null
@@ -1497,6 +1498,48 @@ function sasTruthStrip(report,connector=null){
  return `<section class="sastruthstrip ${health}"><div><small>SAS VERIFIED TRUTH SPINE</small><b>${mirrored} artifacts · ${active}/12 types</b><span>${unresolved?`${unresolved} unresolved divergence${unresolved===1?'':'s'} · evidence degraded`:mirrored?`latest gen ${latestGeneration??'—'} seq ${latest?.sequence??'—'} · hash-chain mirror active · ${writerText}`:'no verified artifacts mirrored yet; empty is not operational proof'}</span></div><div class="sastruthtypes">${typeRows||'<span><i></i>awaiting first artifact</span>'}</div><a href="#evidence">OPEN EVIDENCE</a></section>`
 }
 
+const ENGINE_GATE_TASKS={
+ PC1:['M3.6','M5.1','M5.5'],
+ PC2:['M6.1','M6.2','M6.3','M6.5'],
+ PC3:['M3.3','M3.7','M3.8','M6.4'],
+ PC4:['M3.1','M3.2','M6.4'],
+ PC5:['M5.2','M5.3','M5.5']
+}
+const ENGINE_SCREEN_LINKS={
+ PC1:['#outlets','OPEN LETTER OUTLETS'],
+ PC2:['#atlas','OPEN ALERT CONSOLE'],
+ PC3:['#strata','OPEN DESK JOURNAL'],
+ PC4:['#nebula','OPEN MAKER FIELD'],
+ PC5:['#outlets','OPEN KIT OUTLETS']
+}
+const ENGINE_SCREEN_ACCENTS={PC1:'#56f4b7',PC2:'#56c9ff',PC3:'#ffbc61',PC4:'#c39bff',PC5:'#ff8ed4'}
+function engineInstrumentScreen(engine,evidence,plan,allocation){
+ const accent=ENGINE_SCREEN_ACCENTS[engine.centerId]||'#56c9ff'
+ const datasets=(evidence.datasets||[]).filter(dataset=>dataset.center===engine.centerId)
+ const datasetRows=datasets.reduce((sum,dataset)=>sum+Number(dataset.rows||0),0)
+ const tasks=new Map((plan.tasks||[]).map(task=>[task.id,task]))
+ const gateRows=(ENGINE_GATE_TASKS[engine.centerId]||[]).map(id=>{
+  const task=tasks.get(id)
+  if(!task)return ''
+  return `<button class="missiontask ${esc(task.status)}" data-plan-task="${esc(task.id)}"><small>${esc(task.id)} · ${esc(task.pri)} · ${esc(task.status)}</small><b>${esc(task.title)}</b><span>${task.blockedBy?.length?`blocked by ${esc(task.blockedBy.join(', '))}`:esc(task.notes||task.accept||'')}</span></button>`
+ }).join('')
+ const datasetCards=datasets.map(dataset=>`<div class="instrumentdataset ${dataset.missing?'missing':''}"><small>${esc(dataset.id)}</small><b>${dataset.rows.toLocaleString()}</b><span>${dataset.missing?'awaiting truthful rows':`${esc((dataset.start||'').slice(0,10))} → ${esc((dataset.end||'').slice(0,10))}`}</span><em>${dataset.error?esc(dataset.error):dataset.missing?'NO FABRICATED DATA':dataset.ageSeconds===null?'windowed':dataset.ageSeconds<21600?'FRESH':'ACCUMULATING'}</em></div>`).join('')
+ const outletRows=engine.outlets.map(outlet=>`<div class="instrumentoutlet"><small>${esc(outlet.status)} · ${esc(outlet.id)}</small><b>${esc(outlet.name)}</b><span>${esc(outlet.gate)}</span><em>${outlet.deliverables||0} deliverables</em></div>`).join('')
+ const deliverables=engine.outlets.reduce((sum,outlet)=>sum+Number(outlet.deliverables||0),0)
+ const allocationRows=(allocation.rows||[]).filter(row=>row.centerId===engine.centerId)
+ const leadAllocation=allocationRows[0]
+ const [deepHref,deepLabel]=ENGINE_SCREEN_LINKS[engine.centerId]||['#engines','OPEN ENGINE FIELD']
+ const flowNodes=[
+  ['INPUT',datasets.length?`${datasetRows.toLocaleString()} rows`:'no live dataset',datasets.length?`${datasets.length} linked evidence streams`:'empty is truthful'],
+  ['ENGINE',engine.metric,`${Math.round(engine.activity*100)}% activity input to gate`],
+  ['OUTPUT',engine.outlets.length?`${engine.outlets.length} outlets · ${deliverables} artifacts`:'no commercial outlet',leadAllocation?`${(Number(leadAllocation.share||0)*100).toFixed(1)}% lead agent-time share`:'allocation awaiting evidence'],
+  ['GATE',`${Math.round(engine.progress*100)}% complete`,engine.state.toUpperCase()]
+ ]
+ const flow=flowNodes.map(([label,value,detail],index)=>`<div class="instrumentnode"><small>${esc(label)}</small><b>${esc(value)}</b><span>${esc(detail)}</span><i>${index+1}</i></div>`).join('<div class="instrumentbeam"></div>')
+ const moneyRows=engine.pnlBuckets?.length?engine.pnlBuckets.map(bucket=>`<span>${esc(bucket.mode.toUpperCase())} ${esc(bucket.currency)} NET <em class="${bucket.net>=0?'up':'down'}">${usd(bucket.net)}</em></span>`).join(''):`<span>NET <em>${usd(0)}</em></span>`
+ return `<article class="engineinstrument ${esc(engine.state)}" style="--accent:${accent}"><div class="instrumenthero"><div class="instrumenttitle"><a class="instrumentback" href="#engines">← ALL ENGINES</a><small>${esc(engine.centerId)} / ${esc(engine.engine)}</small><h2>${esc(engine.name)}</h2><p>${esc(engine.next)}</p><div class="instrumentlinks"><a href="${deepHref}">${deepLabel}</a><span>instrument screen · evidence-derived · no execution authority</span></div></div><div class="instrumentdial" style="--p:${Math.round(engine.progress*360)}deg"><small>GATE</small><b>${Math.round(engine.progress*100)}%</b><span>${esc(engine.state).toUpperCase()}</span></div></div><div class="instrumentfacts"><div><small>ENGINE HEALTH</small><b>${esc(engine.state).toUpperCase()}</b><span>derived from gate, activity and outlet evidence</span></div><div><small>PRIMARY METRIC</small><b>${esc(engine.metric)}</b><span>the five-second operating answer</span></div><div><small>ECONOMIC TRUTH</small><b>${usd(engine.net||0)}</b><span>conservative minimum across cash-flow modes</span></div><div><small>AGENT TIME</small><b>${(Number(engine.allocationShare||0)*100).toFixed(1)}%</b><span>evidence/cost allocation share, not spend authority</span></div></div><div class="instrumentflow">${flow}</div><div class="instrumentcolumns"><section><div class="row"><h3>Gate path</h3><small>MASTER-PLAN DEPENDENCIES</small></div><div class="instrumenttasks">${gateRows||'<small>No mapped master-plan gates.</small>'}</div></section><section><div class="row"><h3>Evidence input</h3><small>REAL DATASETS ONLY</small></div><div class="instrumentdatasets">${datasetCards||'<div class="instrumentempty"><b>NO LINKED DATASET</b><span>Empty input is shown truthfully rather than filled with synthetic evidence.</span></div>'}</div></section><section><div class="row"><h3>Commercial output</h3><small>APPROVAL-GATED OUTLETS</small></div><div class="instrumentoutlets">${outletRows||'<div class="instrumentempty"><b>NO OUTLET ATTACHED</b><span>This engine has evidence but no commercial distribution path yet.</span></div>'}</div><div class="enginemoney instrumentmoney">${moneyRows}</div></section></div></article>`
+}
+
 function enginesView(){
  const engines=engineData?.engines||[]
  const evidence=engineData?.evidence||{datasets:[],verdicts:[]}
@@ -1548,9 +1591,14 @@ function enginesView(){
  const verdictRows=(evidence.verdicts||[]).map(entry=>`<button class="evidenceverdict" data-entry="${esc(entry.id)}"><small>${time(entry.at)} · ${esc(entry.id.slice(0,10))}</small><span>${esc(entry.body)}</span></button>`).join('')
  const runner=evidence.runner||{};const runnerSummary=runner.lastScanAt?`continuous scan ${time(runner.lastScanAt)} · ${Object.keys(runner.datasets||{}).length} dataset hashes tracked`:'continuous scan armed'
  const evidencePanel=`<section class="evidencepanel"><div class="row"><h3>Evidence engine</h3><small>REAL DATASETS · WALK-FORWARD VERDICTS · NO SYNTHETIC FILLS</small></div><div class="evidencegrid">${datasetCards}</div><div class="evidenceverdicts">${verdictRows||'<small>No live Edge Lab verdict has been sealed yet.</small>'}</div><small>${esc(runnerSummary)} · unchanged datasets do not duplicate sealed verdicts</small></section>`
- return `<article class="enginesview"><div class="row"><h2>Profit-center engines</h2><small>HEALTH + GATE PROGRESS IN ONE LOOK</small></div>${sasTruthStrip(artifactMirrorData,sasMirrorConnectorData)}${allocationPanel}${missionPanel}${evidencePanel}<div class="enginegrid">${engines.map(engine=>`<section class="enginecard ${engine.state}"><div class="enginehead"><div><small>${esc(engine.centerId)} / ${esc(engine.engine)}</small><h3>${esc(engine.name)}</h3></div><div class="engineorb">${esc(engine.state.toUpperCase())}</div></div>
+ const selectedCenter=engineCenterFromHash()
+ if(selectedCenter){
+  const selected=engines.find(engine=>engine.centerId===selectedCenter)
+  if(selected)return engineInstrumentScreen(selected,evidence,plan,allocation)
+ }
+ return `<article class="enginesview"><div class="row"><h2>Profit-center engines</h2><small>HEALTH + GATE PROGRESS IN ONE LOOK</small></div>${sasTruthStrip(artifactMirrorData,sasMirrorConnectorData)}${allocationPanel}${missionPanel}${evidencePanel}<div class="enginegrid">${engines.map(engine=>`<a class="enginecard ${engine.state}" href="#engines-${engine.centerId.toLowerCase()}"><div class="enginehead"><div><small>${esc(engine.centerId)} / ${esc(engine.engine)}</small><h3>${esc(engine.name)}</h3></div><div class="engineorb">${esc(engine.state.toUpperCase())}</div></div>
  <div class="enginemain"><div class="enginedial" style="--p:${Math.round(engine.progress*360)}deg"><b>${Math.round(engine.progress*100)}%</b><small>GATE</small></div><div class="enginecopy"><b>${esc(engine.metric)}</b><p>${esc(engine.next)}</p><div class="enginemoney">${engine.pnlBuckets?.length?engine.pnlBuckets.map(bucket=>`<span>${esc(bucket.mode.toUpperCase())} ${esc(bucket.currency)} NET <em class="${bucket.net>=0?'up':'down'}">${usd(bucket.net)}</em></span>`).join(''):`<span>NET <em>${usd(0)}</em></span>`}</div></div></div>
- <div class="enginebar"><span style="transform:scaleX(${engine.progress})"></span></div><div class="engineoutlets">${engine.outlets.map(outlet=>`<div><b>${esc(outlet.name)}</b><small>${esc(outlet.status)} · ${esc(outlet.gate)}</small></div>`).join('')||'<small>No commercial outlet attached yet.</small>'}</div></section>`).join('')}</div></article>`
+ <div class="enginebar"><span style="transform:scaleX(${engine.progress})"></span></div><div class="engineoutlets">${engine.outlets.map(outlet=>`<div><b>${esc(outlet.name)}</b><small>${esc(outlet.status)} · ${esc(outlet.gate)}</small></div>`).join('')||'<small>No commercial outlet attached yet.</small>'}</div><small class="engineopen">OPEN INSTRUMENT →</small></a>`).join('')}</div></article>`
 }
 
 function pipelineObservatory(desks){
@@ -3198,7 +3246,14 @@ function runCommand(item){
 
 window.onhashchange=()=>{
  const next=viewForHash()
- if(next===view)return
+ if(next===view){
+  if(next==='Engines'){
+   resetViewData()
+   load(true)
+   scrollTo(0,0)
+  }
+  return
+ }
  view=next
  resetViewData()
  load(true)
