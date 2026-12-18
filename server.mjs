@@ -1,6 +1,7 @@
 import {createServer} from 'node:http'
 import {createHash,randomUUID} from 'node:crypto'
 import {execFile} from 'node:child_process'
+import {DatabaseSync} from 'node:sqlite'
 import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,readdirSync,statSync} from 'node:fs'
 import {dirname,resolve} from 'node:path'
 import {atlas,desk,deskFromIntelligence,history,replay,symbols} from './market.mjs'
@@ -120,8 +121,63 @@ function edgeLabProofRows(){
   return {id:gate,file:`corpus/${entry.id}`,schema:`edge-lab-verdict/${adapter}/v1`,generatedAt:entry.at||null,pass:undefined,passed:undefined,total:undefined,status:'observed',highlights:[`${adapter} ${verdict}`,...metrics,'sealed corpus proof'].slice(0,6),noteCount:0,limitationCount:0}
  })
 }
+function conservativeMarketMsSince(start,end){
+ const from=new Date(start),to=new Date(end)
+ if(!Number.isFinite(+from)||!Number.isFinite(+to)||to<=from)return 0
+ let total=0
+ const dayStart=Date.UTC(from.getUTCFullYear(),from.getUTCMonth(),from.getUTCDate())
+ for(let day=dayStart;day<=+to&&total<8*3600e3;day+=864e5){
+  const weekday=new Date(day).getUTCDay()
+  if(weekday===0||weekday===6)continue
+  const open=day+13.5*3600e3,close=day+21*3600e3
+  total+=Math.max(0,Math.min(+to,close)-Math.max(+from,open))
+ }
+ return Math.max(0,total)
+}
+function chainTimeseriesProofRow(){
+ const file=process.env.SAS_CHAIN_TIMESERIES_DB||'/edge-data/chain-timeseries.sqlite3'
+ if(!existsSync(file))return null
+ try{
+  const db=new DatabaseSync(file,{readOnly:true})
+  const summary=db.prepare('SELECT COUNT(*) snapshots, COUNT(DISTINCT symbol) symbols, COUNT(DISTINCT hour) hourlyBuckets, MIN(at) firstAt, MAX(at) latestAt FROM option_chain_snapshots').get()
+  const latest=db.prepare('SELECT symbol, at, expiration FROM option_chain_snapshots ORDER BY at DESC LIMIT 1').get()||{}
+  const queryable=latest.symbol&&latest.at?db.prepare('SELECT COUNT(*) count FROM option_chain_snapshots WHERE symbol = ? AND substr(at,1,10) = substr(?,1,10)').get(latest.symbol,latest.at)?.count||0:0
+  db.close()
+  let edgeRows=0,edgeLatest=null,edgeFile=process.env.EDGE_OPTIONS_SPREAD||'/edge-data/options-spread.json'
+  try{
+   const rows=JSON.parse(readFileSync(edgeFile,'utf8'))
+   if(Array.isArray(rows)){
+    edgeRows=rows.length
+    edgeLatest=rows.map(row=>row?.at).filter(Boolean).sort().at(-1)||null
+   }
+  }catch(error){}
+  const marketMs=conservativeMarketMsSince(summary.latestAt,new Date())
+  const stale=marketMs>90*60e3
+  const enough=summary.snapshots>0&&summary.symbols>=3&&summary.hourlyBuckets>=3&&queryable>0&&edgeRows>0
+  const pass=enough&&!stale
+  const generatedAt=edgeLatest&&String(edgeLatest)>String(summary.latestAt||'')?edgeLatest:summary.latestAt||null
+  return {
+   id:'M3.4',file,schema:'m34-chain-timeseries/v1',generatedAt,
+   pass,passed:[summary.snapshots>0,summary.symbols>=3,summary.hourlyBuckets>=3,queryable>0,edgeRows>0,!stale].filter(Boolean).length,total:6,
+   status:pass?'passing':'failing',
+   highlights:[
+    `${summary.snapshots||0} snapshots · ${summary.symbols||0} symbols · ${summary.hourlyBuckets||0} hourly buckets`,
+    `latest chain ${summary.latestAt||'missing'}${latest.expiration?` · ${latest.symbol} ${latest.expiration}`:''}`,
+    `queryable ${latest.symbol||'symbol'}/date rows ${queryable}`,
+    `Edge Lab options feed ${edgeRows} rows${edgeLatest?` · latest ${edgeLatest}`:''}`,
+    stale?'capture stale: conservative regular-hours window elapsed':'no conservative regular-hours staleness detected',
+    'read-only SQLite/projection evidence · not broker authority'
+   ].slice(0,6),
+   noteCount:0,limitationCount:stale?1:0
+  }
+ }catch(error){
+  return {id:'M3.4',file,schema:'m34-chain-timeseries/v1',generatedAt:null,status:'unreadable',highlights:['artifact unreadable'],noteCount:0,limitationCount:0}
+ }
+}
 function documentedProofRows(){
  const rows=[]
+ const chainProof=chainTimeseriesProofRow()
+ if(chainProof)rows.push(chainProof)
  if(existsSync('docs/grader-eval.json')){
   try{
    const data=read('docs/grader-eval.json')
