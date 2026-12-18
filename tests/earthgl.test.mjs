@@ -32,4 +32,10 @@ test('webgl globe prepacks coastlines as rotation-independent segment vertices',
  assert.ok(Math.abs(lines.coast[0]-0.33682408883346515)<1e-6)
  assert.ok(Math.abs(lines.coast[1]-0.17364817766693033)<1e-6)
  assert.ok(Math.abs(lines.coast[2]-0.9254165783983234)<1e-6)
+ const denseRing=Array.from({length:300},(_,index)=>[(index%360)-180,10+Math.sin(index/24)*8])
+ const denseBorders=[{geometry:{type:'Polygon',coordinates:[denseRing]}}]
+ const denseHigh=buildGlobeLineCoordinates({borders:denseBorders})
+ const denseLow=buildGlobeLineCoordinates({borders:denseBorders,detail:'low'})
+ assert.ok(denseLow.coast.length<denseHigh.coast.length)
+ assert.ok(denseLow.coast.length%12===0)
 })

@@ -46,8 +46,8 @@ function appendCoordinatePolyline(target,points){
  for(let index=1;index<points.length;index++)appendCoordinateSegment(target,points[index-1],points[index])
 }
 
-function appendCoordinateRing(target,ring){
- const stride=ring.length>900?12:ring.length>240?6:4
+function appendCoordinateRing(target,ring,detail='high'){
+ const stride=detail==='low'?ring.length>900?96:ring.length>240?48:32:ring.length>900?12:ring.length>240?6:4
  const sampled=[]
  for(let index=0;index<ring.length;index+=stride)sampled.push([ring[index][1],ring[index][0]])
  if(ring.length&&sampled[sampled.length-1]!==ring[ring.length-1])sampled.push([ring[ring.length-1][1],ring[ring.length-1][0]])
@@ -105,7 +105,7 @@ function buildLandTexture(gl,borders){
  return texture
 }
 
-export function buildGlobeLineCoordinates({borders=[]}={}){
+export function buildGlobeLineCoordinates({borders=[],detail='high'}={}){
  const grid=[]
  for(let lat=-60;lat<=60;lat+=30)appendCoordinatePolyline(grid,Array.from({length:73},(_,i)=>[lat,i*5]))
  for(let lon=-180;lon<180;lon+=30)appendCoordinatePolyline(grid,Array.from({length:37},(_,i)=>[-90+i*5,lon]))
@@ -113,7 +113,7 @@ export function buildGlobeLineCoordinates({borders=[]}={}){
  for(const feature of borders){
   const geometry=feature?.geometry||{}
   const polygons=geometry.type==='Polygon'?[geometry.coordinates]:geometry.type==='MultiPolygon'?geometry.coordinates:[]
-  for(const polygon of polygons)for(const ring of polygon||[])appendCoordinateRing(coast,ring)
+  for(const polygon of polygons)for(const ring of polygon||[])appendCoordinateRing(coast,ring,detail)
  }
  return {grid:new Float32Array(grid),coast:new Float32Array(coast)}
 }
@@ -311,9 +311,11 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  const sphereBuffer=gl.createBuffer()
  gl.bindBuffer(gl.ARRAY_BUFFER,sphereBuffer)
  gl.bufferData(gl.ARRAY_BUFFER,FULLSCREEN_TRIANGLE,gl.STATIC_DRAW)
- const lineBuffers={grid:gl.createBuffer(),coast:gl.createBuffer()}
- const lineCoordinates=buildGlobeLineCoordinates({borders})
- for(const key of ['grid','coast']){
+ const lineBuffers={grid:gl.createBuffer(),coast:gl.createBuffer(),coastLow:gl.createBuffer()}
+ const highLineCoordinates=buildGlobeLineCoordinates({borders})
+ const lowLineCoordinates=buildGlobeLineCoordinates({borders,detail:'low'})
+ const lineCoordinates={grid:highLineCoordinates.grid,coast:highLineCoordinates.coast,coastLow:lowLineCoordinates.coast}
+ for(const key of ['grid','coast','coastLow']){
   gl.bindBuffer(gl.ARRAY_BUFFER,lineBuffers[key])
   gl.bufferData(gl.ARRAY_BUFFER,lineCoordinates[key],gl.STATIC_DRAW)
  }
@@ -356,7 +358,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   if(hud)hud.textContent=`${rendered.length.toLocaleString()} VISIBLE / ${entities.length.toLocaleString()} SIGNED · WEBGL`
  }
  function ensureSphereTarget(){
-  const scale=.35
+  const scale=drag?.20:.42
   const width=Math.max(1,Math.round(canvas.width*scale)),height=Math.max(1,Math.round(canvas.height*scale))
   if(width===sphereTarget.width&&height===sphereTarget.height)return sphereTarget.complete
   sphereTarget.width=width;sphereTarget.height=height
@@ -462,10 +464,10 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
    }
    rotation=ambientRotation+userRotation
   }else rotation=userRotation
-  const key=[Math.round(rotation*10000),Math.round(tilt*10000),entities.length,w,h].join(':')
+  const key=[Math.round(rotation*10000),Math.round(tilt*10000),entities.length,w,h,drag?1:0].join(':')
   if(key===lineKey)return
   renderCount++
-  if(renderCount===1||renderCount%6===0)updateHits()
+  if(!drag&&(renderCount===1||renderCount%6===0))updateHits()
   lineKey=key
   gl.clearColor(0.008,0.028,0.05,1)
   gl.clear(gl.COLOR_BUFFER_BIT)
@@ -473,7 +475,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
   drawLines('grid',[0.20,0.62,0.90,0.075])
-  drawLines('coast',[0.54,0.92,1.0,0.52])
+  drawLines(drag?'coastLow':'coast',[0.54,0.92,1.0,0.52])
   drawEntities()
  }
  function requestRender(){
@@ -556,7 +558,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   canvas.removeEventListener('pointerup',onUp)
   canvas.removeEventListener('pointerleave',onLeave)
   canvas.removeEventListener('click',onClick)
-  for(const buffer of [sphereBuffer,lineBuffers.grid,lineBuffers.coast,entityBuffer])gl.deleteBuffer(buffer)
+  for(const buffer of [sphereBuffer,lineBuffers.grid,lineBuffers.coast,lineBuffers.coastLow,entityBuffer])gl.deleteBuffer(buffer)
   gl.deleteTexture(landTexture)
   gl.deleteTexture(sphereTarget.texture)
   gl.deleteFramebuffer(sphereTarget.framebuffer)
