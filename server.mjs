@@ -943,6 +943,30 @@ function nebulaData(){
   return report
  }finally{db.close()}
 }
+function fileFingerprint(file){
+ try{
+  const stat=statSync(file)
+  return `${stat.dev}:${stat.ino}:${stat.mtimeMs}:${stat.size}`
+ }catch{return 'missing'}
+}
+
+const nebulaResponseCache={key:null,payload:null,etag:null}
+function nebulaPayload(){
+ const key=[
+  fileFingerprint(process.env.KALSHI_MAKER_DATA||'/mooney-recorder/kalshi-maker.json'),
+  fileFingerprint(process.env.MOONEY_RECORDER_ACCEPTANCE||'/mooney-recorder/m31-acceptance.json'),
+  fileFingerprint('runtime/ledger.sqlite'),
+  fileFingerprint('runtime/corpus/entries.jsonl')
+ ].join('|')
+ if(nebulaResponseCache.key===key)return nebulaResponseCache
+ const payload=JSON.stringify(nebulaData())
+ const etag=`"${createHash('sha256').update(payload).digest('hex')}"`
+ nebulaResponseCache.key=key
+ nebulaResponseCache.payload=payload
+ nebulaResponseCache.etag=etag
+ return nebulaResponseCache
+}
+
 function readSasDeskSnapshot(){
  try{
   const file=process.env.SAS_DESK_LATEST||['/sas-desk-output/intelligence/latest.md','/sas-intelligence/latest.md','../sas-geo-intelligence/trading-desk/intelligence/latest.md'].find(candidate=>existsSync(candidate))
@@ -1405,7 +1429,11 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/coach')return res.end(JSON.stringify(coachInfo))
     if(req.method==='GET'&&path==='/atlas-alerts')return res.end(JSON.stringify({...atlasAlertsReport('runtime/atlas-alerts'),ingest:atlasAlertInfo}))
     if(req.method==='GET'&&path==='/atlas-alerts-cockpit')return res.end(JSON.stringify({...atlasAlertsReport('runtime/atlas-alerts'),ingest:atlasAlertInfo,delivery:atlasDeliveryStatus()}))
-    if(req.method==='GET'&&path==='/nebula')return res.end(JSON.stringify(nebulaData()))
+    if(req.method==='GET'&&path==='/nebula'){
+      const {payload,etag}=nebulaPayload()
+      if(req.headers['if-none-match']===etag)return res.writeHead(304,{etag}).end()
+      return res.writeHead(200,{etag}).end(payload)
+    }
     if(req.method==='GET'&&path==='/engines'){const allocation=allocationReport();return res.end(JSON.stringify({engines:enginesData(allocation.rows),allocation,evidence:edgeEvidence(),generatedAt:new Date().toISOString()}))}
     if(req.method==='GET'&&path==='/plan-status')return res.end(JSON.stringify(missionStatusWithLiveEvidence()))
     if(req.method==='GET'&&path==='/quota')return res.end(JSON.stringify({quota:quotaSnapshot(),policy:'automatic pulse/sweep heartbeats only Mon–Fri 09:00–16:15 ET; daily unit cap with 70% alert; manual operator runs remain available within cap'}))

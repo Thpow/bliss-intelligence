@@ -313,3 +313,8 @@ test('compose runtime polls mindstream fast enough for sub-two-minute evidence',
  const compose=read('infra/docker-compose.yml')
  assert.match(compose,/MINDSTREAM_INGEST_MS: \$\{MINDSTREAM_INGEST_MS:-30000\}/)
 })
+
+test('nebula responses are cached and revalidated without changing evidence semantics',()=>{
+ const server=readFileSync('server.mjs','utf8')
+ for(const needle of ['nebulaResponseCache','fileFingerprint','runtime/corpus/entries.jsonl',"req.headers['if-none-match']===etag",'writeHead(304,{etag})'])assert.ok(server.includes(needle),needle)
+})
