@@ -366,6 +366,17 @@ function kalshiEvaluation({decisions,config},rows,options={}){
  return {...metrics,diagnostics:{...kalshiDiagnostics(diagnosticRows),...fillDiagnostics}}
 }
 
+const kalshiRowTimeCache=new WeakMap()
+function kalshiRowTimeSeconds(row){
+ if(!row||typeof row!=='object')return Date.parse(row?.at||'')/1000
+ let cached=kalshiRowTimeCache.get(row)
+ if(cached===undefined){
+  cached=Date.parse(row?.at||'')/1000
+  kalshiRowTimeCache.set(row,cached)
+ }
+ return cached
+}
+
 function kalshiPositionTracker(config){
  const maxPositions=Math.max(1,Math.floor(Number(config.maxOpenPositionsPerMarket)||1))
  const active=new Map()
@@ -376,14 +387,14 @@ function kalshiPositionTracker(config){
   blocked(row){
    const ticker=row?.ticker
    if(!ticker)return false
-   const at=Date.parse(row?.at||'')/1000
+   const at=kalshiRowTimeSeconds(row)
    expire(at)
    return (active.get(ticker)?1:0)>=maxPositions
   },
   enter(row){
    const ticker=row?.ticker
    if(!ticker)return
-   const at=Date.parse(row?.at||'')/1000
+   const at=kalshiRowTimeSeconds(row)
    const seconds=num(row?.secondsToClose)
    active.set(ticker,Number.isFinite(at)&&Number.isFinite(seconds)?at+Math.max(0,seconds):Infinity)
   }

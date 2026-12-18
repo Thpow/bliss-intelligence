@@ -319,3 +319,10 @@ test('nebula responses are cached and revalidated without changing evidence sema
  const server=readFileSync('server.mjs','utf8')
  for(const needle of ['nebulaResponseCache','fileFingerprint','runtime/corpus/entries.jsonl',"req.headers['if-none-match']===etag",'writeHead(304,{etag})','readJsonFileCached'])assert.ok(server.includes(needle),needle)
 })
+
+test('continuous edge evidence scans run outside the blocking server event loop',()=>{
+ const server=readFileSync('server.mjs','utf8')
+ const worker=readFileSync('edge-lab/scan-worker.mjs','utf8')
+ for(const needle of ['edge-lab/scan-worker.mjs','execFile(process.execPath','already-running','EDGE_SCAN_FORCE'])assert.ok(server.includes(needle),needle)
+ for(const needle of ['scanEdgeEvidence','resolveEdgeLabDataDir','runtime/edge-runner.json'])assert.ok(worker.includes(needle),needle)
+})

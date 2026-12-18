@@ -175,7 +175,7 @@ function rowsForFingerprint(rows){
  return rows.map((row,index)=>({row,index})).sort((left,right)=>times[left.index]-times[right.index]).map(item=>item.row)
 }
 
-function inputFingerprintFor(adapterInputs,trainFraction){
+function inputFingerprintFor(adapterInputs,trainFraction,datasetHashes={}){
  return fingerprint({
   harness:'edge-lab-causal-v1',
   trainFraction,
@@ -189,13 +189,13 @@ function inputFingerprintFor(adapterInputs,trainFraction){
    evaluate:String(adapter.evaluate),
    decisions:String(adapter.decisions),
    incumbent:adapter.incumbent?{id:adapter.incumbent.id||null,genome:adapter.incumbent.genome||{},hypothesis:adapter.incumbent.hypothesis||null,evaluate:String(adapter.incumbent.evaluate),decisions:String(adapter.incumbent.decisions)}:null,
-   rows:rowsForFingerprint(data)
+   rows:datasetHashes[adapter.id]?{sourceHash:datasetHashes[adapter.id]}:rowsForFingerprint(data)
   }))
  })
 }
 
 function freezeDeep(value,seen=new Set()){
- if(!value||typeof value!=='object'||seen.has(value))return value
+ if(!value||typeof value!=='object'||seen.has(value)||Object.isFrozen(value))return value
  seen.add(value)
  for(const child of Object.values(value))freezeDeep(child,seen)
  return Object.freeze(value)
@@ -216,8 +216,36 @@ function mutateFutureValue(value,key){
  return value
 }
 
+function mutateFutureValueLazy(value,key,cache){
+ if(key==='at')return value
+ if(Array.isArray(value)||(value&&typeof value==='object')){
+  if(cache.has(value))return cache.get(value)
+  const shallowTarget=Array.isArray(value)?[...value]:{...value}
+  const proxy=new Proxy(shallowTarget,{
+   get(target,property){
+    const child=target[property]
+    if(property==='at'||(Array.isArray(target)&&property==='length')||typeof property==='symbol'||typeof child==='function')return child
+    return mutateFutureValueLazy(child,property,cache)
+   },
+   set(){
+    throw TypeError('lookahead audit probe inputs are immutable')
+   },
+   defineProperty(){
+    throw TypeError('lookahead audit probe inputs are immutable')
+   },
+   deleteProperty(){
+    throw TypeError('lookahead audit probe inputs are immutable')
+   }
+  })
+  cache.set(value,proxy)
+  return proxy
+ }
+ return mutateFutureValue(value,key)
+}
+
 function mutateFutureRows(rows,index){
- return rows.map((row,rowIndex)=>rowIndex<=index?row:mutateFutureValue(row))
+ const cache=new WeakMap()
+ return rows.map((row,rowIndex)=>rowIndex<=index?row:mutateFutureValueLazy(row,null,cache))
 }
 
 function normalizeDecisionLog(adapter,rows,decisions,tradesFrom=0){
@@ -254,7 +282,7 @@ export function auditNoLookahead(adapter,rows,options={}){
   const expected=decisionSnapshot(baseline,index)
   const probeInputs=[
    ['truncation',freezeDeep(rows.slice(0,index+1))],
-   ['future-mutation',freezeDeep(mutateFutureRows(rows,index))]
+   ['future-mutation',mutateFutureRows(rows,index)]
   ]
   for(const [kind,probeRows] of probeInputs){
    let probed
@@ -314,7 +342,7 @@ export function writeEdgeLabVerdictNote({file,runId,entries,inputFingerprint}){
  return updateLivingNoteFile(file,dedupeRunEntries(entries,runId))
 }
 
-export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vaultDir='vault',at=new Date().toISOString(),trainFraction=.7,runId=`${at.replace(/[:.]/g,'-')}`}={}){
+export function runEdgeLab({strategies,datasets,datasetHashes={},corpusDir='runtime/corpus',vaultDir='vault',at=new Date().toISOString(),trainFraction=.7,runId=`${at.replace(/[:.]/g,'-')}`}={}){
  if(!Array.isArray(strategies)||!strategies.length)throw Error('edge lab requires at least one strategy adapter')
  const adapterInputs=strategies.map(adapter=>{
   if(!adapter||typeof adapter.id!=='string'||typeof adapter.evaluate!=='function'||typeof adapter.decisions!=='function')throw Error('strategy adapter requires id, evaluate(rows), and causal decisions(rows)')
@@ -323,7 +351,7 @@ export function runEdgeLab({strategies,datasets,corpusDir='runtime/corpus',vault
   if(!Array.isArray(data))throw Error(`missing dataset for ${adapter.id}`)
   return {adapter,data}
  })
- const inputFingerprint=inputFingerprintFor(adapterInputs,trainFraction)
+ const inputFingerprint=inputFingerprintFor(adapterInputs,trainFraction,datasetHashes)
  const file=join(vaultDir,noteFileName(runId))
  const prior=readRunManifest(corpusDir).runs.find(run=>run.runId===runId&&run.inputFingerprint===inputFingerprint)
  if(prior?.entryIds?.length&&Array.isArray(prior.results)&&prior.results.length===adapterInputs.length){

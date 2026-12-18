@@ -4,7 +4,7 @@ import {dirname,join} from 'node:path'
 import {outcomeMaturityForResult,runEdgeLab} from './harness.mjs'
 import {defaultEdgeAdapters} from './strategies.mjs'
 import {edgeDatasetQuality} from './data-quality.mjs'
-import {readJsonFileCached} from './json-file-cache.mjs'
+import {readJsonFileCachedMetadata} from './json-file-cache.mjs'
 
 const methodologyHash=createHash('sha256')
  .update(readFileSync(new URL('./strategies.mjs',import.meta.url)))
@@ -31,9 +31,6 @@ export function edgeDatasetFile(meta,dataDir='/edge-data'){
  return existsSync(meta.recorderFile)?meta.recorderFile:primary
 }
 
-function hashRows(rows){
- return createHash('sha256').update(JSON.stringify(rows)).digest('hex')
-}
 function readJson(file,fallback){
  try{return existsSync(file)?JSON.parse(readFileSync(file,'utf8')):fallback}catch{return fallback}
 }
@@ -185,15 +182,17 @@ export function scanEdgeEvidence({dataDir='/edge-data',corpusDir='runtime/corpus
  for(const meta of EDGE_DATASET_META){
   const file=edgeDatasetFile(meta,dataDir)
   let rows=[]
+  let hash=null
   try{
    if(!existsSync(file))throw Error('dataset file unavailable')
-   rows=readJsonFileCached(file)
+   const cached=readJsonFileCachedMetadata(file)
+   rows=cached.value
+   hash=cached.sourceHash
    if(!Array.isArray(rows)||rows.length<2)throw Error('dataset has fewer than two truthful rows')
   }catch(error){
    result.missing.push({id:meta.id,error:error.message})
    continue
   }
-  const hash=hashRows(rows)
   const dataQuality=edgeDatasetQuality(rows,{adapterId:meta.id})
   const prior=state.datasets?.[meta.id]||{}
   if(!force&&prior.hash===hash&&prior.harnessVersion===EDGE_HARNESS_VERSION){
@@ -205,7 +204,7 @@ export function scanEdgeEvidence({dataDir='/edge-data',corpusDir='runtime/corpus
   try{
    const adapter=adapters.get(meta.id)
    const runId=`continuous-${meta.id}-${at.replace(/[:.]/g,'-')}`
-   const edge=runEdgeLab({strategies:[adapter],datasets:{[meta.id]:rows},corpusDir,vaultDir,at,runId,trainFraction:.7})
+   const edge=runEdgeLab({strategies:[adapter],datasets:{[meta.id]:rows},datasetHashes:{[meta.id]:hash},corpusDir,vaultDir,at,runId,trainFraction:.7})
    const verdict=edge.results[0]
    const outcomeMaturity=outcomeMaturityForResult(verdict)
    state.datasets[meta.id]={hash,harnessVersion:EDGE_HARNESS_VERSION,...window(rows),dataQuality,dataQualityAt:at,...qualityHistoryState(prior,{at,hash,rows,dataQuality}),...(outcomeMaturity?{outcomeMaturity}:{}),lastRunAt:at,runId,verdict:verdict.verdict,outOfSampleTrades:verdict.outOfSampleMetrics.trades}
