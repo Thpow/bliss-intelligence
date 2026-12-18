@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto'
-import {appendFileSync,existsSync,mkdirSync,readdirSync,readFileSync,statSync} from 'node:fs'
+import {appendFileSync,closeSync,existsSync,fstatSync,mkdirSync,openSync,readdirSync,readFileSync,readSync,statSync} from 'node:fs'
 import {join} from 'node:path'
 import {loadValidators,validateContract,writeContractRecord} from './contracts/index.mjs'
 import {fetchMarketIntelligence} from './wwv-service.mjs'
@@ -100,6 +100,35 @@ export function readSignalEvents(dir){
  return readFileSync(file,'utf8').split('\n').filter(Boolean).map(line=>{
   try{return JSON.parse(line)}catch{return null}
  }).filter(Boolean)
+}
+export function readSignalEventsTail(dir,maxLines=500){
+ const file=join(dir,'Signal.jsonl')
+ if(!existsSync(file))return []
+ const fd=openSync(file,'r')
+ try{
+  let position=fstatSync(fd).size
+  let tail=Buffer.alloc(0)
+  let newlineCount=0
+  const chunkSize=65536
+  while(position>0){
+   const readStart=Math.max(0,position-chunkSize)
+   const length=position-readStart
+   const chunk=Buffer.alloc(length)
+   readSync(fd,chunk,0,length,readStart)
+   let cut=-1
+   for(let index=length-1;index>=0;index--){
+    if(chunk[index]!==10)continue
+    newlineCount++
+    if(newlineCount>maxLines){cut=index+1;break}
+   }
+   tail=Buffer.concat([cut>=0?chunk.subarray(cut):chunk,tail])
+   if(cut>=0)break
+   position=readStart
+  }
+  return tail.toString('utf8').split('\n').filter(Boolean).map(line=>{
+   try{return JSON.parse(line)}catch{return null}
+  }).filter(Boolean)
+ }finally{closeSync(fd)}
 }
 export function readSignalFirstSeenIndex(dir){
  const file=join(dir,'Signal.first-seen.jsonl')

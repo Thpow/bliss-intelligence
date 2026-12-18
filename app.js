@@ -670,7 +670,7 @@ function mindstreamView(){
  const actionRows=(ingest.sources||[]).filter(source=>source.nextAction&&!['none','await-first-ingest'].includes(source.nextAction.kind)).map(source=>`<span class="sourceaction" title="${esc(source.nextAction.kind)}">${esc(source.name)}: ${esc(source.nextAction.summary)}</span>`).join('')
  const ingestSummary=`${ingest.sourcesFlowing||0}/${(ingest.sources||[]).length||0} flowing · M2.9 ${ingest.acceptance?.atLeastFourSources&&ingest.acceptance?.latencyUnder2Min?'green':'open'}${actionRows?' · diagnostics available':''}`
  const ingestPanel=`<details class="ingestdetails"><summary><span>INGEST TELEMETRY</span><b>${esc(ingestSummary)}</b><small>${ingestEvidenceLabel}</small></summary><div class="ingeststatus"><div><b>${ingest.sourcesFlowing||0}/${(ingest.sources||[]).length||0}</b> sources flowing</div><div class="sourcepills">${sourceRows}</div>${actionRows?`<div class="sourceactions">${actionRows}</div>`:''}<small>${ingest.totals?`added ${ingest.totals.added||0} · deduped ${ingest.totals.deduped||0} · quarantined ${ingest.totals.quarantined||0}`:'awaiting first ingest cycle'} · M2.9 ${ingest.acceptance?.atLeastFourSources?'source-count green':'source-count open'} · ${ingest.acceptance?.latencyUnder2Min?'first-seen latency green':'first-seen latency open'}${latencyProof?` · latency proof ${latencyProof.measuredThisCycle} now/${latencyProof.firstSeenCarryover} carryover/${latencyProof.unknownProvenance} unknown`:''}${productionEvidence?` · production ${productionEvidence.fresh} fresh/${productionEvidence.validityCarryover} carryover/${productionEvidence.unknown||0} unknown`:''}${semanticProduction?` · semantic ${semanticProduction.novel} novel/${semanticProduction.carryover} carryover/${semanticProduction.notApplicable} n/a`:''}${productionEvidence?` · fresh-production ${freshProductionGreen?'green':'open'} ${ingest.acceptance?.freshProductionSources||0}/4`:''} · ${ingestEvidenceLabel}${ingest.error?` · ${esc(ingest.error)}`:''}</small></div></details>`
- return `<article class="mindstreamview"><div class="row"><h2>Mindstream</h2><small>RADIAL LIVE EVENTS · ${report.events.length||0} CARDS</small></div>
+ return `<article class="mindstreamview"><div class="row"><h2>Mindstream</h2><small>RADIAL LIVE EVENTS · ${report.events.length||0} CARDS · ${new Set((report.events||[]).map(event=>event.provider)).size||0} SOURCES</small></div>
  ${ingestPanel}<div class="streamgrid"><section class="streamringpanel"><canvas id="mindstreamring" aria-label="Radial live event field"></canvas><small id="streamprobe">Hover or tap a node to inspect the linked card.</small><div class="streamcounts">${Object.entries(report.counts).map(([key,count])=>`<span><i class="${key}"></i>${esc(key.toUpperCase())} ${count}</span>`).join('')}</div></section>
  <section class="streamcards" data-preserve-scroll="mindstream-cards">${cards||'<div class="streamempty"><b>AWAITING FIRST LIVE EVENT</b><span>No pulse or outlet event has arrived; the empty ring is truthful, not missing telemetry.</span><div><i>SIGNAL</i><i>CONTRACT</i><i>GRADE</i><i>DECISION</i><i>TRACE</i></div></div>'}</section></div></article>`
 }
@@ -753,11 +753,12 @@ function paintMindstream(canvas){
    c.fillStyle=c.shadowColor=color;c.shadowBlur=14
    c.beginPath();c.arc(event.x,event.y,event.decision==='in-flight'?6:4.5,0,Math.PI*2);c.fill();c.shadowBlur=0
    const labelSide=Math.cos(event.angle)<0?-1:1
-   const labelX=event.x+labelSide*8,labelWidth=28,left=labelSide<0?labelX-labelWidth:labelX
+   const eventLabel=String(event.symbol||event.provider||'signal').toUpperCase().slice(0,8)
+   const labelX=event.x+labelSide*8,labelWidth=Math.max(28,c.measureText(eventLabel).width+4),left=labelSide<0?labelX-labelWidth:labelX
    const labelBox={left,right:left+labelWidth,top:event.y-8,bottom:event.y+5}
    if(!labelBoxes.some(box=>labelBox.left<box.right&&labelBox.right>box.left&&labelBox.top<box.bottom&&labelBox.bottom>box.top)){
     labelBoxes.push(labelBox)
-    c.fillStyle='#d8edf3';c.textAlign=labelSide<0?'right':'left';c.fillText(event.grade?`G${event.grade.score}`:'G—',labelX,event.y+3);c.textAlign='left'
+    c.fillStyle='#d8edf3';c.textAlign=labelSide<0?'right':'left';c.fillText(eventLabel,labelX,event.y+3);c.textAlign='left'
    }
   }
   const hover=positioned.find(event=>event.id===hoverId)

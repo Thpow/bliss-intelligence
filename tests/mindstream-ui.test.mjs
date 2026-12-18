@@ -15,7 +15,7 @@ test('mindstream ring uses curved animated evidence filaments',()=>{
  for(const needle of ['quadraticCurveTo(qx,qy,event.x,event.y)','const u=(now/2200+index*.173)%1','shadowBlur=10'])assert.ok(app.includes(needle),needle)
 })
 
-test('mindstream grade labels face outward and skip collisions',()=>{
+test('mindstream symbol labels face outward and skip collisions',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
- for(const needle of ['const labelSide=Math.cos(event.angle)<0?-1:1','event.x+labelSide*8',"c.textAlign=labelSide<0?'right':'left'",'labelBoxes.some(box=>labelBox.left<box.right'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['const labelSide=Math.cos(event.angle)<0?-1:1','event.x+labelSide*8','const eventLabel=String(event.symbol||event.provider||','c.fillText(eventLabel,labelX,event.y+3)',"c.textAlign=labelSide<0?'right':'left'",'labelBoxes.some(box=>labelBox.left<box.right'])assert.ok(app.includes(needle),needle)
 })
