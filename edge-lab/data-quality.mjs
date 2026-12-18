@@ -34,6 +34,8 @@ const COVERAGE={
  }
 }
 
+COVERAGE['kalshi-maker-band']=COVERAGE['kalshi-maker']
+
 function median(values){
  if(!values.length)return null
  const sorted=[...values].sort((left,right)=>left-right)

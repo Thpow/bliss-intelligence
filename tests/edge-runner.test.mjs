@@ -20,7 +20,7 @@ test('continuous edge scan seals changed datasets once and skips unchanged hashe
   const first=scanEdgeEvidence(options)
   assert.equal(first.ran.length,1)
   assert.equal(first.ran[0].id,'spy-rules')
-  assert.equal(first.missing.length,3)
+  assert.equal(first.missing.length,4)
   const firstState=JSON.parse(readFileSync(join(dir,'runner.json'),'utf8'))
   assert.equal(firstState.datasets['spy-rules'].dataQualityTrend.entries,1)
   assert.equal(firstState.datasets['spy-rules'].dataQualityTrend.deltaFromPrevious,null)
