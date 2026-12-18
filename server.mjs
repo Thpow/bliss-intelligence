@@ -860,6 +860,30 @@ function strataData(){
   return report
  }finally{db.close()}
 }
+function latestEdgeLabVerdict(adapterId){
+ const entry=(edgeEvidence().verdicts||[]).find(row=>String(row.body||'').includes(`adapter ${adapterId};`))
+ if(!entry)return null
+ const body=String(entry.body||'')
+ const metrics=body.match(/OOS trades ([\d.]+), net (-?[\d.]+), expectancy (-?[\d.]+), drawdown ([\d.]+)/)
+ const stressText=body.match(/; stress (.+?)(?:; incumbent|; evidence gate|; window)/)?.[1]||''
+ const insufficient=body.match(/evidence gate insufficient \(([^)]+)\)/)?.[1]||''
+ const satisfied=body.match(/evidence gate satisfied \((\d+) trades across (\d+) UTC days\)/)
+ const tradeMinimum=insufficient.match(/out-of-sample trades (\d+) below minimum (\d+)/)
+ const dayMinimum=insufficient.match(/out-of-sample independent UTC days (\d+) below minimum (\d+)/)
+ return {
+  id:entry.id,at:entry.at,
+  verdict:body.match(/verdict: ([^;]+)/)?.[1]||'unparsed',
+  oosTrades:metrics?Number(metrics[1]):null,
+  oosNet:metrics?Number(metrics[2]):null,
+  expectancy:metrics?Number(metrics[3]):null,
+  drawdown:metrics?Number(metrics[4]):null,
+  stressRuined:(stressText.match(/ruined/g)||[]).length,
+  stressCount:(stressText.match(/net /g)||[]).length,
+  beatsIncumbent:body.match(/beats incumbent (true|false)/)?.[1]||null,
+  evidenceGate:satisfied?{status:'satisfied',trades:Number(satisfied[1]),days:Number(satisfied[2])}:insufficient?{status:'insufficient',trades:tradeMinimum?Number(tradeMinimum[1]):null,minTrades:tradeMinimum?Number(tradeMinimum[2]):null,days:dayMinimum?Number(dayMinimum[1]):null,minDays:dayMinimum?Number(dayMinimum[2]):null,reasons:insufficient}:{status:'unparsed'}
+ }
+}
+
 function nebulaData(){
  const db=openLedger('runtime/ledger.sqlite')
  try{
@@ -868,6 +892,7 @@ function nebulaData(){
   const research=readJsonIfExists(process.env.KALSHI_MAKER_DATA||'/mooney-recorder/kalshi-maker.json')
   const report=nebulaReport({orders,cashflows,research:Array.isArray(research)?research:[]})
   report.captureGate=recorderCaptureGate(readJsonIfExists(process.env.MOONEY_RECORDER_ACCEPTANCE||'/mooney-recorder/m31-acceptance.json'))
+  report.edgeVerdict=latestEdgeLabVerdict('kalshi-maker')
   return report
  }finally{db.close()}
 }
