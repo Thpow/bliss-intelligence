@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import os,pathlib; home=pathlib.Path.home(); print('pgpassfile', (home/'.pgpass').exists(), 'appdata', (pathlib.Path(os.environ.get('APPDATA',''))/'postgresql'/'pgpass.conf').exists())"]}}
