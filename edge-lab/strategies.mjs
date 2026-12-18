@@ -162,6 +162,23 @@ function kalshiDiagnostics(diagnosticRows,uniqueKeyPrefix='row'){
  base.depthP10Contracts=percentile(depthValues,.1)
  base.depthMedianContracts=percentile(depthValues,.5)
  base.depthMeanContracts=depthValues.length?depthValues.reduce((sum,value)=>sum+value,0)/depthValues.length:0
+ const coverageRows=diagnosticRows.filter(row=>Number.isFinite(row.tapeCoverageUpper))
+ base.tapeCoverageMeasuredTrades=coverageRows.length
+ base.tapeCoverageLowerMedian=percentile(coverageRows.map(row=>row.tapeCoverageLower),.5)
+ base.tapeCoverageUpperMedian=percentile(coverageRows.map(row=>row.tapeCoverageUpper),.5)
+ base.tapeCoverageUpperGte1Trades=coverageRows.filter(row=>row.tapeCoverageUpper>=1).length
+ const orderedCoverage=coverageRows.slice().sort((a,b)=>a.tapeCoverageUpper-b.tapeCoverageUpper)
+ const coverageTerciles=[0,1,2].map(index=>{
+  const start=Math.floor(index*orderedCoverage.length/3)
+  const end=Math.floor((index+1)*orderedCoverage.length/3)
+  return orderedCoverage.slice(start,end)
+ })
+ for(const [index,label] of [[0,'Low'],[1,'Middle'],[2,'High']]){
+  const rows=coverageTerciles[index]
+  base[`tapeCoverage${label}Trades`]=rows.length
+  base[`tapeCoverage${label}NetPnl`]=rows.reduce((sum,row)=>sum+row.pnl,0)
+  base[`tapeCoverage${label}WinRate`]=rows.length?rows.reduce((sum,row)=>sum+row.win,0)/rows.length:0
+ }
  for(const horizon of [30,60,120]){
   const label=`postEntry${horizon}`
   const deltas=[]
@@ -258,7 +275,14 @@ function kalshiEvaluation({decisions,config},rows,options={}){
   const fee=kalshiExecutionFeeDollars(config,fillPrice,stress)
   const pnl=payout-cost-fee
   trades.push({at:row?.at,pnl})
-  diagnosticRows.push({at:row?.at,ticker:row?.ticker||`row-${decision.index}`,symbol:row?.symbol,secondsToClose:num(row?.secondsToClose),volatilityPerSecond:num(row?.volatilityPerSecond),capitalAtRisk:cost+fee,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,visibleDepthContracts:num(decision.side==='no'?row?.bestNoBidQuantity:row?.bestYesBidQuantity),modeledContracts:num(config.contracts),entryMarks:row.postEntryMarks?.[decision.side],win:outcome?1:0,pnl})
+  const fillPrefix=decision.side==='no'?'noFill':'yesFill'
+  const visibleDepthContracts=num(decision.side==='no'?row?.bestNoBidQuantity:row?.bestYesBidQuantity)
+  const fillQuantityAtBidObserved=num(row?.[`${fillPrefix}QuantityAtBidObserved`])
+  const fillThroughTradeQuantity=num(row?.[`${fillPrefix}ThroughTradeQuantity`])
+  const coverageDenominator=Number.isFinite(visibleDepthContracts)&&Number.isFinite(num(config.contracts))?visibleDepthContracts+num(config.contracts):null
+  const tapeCoverageLower=Number.isFinite(fillQuantityAtBidObserved)&&coverageDenominator>0?fillQuantityAtBidObserved/coverageDenominator:null
+  const tapeCoverageUpper=Number.isFinite(fillQuantityAtBidObserved)&&Number.isFinite(fillThroughTradeQuantity)&&coverageDenominator>0?(fillQuantityAtBidObserved+fillThroughTradeQuantity)/coverageDenominator:null
+  diagnosticRows.push({at:row?.at,ticker:row?.ticker||`row-${decision.index}`,symbol:row?.symbol,secondsToClose:num(row?.secondsToClose),volatilityPerSecond:num(row?.volatilityPerSecond),capitalAtRisk:cost+fee,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,visibleDepthContracts,modeledContracts:num(config.contracts),fillQuantityAtBidObserved,fillThroughTradeQuantity,tapeCoverageLower,tapeCoverageUpper,entryMarks:row.postEntryMarks?.[decision.side],win:outcome?1:0,pnl})
  }
  const metrics=summarizeTrades(trades)
  return {...metrics,diagnostics:{...kalshiDiagnostics(diagnosticRows),...fillDiagnostics}}
