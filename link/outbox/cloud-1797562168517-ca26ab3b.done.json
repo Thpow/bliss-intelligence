@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797562168517-ca26ab3b",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "status 200 {\"engines\":[{\"centerId\":\"PC1\",\"name\":\"Letter pipeline\",\"engine\":\"Research → grading → vigil letter\",\"outlets\":[{\"id\":\"signal-brief\",\"centerId\":\"PC1\",\"name\":\"Signal Brief\",\"owner\":\"Editorial\",\"channel\":\"paid email\",\"price\":9,\"fixed\":45,\"target\":10,\"evidence\":\"QQQ bullish / conf 0.92\",\"gate\":\"3 qualified readers request the second issue\",\"status\":\"armed\",\"note\":\"Geo catalysts\",\"breakEven\":5,\"targetMrr\":90,\"deliverables\":3},{\"id\":\"risk-memo\",\"centerId\":\"PC1\",\"name\":\"Risk Memo\",\"owner\":\"Risk\",\"chann\n",
+  "err": ""
+ }
+}
