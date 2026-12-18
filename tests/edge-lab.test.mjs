@@ -91,7 +91,7 @@ test('three adapters pass the same harness and write cited living-note verdicts'
    close:100+index*1.2
   }))
   const result=runEdgeLab({
-   strategies:defaultEdgeAdapters(),
+   strategies:defaultEdgeAdapters().map(adapter=>adapter.id==='kalshi-maker'?kalshiMakerAdapter({prospectiveStart:null}):adapter),
    datasets:{'kalshi-maker':kalshi,'options-spread':options,'spy-rules':spy},
    corpusDir,
    vaultDir,
@@ -504,12 +504,34 @@ test('kalshi evidence gate counts realized trade days and requires day-level sta
    settledYes:true,
    secondsToClose:600
   })
-  const adapter=kalshiMakerAdapter()
+  const adapter=kalshiMakerAdapter({prospectiveStart:null})
   const result=runEdgeLab({strategies:[adapter],datasets:{'kalshi-maker':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'day-truth-run',trainFraction:.25})
   const verdict=result.results[0]
   assert.equal(verdict.evidenceGate.outOfSampleDays,20)
   assert.equal(verdict.evidenceGate.status,'insufficient')
   assert.ok(verdict.evidenceGate.reasons.some(reason=>reason.includes('t-stat')))
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+
+test('prospective freeze excludes diagnostic-motivated formation rows from kalshi evidence',()=>{
+ const dir=tempdir()
+ try{
+  const rows=[]
+  for(let index=0;index<8;index++)rows.push({
+   at:new Date(Date.UTC(2026,11,18,14,20+index*2)).toISOString(),
+   ticker:`P${index}`,
+   yesPrice:.8,
+   bestNoBidCents:40,
+   fairProbability:.28,
+   settledYes:false,
+   secondsToClose:600
+  })
+  const result=runEdgeLab({strategies:[kalshiMakerAdapter()],datasets:{'kalshi-maker':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'prospective-run',trainFraction:.25})
+  const verdict=result.results[0]
+  assert.equal(verdict.prospectiveEvidence.tradesFrom,5)
+  assert.equal(verdict.outOfSampleMetrics.trades,3)
+  assert.ok(readFileSync(join(dir,'vault','Edge lab prospective-run.md'),'utf8').includes('prospective evidence starts'))
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 
@@ -522,7 +544,7 @@ test('stress gates reject a positive backtest that adverse fills ruin',()=>{
    fairProbability:.98,
    settledYes:index<60||index%10!==9
   }))
-  const adapter=kalshiMakerAdapter({entrySides:'both'})
+  const adapter=kalshiMakerAdapter({entrySides:'both',prospectiveStart:null})
   const result=runEdgeLab({strategies:[adapter],datasets:{'kalshi-maker':rows},corpusDir:join(dir,'corpus'),vaultDir:join(dir,'vault'),runId:'stress-run',trainFraction:.6})
   assert.equal(result.results[0].stressMetrics.length,5)
   assert.equal(result.results[0].verdict,'rejected')
