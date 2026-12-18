@@ -60,10 +60,15 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
    const ageSeconds=captureAt?Math.max(0,(now.getTime()/1000)-captureAt):null
    const recorderFresh=ageSeconds!==null&&ageSeconds<150
    const recorderAgeText=ageSeconds===null?'':` (${Math.round(ageSeconds)}s since last cycle)`
+   const replay=nebula.edgeVerdict||null
+   const replayScore=replay?.verdict==='research-accepted'?.2:replay?.verdict==='insufficient-evidence'?.06:0
    activity=clamp(count/40+books/500)
-   progress=clamp((count/40)*.35+(pnl>0?.25:0)+(books?0.2:0)+(recorderFresh?.15:0)+outletGate*.05)
-   metric=books?`${count} fills · ${books.toLocaleString()} books · ${(Number(recorder.compressedBytes||0)/1e6).toFixed(1)} MB · ${errors} errors · ${gaps} capture gaps`:`${count} fills · realized ${money(pnl)} USD`
-   next=count?'Collect more independent 15m windows before any promotion.':books?`Recorder is ${recorderFresh?'fresh':'stale'}${recorderAgeText}; keep the 30-day continuous capture soaking before replay acceptance.`:'Start the recorder/paper replay to produce maker evidence.'
+   progress=clamp((count/40)*.25+(pnl>0?.15:0)+(books?0.15:0)+(recorderFresh?.1:0)+replayScore+outletGate*.05)
+   const replayLabel=replay?.verdict?` · M3.2 ${replay.verdict}`:' · M3.2 unobserved'
+   metric=books?`${count} fills · ${books.toLocaleString()} books · ${(Number(recorder.compressedBytes||0)/1e6).toFixed(1)} MB · ${errors} errors · ${gaps} capture gaps${replayLabel}`:`${count} fills · realized ${money(pnl)} USD${replayLabel}`
+   const evidence=replay?.evidenceGate||{}
+   const evidenceText=evidence.status==='insufficient'?` Evidence gate ${evidence.trades??replay.oosTrades??'—'}/${evidence.minTrades??30} trades · ${evidence.days??'—'}/${evidence.minDays??10} independent UTC days.`:''
+   next=replay?.verdict==='rejected'?`M3.2 replay rejected; continue recorder capture and model research, with no promotion or execution authority.${evidenceText}`:replay?.verdict==='insufficient-evidence'?`M3.2 positive evidence is not yet sufficient; continue independent-day capture before any acceptance interpretation.${evidenceText}`:replay?.verdict==='research-accepted'?'M3.2 replay is research-accepted only; M3.1 clean-capture completion and operator review still gate any promotion.':count?'Collect more independent 15m windows before any promotion.':books?`Recorder is ${recorderFresh?'fresh':'stale'}${recorderAgeText}; keep the 30-day continuous capture soaking before replay acceptance.`:'Start the recorder/paper replay to produce maker evidence.'
   }else if(meta.key==='kits'){
    const deliverables=linked.reduce((sum,outlet)=>sum+(outlet.deliverables||0),0)
    activity=clamp(deliverables/4)
@@ -72,6 +77,6 @@ export function engineCockpits({outlets=[],pnlEntries=[],allocationRows=[],pipel
   }
   progress=clamp(progress*.62+activity*.28+clamp(share*2)*.1)
   const state=progress>=.65&&net>=0?'healthy':progress>=.35?'progressing':activity>0?'attention':'idle'
-  return {centerId,...meta,outlets:linked,allocationShare:share,net,revenue,cost,pnlBuckets,activity,progress,state,metric,next,generatedAt:now.toISOString()}
+  return {centerId,...meta,outlets:linked,allocationShare:share,net,revenue,cost,pnlBuckets,activity,progress,state,metric,next,replayVerdict:meta.key==='maker'?nebula.edgeVerdict||null:null,generatedAt:now.toISOString()}
  })
 }
