@@ -741,7 +741,7 @@ function paintMindstream(canvas){
   c.fillStyle=glow;c.beginPath();c.arc(cx,cy,62,0,Math.PI*2);c.fill()
   c.fillStyle='#061014';c.beginPath();c.arc(cx,cy,34,0,Math.PI*2);c.fill()
   c.strokeStyle='#56f4b788';c.stroke()
-  c.fillStyle='#eaf6f4';c.textAlign='center';c.fillText('AI HUB',cx,cy-2);c.fillText(`${report.events.length} EVENTS`,cx,cy+13);c.textAlign='left'
+  c.fillStyle='#eaf6f4';c.textAlign='center';c.font='9px Consolas,monospace';c.fillText('AI HUB',cx,cy-8);c.fillText(`${report.events.length} EVENTS`,cx,cy+14);c.font='11px Consolas,monospace';c.textAlign='left'
   if(!events.length){
    const sources=mindstreamIngestData?.sources||[]
    sources.forEach((source,index)=>{
@@ -1631,9 +1631,9 @@ function enginesView(){
   const selected=engines.find(engine=>engine.centerId===selectedCenter)
   if(selected)return engineInstrumentScreen(selected,evidence,plan,allocation,planEvidenceData)
  }
- return `<article class="enginesview"><div class="row"><h2>Profit-center engines</h2><small>HEALTH + GATE PROGRESS IN ONE LOOK</small></div>${sasTruthStrip(artifactMirrorData,sasMirrorConnectorData)}${allocationPanel}${missionPanel}${evidencePanel}<div class="enginegrid">${engines.map(engine=>`<a class="enginecard ${engine.state}" href="#engines-${engine.centerId.toLowerCase()}"><div class="enginehead"><div><small>${esc(engine.centerId)} / ${esc(engine.engine)}</small><h3>${esc(engine.name)}</h3></div><div class="engineorb">${esc(engine.state.toUpperCase())}</div></div>
+ return `<article class="enginesview"><div class="row"><h2>Profit-center engines</h2><small>HEALTH + GATE PROGRESS IN ONE LOOK</small></div><div class="enginegrid">${engines.map(engine=>`<a class="enginecard ${engine.state}" href="#engines-${engine.centerId.toLowerCase()}"><div class="enginehead"><div><small>${esc(engine.centerId)} / ${esc(engine.engine)}</small><h3>${esc(engine.name)}</h3></div><div class="engineorb">${esc(engine.state.toUpperCase())}</div></div>
  <div class="enginemain"><div class="enginedial" style="--p:${Math.round(engine.progress*360)}deg"><b>${Math.round(engine.progress*100)}%</b><small>GATE</small></div><div class="enginecopy"><b>${esc(engine.metric)}</b><p>${esc(engine.next)}</p><div class="enginemoney">${engine.pnlBuckets?.length?engine.pnlBuckets.map(bucket=>`<span>${esc(bucket.mode.toUpperCase())} ${esc(bucket.currency)} NET <em class="${bucket.net>=0?'up':'down'}">${usd(bucket.net)}</em></span>`).join(''):`<span>NET <em>${usd(0)}</em></span>`}</div></div></div>
- <div class="enginebar"><span style="transform:scaleX(${engine.progress})"></span></div><div class="engineoutlets">${engine.outlets.map(outlet=>`<div><b>${esc(outlet.name)}</b><small>${esc(outlet.status)} · ${esc(outlet.gate)}</small></div>`).join('')||'<small>No commercial outlet attached yet.</small>'}</div><small class="engineopen">OPEN INSTRUMENT →</small></a>`).join('')}</div></article>`
+ <div class="enginebar"><span style="transform:scaleX(${engine.progress})"></span></div><div class="engineoutlets">${engine.outlets.map(outlet=>`<div><b>${esc(outlet.name)}</b><small>${esc(outlet.status)} · ${esc(outlet.gate)}</small></div>`).join('')||'<small>No commercial outlet attached yet.</small>'}</div><small class="engineopen">OPEN INSTRUMENT →</small></a>`).join('')}</div>${sasTruthStrip(artifactMirrorData,sasMirrorConnectorData)}${allocationPanel}${missionPanel}${evidencePanel}</article>`
 }
 
 function pipelineObservatory(desks){

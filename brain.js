@@ -26,6 +26,20 @@ function neuronColor(entry){
 }
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 
+function firstLine(entry){
+ const text=String(entry?.body||entry?.excerpt||'').split('\n').map(line=>line.trim()).find(Boolean)||''
+ return text.length>190?`${text.slice(0,187)}…`:text
+}
+
+function brainOperatorSummary(brain){
+ const entries=brain?.entries||[]
+ const latest=entries.at(-1)
+ const count=brain?.count||entries.length||0
+ const latestAt=latest?.at?new Date(latest.at).toLocaleString():'no sealed entry'
+ const line=firstLine(latest)||'No sealed memory is available yet; the graph is truthful structure rather than evidence.'
+ return `<div class="brainoperator"><section><small>MEMORY STATE</small><b>${count.toLocaleString()} sealed · hash-chained</b><span>head ${esc(brain?.head?.slice(0,12)||'empty')} · provenance-preserving recall</span></section><section><small>LATEST MEMORY</small><b>${esc(latest?.region||'none')} · ${esc(latestAt)}</b><span>${esc(line)}</span></section><section><small>OPERATOR USE</small><b>lens → neuron → lineage</b><span>Click a neuron for exact provenance; raw machine evidence remains preserved below.</span></section></div>`
+}
+
 export function brainView(brain,activeRegion='all'){
  const count=brain?.count||0
  const counts=brain?.counts||{}
@@ -36,7 +50,7 @@ export function brainView(brain,activeRegion='all'){
  <canvas id="braingraph" aria-label="Growing brain visualization of sealed corpus entries"></canvas>
  <div class="braintime"><button id="brainplay" type="button">REPLAY</button><input id="braintime" type="range" min="0" max="0" value="0" step="1" aria-label="Replay corpus growth through time"><small id="brainclock">live</small></div>
  <small id="brainprobe">${count} sealed entries &middot; lens ${esc(activeRegion)} &middot; head ${esc(brain?.head?.slice(0,12)||'empty')} &middot; hover/click a neuron</small></article>
- <article><div class="row"><h2>Entry reader</h2><small>CLICK-TO-READ</small></div><div id="braindetail" class="scroll"><p>Select a neuron to inspect its sealed memory entry, provenance, parents and source references.</p></div></article></div>`
+ <article class="brainreaderpanel"><div class="row"><h2>Entry reader</h2><small>OPERATOR SUMMARY FIRST · RAW LINEAGE BELOW</small></div>${brainOperatorSummary(brain)}<div id="braindetail" class="scroll"><p>Select a neuron to inspect its sealed memory entry, provenance, parents and source references.</p></div></article></div>`
 }
 
 function noise(id,salt=0){

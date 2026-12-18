@@ -19,3 +19,13 @@ test('mindstream symbol labels face outward and skip collisions',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  for(const needle of ['diverseCards','seenCardProviders','const labelSide=Math.cos(event.angle)<0?-1:1','event.x+labelSide*8','const eventLabel=String(event.symbol||event.provider||','c.fillText(eventLabel,labelX,event.y+3)',"c.textAlign=labelSide<0?'right':'left'",'labelBoxes.some(box=>labelBox.left<box.right'])assert.ok(app.includes(needle),needle)
 })
+
+
+test('mobile mindstream probe wraps and hub labels have readable separation',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8')
+ assert.ok(app.includes("c.fillText('AI HUB',cx,cy-8)"))
+ assert.ok(app.includes('c.fillText(`${report.events.length} EVENTS`,cx,cy+14)'))
+ assert.ok(css.lastIndexOf('@media(max-width:980px){#streamprobe{height:auto')>css.indexOf('#streamprobe{display:block'))
+ assert.ok(css.includes('white-space:normal;overflow:visible;text-overflow:clip'))
+})
