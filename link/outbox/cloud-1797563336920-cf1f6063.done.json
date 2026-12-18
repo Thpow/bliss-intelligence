@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797563336920-cf1f6063",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "{\r\n  \"ok\": true,\r\n  \"snapshot\": \"C:\\\\Users\\\\thoma\\\\Documents\\\\wolc\\\\backups\\\\20261218T030825Z\",\r\n  \"postgres\": \"already-running\",\r\n  \"database\": \"wwv\",\r\n  \"counts\": {\r\n    \"desk_theories\": 22,\r\n    \"desk_theory_events\": 64,\r\n    \"broker_orders\": 8,\r\n    \"broker_audit_events\": 47,\r\n    \"desk_journal\": 316,\r\n    \"session\": 27851,\r\n    \"user\": 1\r\n  },\r\n  \"artifactExtractDir\": \"C:\\\\Users\\\\thoma\\\\Documents\\\\wolc\\\\backups\\\\20261218T030825Z\\\\trading-desk-artifacts\",\r\n  \"artifactMembers\": 1062,\r\n  \"edgeLabSync\": {\r\n    \"copied\": 3,\r\n    \"files\": [\r\n      \"options-spread.json\",\r\n      \"spy-rules.json\",\r\n      \"underlying-bars.json\"\r\n    ],\r\n    \"target\": \"C:\\\\Users\\\\thoma\\\\Documents\\\\wolc\\\\meridian\\\\runtime\\\\edge-lab\"\r\n  },\r\n  \"gitHead\": \"c10086ab06fb304e0e472849e7ba35f9aa65da0c\"\r\n}\r\n",
+  "err": ""
+ }
+}
