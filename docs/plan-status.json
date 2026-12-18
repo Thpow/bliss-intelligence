@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "source": "docs/master-plan.html#task-graph",
-  "updated": "2026-12-17T23:55:03Z",
+  "updated": "2026-12-18T03:05:23Z",
   "tasks": {
     "M0.1": {
       "status": "completed",
@@ -140,8 +140,8 @@
     },
     "M3.1": {
       "status": "blocked",
-      "notes": "Continuous public recorder and live freshness/gap instrumentation are running. Compositum PR #16 is merged and deployed: new paper journals explicitly omit raw input observations by default because recorder archives are authoritative, while simulate/replay-output/live preserve input fidelity; the live paper journal header now carries journal_inputs=omitted-recorder-authoritative. Compositum PR #24 is merged and deployed in the nonproduction runtime: a crash-truncated gzip tail no longer crashes report/export cycles, and at 2026-12-17T23:51Z the runtime had fresh capture and fresh edge export with storage projection within budget. Acceptance still requires the runtime chain plus 30 days of clean capture; the existing 20261216 archive truncation is explicitly surfaced as unclean evidence rather than hidden.",
-      "updated": "2026-12-17T23:55:03Z"
+      "notes": "Continuous public recorder and live freshness/gap instrumentation are running. Compositum PR #16 is merged and deployed: new paper journals explicitly omit raw input observations by default because recorder archives are authoritative, while simulate/replay-output/live preserve input fidelity; the live paper journal header now carries journal_inputs=omitted-recorder-authoritative. Compositum PRs #24-#34 are merged and deployed in the nonproduction runtime: truncated archives are repairable/visible, expensive maintenance runs outside capture, spot capture survives rollover/restart, high-volume trade pagination adaptively time-bisects, settlement coverage is gated, 16 historical missing outcomes were explicitly exchange-verified and backfilled, and final trade completion now persists across recorder restarts. At 2026-12-18T03:05Z the live M3.1 artifact had fresh capture/export, a clean archive, 648 tracked markets, 645 settled, zero missing/pending settlements, zero malformed rows, zero archive issues, and a 0.64/1.0 GB storage projection. The rolling 30-day window still truthfully contains 255 historical capture-critical errors and 480 coverage gaps from before these fixes; the last two hours of post-fix capture showed zero heartbeat/book/spot gaps and zero errors. Acceptance still requires the runtime chain plus 30 days of uninterrupted clean capture, so M3.1 remains incomplete rather than being declared early.",
+      "updated": "2026-12-18T03:05:23Z"
     },
     "M3.2": {
       "status": "blocked",
