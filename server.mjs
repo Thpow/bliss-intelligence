@@ -949,8 +949,25 @@ function epochSecondsIso(value){
  const numeric=Number(value)
  return Number.isFinite(numeric)&&numeric>0?new Date(numeric*1000).toISOString():null
 }
+function installProofTruthNote({dir,schema,dependency}){
+ try{
+  if(!existsSync(dir))return null
+  const artifacts=readdirSync(dir).filter(name=>name.endsWith('.json')).sort().map(file=>({file:`${dir}/${file}`,data:read(`${dir}/${file}`)})).filter(({data})=>data.schema===schema)
+  const latest=artifacts.sort((a,b)=>(+new Date(b.data.generatedAt||0))-(+new Date(a.data.generatedAt||0)))[0]
+  if(!latest)return null
+  const commands=Array.isArray(latest.data.commands)?latest.data.commands:[]
+  const passed=commands.filter(command=>command.passed===true).length
+  const tests=commands.reduce((sum,command)=>sum+Number(command.tests||0),0)
+  return `Separate-machine install evidence at ${latest.data.generatedAt||'unknown time'}: ${latest.data.pass===true?'pass':'not passing'}; ${passed}/${commands.length} install commands${tests?` · ${tests} tests`:''}; host ${latest.data.host?.name||'unknown'} (${latest.data.host?.platform||'platform unknown'}); source ${latest.data.source?.commit||'unknown commit'}. This is real fresh-clone evidence on a separate physical Windows host, but the artifact itself limits the proof to a normally provisioned operator machine rather than a factory-reset computer; the master gate remains blocked by ${dependency}.`
+ }catch{return null}
+}
+
 function livePlanTruthNotes(){
  const notes={}
+ const m52=installProofTruthNote({dir:'docs/evidence/m5-2',schema:'bliss-kit.m5-2-separate-machine/v1',dependency:'M1.5 cross-client proof'})
+ if(m52)notes['M5.2']=m52
+ const m53=installProofTruthNote({dir:'docs/evidence/m5-3',schema:'strategy-lab.m5-3-separate-machine/v1',dependency:'M3.3 acceptance'})
+ if(m53)notes['M5.3']=m53
  const acceptance=readJsonIfExists(process.env.MOONEY_RECORDER_ACCEPTANCE||'/mooney-recorder/m31-acceptance.json')
  if(acceptance?.status){
   const window=acceptance.acceptanceWindow&&typeof acceptance.acceptanceWindow==='object'?acceptance.acceptanceWindow:{}
