@@ -39,7 +39,7 @@ test('engine cockpits expose health and gate progress per profit center',()=>{
 
  assert.match(pc3.metric,/12 round trips · mean -0.07R · 2 open \(\+36\.2% unrlzd\)/)
  assert.match(pc3.next,/negative expectancy/)
- assert.equal(pc3.edgeTruth,'options reeval pending · SPY insufficient · 5 OOS')
+ assert.equal(pc3.edgeTruth,'options reeval pending · verticals unobserved · SPY insufficient · 5 OOS')
  assert.match(pc3.edgeTruthDetail,/input changed since the sealed verdict/)
  assert.equal(pc3.net,-74)
  assert.equal(pc3.economicTruthDetail,'reconstructed track record · 12/12 unverified')

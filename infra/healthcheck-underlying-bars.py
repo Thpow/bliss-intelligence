@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 
-FILES = ("underlying-bars.json", "options-spread.json", "spy-rules.json")
+FILES = ("underlying-bars.json", "options-spread.json", "vertical-spreads.json", "spy-rules.json")
 
 
 def file_state(path: Path) -> dict:

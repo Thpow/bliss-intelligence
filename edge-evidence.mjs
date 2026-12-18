@@ -7,6 +7,7 @@ import {edgeDatasetQuality} from './edge-lab/data-quality.mjs'
 const DATASETS=[
  {id:'kalshi-maker',label:'Kalshi maker',center:'PC4',recorderFile:'/mooney-recorder/kalshi-maker.json'},
  {id:'options-spread',label:'Options spread',center:'PC3'},
+ {id:'vertical-spreads',label:'Vertical spreads',center:'PC3'},
  {id:'spy-rules',label:'SPY rules',center:'PC3'}
 ]
 

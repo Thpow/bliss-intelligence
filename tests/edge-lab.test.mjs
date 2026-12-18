@@ -65,7 +65,7 @@ test('trade metrics summarize expectancy drawdown and invalid metrics fail close
  assert.throws(()=>validateMetrics({trades:1,netPnl:0,expectancy:0,winRate:1.2,maxDrawdown:0}),/winRate/)
 })
 
-test('three adapters pass the same harness and write cited living-note verdicts',()=>{
+test('four adapters pass the same harness and write cited living-note verdicts',()=>{
  const dir=tempdir()
  try{
   const corpusDir=join(dir,'corpus')
@@ -86,20 +86,29 @@ test('three adapters pass the same harness and write cited living-note verdicts'
    direction:'long',
    directionalReturnPct:.025
   }))
+  const vertical=Array.from({length:90},(_,index)=>({
+   at:new Date(Date.UTC(2026,0,1+index)).toISOString(),
+   direction:'long',
+   signedMomentumPct:.01,
+   rewardRiskRatio:2.5,
+   entryCostPctOfWidth:.35,
+   returnPct:.025,
+   conservativeFrictionPctOfDebit:0
+  }))
   const spy=Array.from({length:90},(_,index)=>({
    at:new Date(Date.UTC(2026,0,1+index)).toISOString(),
    close:100+index*1.2
   }))
   const result=runEdgeLab({
    strategies:defaultEdgeAdapters().map(adapter=>adapter.id==='kalshi-maker'?kalshiMakerAdapter({minNoPrice:null,maxSecondsToClose:null,minPreEntryTrades30:null,prospectiveStart:null}):adapter),
-   datasets:{'kalshi-maker':kalshi,'options-spread':options,'spy-rules':spy},
+   datasets:{'kalshi-maker':kalshi,'options-spread':options,'vertical-spreads':vertical,'spy-rules':spy},
    corpusDir,
    vaultDir,
    at:'2026-02-01T00:00:00Z',
    runId:'test-run',
    trainFraction:.6
   })
-  assert.equal(result.results.length,3)
+  assert.equal(result.results.length,4)
   for(const row of result.results){
    assert.ok(row.outOfSampleMetrics.trades>0,row.adapterId)
    assert.equal(row.outOfSampleMetrics.trades,row.adapterId==='spy-rules'?35:36,row.adapterId)
@@ -127,9 +136,9 @@ test('three adapters pass the same harness and write cited living-note verdicts'
    assert.ok(row.causalAudit.outOfSample.probes>0)
    assert.ok(row.stressMetrics.every(stress=>stress.causalAudit.status==='passed'))
   }
-  assert.equal(verifyCorpus(corpusDir).count,3)
+  assert.equal(verifyCorpus(corpusDir).count,4)
   const note=readFileSync(join(vaultDir,'Edge lab test-run.md'),'utf8')
-  assert.equal((note.match(/\[entry:[0-9a-f]{64}\]/g)||[]).length,3)
+  assert.equal((note.match(/\[entry:[0-9a-f]{64}\]/g)||[]).length,4)
   assert.match(note,/hypothesis/)
   assert.match(note,/OOS trades/)
   assert.match(note,/window 2026-01-01/)
@@ -392,6 +401,27 @@ test('options adapter requires an explicit long or short direction',()=>{
  assert.equal(adapter.evaluate([{...row,direction:'long'}]).trades,1)
 })
 
+
+test('vertical spreads adapter requires causal momentum-aligned decision inputs',()=>{
+ const adapter=defaultEdgeAdapters().find(item=>item.id==='vertical-spreads')
+ const row={at:'2026-12-18T15:00:00Z',direction:'long',signedMomentumPct:.01,rewardRiskRatio:2.5,entryCostPctOfWidth:.35,returnPct:.2,conservativeFrictionPctOfDebit:.1}
+ assert.equal(adapter.decisions([row]).length,1)
+ assert.equal(adapter.evaluate([row]).trades,1)
+ assert.equal(adapter.evaluate([{...row,signedMomentumPct:null}]).trades,0)
+ assert.equal(adapter.evaluate([{...row,direction:'short'}]).trades,0)
+ assert.equal(adapter.evaluate([{...row,direction:'flat'}]).trades,0)
+ assert.equal(adapter.evaluate([{...row,rewardRiskRatio:0}]).trades,0)
+ assert.equal(adapter.evaluate([{...row,entryCostPctOfWidth:1}]).trades,0)
+})
+
+test('vertical spreads adapter stress subtracts only duplicated embedded friction',()=>{
+ const adapter=defaultEdgeAdapters().find(item=>item.id==='vertical-spreads')
+ const row={at:'2026-12-18T15:00:00Z',direction:'long',signedMomentumPct:.01,rewardRiskRatio:2.5,entryCostPctOfWidth:.35,returnPct:.2,conservativeFrictionPctOfDebit:.1}
+ assert.ok(Math.abs(adapter.evaluate([row]).netPnl-.2)<1e-12)
+ assert.ok(Math.abs(adapter.evaluate([row],{stress:{costMultiplier:2}}).netPnl-.1)<1e-12)
+ assert.ok(Math.abs(adapter.evaluate([row],{stress:{costMultiplier:2,verticalAdverseMove:.05}}).netPnl-.05)<1e-12)
+})
+
 test('kalshi adapter skips unsettled contracts instead of booking losses',()=>{
  const adapter=defaultEdgeAdapters().find(item=>item.id==='kalshi-maker')
  const row={at:'2026-01-01T00:00:00Z',yesPrice:.8,bestNoBidCents:60,fairProbability:.2,volatilityPerSecond:.00005,secondsToClose:600,preEntryFlow:{horizon30:{trades:100}}}
@@ -405,10 +435,12 @@ test('default adapter admission decisions ignore future-row mutations',()=>{
  const at=index=>`2026-01-${String(index+1).padStart(2,'0')}T00:00:00Z`
  const kalshi=Array.from({length:9},(_,index)=>({at:at(index),yesPrice:.8,bestNoBidCents:60,fairProbability:.2,volatilityPerSecond:.00005,secondsToClose:600,preEntryFlow:{horizon30:{trades:100}},settledYes:index%2===0}))
  const options=Array.from({length:9},(_,index)=>({at:at(index),expectedMovePct:.08,atmIvPct:.05,spreadPct:.01,returnPct:.025,direction:'long',directionalReturnPct:.025}))
+ const vertical=Array.from({length:9},(_,index)=>({at:at(index),direction:'long',signedMomentumPct:.01,rewardRiskRatio:2.5,entryCostPctOfWidth:.35,returnPct:.025,conservativeFrictionPctOfDebit:.1}))
  const spy=Array.from({length:12},(_,index)=>({at:at(index),close:100+index*1.3}))
  for(const [adapter,rows,tradesFrom] of [
   [adapters.find(item=>item.id==='kalshi-maker'),kalshi,4],
   [adapters.find(item=>item.id==='options-spread'),options,4],
+  [adapters.find(item=>item.id==='vertical-spreads'),vertical,4],
   [adapters.find(item=>item.id==='spy-rules'),spy,6]
  ])expectFutureMutationInvariant(adapter,rows,tradesFrom)
 })
