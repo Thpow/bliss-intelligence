@@ -265,6 +265,8 @@ if(!(migrationApproval.boundedProductionExecutor?.actions||[]).includes('restart
  checks.latestLocalSnapshot=local.latestSync?.snapshot||null
  if(!local.monitorState||typeof local.monitorState!=='object'||typeof local.monitorState.healthy!=='boolean')errors.push('local backup monitor state is not explicit')
  if(!['present','missing','unavailable'].includes(local.latestSync?.state))errors.push('latest local backup sync state is not explicit')
+if(!local.agentLink||typeof local.agentLink.pendingCount!=='number'||typeof local.agentLink.stale!=='boolean')errors.push('agent-link local continuity state is not explicit')
+if(!readRepo('app.js','utf8').includes('agent-link ${esc(agentLink.state'))errors.push('agent-link queue truth is missing from dashboard client')
  if(containsSecretKey(payload))errors.push('secret-like object keys present in unified dashboard payload')
  return {passed:errors.length===0,errors,checks,verifiedAt:new Date(now).toISOString()}
 }

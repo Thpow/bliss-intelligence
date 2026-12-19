@@ -1458,6 +1458,38 @@ function latestJournalEvidence(dir='/home/ubuntu/repos/sas-main-journal/trading-
 }
 
 
+let agentLinkEvidenceCache={at:0,data:null}
+function agentLinkEvidence(){
+ if(agentLinkEvidenceCache.data&&Date.now()-agentLinkEvidenceCache.at<60000)return agentLinkEvidenceCache.data
+ const fail=error=>({state:'unavailable',error:error.message,meaning:'latest known agent-link branch state is unavailable; local continuity is unknown rather than healthy'})
+ try{
+  const git=args=>execFileSync('git',args,{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim()
+  const status=git(['show','origin/agent-link:link/STATUS.md'])
+  const updated=status.match(/^- updated: (\S+)/m)?.[1]||null
+  const tunnelAdvertised=/^- tunnel: https:\/\//m.test(status)
+  const list=path=>git(['ls-tree','-r','--name-only','origin/agent-link',path]).split('\n').filter(Boolean)
+  const inbox=list('link/inbox').map(path=>path.split('/').pop()).filter(name=>name.endsWith('.json'))
+  const outbox=list('link/outbox').map(path=>path.split('/').pop()).filter(name=>name.endsWith('.done.json'))
+  const done=new Set(outbox.map(name=>name.replace(/\.done\.json$/,'')))
+  const pending=inbox.filter(name=>!done.has(name.replace(/\.json$/,'')))
+  const ageMinutes=updated?Math.max(0,(Date.now()-Date.parse(updated))/60000):null
+  agentLinkEvidenceCache={at:Date.now(),data:{
+   state:updated?'known':'missing-status',
+   statusUpdatedAt:updated,
+   statusAgeMinutes:ageMinutes,
+   stale:ageMinutes==null?true:ageMinutes>120,
+   tunnelAdvertised,
+   inboxCount:inbox.length,
+   outboxCount:outbox.length,
+   pendingCount:pending.length,
+   pendingIds:pending.slice(-8).map(name=>name.replace(/\.json$/,'')),
+   branchCommit:git(['rev-parse','--short','origin/agent-link']),
+   meaning:'latest locally known agent-link git-poll state; pending rows are queued for the Windows daemon and are not proof it is online'
+  }}
+ }catch(error){agentLinkEvidenceCache={at:Date.now(),data:fail(error)}}
+ return agentLinkEvidenceCache.data
+}
+
 function latestLocalBackupSync(dir='/home/ubuntu/.desk'){
  try{
   const file=readdirSync(dir).filter(name=>/^local-backup-sync-.*\.json$/.test(name)).sort((a,b)=>statSync(resolve(dir,a)).mtimeMs-statSync(resolve(dir,b)).mtimeMs).at(-1)
@@ -1686,6 +1718,7 @@ function unifiedDashboardReport(){
   localContinuity:{
    monitorState:readJsonIfExists('/home/ubuntu/.desk/local_backup_monitor_state.json'),
    latestSync:latestLocalBackupSync(),
+   agentLink:agentLinkEvidence(),
   },
  }
 }
