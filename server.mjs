@@ -938,7 +938,7 @@ function readSasLiveDeskEvidence(){
    text=readFileSync(process.env.SAS_LIVE_EVIDENCE,'utf8')
   }else{
    const repo=process.env.SAS_REPO_PATH||'../sas-geo-intelligence'
-   if(now-liveDeskEvidenceCache.fetchedAt>600e3){
+   if(now-liveDeskEvidenceCache.fetchedAt>60e3){
     liveDeskEvidenceCache.fetchedAt=now
     try{execFileSync('git',['-C',repo,'fetch','origin','main','-q'],{timeout:20000,stdio:'ignore'})}catch{}
    }
