@@ -1303,6 +1303,18 @@ function importSecret(req,res,nonce){
     child.stdin.end(token)
   })
 }
+function unificationReport(){
+ return {
+  format:'bliss-unification-cockpit/v0',
+  generatedAt:new Date().toISOString(),
+  authorityBoundary:'observation-only reconciliation; WWV remains sole live broker mutation authority',
+  migrationDoc:'docs/unification-live-migration.md',
+  inventory:readJsonIfExists('unification/inventory.v0.json'),
+  inventoryVerification:readJsonIfExists('runtime/unification-inventory-verification.json'),
+  wwvReconciliation:readJsonIfExists('runtime/wwv-unification-reconciliation.json')
+ }
+}
+
 const port=Number(process.env.PORT||4317)
 const bindHost=process.env.BIND_HOST||'127.0.0.1'
 if(!['127.0.0.1','0.0.0.0'].includes(bindHost))throw Error('Invalid bind host')
@@ -1435,6 +1447,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/graph') return res.end(JSON.stringify({nodes,links}))
     if(req.method==='GET'&&path==='/brain')return res.end(JSON.stringify(brainPayload('runtime/corpus')))
     if(req.method==='GET'&&path==='/brain-summary')return res.end(JSON.stringify(brainSummary('runtime/corpus')))
+    if(req.method==='GET'&&path==='/unification')return res.end(JSON.stringify(unificationReport()))
     if(req.method==='GET'&&path==='/artifact-mirror'){
       try{
         return res.end(JSON.stringify(mirrorSnapshot('runtime/artifact-mirror')))

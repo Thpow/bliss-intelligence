@@ -71,11 +71,30 @@ function optionValue(name){
  return index>=0?process.argv[index+1]:null
 }
 
-async function fetchJson(url){
+async function loginCookie(baseUrl){
+ const email=process.env.WWV_EMAIL||process.env.WWV_ADMIN_EMAIL
+ const password=process.env.WWV_PASSWORD||process.env.WWV_ADMIN_PASSWORD
+ if(!email||!password)throw Error('WWV auth env unavailable')
  const controller=new AbortController()
- const timeout=setTimeout(()=>controller.abort(),5000)
+ const timeout=setTimeout(()=>controller.abort(),15000)
  try{
-  const response=await fetch(url,{signal:controller.signal,headers:{accept:'application/json'}})
+  const response=await fetch(`${baseUrl}/api/ba/sign-in/email`,{signal:controller.signal,method:'POST',headers:{accept:'application/json','content-type':'application/json',origin:baseUrl},body:JSON.stringify({email,password})})
+  if(!response.ok)throw Error(`sign-in HTTP ${response.status}`)
+  const cookies=typeof response.headers.getSetCookie==='function'?response.headers.getSetCookie():(response.headers.get('set-cookie')?[response.headers.get('set-cookie')]:[])
+  const cookie=cookies.map(row=>String(row).split(';')[0]).filter(Boolean).join('; ')
+  if(!cookie)throw Error('sign-in did not return a session cookie')
+  return cookie
+ }finally{clearTimeout(timeout)}
+}
+
+async function fetchJson(url,{cookie,baseUrl}={}){
+ const controller=new AbortController()
+ const timeout=setTimeout(()=>controller.abort(),15000)
+ try{
+  const headers={accept:'application/json'}
+  if(cookie)headers.cookie=cookie
+  if(baseUrl)headers.origin=baseUrl
+  const response=await fetch(url,{signal:controller.signal,headers})
   if(!response.ok)throw Error(`HTTP ${response.status}`)
   return await response.json()
  }finally{clearTimeout(timeout)}
@@ -92,11 +111,12 @@ if(import.meta.url===`file://${process.argv[1]}`){
  const outPath=optionValue('--out')||join(root,'runtime','wwv-unification-reconciliation.json')
  const baseUrl=optionValue('--base-url')||'http://127.0.0.1:8080'
  try{
-  const [status,positions,registry]=await Promise.all([
-   optionValue('--status-file')?JSON.parse(readFileSync(optionValue('--status-file'),'utf8')):fetchJson(`${baseUrl}/api/ai/execution/status`),
-   optionValue('--positions-file')?JSON.parse(readFileSync(optionValue('--positions-file'),'utf8')):fetchJson(`${baseUrl}/api/ai/execution/positions`),
-   optionValue('--registry-file')?JSON.parse(readFileSync(optionValue('--registry-file'),'utf8')):fetchJson(`${baseUrl}/api/ai/execution/theories/registry?state=armed&limit=100`)
-  ])
+  const needsHttp=!optionValue('--status-file')||!optionValue('--positions-file')||!optionValue('--registry-file')
+  const cookie=needsHttp?await loginCookie(baseUrl):null
+  const auth={cookie,baseUrl}
+  const status=optionValue('--status-file')?JSON.parse(readFileSync(optionValue('--status-file'),'utf8')):await fetchJson(`${baseUrl}/api/ai/execution/status`,auth)
+  const positions=optionValue('--positions-file')?JSON.parse(readFileSync(optionValue('--positions-file'),'utf8')):await fetchJson(`${baseUrl}/api/ai/execution/positions`,auth)
+  const registry=optionValue('--registry-file')?JSON.parse(readFileSync(optionValue('--registry-file'),'utf8')):await fetchJson(`${baseUrl}/api/ai/execution/theories/registry?state=armed&limit=100`,auth)
   const reconciliation=reconcileWwvTruth({status,positions,registry})
   const report={
    format:'wwv-unification-reconciliation/v0',
