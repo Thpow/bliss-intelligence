@@ -724,6 +724,30 @@ function paintMindstream(canvas){
   for(let ring=0;ring<4;ring++){
    c.strokeStyle=`rgba(86,201,255,${.08+ring*.025})`;c.lineWidth=1;c.beginPath();c.arc(cx,cy,radius*(.35+ring*.2),0,Math.PI*2);c.stroke()
   }
+  const tickerEvents=report.events.slice(0,28)
+  if(tickerEvents.length){
+   const tickerRadius=radius*1.13
+   const tickerText=tickerEvents.map(event=>`${String(event.symbol||event.provider||'signal').toUpperCase().slice(0,10)} ${event.grade?.score!==null&&event.grade?.score!==undefined?event.grade.score+'/10':'·'}`).join('  ✦  ')+'  ✦  '
+   c.save()
+   c.translate(cx,cy)
+   c.rotate(reduced?0:drift*2.399963*.35)
+   c.font='10px Consolas,monospace'
+   let cursor=0
+   const step=(Math.PI*2)/Math.max(48,tickerText.length*1.15)
+   for(const char of tickerText.repeat(Math.ceil((Math.PI*2/step)/tickerText.length))){
+    if(cursor>=Math.PI*2)break
+    c.save()
+    c.rotate(cursor)
+    c.translate(0,-tickerRadius)
+    c.fillStyle='rgba(86,201,255,.55)'
+    if(char==='✦')c.fillStyle='rgba(86,244,183,.7)'
+    c.fillText(char,0,0)
+    c.restore()
+    cursor+=step*(char===' '?1.4:1)
+   }
+   c.restore()
+   c.font='11px Consolas,monospace'
+  }
   const events=report.events.map(event=>{
    const seed=[...String(event.id)].reduce((value,char)=>((value*33+char.charCodeAt(0))>>>0),5381)
    const angle=seed*2.399963+drift
@@ -768,6 +792,10 @@ function paintMindstream(canvas){
    }
    c.fillStyle=c.shadowColor=color;c.shadowBlur=14
    c.beginPath();c.arc(event.x,event.y,event.decision==='in-flight'?6:4.5,0,Math.PI*2);c.fill();c.shadowBlur=0
+   if(event.grade?.score!==null&&event.grade?.score!==undefined){
+    const frac=Math.max(0,Math.min(1,event.grade.score/10))
+    c.strokeStyle=color+'aa';c.lineWidth=1.6;c.beginPath();c.arc(event.x,event.y,8,-Math.PI/2,-Math.PI/2+frac*Math.PI*2);c.stroke();c.lineWidth=1
+   }
    const labelSide=Math.cos(event.angle)<0?-1:1
    const eventLabel=String(event.symbol||event.provider||'signal').toUpperCase().slice(0,8)
    const labelX=event.x+labelSide*8,labelWidth=Math.max(28,c.measureText(eventLabel).width+4),left=labelSide<0?labelX-labelWidth:labelX
