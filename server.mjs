@@ -1503,6 +1503,17 @@ function dashboardEvidenceFile(name,{json=true}={}){
  return json?readJsonIfExists(path):readTextIfExists(path)
 }
 
+
+function offsiteBackupDashboardEvidence(){
+ const evidence=dashboardEvidenceFile('offsite-backup-status.json')
+ const files=evidence?.lastUpload?.encryptedFiles
+ if(Array.isArray(files)){
+  evidence.lastUpload={...evidence.lastUpload,encryptedFileCount:files.length,encryptedFilesSha256:createHash('sha256').update(files.join('\n')).digest('hex'),encryptedFilesOmitted:true}
+  delete evidence.lastUpload.encryptedFiles
+ }
+ return evidence
+}
+
 function unifiedPortfolioEvidence(){
  const db=openLedger('runtime/ledger.sqlite')
  try{
@@ -1695,7 +1706,7 @@ function unifiedDashboardReport(){
   macroFutures:dashboardEvidenceFile('macro-futures.json'),
    weekendReopeningPack:dashboardEvidenceFile('weekend-reopening-pack.json'),
    weekendReopeningPackMarkdown:dashboardEvidenceFile('weekend-reopening-pack.md',{json:false}),
-   offsiteBackup:dashboardEvidenceFile('offsite-backup-status.json'),
+   offsiteBackup:offsiteBackupDashboardEvidence(),
    catalystGate:dashboardEvidenceFile('catalyst-gate-status.json'),
    tacticalTriggerAlerts:dashboardEvidenceFile('tactical-trigger-alerts.json'),
    cryptoContinuationGate:dashboardEvidenceFile('crypto-continuation-gate-state.json'),
