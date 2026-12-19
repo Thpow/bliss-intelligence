@@ -1599,9 +1599,19 @@ function openWwvEntity(entity){
   if($('#modal').open)$('#detail').innerHTML=html(entity.facts,`<p><small>Live detail unavailable: ${esc(err.message)}; showing bounded replicated row.</small></p>`)
  })
 }
+function wwvGeoUpstreamRenderRows(baseRows=[]){
+ const existing=new Set(baseRows.map(row=>row.entity?.entityId))
+ return (wwvGeoUpstreamResults||[]).map((row,index)=>{
+  const detail=wwvUpstreamEntityDetail(row)
+  const lat=Number(row.latitude),lon=Number(row.longitude)
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)||existing.has(detail.entityId))return null
+  return {entity:detail,index:`upstream-${index}`,lat:lat*Math.PI/180,lon:lon*Math.PI/180,color:'#ffd37a'}
+ }).filter(Boolean)
+}
 function paintWwvMiniEarth(canvas){
  const geo=unifiedDashboardData?.evidence?.geoEntities||{}
- const rows=wwvGeoRenderRows(geo)
+ const baseRows=wwvGeoRenderRows(geo)
+ const rows=baseRows.concat(wwvGeoUpstreamRenderRows(baseRows))
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const probe=document.createElement('canvas').getContext('webgl')
  if(probe&&paintEarthGl(canvas,{entities:rows,borders,reduced,onOpen:openWwvEntity,focus:WWV_GEO_REGIONS[wwvGeoRegion]?.focus||null}))return
