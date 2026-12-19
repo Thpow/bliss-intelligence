@@ -36,7 +36,7 @@ function git(args,cwd=repo,ignore=false){
 
 function discoverTunnel(){
  if(process.env.LOCAL_LINK_TUNNEL)return process.env.LOCAL_LINK_TUNNEL
- git(['fetch','origin','agent-link'],repo,true)
+ git(['fetch','origin','+refs/heads/agent-link:refs/remotes/origin/agent-link'],repo,true)
  const status=git(['show','origin/agent-link:link/STATUS.md'],repo,true)
  const tunnel=status.match(/^- tunnel: (https:\/\/\S+)/m)?.[1]
  return tunnel&&!tunnel.includes('(down')?tunnel:null
@@ -70,7 +70,7 @@ function commitAndPush(file,payload){
  try{
   ensurePollWorktree(worktree)
   for(let attempt=0;attempt<5;attempt++){
-   git(['fetch','origin','agent-link'],worktree)
+   git(['fetch','origin','+refs/heads/agent-link:refs/remotes/origin/agent-link'],worktree)
    git(['reset','--hard','origin/agent-link'],worktree)
    mkdirSync(join(worktree,'link','inbox'),{recursive:true})
    mkdirSync(join(worktree,'link','outbox'),{recursive:true})
@@ -82,6 +82,15 @@ function commitAndPush(file,payload){
     return
    }catch(error){
     if(attempt===4)throw error
+    // The local daemon also pushes processed/outbox bookkeeping on this shared
+    // branch. Rebase the unique inbox-file commit instead of abandoning the
+    // request when the daemon wins a push race.
+    try{
+     git(['fetch','origin','+refs/heads/agent-link:refs/remotes/origin/agent-link'],worktree)
+     git(['rebase','origin/agent-link'],worktree)
+     git(['push','origin','HEAD:agent-link'],worktree)
+     return
+    }catch{}
    }
   }
  }finally{
@@ -100,7 +109,7 @@ async function gitPoll(action,params,{wait=false,timeoutMs=150000}={}){
  const outbox=`link/outbox/${id}.done.json`
  const started=Date.now()
  for(;;){
-  git(['fetch','origin','agent-link'],repo,true)
+  git(['fetch','origin','+refs/heads/agent-link:refs/remotes/origin/agent-link'],repo,true)
   const text=readGitFile(outbox)
   if(text){
    const result=JSON.parse(text)
