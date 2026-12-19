@@ -97,6 +97,7 @@ try{wwvGeoRegion=localStorage.getItem('wwv-geo-region')||'global'}catch{}
 let wwvGeoUpstreamResults=[]
 let wwvGeoUpstreamState='idle'
 let wwvGeoUpstreamError=''
+let wwvGeoUpstreamQuery=''
 function expandGeoPayload(desk){
   if(desk?.eventEncoding!=='wwv-geo-compact-v1')return desk
   if(geoExpansionCache.has(desk))return geoExpansionCache.get(desk)
@@ -3571,6 +3572,7 @@ function render(){
   if($('#wwvgeosearch')){
    $('#wwvgeosearch').oninput=e=>{
     wwvGeoQuery=e.target.value.trim()
+    if(wwvGeoQuery!==wwvGeoUpstreamQuery){wwvGeoUpstreamResults=[];wwvGeoUpstreamState='idle';wwvGeoUpstreamError=''}
     try{localStorage.setItem('wwv-geo-query',wwvGeoQuery)}catch{}
     clearTimeout(window.__wwvGeoSearchTimer)
     window.__wwvGeoSearchTimer=setTimeout(render,220)
@@ -3583,6 +3585,7 @@ function render(){
     try{
      const result=await fetch(`/wwv/api/v1/entities/search?q=${encodeURIComponent(wwvGeoQuery)}&details=1&limit=12`).then(r=>r.ok?r.json():Promise.reject(Error(`HTTP ${r.status}`)))
      wwvGeoUpstreamResults=result.entities||[]
+     wwvGeoUpstreamQuery=wwvGeoQuery
      wwvGeoUpstreamState=wwvGeoUpstreamResults.length?'results':'empty'
     }catch(err){wwvGeoUpstreamState='error';wwvGeoUpstreamError=err.message||'search failed'}
     render()
