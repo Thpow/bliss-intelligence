@@ -2019,7 +2019,8 @@ function unifiedDashboardView(){
  const triggerRows=(triggerMap.rows||[]).map(row=>{
   const distance=Number(row.closeVsTriggerPct)
   const cls=row.quoteState==='stale-or-unknown'?'pending':Math.abs(distance)<1?'active':'pending'
-  return `<div class="line row"><div><b>${esc(row.symbol)} ${esc(row.direction)} ${esc(String(row.trigger))}</b> <span class="status ${cls}">${esc(row.interpretation||'unknown')}</span><br><small>${esc(row.theoryId)} · last ${esc(String(row.last))} · distance ${Number.isFinite(distance)?distance.toFixed(2)+'%':'—'} · rebound reset ${row.requiresReboundReset?'required':'no'} · ${esc(row.quoteState||'unknown')}</small></div></div>`
+  const quoteAgeHours=Number.isFinite(Number(row.quoteAgeSeconds))?Number(row.quoteAgeSeconds)/3600:null
+  return `<div class="line row"><div><b>${esc(row.symbol)} ${esc(row.direction)} ${esc(String(row.trigger))}</b> <span class="status ${cls}">${esc(row.interpretation||'unknown')}</span><br><small>${esc(row.theoryId)} · last ${esc(String(row.last))} · distance ${Number.isFinite(distance)?distance.toFixed(2)+'%':'—'} · rebound reset ${row.requiresReboundReset?'required':'no'} · valid through ${esc(row.validThrough||'unknown')} · quote age ${quoteAgeHours==null?'unknown':quoteAgeHours.toFixed(1)+'h'} · ${esc(row.quoteState||'unknown')}</small></div></div>`
  }).join('')
  const readinessRows=(readiness.rows||[]).map(row=>{
   const cls=row.issues?.length?'blocked':'active'
