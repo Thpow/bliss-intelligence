@@ -1488,9 +1488,13 @@ function migrationApprovalPanel(report={}){
   return `<div class="line row"><div><b>${esc(row.title||row.actionRef||row.id)}</b> <span class="status ${valid?'active':row.status==='pending'?'pending':'blocked'}">${esc(row.status||'unknown')}</span><br><small>${esc(row.actionRef||'no action ref')} · requested ${time(row.requestedAt)} · expires ${time(row.expiresAt)}${row.decision?` · ${esc(row.decision.decision)} by ${esc(row.decision.operator)}`:''}</small></div></div>`
  }).join('')
  const approved=(report.validApproved||[]).length
+ const limited=(report.validApproved||[]).find(row=>row.actionRef==='migration-cutover:limited-control-plane')
+ const executorAvailable=report.boundedProductionExecutor?.state==='available-approval-gated'
  const scopeButton=(scope,label)=>`<button class="tag layer" data-migration-review="${esc(scope)}">${esc(label)}</button>`
- return `<section class="card wide migrationapproval"><h2>Live-cutover operator approval gate</h2><small>${approved} unexpired approved migration decision${approved===1?'':'s'} · standing production control ${report.productionControlEnabled?'ENABLED':'disabled'} · execution migration ${report.executionMigrationPromoted?'PROMOTED':'not promoted'} · bounded mailbox/evidence executor ${report.boundedProductionExecutor?.state==='available-approval-gated'?'approval-gated':'unavailable'}</small><div class="approvalchain"><span>FILE REVIEW</span><i></i><span>OPERATOR DECIDES</span><i></i><span>SEALED CORPUS</span><i></i><span>EXECUTOR CHECKS</span></div><p>No approval row currently promotes anything. Filing a review creates a 30-minute sealed decision request only; the approvals inbox must still approve or reject it. The bounded non-broker mailbox/evidence executor already refuses action without the exact matching unexpired limited-control-plane approval; broader production executors must enforce the same boundary before they exist.</p><div class="approvalactions">${scopeButton('limited-control-plane','File limited control-plane review')}${scopeButton('execution-control-plane','File execution migration review')}<a class="tag layer" href="#approvals">Open approval inbox</a></div><div class="scroll">${rows||'<small>No migration-cutover approval requests have been filed.</small>'}</div><small class="payloadnote">Required understanding remains explicit: scanner/theory/quant outputs are evidence, exactly one broker writer is mandatory, truth failure freezes new risk rather than blind-liquidating, and automation enablement is a separate decision.</small></section>`
+ const taskButtons=limited&&executorAvailable?`<button class="tag layer" data-control-task="research" data-approval-id="${esc(limited.id)}">Run approved research task</button><button class="tag layer" data-control-task="evidence" data-approval-id="${esc(limited.id)}">Run approved evidence check</button>`:'<small>No unexpired approved limited-control-plane decision is available, so bounded task execution is disabled.</small>'
+ return `<section class="card wide migrationapproval"><h2>Live-cutover operator approval gate</h2><small>${approved} unexpired approved migration decision${approved===1?'':'s'} · standing production control ${report.productionControlEnabled?'ENABLED':'disabled'} · execution migration ${report.executionMigrationPromoted?'PROMOTED':'not promoted'} · bounded mailbox/evidence executor ${executorAvailable?'approval-gated':'unavailable'}</small><div class="approvalchain"><span>FILE REVIEW</span><i></i><span>OPERATOR DECIDES</span><i></i><span>SEALED CORPUS</span><i></i><span>EXECUTOR CHECKS</span></div><p>No approval row currently promotes anything. Filing a review creates a 30-minute sealed decision request only; the approvals inbox must still approve or reject it. The bounded non-broker mailbox/evidence executor already refuses action without the exact matching unexpired limited-control-plane approval; broader production executors must enforce the same boundary before they exist.</p><div class="approvalactions">${scopeButton('limited-control-plane','File limited control-plane review')}${scopeButton('execution-control-plane','File execution migration review')}<a class="tag layer" href="#approvals">Open approval inbox</a></div><div class="approvalactions">${taskButtons}</div><div class="scroll">${rows||'<small>No migration-cutover approval requests have been filed.</small>'}</div><small class="payloadnote">Required understanding remains explicit: scanner/theory/quant outputs are evidence, exactly one broker writer is mandatory, truth failure freezes new risk rather than blind-liquidating, and automation enablement is a separate decision.</small></section>`
 }
+
 
 function unifiedDashboardView(){
  const data=unifiedDashboardData||{}
@@ -3693,6 +3697,36 @@ document.onclick=e=>{
    }).then(result=>{
     const approval=result.approval
     modal(`<h2>${result.created?'Migration review filed':'Migration review deduped'}</h2><small>${esc(approval?.title||'migration review')} · approval-inbox decision boundary</small><p>${result.created?'The migration decision request was filed.':'A pending non-expired request with this exact action reference already exists.'} No control-plane, broker, autonomy, process, or execution authority changed.</p><div class="approvalmeta"><span>status ${esc(approval?.status||'unknown')}</span><span>${esc(actionRef)}</span><span>expires ${time(approval?.expiresAt)}</span></div><p class="payloadnote">Open Approvals to approve or reject after reading the decision packet. Any future executor must require this exact unexpired approval.</p>`)
+    load(false)
+   }).catch(error)
+  }
+  if(b.controlTask){
+   const kind=b.controlTask==='evidence'?'evidence':'research'
+   const research=kind==='research'
+   const actionName=research?'create-research-task':'create-evidence-task'
+   const component=research?'mailbox-orchestration':'artifact-evidence'
+   const title=research?'Review unified migration evidence':'Verify unified dashboard evidence'
+   const brief=research?'Inspect current unified dashboard evidence, migration inventory, reconciliation, and backup continuity. Write a concise research note identifying missing safety gates and evidence conflicts.':'Verify current unified dashboard evidence endpoints, watcher freshness, reconciliation, backup continuity, and repository parity. Return explicit pass fail counts with stale or missing states named.'
+   const uid=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)).replace(/[^a-zA-Z0-9-]/g,'').slice(0,24)
+   const now=new Date()
+   const payload={
+    schemaVersion:1,
+    id:`req-${kind}-${uid}`,
+    at:now.toISOString(),
+    centerId:'bliss-unified-dashboard',
+    mode:'live',
+    source:'operator-web',
+    sourceRef:'unified-dashboard-control-task',
+    action:actionName,
+    actor:{kind:'operator',id:'operator:web'},
+    target:{system:'bliss-cockpit',component},
+    idempotencyKey:`dashboard-${kind}-${uid}`,
+    approvalState:'approved',
+    expiresAt:new Date(now.getTime()+5*60000).toISOString(),
+    parameters:{approvalId:b.approvalId,title,brief,deliverable:research?'research-note':'verification-artifact'}
+   }
+   api('control-plane/execute',payload).then(result=>{
+    modal(`<h2>Bounded control task ${esc(result.status||'unknown')}</h2><small>${esc(actionName)} · approval-gated non-broker execution</small><div class="approvalmeta"><span>${esc(result.id||'no result id')}</span><span>${esc(result.error||'no execution error')}</span></div><p>${result.status==='succeeded'?'The mailbox task was written once and sealed into corpus evidence.':'No task was executed unless the result explicitly says succeeded; inspect the durable result row before retrying.'}</p><pre>${esc((result.evidenceRefs||[]).join('\n')||'No evidence refs returned.')}</pre><p class="payloadnote">This is bounded mailbox/evidence orchestration only. It does not promote process control, live trading, or execution migration.</p>`)
     load(false)
    }).catch(error)
   }

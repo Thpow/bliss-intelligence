@@ -152,7 +152,7 @@
       "criticality": "critical",
       "mode": "native",
       "state": "passing",
-      "note": "migration-cutover approval kind, exact action references, sealed corpus decisions, expiry, dashboard filing surface, and a bounded approval-gated production executor for non-broker mailbox/evidence tasks are live; approval alone does not promote authority and standing production control remains disabled"
+      "note": "migration-cutover approval kind, exact action references, sealed corpus decisions, expiry, dashboard filing surface, approval-gated dashboard execution buttons, and a bounded production executor for non-broker mailbox/evidence tasks are live; approval alone does not promote authority and standing production control remains disabled"
     },
     {
       "id": "execution-actions",
