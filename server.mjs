@@ -912,13 +912,25 @@ function readSasLiveDeskEvidence(){
   }
   if(!text)return liveDeskEvidenceCache.value
   const parsed=JSON.parse(text)
-  if(parsed?.version!=='broker-truth-evidence-v1'||!Array.isArray(parsed.orders))return liveDeskEvidenceCache.value
+  if(!['broker-truth-evidence-v1','broker-truth-evidence-v2'].includes(parsed?.version)||!Array.isArray(parsed.orders))return liveDeskEvidenceCache.value
   const generatedMs=Date.parse(parsed.generatedAt)||0
   const value={...parsed,freshnessSeconds:generatedMs?Math.max(0,Math.round((now-generatedMs)/1000)):null,contentSha256Short:String(parsed.contentSha256||'').slice(0,12)}
   liveDeskEvidenceCache.at=now
   liveDeskEvidenceCache.value=value
   return value
  }catch{return liveDeskEvidenceCache.value}
+}
+
+function liveEvidenceOpenBook(evidence){
+ const rows=evidence?.positions?.open||[]
+ return rows.map(row=>{
+  const isSpread=row.structure==='vertical-spread'||(row.longStrike!=null&&row.shortStrike!=null)
+  const label=isSpread?`${row.symbol||'unknown'} ${row.longStrike??'?'}/${row.shortStrike??'?'} ${row.optionType||''} spread`.trim():(row.symbol||row.label||row.optionId||'unknown position')
+  const units=Number(row.units??row.quantity??1)||1
+  const cost=Number(row.costBasisPerUnit??row.costBasis??row.cost??0)
+  const value=Number(row.valuePerUnit??row.value??cost)
+  return {label,units,cost:cost*units,value:value*units,pnlPct:Number(row.pnlPct??0),source:'broker-truth-evidence',theoryId:row.theoryId||null,structure:row.structure||(isSpread?'vertical-spread':'single-option')}
+ })
 }
 
 function strataData(){
@@ -931,8 +943,9 @@ function strataData(){
   const rowsMerged=liveRows.length?[...rows,...liveRows]:rows
   const attribution=attributeRoundTrips(rowsMerged)
   const report=strataReport({attribution,expectancy:expectancyVerdicts(attribution.trips)})
-  report.openBook=readSasDeskSnapshot().openPositions||[]
-  if(liveEvidence)report.liveDeskEvidence={generatedAt:liveEvidence.generatedAt,freshnessSeconds:liveEvidence.freshnessSeconds,contentSha256:liveEvidence.contentSha256Short,orders:(liveEvidence.orders||[]).length,openPositions:(liveEvidence.positions?.open||[]).length,source:liveEvidence.source}
+  const evidenceOpenBook=liveEvidenceOpenBook(liveEvidence)
+  report.openBook=evidenceOpenBook.length?evidenceOpenBook:(readSasDeskSnapshot().openPositions||[])
+  if(liveEvidence)report.liveDeskEvidence={version:liveEvidence.version,generatedAt:liveEvidence.generatedAt,freshnessSeconds:liveEvidence.freshnessSeconds,contentSha256:liveEvidence.contentSha256Short,orders:(liveEvidence.orders||[]).length,openPositions:(liveEvidence.positions?.open||[]).length,source:liveEvidence.source,positionsProvenance:liveEvidence.positions?.provenance||{state:'v1-unprovenanced-static-position-risk'},reconciliationProvenance:liveEvidence.reconciliationProvenance||{state:'v1-unprovenanced-reconciliation-risk'}}
   report.ledgerSync={lastRun:sasLedgerSync.lastRun,error:sasLedgerSync.error,path:sasLedgerSync.path,result:sasLedgerSync.result?{orderRows:sasLedgerSync.result.orderRows,orders:sasLedgerSync.result.orders,fills:sasLedgerSync.result.fills}:null}
   if(coachInfo.result?.proposal)report.edgeCoach=coachInfo.result
   return report
