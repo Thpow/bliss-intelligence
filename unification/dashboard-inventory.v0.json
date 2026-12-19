@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T20:06:21Z",
+  "generatedAt": "2026-12-19T21:39:35Z",
   "objective": "one live unified operator dashboard with no compromise between WWV and Bliss capabilities",
   "authorityBoundary": "observation-only until separately rehearsed live-cutover; WWV sole broker mutation authority",
   "integrationModes": [
@@ -64,7 +64,7 @@
       "criticality": "critical",
       "mode": "embedded-then-native",
       "state": "passing",
-      "note": "full interactive WWV globe is embedded live through a state-preserving manually deferred iframe whose Cesium render loop pauses while offscreen in unified dashboard through read-only asset/API/websocket proxy; Bliss-native bounded globe projection with kind/source/label/trailing-time-window filters and lazy read-only entity-detail enrichment plus upstream live entity search, bounded offline-capable detail enrichment for top-ranked rows, click-through native entity focus/highlight/reset with operationally prioritized fact details plus bounded native camera-follow for moving replicated entities, a live UTC solar day/night terminator approximation, and bounded aggregate lightweight-index density cells with expandable member drilldown, lazily loaded lightweight service-index drilldown plus truthful snapshot appearance replay and 3h vessel course projections and client-side cluster expansion and independent kind/source layer toggles backed by the live streaming-layer catalog, bounded rolling native position-track accumulation plus a clickable moving-track operator browser with distance/point-count drilldowns plus mixed observed-track/appearance replay explicitly labeled as non-upstream-historical, and region focus/filtering, source-diverse high-severity alerts covering the lightweight index with click-through detail, plus drag/wheel-zoom interaction is also live as the first native parity layer; full interactive native replacement remains required before WWV UI retirement"
+      "note": "full interactive WWV globe is embedded live through a state-preserving intersection-or-passed-section activated iframe whose Cesium render loop pauses while offscreen in unified dashboard through read-only asset/API/websocket proxy; Bliss-native bounded globe projection with kind/source/label/trailing-time-window filters and lazy read-only entity-detail enrichment plus upstream live entity search, bounded offline-capable detail enrichment for top-ranked rows, click-through native entity focus/highlight/reset with operationally prioritized fact details plus bounded native camera-follow for moving replicated entities, a live UTC solar day/night terminator approximation, and bounded aggregate lightweight-index density cells with expandable member drilldown, lazily loaded lightweight service-index drilldown plus truthful snapshot appearance replay and 3h vessel course projections and client-side cluster expansion and independent kind/source layer toggles backed by the live streaming-layer catalog, bounded rolling native position-track accumulation plus a clickable moving-track operator browser with distance/point-count drilldowns plus mixed observed-track/appearance replay explicitly labeled as non-upstream-historical, and region focus/filtering, source-diverse high-severity alerts covering the lightweight index with click-through detail, plus drag/wheel-zoom interaction is also live as the first native parity layer; full interactive native replacement remains required before WWV UI retirement"
     },
     {
       "id": "quant-edge-lab",
@@ -96,7 +96,7 @@
       "criticality": "critical",
       "mode": "replicated",
       "state": "passing",
-      "note": "latest cloud backup, local-link health and last encrypted restore are explicit; offline state is visible rather than hidden. Chain-timeseries SQLite backups now use verified content-addressed xz chunks hardlinked into self-contained snapshots so unchanged chunks share local disk while restore/rehearsal verifies every raw and whole-file hash; ciphertext transport remains plaintext-free and no automatic deletion is authorized."
+      "note": "latest cloud backup, local-link health and last encrypted restore are explicit; offline state is visible rather than hidden. Chain-timeseries SQLite backups use verified content-addressed xz chunks hardlinked into self-contained snapshots so unchanged chunks share local disk while restore/rehearsal verifies every raw and whole-file hash. Ciphertext-only offsite replication is active with remote digest verification; no plaintext upload and no automatic deletion are authorized."
     },
     {
       "id": "watcher-health",
@@ -144,7 +144,7 @@
       "criticality": "important",
       "mode": "replicated",
       "state": "partial",
-      "note": "local-link health and last successful encrypted restore are explicit; ciphertext-only offsite replication tooling is implemented and dashboard-visible but remains deliberately blocked until a verified Windows/operator public key is available, so continuity is passing in dashboard-truth sense but operationally offline until key/reconnect activation"
+      "note": "local-link health and last successful encrypted restore are explicit. Ciphertext-only offsite replication is active using the cached Windows backup public key and remote digest verification, while the private key remains on Windows; continuity remains operationally partial because the Windows link is offline and Windows-side decrypt/restore proof is still pending reconnect."
     },
     {
       "id": "operator-promotion-approval",
