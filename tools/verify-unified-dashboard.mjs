@@ -42,6 +42,8 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  checks.shadowDataLayerReady=evidence.shadowDataGate?.data?.rungOneDataGate?.dataLayerReady??null
  checks.marketQuotes=(evidence.marketIntelligence?.quotes||[]).length
  checks.geoProjectedEntities=evidence.geoEntities?.projectedEntities||0
+ checks.geoEntityIndexRows=evidence.geoEntityIndex?.entityCount||0
+ checks.geoEntityIndexEndpoint=evidence.geoEntityIndex?.endpoint||null
  checks.portfolioTrips=(payload?.portfolio?.recentTrips||[]).length
  checks.expectancyVerdicts=(payload?.portfolio?.expectancy?.verdicts||[]).length
  checks.researchFiles=(evidence.researchIndex?.files||[]).filter(file=>file.path&&!file.state).length
@@ -64,6 +66,7 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  if(checks.shadowDataLayerReady===null)errors.push('shadow data gate readiness is missing')
  if(!checks.marketQuotes)errors.push('market intelligence quote rows are missing')
  if(!checks.geoProjectedEntities)errors.push('geospatial entity projection rows are missing')
+ if(checks.geoEntityIndexRows<1000||checks.geoEntityIndexEndpoint!=='/unification-geo-entity-index')errors.push('geospatial lightweight drilldown index metadata is missing or too small')
  if(!checks.portfolioTrips)errors.push('portfolio attribution round-trip rows are missing')
  if(!checks.expectancyVerdicts)errors.push('strategy expectancy verdict rows are missing')
  if(checks.researchFiles<300)errors.push(`research markdown replication is incomplete: ${checks.researchFiles}`)
@@ -179,6 +182,20 @@ async function researchEndpointChecks(baseUrl){
  return {passed:errors.length===0,errors,checks:{searchStatus:searchResponse.status,fileStatus:fileResponse.status,traversalStatus:traversalResponse.status,searchResults:(search.results||[]).length,journalBytes:file.bytes||0}}
 }
 
+async function geoIndexEndpointChecks(baseUrl){
+ const errors=[]
+ const response=await fetch(`${baseUrl}/unification-geo-entity-index`,{headers:{'X-Meridian':'desk'},signal:AbortSignal.timeout(10000)})
+ if(!response.ok)errors.push(`geo entity index endpoint returned ${response.status}`)
+ const payload=response.ok?await response.json():{}
+ const rows=payload.entities||[]
+ if(rows.length<1000)errors.push(`geo entity index endpoint returned too few rows: ${rows.length}`)
+ if(payload.truncated!==true)errors.push('geo entity index does not explicitly mark upstream truncation')
+ const row=rows.find(item=>item?.latitude!=null&&item?.longitude!=null)||{}
+ if(!row.entityId||!row.pluginId||typeof row.latitude!=='number'||typeof row.longitude!=='number')errors.push('geo entity index rows are malformed')
+ if(Object.keys(row).some(key=>/secret|token|password|credential|private[-_]?key/i.test(key)))errors.push('geo entity index row exposes secret-like keys')
+ return {passed:errors.length===0,errors,checks:{status:response.status,rows:rows.length,truncated:payload.truncated===true,generatedAtUtc:payload.generatedAtUtc||null}}
+}
+
 if(import.meta.url===`file://${process.argv[1]}`){
  const baseUrl=process.argv[2]||'http://127.0.0.1:4317'
  const out=process.argv[3]||'runtime/unification-dashboard-verification.json'
@@ -191,6 +208,9 @@ if(import.meta.url===`file://${process.argv[1]}`){
   const research=await researchEndpointChecks(baseUrl.replace(/\/$/,''))
   result.errors.push(...research.errors)
   result.checks.researchEndpoints=research.checks
+  const geoIndex=await geoIndexEndpointChecks(baseUrl.replace(/\/$/,''))
+  result.errors.push(...geoIndex.errors)
+  result.checks.geoIndexEndpoint=geoIndex.checks
   result.passed=result.errors.length===0
   mkdirSync('runtime',{recursive:true})
   writeFileSync(out,JSON.stringify(result,null,2)+'\n')
