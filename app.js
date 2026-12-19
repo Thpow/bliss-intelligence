@@ -2230,7 +2230,7 @@ const lprOfficialRows=lprOfficial.timestampUtc?`<div class="line row"><div><b>CN
  const backupRoot=backupEvidence.backupRoot||{}
  const backupChunks=backupEvidence.chainSqliteChunks||{}
  const backupChunkTruth=backupChunks.chunkCount?` · chain SQLite chunked ${(Number(backupChunks.bytes||0)/1048576).toFixed(0)} MiB as ${backupChunks.chunkCount} verified chunks/${backupChunks.uniqueChunkCount} unique`:''
- const backupCapacity=backupRoot.bytes?` · physical root ${(backupRoot.bytes/1073741824).toFixed(2)} GiB/${backupRoot.snapshotCount??0} snapshots (${backupRoot.deduplicatedInodeCount??'—'} unique inodes${backupRoot.casBytes?`; shared chunk CAS ${(Number(backupRoot.casBytes)/1048576).toFixed(1)} MiB`:''}; logical ${(Number(backupRoot.logicalBytes||backupRoot.bytes)/1073741824).toFixed(2)} GiB) · free ${(Number(backupRoot.availableBytes||0)/1073741824).toFixed(1)} GiB · est ${Number(backupRoot.estimatedDaysCapacityAtCurrentRate||0).toFixed(1)}d at current rate`:''
+ const backupCapacity=backupRoot.bytes?` · physical root ${(backupRoot.bytes/1073741824).toFixed(2)} GiB/${backupRoot.snapshotCount??0} snapshots (${backupRoot.deduplicatedInodeCount??'—'} unique inodes; logical ${(Number(backupRoot.logicalBytes||backupRoot.bytes)/1073741824).toFixed(2)} GiB) · free ${(Number(backupRoot.availableBytes||0)/1073741824).toFixed(1)} GiB · est ${Number(backupRoot.estimatedDaysCapacityAtCurrentRate||0).toFixed(1)}d at current rate`:''
  const controlShadow=unification.controlPlaneRehearsal||{}
 const controlProcess=unification.processControlRehearsal||{}
 const controlIntent=unification.executionIntentRehearsal||{}

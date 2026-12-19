@@ -1403,36 +1403,33 @@ function latestBackupEvidence(dir='/home/ubuntu/backups'){
   if(!snapshot)return {state:'missing'}
   const manifestPath=resolve(dir,snapshot,`manifest-${snapshot}.json`)
   const manifest=readJsonIfExists(manifestPath)
-  let backupRootBytes=0,backupRootLogicalBytes=0,backupRootFiles=0,snapshotCount=0
+  let backupRootBytes=0,backupRootLogicalBytes=0,backupRootFiles=0,snapshotCount=0,snapshotLogicalBytes=0
   const seenBackupInodes=new Set()
-  for(const snap of snapshots){
-   try{
-    const files=readdirSync(resolve(dir,snap)).filter(name=>statSync(resolve(dir,snap,name)).isFile())
-    if(files.length){snapshotCount+=1}
-    for(const name of files){
-     const stat=statSync(resolve(dir,snap,name))
-     backupRootLogicalBytes+=stat.size
-     backupRootFiles+=1
-     const inodeKey=`${stat.dev}:${stat.ino}`
-     if(!seenBackupInodes.has(inodeKey)){seenBackupInodes.add(inodeKey);backupRootBytes+=stat.size}
-    }
-   }catch{}
-  }
-  let casBytes=0,casFiles=0
   try{
-   const walkCas=dirPath=>{
+   const entries=readdirSync(dir,{withFileTypes:true})
+   for(const entry of entries){
+    if(!(entry.isDirectory()&&entry.name.startsWith('202')))continue
+    snapshotCount+=1
+    for(const file of readdirSync(resolve(dir,entry.name))){
+     const stat=statSync(resolve(dir,entry.name,file))
+     if(!stat.isFile())continue
+     snapshotLogicalBytes+=stat.size
+    }
+   }
+   const walkBackup=dirPath=>{
     for(const entry of readdirSync(dirPath,{withFileTypes:true})){
      const path=resolve(dirPath,entry.name)
-     if(entry.isDirectory())walkCas(path)
+     if(entry.isDirectory())walkBackup(path)
      else if(entry.isFile()){
       const stat=statSync(path)
-      casFiles+=1
+      backupRootFiles+=1
+      backupRootLogicalBytes+=stat.size
       const inodeKey=`${stat.dev}:${stat.ino}`
-      if(!seenBackupInodes.has(inodeKey)){seenBackupInodes.add(inodeKey);casBytes+=stat.size;backupRootBytes+=stat.size}
+      if(!seenBackupInodes.has(inodeKey)){seenBackupInodes.add(inodeKey);backupRootBytes+=stat.size}
      }
     }
    }
-   walkCas(resolve(dir,'cas'))
+   walkBackup(dir)
   }catch{}
   let filesystem={}
   try{
@@ -1447,7 +1444,7 @@ function latestBackupEvidence(dir='/home/ubuntu/backups'){
    databaseCounts:manifest.databaseCounts||{},
    chainSqliteChunks:manifest.chainSqliteChunks||null,
    files:(manifest.files||[]).map(file=>({name:file.name,bytes:file.bytes,sha256:file.sha256})),
-   backupRoot:{path:dir,snapshotCount,fileCount:backupRootFiles,bytes:backupRootBytes,logicalBytes:backupRootLogicalBytes,casBytes,casFiles,deduplicatedInodeCount:seenBackupInodes.size,meanSnapshotBytes:snapshotCount?backupRootBytes/snapshotCount:null,...filesystem,retentionPolicy:'no automatic deletion; capacity measurement is observability only'}
+   backupRoot:{path:dir,snapshotCount,fileCount:backupRootFiles,bytes:backupRootBytes,logicalBytes:backupRootLogicalBytes,snapshotLogicalBytes,deduplicatedInodeCount:seenBackupInodes.size,meanSnapshotBytes:snapshotCount?backupRootBytes/snapshotCount:null,...filesystem,retentionPolicy:'no automatic deletion; capacity measurement is observability only'}
   }
  }catch(error){return {state:'unavailable',error:error.message}}
 }
