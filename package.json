@@ -34,7 +34,8 @@
     "verify:unification-soak": "node tools/verify-unification-parallel-soak.mjs",
     "verify:unification-cockpit": "node tools/verify-unification-cockpit.mjs",
     "verify:control-plane-rehearsal": "node tools/verify-control-plane-rehearsal.mjs fixtures/control-plane-rehearsal/basic",
-    "rehearse:control-plane-shadow": "node tools/rehearse-control-plane-adapter.mjs fixtures/control-plane-rehearsal/basic runtime/control-plane-shadow-rehearsal"
+    "rehearse:control-plane-shadow": "node tools/rehearse-control-plane-adapter.mjs fixtures/control-plane-rehearsal/basic runtime/control-plane-shadow-rehearsal",
+    "verify:unification-dashboard": "node tools/verify-unification-dashboard.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

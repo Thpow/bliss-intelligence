@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-19T07:05:00Z",
+  "objective": "one live unified operator dashboard with no compromise between WWV and Bliss capabilities",
+  "authorityBoundary": "observation-only until separately rehearsed live-cutover; WWV sole broker mutation authority",
+  "integrationModes": [
+    "native",
+    "replicated",
+    "native-plus-replicated",
+    "embedded-then-native",
+    "prohibited-until-cutover"
+  ],
+  "states": [
+    "passing",
+    "partial",
+    "pending",
+    "blocked",
+    "failing"
+  ],
+  "features": [
+    {
+      "id": "broker-truth",
+      "name": "Live broker/account execution truth",
+      "criticality": "critical",
+      "mode": "replicated",
+      "state": "passing",
+      "note": "status/positions/orders reconciliation live in cockpit; WWV sole mutation authority"
+    },
+    {
+      "id": "portfolio-ledger",
+      "name": "Open positions, order ledger, P&L attribution",
+      "criticality": "critical",
+      "mode": "replicated",
+      "state": "partial",
+      "note": "positions/orders visible; richer P&L attribution and sizing context incomplete"
+    },
+    {
+      "id": "theory-registry",
+      "name": "Armed theories, registry lifecycle, causal readiness",
+      "criticality": "critical",
+      "mode": "replicated",
+      "state": "partial",
+      "note": "armed theories visible; trigger distances, rebound-reset state, and evaluator detail incomplete"
+    },
+    {
+      "id": "opportunity-board",
+      "name": "Executable opportunity board and play preparation",
+      "criticality": "critical",
+      "mode": "replicated",
+      "state": "pending",
+      "note": "must expose ranked branches, trigger/no-chase levels, sizing, invalidations"
+    },
+    {
+      "id": "market-intelligence",
+      "name": "Quotes, macro/news/world-event tape and divergence evidence",
+      "criticality": "critical",
+      "mode": "replicated",
+      "state": "partial",
+      "note": "latest digest exists; structured quote/news panels incomplete"
+    },
+    {
+      "id": "geospatial-intelligence",
+      "name": "WWV geospatial globe, entity/event/map layers",
+      "criticality": "critical",
+      "mode": "embedded-then-native",
+      "state": "pending",
+      "note": "full WWV globe cannot be dropped; migration path is embedded live surface first, native replacement only after parity"
+    },
+    {
+      "id": "quant-edge-lab",
+      "name": "Quant outlets, evidence gates, promotion ledger",
+      "criticality": "critical",
+      "mode": "native-plus-replicated",
+      "state": "partial",
+      "note": "Bliss proof/Edge Lab exists; sas quant maturity rollup not yet unified"
+    },
+    {
+      "id": "artifact-evidence",
+      "name": "sas artifact mirror, hash chain, replay truth",
+      "criticality": "critical",
+      "mode": "native",
+      "state": "partial",
+      "note": "mirror UI exists but live artifact stream remains unpromoted/empty"
+    },
+    {
+      "id": "shadow-data-gate",
+      "name": "Passive capture/data coverage/automation readiness",
+      "criticality": "critical",
+      "mode": "replicated",
+      "state": "passing",
+      "note": "explicit non-readiness visible"
+    },
+    {
+      "id": "backup-continuity",
+      "name": "Cloud backup, local restore, disaster recovery continuity",
+      "criticality": "critical",
+      "mode": "replicated",
+      "state": "partial",
+      "note": "latest backup visible; local sync/restore freshness not yet unified"
+    },
+    {
+      "id": "watcher-health",
+      "name": "Runtime watcher/process/file freshness health",
+      "criticality": "critical",
+      "mode": "replicated",
+      "state": "passing",
+      "note": "critical watcher health visible and verified"
+    },
+    {
+      "id": "migration-control-plane",
+      "name": "Migration phase, control rehearsal, rollback readiness",
+      "criticality": "critical",
+      "mode": "native",
+      "state": "partial",
+      "note": "inventory and fixture/shadow control rehearsal visible; no production control authority"
+    },
+    {
+      "id": "research-journal",
+      "name": "Daily journal, research notes, theory documents",
+      "criticality": "important",
+      "mode": "replicated",
+      "state": "partial",
+      "note": "latest journal metadata visible; searchable unified research browser incomplete"
+    },
+    {
+      "id": "bliss-vault-memory",
+      "name": "Bliss vault, Mind corpus, memory recall",
+      "criticality": "important",
+      "mode": "native",
+      "state": "passing",
+      "note": "existing Bliss feature retained"
+    },
+    {
+      "id": "agent-orchestration",
+      "name": "Bliss agents/jobs/outlets/approvals",
+      "criticality": "important",
+      "mode": "native",
+      "state": "passing",
+      "note": "existing Bliss feature retained"
+    },
+    {
+      "id": "local-cloud-sync",
+      "name": "Local Windows backup/link inspection state",
+      "criticality": "important",
+      "mode": "replicated",
+      "state": "pending",
+      "note": "local-link offline/online and last successful restore must be explicit"
+    },
+    {
+      "id": "execution-actions",
+      "name": "Order/cancel/exit/autonomy controls",
+      "criticality": "critical",
+      "mode": "prohibited-until-cutover",
+      "state": "blocked",
+      "note": "must remain absent until live-cutover; no hidden mutation proxy"
+    }
+  ],
+  "acceptanceGates": [
+    {
+      "id": "truth-critical-complete",
+      "state": "pending",
+      "rule": "every critical feature is passing or explicitly blocked with a migration-phase reason; unknown/stale evidence is visible"
+    },
+    {
+      "id": "zero-secret-cockpit",
+      "state": "passing",
+      "rule": "Bliss server process must not contain credential/token/secret/password-like env keys"
+    },
+    {
+      "id": "single-mutation-authority",
+      "state": "passing",
+      "rule": "exactly one current broker mutation authority remains wwv-live-runtime"
+    },
+    {
+      "id": "no-hidden-mutation-proxy",
+      "state": "passing",
+      "rule": "Bliss must not proxy or expose order/cancel/exit/autonomy mutation endpoints before live-cutover"
+    },
+    {
+      "id": "geospatial-parity-path",
+      "state": "pending",
+      "rule": "full WWV geospatial surface is embedded or natively reproduced without feature loss before WWV UI retirement"
+    },
+    {
+      "id": "operator-research-parity",
+      "state": "pending",
+      "rule": "journal/theory/opportunity/quant evidence is searchable/readable from the unified dashboard"
+    },
+    {
+      "id": "continuous-verification",
+      "state": "partial",
+      "rule": "cockpit verifier must fail if critical replicated evidence is stale, secret-bearing, or falsely successful"
+    }
+  ]
+}

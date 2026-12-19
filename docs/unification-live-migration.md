@@ -228,3 +228,14 @@ Please review this runbook critically and respond in the repo with either edits 
 - any conflict with the autonomy ladder or quota governor.
 
 This document is a coordination draft, not authorization to migrate or promote execution authority.
+
+
+## Unified dashboard objective amendment — 2026-12-19
+
+Thomas clarified the target: migrate to **one unified live dashboard** that leverages all relevant WWV and Bliss features with **no compromise** between the ideal combination. The migration therefore is not merely “Bliss displays a few WWV cards.” The operator end-state is a single cockpit combining:
+
+- WWV broker/trading truth, geospatial intelligence, market intelligence, theories, risk, scanner/quant evidence, backup/watcher continuity;
+- Bliss evidence replay, artifact vault, Mind/memory, orchestration, approvals, outlets, migration/control-plane surfaces;
+- explicit authority boundaries and rollback evidence.
+
+`unification/dashboard-inventory.v0.json` is the machine-checked no-compromise feature inventory. Complex WWV surfaces, especially geospatial intelligence, may be embedded live during strangler migration, but they may not be dropped; native replacement is allowed only after feature parity. Execution/order mutation remains prohibited inside the unified dashboard until the separately rehearsed live-cutover phase.
