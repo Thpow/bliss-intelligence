@@ -255,4 +255,4 @@ Cockpit-cutover has now passed its machine-verified inspection-surface gates (`r
 
 
 
-The embedded WWV surface is live and read-only. A Bliss-native bounded globe projection is now also live as the first native parity layer, but full interactive geospatial parity is still future work; the full WWV runtime cannot be retired yet.
+The embedded WWV surface is live and read-only. A Bliss-native bounded globe projection with kind filters is now also live as the first native parity layer, but full interactive geospatial parity is still future work; the full WWV runtime cannot be retired yet.

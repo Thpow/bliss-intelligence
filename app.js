@@ -84,6 +84,8 @@ window.__updateEarthInspector=function updateEarthInspector(canvas,hit){
 }
 let earthLayer='all'
 try{earthLayer=earthLayerSpec.some(([key])=>key===localStorage.getItem('earth-layer'))?localStorage.getItem('earth-layer'):'all'}catch{}
+let wwvGeoKind='all'
+try{wwvGeoKind=localStorage.getItem('wwv-geo-kind')||'all'}catch{}
 function expandGeoPayload(desk){
   if(desk?.eventEncoding!=='wwv-geo-compact-v1')return desk
   if(geoExpansionCache.has(desk))return geoExpansionCache.get(desk)
@@ -1504,7 +1506,7 @@ function wwvEntityColor(entity){
  return palette[hash%palette.length]
 }
 function wwvGeoRenderRows(geoEntities={}){
- return (geoEntities.entities||[]).map((entity,index)=>{
+ return (geoEntities.entities||[]).filter(entity=>wwvGeoKind==='all'||(entity.kind||'unknown')===wwvGeoKind).map((entity,index)=>{
   const lat=Number(entity.latitude),lon=Number(entity.longitude)
   if(!Number.isFinite(lat)||!Number.isFinite(lon))return null
   const detail={
@@ -1598,6 +1600,8 @@ function unifiedDashboardView(){
  const geoCounts=Object.entries(geoEntities.kindCounts||{}).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([kind,count])=>`<span class="tag layer">${esc(kind)} ${count}</span>`).join('')
  const geoPluginCounts=Object.entries(geoEntities.topPluginCounts||{}).slice(0,8).map(([plugin,count])=>`<div class="line row"><div><b>${esc(plugin)}</b><br><small>${count} entities in bounded projection input</small></div></div>`).join('')
  const markdownPanel=(title,text,open=false)=>`<details class="unifiedmarkdown" ${open?'open':''}><summary>${esc(title)}</summary><div class="letterdraftwrap"><div class="letterdraft page">${markdown(text||'*Evidence unavailable.*')}</div></div></details>`
+ const selectedKindCounts=geoEntities.selectedKindCounts||{}
+ const wwvKindControls=['all',...Object.keys(selectedKindCounts)].map(kind=>`<button class="tag layer ${wwvGeoKind===kind?'on':''}" data-wwv-geo-kind="${esc(kind)}">${esc(kind)}${kind==='all'?` ${geoEntities.projectedEntities??0}`:` ${selectedKindCounts[kind]}`}</button>`).join('')
  const generated=manifest.generatedAtUtc?time(manifest.generatedAtUtc):'not replicated'
  return `<article class="evidenceview unifieddash"><div class="row"><div><h2>Unified live command</h2><small>WWV TRADING + GEOSPATIAL/RESEARCH/QUANT + BLISS EVIDENCE/ORCHESTRATION · OBSERVATION-ONLY PRE-CUTOVER</small></div><div class="evidencestats"><span><b>${esc(data.generatedAt?time(data.generatedAt):'—')}</b> dashboard generated</span><span><b>${esc(generated)}</b> WWV replication</span><span class="${pass?'mint':'red'}"><b>${pass?'PASS':'FAIL'}</b> reconciliation</span></div></div><section class="proofvault unificationpanel"><div class="proofhead"><div><small>NO-COMPROMISE MIGRATION TARGET</small><b>one operator dashboard</b><span>${esc(data.authorityBoundary||'authority boundary unavailable')}</span></div><div class="proofstats"><span class="${pass?'mint':'red'}">${pass?'truth reconciled':'truth failing'}</span><span>execution actions blocked pre-cutover</span></div></div><div class="proofgrid">${truthStats}</div></section>
  <section class="proofvault wwvgeoembed"><div class="proofhead"><div><small>EMBEDDED WWV GEOSPATIAL INTELLIGENCE</small><b>live globe, layers, entities and intelligence panels</b><span>read-only embedded migration surface · websocket live · order/config mutations blocked by proxy</span></div><div class="proofstats"><span>embedded-then-native path</span><span class="mint">live</span></div></div><iframe src="/wwv/" title="Embedded WWV geospatial intelligence" loading="eager"></iframe></section>
@@ -1606,7 +1610,7 @@ function unifiedDashboardView(){
  ${markdownPanel('Executable opportunity board',evidence.opportunityBoard,true)}
  ${markdownPanel('Sizing summary',evidence.sizingSummary)}
  ${markdownPanel('Monday execution priority',evidence.mondayExecutionPriority)}${migrationApprovalPanel(data.migrationApproval)}${markdownPanel('Live-cutover decision packet',data.decisionPacket)}
- <section class="proofvault wwvnativelayer"><div class="proofhead"><div><small>NATIVE WWV GEOSPATIAL PROJECTION</small><b>${geoEntities.projectedEntities??0} bounded entities on Bliss-native globe</b><span>first native parity layer · full interactive WWV replacement remains pending · truncation ${geoEntities.truncated?'explicit':'no'}</span></div><div class="proofstats"><span>${geoEntities.totalEntities??0} total upstream entities</span><span class="mint">native render</span></div></div><canvas id="wwvminiearth" aria-label="Native bounded WWV geospatial globe"></canvas><small>Click an entity for replicated facts. This consumes the same bounded observation-only geo evidence as the panel below; it does not replace the embedded full WWV cockpit yet.</small></section>
+ <section class="proofvault wwvnativelayer"><div class="proofhead"><div><small>NATIVE WWV GEOSPATIAL PROJECTION</small><b>${geoEntities.projectedEntities??0} bounded entities on Bliss-native globe</b><span>first native parity layer · full interactive WWV replacement remains pending · truncation ${geoEntities.truncated?'explicit':'no'}</span></div><div class="proofstats"><span>${geoEntities.totalEntities??0} total upstream entities</span><span class="mint">native render</span></div></div><canvas id="wwvminiearth" aria-label="Native bounded WWV geospatial globe"></canvas><small>Click an entity for replicated facts. This consumes the same bounded observation-only geo evidence as the panel below; it does not replace the embedded full WWV cockpit yet.</small><div class="factorchips">${wwvKindControls}</div></section>
  <div class="evidencegrid"><section><h3>Live market tape</h3><small>${esc(marketIntel.generatedAt?`generated ${time(marketIntel.generatedAt)}`:'market intelligence unavailable')} · ${marketIntel.quotes?.length||0} quotes</small><div class="scroll">${quotes||'<small>No market quotes replicated.</small>'}</div></section><section><h3>High-impact intelligence</h3><div class="scroll">${newsRows||'<small>No news intelligence replicated.</small>'}</div></section><section><h3>Geospatial event layer</h3><small>${geoEntities.totalEntities??0} total entities · bounded projection ${geoEntities.projectedEntities??0} · truncation ${geoEntities.truncated?'explicit':'no'}</small><div class="factorchips">${geoCounts}</div><div class="scroll">${worldRows||geoPluginCounts||'<small>No geospatial entities replicated.</small>'}</div></section></div>
  ${researchBrowser(evidence.researchIndex)}<div class="evidencegrid"><section><h3>No-compromise feature inventory</h3><div class="scroll">${featureRows||'<small>Inventory missing.</small>'}</div></section><section><h3>Migration acceptance gates</h3><div class="scroll">${gateRows||'<small>Acceptance gates missing.</small>'}</div></section><section><h3>Geospatial/intelligence continuity</h3><p>Bliss native <a href="#earth">Earth</a> and <a href="#atlas">Atlas</a> remain live, and this dashboard now consumes WWV market/geospatial service evidence directly. Full interactive WWV globe parity remains <b>embedded-then-native / pending</b>; WWV cannot be retired until that gate passes.</p><p><b>Control-plane intent rehearsal</b> ${unification.executionIntentRehearsal?.passed===true?`passing · ${unification.executionIntentRehearsal.checks?.verifiedNotExecuted??0} signed valid fixture intents · ${unification.executionIntentRehearsal.checks?.rejected??0} hostile/expired/duplicate rows rejected · ${unification.executionIntentRehearsal.checks?.executedRows??0} executed`:'not promoted'} Ownership fencing, idempotent restart semantics, torn-artifact quarantine, uncertain-mutation no-blind-liquidation, kill-switch representation, and crash/restart control of a scratch worker are rehearsal evidence only.</p><p><a href="#evidence">Open artifact evidence</a> · <a href="#markets">Open market lab</a> · <a href="#pnl">Open P&amp;L</a> · <a href="#memory">Open memory vault</a></p></section></div>
  </article>`
@@ -3423,6 +3427,11 @@ function render(){
     $('#researchout').innerHTML=researchResultsHtml(result.results)
    }catch(err){error(err)}
   }
+  document.querySelectorAll('[data-wwv-geo-kind]').forEach(button=>button.onclick=()=>{
+   wwvGeoKind=button.dataset.wwvGeoKind||'all'
+   try{localStorage.setItem('wwv-geo-kind',wwvGeoKind)}catch{}
+   render()
+  })
   draw()
 }
 function surface(canvas,{maxDpr=Infinity,willReadFrequently=false}={}){
