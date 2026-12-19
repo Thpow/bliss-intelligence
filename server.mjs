@@ -1037,6 +1037,13 @@ function readJsonIfExists(file){
  catch{return {}}
 }
 
+function readTextIfExists(file,maxBytes=1024*1024){
+ try{
+  if(!existsSync(file)||statSync(file).size>maxBytes)return ''
+  return readFileSync(file,'utf8')
+ }catch{return ''}
+}
+
 function readJsonCachedIfExists(file){
  try{return existsSync(file)?readJsonFileCached(file):{}}catch{return {}}
 }
@@ -1325,6 +1332,46 @@ function latestJournalEvidence(dir='/home/ubuntu/repos/sas-main-journal/trading-
  }catch(error){return {state:'unavailable',error:error.message}}
 }
 
+
+function latestLocalBackupSync(dir='/home/ubuntu/.desk'){
+ try{
+  const file=readdirSync(dir).filter(name=>/^local-backup-sync-.*\.json$/.test(name)).sort((a,b)=>statSync(resolve(dir,a)).mtimeMs-statSync(resolve(dir,b)).mtimeMs).at(-1)
+  if(!file)return {state:'missing'}
+  const path=resolve(dir,file)
+  return {state:'present',file,modifiedAt:statSync(path).mtime.toISOString(),...readJsonIfExists(path)}
+ }catch(error){return {state:'unavailable',error:error.message}}
+}
+function dashboardEvidenceFile(name,{json=true}={}){
+ const path=resolve('runtime/sas-desk-output/dashboard',name)
+ return json?readJsonIfExists(path):readTextIfExists(path)
+}
+function unifiedDashboardReport(){
+ return {
+  format:'bliss-unified-dashboard/v0',
+  generatedAt:new Date().toISOString(),
+  authorityBoundary:'observation-only unified dashboard; WWV remains sole live broker mutation authority until rehearsed live-cutover',
+  migrationDoc:'docs/unification-live-migration.md',
+  inventory:readJsonIfExists('unification/dashboard-inventory.v0.json'),
+  inventoryVerification:readJsonIfExists('runtime/unification-dashboard-verification.json'),
+  unification:unificationReport(),
+  evidence:{
+   manifest:dashboardEvidenceFile('manifest.json'),
+   armedTriggerStatus:dashboardEvidenceFile('armed-trigger-status.json'),
+   armedTheoryReadiness:dashboardEvidenceFile('armed-theory-readiness.json'),
+   triggerDistanceMap:dashboardEvidenceFile('trigger-distance-map.json'),
+   quantEdgeStatus:dashboardEvidenceFile('quant-edge-status.json'),
+   opportunityBoard:dashboardEvidenceFile('opportunity-board.md',{json:false}),
+   sizingSummary:dashboardEvidenceFile('sizing-summary.md',{json:false}),
+   mondayExecutionPriority:dashboardEvidenceFile('monday-execution-priority.md',{json:false}),
+   mondayTriggerDistanceMap:dashboardEvidenceFile('monday-trigger-distance-map.md',{json:false}),
+  },
+  localContinuity:{
+   monitorState:readJsonIfExists('/home/ubuntu/.desk/local_backup_monitor_state.json'),
+   latestSync:latestLocalBackupSync(),
+  },
+ }
+}
+
 function unificationReport(){
  return {
   format:'bliss-unification-cockpit/v0',
@@ -1477,6 +1524,7 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/brain')return res.end(JSON.stringify(brainPayload('runtime/corpus')))
     if(req.method==='GET'&&path==='/brain-summary')return res.end(JSON.stringify(brainSummary('runtime/corpus')))
     if(req.method==='GET'&&path==='/unification')return res.end(JSON.stringify(unificationReport()))
+    if(req.method==='GET'&&path==='/unification-dashboard')return res.end(JSON.stringify(unifiedDashboardReport()))
     if(req.method==='GET'&&path==='/artifact-mirror'){
       try{
         return res.end(JSON.stringify(mirrorSnapshot('runtime/artifact-mirror')))
