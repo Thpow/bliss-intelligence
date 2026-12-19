@@ -1477,6 +1477,8 @@ function rewriteWwvAssetUrls(text,type){
  let out=text
  if(type.includes('text/html')){
   out=out.replace(/(href|src)=("|')\/(?!\/|wwv\/)/g,'$1=$2/wwv/')
+  const banner='<div style="position:fixed;z-index:2147483647;left:0;right:0;bottom:0;padding:7px 12px;background:#25140d;color:#ffd7a8;border-top:1px solid #a5642f;font:12px system-ui,sans-serif;letter-spacing:.04em">READ-ONLY MIGRATION SURFACE · embedded WWV controls are visual-only pre-cutover · broker/config mutations are blocked by the Bliss proxy</div>'
+  if(!out.includes('READ-ONLY MIGRATION SURFACE'))out=out.replace(/<body([^>]*)>/i,`<body$1>${banner}`)
  }
  if(type.includes('javascript')||type.includes('text/css')||type.includes('html')){
   out=out.replace(/(["'`])\/(vendor|wasm|logo|icons)\//g,'$1/wwv/$2/')

@@ -76,7 +76,10 @@ async function proxyBoundaryChecks(baseUrl){
  if(forbidden.status!==403)errors.push(`embedded WWV mutation endpoint returned ${forbidden.status}, expected 403`)
  const asset=await fetch(`${baseUrl}/wwv/wasm/wwv-web.js`,{method:'HEAD',signal:AbortSignal.timeout(10000)})
  if(asset.status!==200)errors.push(`embedded WWV wasm asset returned ${asset.status}`)
- return {passed:errors.length===0,errors,checks:{wwvHealthStatus:health.status,wwvPostStatus:mutation.status,wwvMutationGetStatus:forbidden.status,wwvWasmStatus:asset.status}}
+ const login=await fetch(`${baseUrl}/wwv/login`,{signal:AbortSignal.timeout(10000)})
+ const loginText=login.ok?await login.text():''
+ if(!loginText.includes('READ-ONLY MIGRATION SURFACE'))errors.push('embedded WWV visible read-only migration banner is missing')
+ return {passed:errors.length===0,errors,checks:{wwvHealthStatus:health.status,wwvPostStatus:mutation.status,wwvMutationGetStatus:forbidden.status,wwvWasmStatus:asset.status,wwvReadOnlyBanner:loginText.includes('READ-ONLY MIGRATION SURFACE')}}
 }
 async function researchEndpointChecks(baseUrl){
  const errors=[]
