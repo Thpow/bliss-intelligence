@@ -1792,6 +1792,8 @@ function unifiedDashboardReport(){
    atlasAcceptance:readJsonIfExists('runtime/m4-2-atlas-acceptance.json'),
    positionRiskMonitors:dashboardEvidenceFile('position-risk-monitors.json'),
   cryptoBroadDerivatives:dashboardEvidenceFile('crypto-broad-derivatives.json'),
+  geopoliticalLiveblogStatus:dashboardEvidenceFile('geopolitical-liveblog-status.json'),
+  geopoliticalLiveblogMarkdown:dashboardEvidenceFile('geopolitical-liveblog-watch.md',{json:false}),
   macroCalendar:dashboardEvidenceFile('macro-calendar.json'),
   lprOfficial:dashboardEvidenceFile('lpr-official.json'),
   macroFutures:dashboardEvidenceFile('macro-futures.json'),
