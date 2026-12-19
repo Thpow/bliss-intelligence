@@ -1525,9 +1525,25 @@ function wwvGeoRenderRows(geoEntities={}){
   return {entity:detail,index,lat:lat*Math.PI/180,lon:lon*Math.PI/180,color:wwvEntityColor(entity)}
  }).filter(Boolean)
 }
+function wwvFactText(value){
+ if(value===null||value===undefined)return 'unavailable'
+ if(typeof value==='object'){
+  try{return JSON.stringify(value).slice(0,300)}catch{return String(value).slice(0,300)}
+ }
+ return String(value).slice(0,300)
+}
 function openWwvEntity(entity){
- const facts=Object.entries(entity.facts||{}).slice(0,10).map(([key,value])=>`<div class="line row"><div><b>${esc(key)}</b><br><small>${esc(value)}</small></div></div>`).join('')
- modal(`<h2>${esc(entity.title)}</h2><div class="approvalmeta"><span>${esc(entity.theme||'entity')}</span><span>${esc(entity.source||'WWV')}</span><span>severity ${esc(entity.severity??'—')}</span></div><p>Native bounded WWV projection row. Observation-only migration evidence; not execution or control authority.</p><p><b>Coordinates</b> ${Number(entity.coords?.[1]).toFixed(3)}, ${Number(entity.coords?.[0]).toFixed(3)} · <b>timestamp</b> ${esc(entity.date||'unavailable')}</p>${facts||'<p>No additional structured facts replicated in the bounded projection.</p>'}`)
+ const factRows=facts=>Object.entries(facts||{}).slice(0,14).map(([key,value])=>`<div class="line row"><div><b>${esc(key)}</b><br><small>${esc(wwvFactText(value))}</small></div></div>`).join('')
+ const html=(facts,note)=>`<h2>${esc(entity.title)}</h2><div class="approvalmeta"><span>${esc(entity.theme||'entity')}</span><span>${esc(entity.source||'WWV')}</span><span>severity ${esc(entity.severity??'—')}</span></div><p>Native bounded WWV projection row. Observation-only migration evidence; not execution or control authority.</p><p><b>Coordinates</b> ${Number(entity.coords?.[1]).toFixed(3)}, ${Number(entity.coords?.[0]).toFixed(3)} · <b>timestamp</b> ${esc(entity.date||'unavailable')}</p>${note||''}${factRows(facts)||'<p>No additional structured facts replicated in the bounded projection.</p>'}`
+ modal(html(entity.facts,'<p><small>Loading read-only WWV entity detail…</small></p>'))
+ const plugin=encodeURIComponent(entity.source||'')
+ const q=encodeURIComponent(entity.title||entity.entityId||'')
+ fetch(`/wwv/api/v1/entities/search?q=${q}&pluginId=${plugin}&details=1&limit=5`).then(r=>r.ok?r.json():Promise.reject(Error(`WWV detail HTTP ${r.status}`))).then(result=>{
+  const exact=(result.entities||[]).find(row=>row.id===entity.entityId)||(result.entities||[])[0]
+  if($('#modal').open)$('#detail').innerHTML=html(exact?.properties||entity.facts,exact?'<p><small>Read-only detail enriched through the embedded WWV proxy.</small></p>':'<p><small>No exact live detail match found; showing bounded replicated row.</small></p>')
+ }).catch(err=>{
+  if($('#modal').open)$('#detail').innerHTML=html(entity.facts,`<p><small>Live detail unavailable: ${esc(err.message)}; showing bounded replicated row.</small></p>`)
+ })
 }
 function paintWwvMiniEarth(canvas){
  const geo=unifiedDashboardData?.evidence?.geoEntities||{}
