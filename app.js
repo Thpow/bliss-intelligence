@@ -206,7 +206,15 @@ async function load(force=true){
     if(view==='Outlets')letterPreviewData=await api('letter/preview')
     if(view==='Approvals')[approvalInbox,missionPlanData]=await Promise.all([api('approvals'),api('plan-status')])
     if(view==='Evidence')[artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,planEvidenceData,unificationData]=await Promise.all([api('artifact-mirror'),api('sas-shadow-data-gate'),api('sas-mirror-connector'),api('plan-evidence'),api('unification')])
-    if(view==='Unified')unifiedDashboardData=await api('unification-dashboard')
+    if(view==='Unified'){
+      unifiedDashboardData=await api('unification-dashboard')
+      const geoIndex=unifiedDashboardData?.evidence?.geoEntityIndex
+      const cachedGeoIndex=window.__wwvGeoEntityIndexCache
+      if(geoIndex&&!geoIndex.entities&&cachedGeoIndex?.entities?.length&&Math.abs(Date.parse(cachedGeoIndex.generatedAtUtc)-Date.parse(geoIndex.generatedAtUtc))<10*60*1000){
+       geoIndex.entities=cachedGeoIndex.entities
+       geoIndex.indexGeneratedAtUtc=cachedGeoIndex.generatedAtUtc
+      }
+    }
     const fingerprintState=(view==='Atlas'||view==='Earth')?{desk:atlasFingerprint(next.desk),notes:next.notes,market:next.market}:next
     const fingerprint=stableJson({view,state:fingerprintState,costs:(view==='Atlas'||view==='Earth')?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts,skipDiagnostics:atlasAlertData.ingest?.ingest?.skipped}:null,pipeline,budgetGate,pnlBoard,trackRecord:trackRecordData?{generatedAt:trackRecordData.generatedAt,summary:trackRecordData.attribution?.summary}:null,expectancy:expectancyData?.verdicts,businessReview:businessReviewData?{month:businessReviewData.month,recommendations:businessReviewData.recommendations}:null,letterPreview:letterPreviewData?{week:letterPreviewData.week,generatedAt:letterPreviewData.generatedAt,sources:letterPreviewData.sources}:null,approvalInbox,shadowDataGate:shadowDataGateData?{state:shadowDataGateData.state,data:shadowDataGateData.data}:null,sasMirrorConnector:sasMirrorConnectorData?{state:sasMirrorConnectorData.state,lastSuccess:sasMirrorConnectorData.lastSuccess,lastError:sasMirrorConnectorData.lastError,totals:sasMirrorConnectorData.totals}:null,missionPlan:missionPlanData?{completed:missionPlanData.completed,total:missionPlanData.total,tasks:missionPlanData.tasks?.map(task=>[task.id,task.status])}:null,artifactMirror:artifactMirrorData?{artifactCount:artifactMirrorData.artifactCount,unresolvedDivergences:artifactMirrorData.unresolvedDivergences,highWater:artifactMirrorData.highWater,recentArtifacts:artifactMirrorData.recentArtifacts?.length,recentEvents:artifactMirrorData.recentEvents?.length}:null,planEvidence:planEvidenceData?{count:planEvidenceData.count,artifacts:planEvidenceData.artifacts?.map(artifact=>[artifact.id,artifact.file,artifact.status,artifact.generatedAt,artifact.passed,artifact.total,artifact.highlights])}:null,unification:unificationData?{inventoryState:unificationData.inventoryVerification?.migrationState,reconciliationPassed:unificationData.wwvReconciliation?.passed,reconciliationAt:unificationData.wwvReconciliation?.verifiedAt,errors:unificationData.wwvReconciliation?.errors,shadowRestorePassed:unificationData.shadowRestore?.passed,shadowRestoreAt:unificationData.shadowRestore?.verifiedAt,parallelSoakPassed:unificationData.parallelSoak?.passed,parallelSoakAt:unificationData.parallelSoak?.verifiedAt,watcherHealthPass:unificationData.watcherHealth?.pass,watcherHealthAt:unificationData.watcherHealth?.generatedAtUtc,cockpitVerificationPassed:unificationData.cockpitVerification?.passed,cockpitVerificationAt:unificationData.cockpitVerification?.verifiedAt}:null,unifiedDashboard:unifiedDashboardData?{generatedAt:unifiedDashboardData.generatedAt,manifest:unifiedDashboardData.evidence?.manifest?.generatedAtUtc,readiness:unifiedDashboardData.evidence?.armedTheoryReadiness?.generatedAtUtc,triggerMap:unifiedDashboardData.evidence?.triggerDistanceMap?.generatedAtUtc,quant:unifiedDashboardData.evidence?.quantEdgeStatus?.generatedAtUtc,localSync:unifiedDashboardData.localContinuity?.latestSync?.snapshot}:null})
     const changed=!renderFingerprint||fingerprint!==renderFingerprint
@@ -1576,13 +1584,45 @@ function wwvGeoEntityMatches(entity){
   return ts<=Date.now()&&Date.now()-ts<=Number(wwvGeoAge)*3600e3
  })()
 }
+function wwvGeoIndexEntities(){
+ const evidence=unifiedDashboardData?.evidence?.geoEntityIndex
+ if(!evidence)return []
+ if(Array.isArray(evidence.entities))return evidence.entities
+ const cached=window.__wwvGeoEntityIndexCache
+ const cacheAge=cached?.generatedAtUtc&&evidence.generatedAtUtc?Math.abs(Date.parse(cached.generatedAtUtc)-Date.parse(evidence.generatedAtUtc)):Number.POSITIVE_INFINITY
+ if(cached?.entities?.length&&cacheAge<10*60*1000){
+  evidence.entities=cached.entities
+  evidence.indexGeneratedAtUtc=cached.generatedAtUtc
+  return evidence.entities
+ }
+ if(wwvGeoFiltersActive()&&!window.__wwvGeoEntityIndexPromise){
+  window.__wwvGeoEntityIndexPromise=api('unification-geo-entity-index').then(result=>{
+   window.__wwvGeoEntityIndexCache=result
+   const current=unifiedDashboardData?.evidence?.geoEntityIndex
+   if(current?.generatedAtUtc&&Math.abs(Date.parse(current.generatedAtUtc)-Date.parse(result.generatedAtUtc))<10*60*1000){
+    current.entities=result.entities||[]
+    current.indexGeneratedAtUtc=result.generatedAtUtc
+   }
+  }).catch(err=>{window.__wwvGeoEntityIndexError=err.message||'geo index fetch failed'}).finally(()=>{
+   window.__wwvGeoEntityIndexPromise=null
+   render()
+  })
+ }
+ if(cached?.entities?.length){
+  evidence.entities=cached.entities
+  evidence.indexGeneratedAtUtc=cached.generatedAtUtc
+  evidence.indexRefresh='refreshing'
+  return evidence.entities
+ }
+ return []
+}
 function wwvGeoFiltersActive(){
  return wwvGeoRegion!=='global'||wwvGeoKind!=='all'||wwvGeoPlugin!=='all'||wwvGeoAge!=='all'||Boolean(wwvGeoQuery)
 }
 function wwvGeoDrilldownRows(geoEntities={}){
  const projected=geoEntities.entities||[]
  if(!wwvGeoFiltersActive())return projected
- const indexRows=unifiedDashboardData?.evidence?.geoEntityIndex?.entities||[]
+ const indexRows=wwvGeoIndexEntities()
  if(!indexRows.length)return projected
  return indexRows
 }
@@ -1590,7 +1630,7 @@ function wwvGeoEntityById(entityId){
  const projected=unifiedDashboardData?.evidence?.geoEntities?.entities||[]
  const curated=projected.find(row=>row.entityId===entityId)
  if(curated)return curated
- return (unifiedDashboardData?.evidence?.geoEntityIndex?.entities||[]).find(row=>row.entityId===entityId)
+ return wwvGeoIndexEntities().find(row=>row.entityId===entityId)
 }
 function wwvGeoRenderRows(geoEntities={}){
  const projected=geoEntities.entities||[]

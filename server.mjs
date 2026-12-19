@@ -1470,6 +1470,21 @@ function unifiedArtifactMirrorEvidence(){
  catch(error){return {ok:false,state:'unavailable',error:error.reason||'artifact-mirror-unavailable',message:String(error.message||error).slice(0,180)}}
 }
 
+function geoEntityIndexEvidence({includeRows=false}={}){
+ const data=dashboardEvidenceFile('geo-entity-index.json')
+ if(includeRows||!data||typeof data!=='object')return data
+ const rows=data.entities||[]
+ return {
+  generatedAtUtc:data.generatedAtUtc,
+  selectionMethod:data.selectionMethod,
+  totalEntities:data.totalEntities,
+  returnedEntities:data.returnedEntities,
+  truncated:data.truncated,
+  entityCount:rows.length,
+  endpoint:'/unification-geo-entity-index',
+ }
+}
+
 function unifiedDashboardReport(){
  return {
   format:'bliss-unified-dashboard/v0',
@@ -1489,7 +1504,7 @@ function unifiedDashboardReport(){
    quantEdgeStatus:dashboardEvidenceFile('quant-edge-status.json'),
    marketIntelligence:dashboardEvidenceFile('market-intelligence.json'),
    geoEntities:dashboardEvidenceFile('geo-entities.json'),
-   geoEntityIndex:dashboardEvidenceFile('geo-entity-index.json'),
+   geoEntityIndex:geoEntityIndexEvidence(),
    positionRiskMonitors:dashboardEvidenceFile('position-risk-monitors.json'),
    executionStatus:readJsonIfExists('runtime/sas-desk-output/intelligence/cloud-status.json'),
    artifactMirror:unifiedArtifactMirrorEvidence(),
@@ -1785,6 +1800,7 @@ const server=createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/brain-summary')return res.end(JSON.stringify(brainSummary('runtime/corpus')))
     if(req.method==='GET'&&path==='/unification')return res.end(JSON.stringify(unificationReport()))
     if(req.method==='GET'&&path==='/unification-dashboard')return res.end(JSON.stringify(unifiedDashboardReport()))
+    if(req.method==='GET'&&path==='/unification-geo-entity-index')return res.end(JSON.stringify(geoEntityIndexEvidence({includeRows:true})))
     if(req.method==='GET'&&path==='/unification-promotion-approval')return res.end(JSON.stringify(migrationCutoverApprovalState()))
     if(req.method==='GET'&&path==='/unification-research')return res.end(JSON.stringify(unifiedResearchSearch(url.searchParams.get('q')||'')))
     if(req.method==='GET'&&path==='/unification-research-file')return res.end(JSON.stringify(researchPackFile(url.searchParams.get('kind')||'',url.searchParams.get('path')||'')))
