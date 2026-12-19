@@ -2242,6 +2242,7 @@ const lprOfficialRows=lprOfficial.timestampUtc?`<div class="line row"><div><b>CN
  const catalystEnergy=catalystGate.energy||{}
  const catalystRates=catalystGate.rates||{}
  const catalystRel=catalystGate.equityRelative||{}
+ const catalystMetals=catalystGate.metals||{}
  const catalystLpr=catalystGate.lpr||{}
  const catalystPce=catalystGate.usPceInterpretation||{}
  const gateLine=(label,value,detail)=>`<div class="line row"><div><b>${esc(label)}</b> <span class="status ${value===true?'active':value===false?'blocked':'pending'}">${value===true?'pass':value===false?'fail':'unknown'}</span><br><small>${esc(detail||'evidence unavailable')}</small></div></div>`
@@ -2262,6 +2263,7 @@ const lprOfficialRows=lprOfficial.timestampUtc?`<div class="line row"><div><b>CN
   gateLine('crypto bearish rejection',catalystCrypto.bitcoinBelow45000===true&&catalystCrypto.ethOrSolNegative===true?true:catalystCrypto.bitcoinBelow45000===null||catalystCrypto.ethOrSolNegative===null?null:false,`BTC below45k ${catalystCrypto.bitcoinBelow45000===true?'yes':catalystCrypto.bitcoinBelow45000===false?'no':'unknown'} · ETH/SOL negative ${catalystCrypto.ethOrSolNegative===true?'yes':catalystCrypto.ethOrSolNegative===false?'no':'unknown'}`),
   gateLine('hawkish duration',catalystRates.hawkishDurationConfirmed,`30y ${catalystRates.thirtyYear?.last??'—'} · long-bond window ${catalystRates.longBondFuture?.windowChangePct??'—'}% · quote ages ${catalystRates.thirtyYear?.quoteAgeSeconds??'—'}s/${catalystRates.longBondFuture?.quoteAgeSeconds??'—'}s`),
   gateLine('energy physical/alpha review',catalystEnergy.aboveRoughly88===true&&(Number(catalystEnergy.xleAlphaVsSpyPct)>=0.5||Number(catalystEnergy.xopAlphaVsSpyPct)>=0.5)?true:catalystEnergy.aboveRoughly88==null?null:false,`Brent ${catalystEnergy.activeBrent?.last??'—'} · XLE alpha ${catalystEnergy.xleAlphaVsSpyPct??'—'}pp · XOP alpha ${catalystEnergy.xopAlphaVsSpyPct??'—'}pp · refiners strong ${catalystEnergy.refinerOutperformCount??'—'}/${catalystEnergy.refinerEvidenceCount??'—'} · backwardated ${catalystEnergy.brentCurve?.backwardated===true?'yes':catalystEnergy.brentCurve?.backwardated===false?'no':'unknown'}`),
+  gateLine('copper scarcity repricing',catalystMetals.copperScarcityConfirmed,`HG ${catalystMetals.copperFutureWindowChangePct??'—'}% · CPER alpha ${catalystMetals.cperAlphaVsSpyPct??'—'}pp · FCX ${catalystMetals.fcxAlphaVsSpyPct??'—'}pp · COPX ${catalystMetals.copxAlphaVsSpyPct??'—'}pp · stale/unknown fail closed`),
   gateLine('idiosyncratic equity confirmations',null,`NKE ${catalystRel.nkeAlphaVsXrtPct??'—'}pp vs XRT · NVO ${catalystRel.nvoAlphaVsXlvPct??'—'}pp vs XLV · quantum weak peers ${catalystRel.quantumWeakPeerCount??'—'} · UUUU outperform rows ${catalystRel.uuuuOutperformCount??'—'} · BB rows ${catalystRel.bbOutperformCount??'—'} · NVDA ${catalystRel.nvdaAlphaVsQqqPct??'—'}pp · IWM ${catalystRel.iwmAlphaVsSpyPct??'—'}pp · EEM ${catalystRel.eemAlphaVsSpyPct??'—'}pp`),
  ].join('')
  const alertPluginCounts={}
