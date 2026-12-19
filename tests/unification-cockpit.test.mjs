@@ -9,7 +9,8 @@ function fixture(){
   unification:{authorityBoundary:'observation-only reconciliation; WWV remains sole live broker mutation authority',wwvReconciliation:{passed:true,checks:{positionCounts:{spreads:1,flatPositions:0,reconstructedTotal:1},workingOrderCounts:{positions:0},orderLedger:{rowCount:9},registry:{armedCount:11}},evidence:{spreads:[{}],armedTheories:[{}],recentOrders:[{}]}},shadowRestore:{passed:true},parallelSoak:{passed:true},watcherHealth:{pass:true},backup:{state:'present',createdAtUtc:isoMinutesAgo(30),snapshot:'backup'},journal:{state:'present',modifiedAt:isoMinutesAgo(20),file:'2026-12-19.md'}},
   stateCore:{desk:{date:isoMinutesAgo(1)}},
   artifactMirror:{artifactCount:0,unresolvedDivergences:0},
-  geoState:{desk:{events:[],eventCount:0}}
+  geoState:{desk:{events:[],eventCount:0}},
+  shadowDataGate:{state:'fixture',data:{rungOneDataGate:{hiddenGateReady:false,inputCoverageSufficient:false,theoryCoverageSufficient:false,dataLayerReady:false}}}
  }
 }
 
@@ -24,8 +25,10 @@ test('cockpit verification rejects stale evidence, secret exposure, and filled-o
  bad.unification.backup.createdAtUtc=isoMinutesAgo(2000)
  bad.unification.wwvReconciliation.checks.workingOrderCounts.positions=9
  bad.stateCore.secretToken='x'
+ bad.shadowDataGate.data=null
  const errors=evaluateUnificationCockpit(bad).errors.join('\n')
  assert.match(errors,/backup is stale/)
  assert.match(errors,/filled order ledger/)
  assert.match(errors,/secret-like object keys/)
+ assert.match(errors,/shadow data gate evidence/)
 })

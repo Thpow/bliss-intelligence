@@ -23,7 +23,7 @@ function containsSecretKey(value){
  return false
 }
 
-export function evaluateUnificationCockpit({unification,stateCore,artifactMirror,geoState}){
+export function evaluateUnificationCockpit({unification,stateCore,artifactMirror,geoState,shadowDataGate}){
  const errors=[]
  const warnings=[]
  const reconciliation=unification?.wwvReconciliation||{}
@@ -56,10 +56,12 @@ export function evaluateUnificationCockpit({unification,stateCore,artifactMirror
  if(typeof artifactMirror?.artifactCount!=='number'||typeof artifactMirror?.unresolvedDivergences!=='number')errors.push('artifact-mirror evidence state is not explicit')
  const geoEvidence=geoState?.desk||geoState
  if(!geoEvidence||typeof geoEvidence!=='object'||(!Array.isArray(geoEvidence.events)&&typeof geoEvidence.eventCount!=='number'))errors.push('geo/earth state evidence is not explicit')
- for(const [name,payload] of [['unification',unification],['state-core',stateCore],['artifact-mirror',artifactMirror],['geo-state',geoState]]){
+ const gate=shadowDataGate?.data?.rungOneDataGate
+ if(!shadowDataGate||!shadowDataGate.data||!gate||!['hiddenGateReady','inputCoverageSufficient','theoryCoverageSufficient','dataLayerReady'].every(key=>typeof gate[key]==='boolean'))errors.push('shadow data gate evidence is not explicit')
+ for(const [name,payload] of [['unification',unification],['state-core',stateCore],['artifact-mirror',artifactMirror],['geo-state',geoState],['shadow-data-gate',shadowDataGate]]){
   if(containsSecretKey(payload))errors.push(`${name} exposes secret-like object keys`)
  }
- return {errors,warnings,checks:{openPositions:checks.positionCounts?.reconstructedTotal??null,workingOrders:checks.workingOrderCounts?.positions??null,orderLedgerRows:checks.orderLedger?.rowCount??null,armedTheories:checks.registry?.armedCount??null,deskAgeMinutes:deskAge,backupSnapshot:unification?.backup?.snapshot||null,journalFile:unification?.journal?.file||null,artifactCount:artifactMirror?.artifactCount??null}}
+ return {errors,warnings,checks:{openPositions:checks.positionCounts?.reconstructedTotal??null,workingOrders:checks.workingOrderCounts?.positions??null,orderLedgerRows:checks.orderLedger?.rowCount??null,armedTheories:checks.registry?.armedCount??null,deskAgeMinutes:deskAge,backupSnapshot:unification?.backup?.snapshot||null,journalFile:unification?.journal?.file||null,artifactCount:artifactMirror?.artifactCount??null,shadowDataGateState:shadowDataGate?.state??null,shadowDataLayerReady:shadowDataGate?.data?.rungOneDataGate?.dataLayerReady??null}}
 }
 
 if(import.meta.url===`file://${process.argv[1]}`){
@@ -67,13 +69,13 @@ if(import.meta.url===`file://${process.argv[1]}`){
  const outPath=optionValue('--out',join(root,'runtime','unification-cockpit-verification.json'))
  const report={format:'bliss-unification-cockpit-verification/v0',verifiedAt:new Date().toISOString(),meaning:'cockpit inspection-surface verification only; no execution authority',passed:false,errors:[],warnings:[],checks:{}}
  try{
-  const [unification,stateCore,artifactMirror,geoState]=await Promise.all([
-   fetchJson(baseUrl,'/unification'),fetchJson(baseUrl,'/state-core'),fetchJson(baseUrl,'/artifact-mirror'),fetchJson(baseUrl,'/geo-state')
+  const [unification,stateCore,artifactMirror,geoState,shadowDataGate]=await Promise.all([
+   fetchJson(baseUrl,'/unification'),fetchJson(baseUrl,'/state-core'),fetchJson(baseUrl,'/artifact-mirror'),fetchJson(baseUrl,'/geo-state'),fetchJson(baseUrl,'/sas-shadow-data-gate')
   ])
-  for(const [name,result] of [['unification',unification],['state-core',stateCore],['artifact-mirror',artifactMirror],['geo-state',geoState]]){
+  for(const [name,result] of [['unification',unification],['state-core',stateCore],['artifact-mirror',artifactMirror],['geo-state',geoState],['shadow-data-gate',shadowDataGate]]){
    if(!result.ok)report.errors.push(`${name} endpoint unavailable: HTTP ${result.status}`)
   }
-  const evaluation=evaluateUnificationCockpit({unification:unification.body,stateCore:stateCore.body,artifactMirror:artifactMirror.body,geoState:geoState.body})
+  const evaluation=evaluateUnificationCockpit({unification:unification.body,stateCore:stateCore.body,artifactMirror:artifactMirror.body,geoState:geoState.body,shadowDataGate:shadowDataGate.body})
   report.errors.push(...evaluation.errors)
   report.warnings.push(...evaluation.warnings)
   report.checks=evaluation.checks
