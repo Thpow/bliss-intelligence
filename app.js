@@ -563,8 +563,11 @@ function paintStrata(canvas){
   return {...position,x:cx+Math.cos(angle)*maxR*.92,y:cy+Math.sin(angle)*maxR*.92,angle}
  })
  c.fillStyle='#04090f';c.fillRect(0,0,w,h)
+ for(const [ratio,color,inner] of [[.34,'#56f4b7',0],[.58,'#56c9ff',.34],[.82,'#ffbc61',.58],[1.05,'#ffbc61',.82]]){
+  c.fillStyle=color+'09';c.beginPath();c.arc(cx,cy,maxR*ratio,0,Math.PI*2);c.arc(cx,cy,maxR*inner,0,Math.PI*2,true);c.fill()
+ }
  for(const [label,ratio,color] of [['A',.34,'#56f4b7'],['B',.58,'#56c9ff'],['C',.82,'#ffbc61']]){
-  c.strokeStyle=color+'35';c.lineWidth=1;c.beginPath();c.arc(cx,cy,maxR*ratio,0,Math.PI*2);c.stroke()
+  c.strokeStyle=color+'55';c.lineWidth=1;c.beginPath();c.arc(cx,cy,maxR*ratio,0,Math.PI*2);c.stroke()
   c.fillStyle=color;c.fillText(label,cx+maxR*ratio+4,cy-4)
  }
  const byTheory=new Map()
