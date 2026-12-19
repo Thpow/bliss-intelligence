@@ -77,6 +77,7 @@ checks.migrationBoundedExecutor=migrationApproval.boundedProductionExecutor?.sta
  if(checks.executionMigrationPromoted)errors.push('execution migration is unexpectedly marked promoted')
 if(migrationApproval.boundedProductionExecutor?.promoted!==false)errors.push('bounded production executor is unexpectedly marked promoted')
 if(migrationApproval.boundedProductionExecutor?.requiredApprovalActionRef!=='migration-cutover:limited-control-plane')errors.push('bounded production executor approval boundary is missing or wrong')
+if(!(migrationApproval.boundedProductionExecutor?.actions||[]).includes('export-backup'))errors.push('bounded production executor backup action is missing')
  const local=payload?.localContinuity||{}
  checks.localMonitorState=local.monitorState?.healthy===true?'healthy':local.monitorState?.healthy===false?'unhealthy':'unknown'
  checks.latestLocalSnapshot=local.latestSync?.snapshot||null

@@ -8,9 +8,9 @@ import {verifyCorpus} from '../corpus/sealed.mjs'
 import {validateContract} from '../contracts/index.mjs'
 import {executeControlPlaneAction} from '../control-plane-executor.mjs'
 
-function fixture(fn){
+async function fixture(fn){
  const dir=mkdtempSync(join(tmpdir(),'bliss-control-plane-'))
- try{fn(dir)}finally{rmSync(dir,{recursive:true,force:true})}
+ try{await fn(dir)}finally{rmSync(dir,{recursive:true,force:true})}
 }
 function approval(dir){
  const file=join(dir,'approvals.json')
@@ -43,9 +43,9 @@ function options(dir,a){
  return {root:dir,approvalFile:a.file,corpusDir:a.corpus,resultsFile:join(dir,'results.jsonl'),now:new Date('2026-12-19T08:20:30Z')}
 }
 
-test('approved live research task writes mailbox evidence once and seals audit',()=>fixture(dir=>{
+test('approved live research task writes mailbox evidence once and seals audit',()=>fixture(async dir=>{
  const {approval:a,req}=request(dir)
- const result=executeControlPlaneAction(req,options(dir,a))
+ const result=await executeControlPlaneAction(req,options(dir,a))
  assert.equal(result.status,'succeeded')
  assert.equal(validateContract('UnifiedControlPlaneActionResult',result).valid,true)
  const files=readdirSync(join(dir,'mailbox','inbox'))
@@ -54,41 +54,86 @@ test('approved live research task writes mailbox evidence once and seals audit',
  assert.match(text,/Inspect Monday branch coverage/)
  assert.match(text,/evidence\/research only/)
  assert.equal(verifyCorpus(a.corpus).ok,true)
- const duplicate=executeControlPlaneAction(req,options(dir,a))
+ const duplicate=await executeControlPlaneAction(req,options(dir,a))
  assert.equal(duplicate.deduped,true)
  assert.equal(readdirSync(join(dir,'mailbox','inbox')).length,1)
  assert.equal(readFileSync(join(dir,'results.jsonl'),'utf8').trim().split('\n').length,1)
 }))
 
-test('missing approval prevents mailbox mutation',()=>fixture(dir=>{
+test('missing approval prevents mailbox mutation',()=>fixture(async dir=>{
  const {approval:a,req}=request(dir)
  req.parameters.approvalId='ap-missing'
  const before=existsSync(join(dir,'mailbox','inbox'))
- const result=executeControlPlaneAction(req,options(dir,a))
+ const result=await executeControlPlaneAction(req,options(dir,a))
  assert.equal(result.status,'rejected')
  assert.match(result.error,/approval requirement failed/)
  assert.equal(existsSync(join(dir,'mailbox','inbox')),before)
 }))
 
-test('forbidden live-trading instruction text is rejected',()=>fixture(dir=>{
+test('forbidden live-trading instruction text is rejected',()=>fixture(async dir=>{
  const {approval:a,req}=request(dir)
  req.parameters.brief='place a broker order now'
- const result=executeControlPlaneAction(req,options(dir,a))
+ const result=await executeControlPlaneAction(req,options(dir,a))
  assert.equal(result.status,'rejected')
  assert.match(result.error,/forbidden mutation/)
  assert.equal(existsSync(join(dir,'mailbox','inbox')),false)
 }))
 
-test('unsupported production actions are explicitly rejected',()=>fixture(dir=>{
+test('unsupported production actions are explicitly rejected',()=>fixture(async dir=>{
  const {approval:a,req}=request(dir,{action:'refresh-desk-snapshot',target:{system:'wwv-observability',component:'desk-sync'}})
- const result=executeControlPlaneAction(req,options(dir,a))
+ const result=await executeControlPlaneAction(req,options(dir,a))
  assert.equal(result.status,'rejected')
  assert.match(result.error,/outside bounded production executor boundary/)
 }))
 
-test('shadow mode cannot use the production executor',()=>fixture(dir=>{
+test('shadow mode cannot use the production executor',()=>fixture(async dir=>{
  const {approval:a,req}=request(dir,{mode:'shadow'})
- const result=executeControlPlaneAction(req,options(dir,a))
+ const result=await executeControlPlaneAction(req,options(dir,a))
  assert.equal(result.status,'rejected')
  assert.match(result.error,/mode=live/)
+}))
+
+test('approved backup export runs fixed command once, seals audit, and rate-limits a second export',()=>fixture(async dir=>{
+ const {approval:a,req}=request(dir,{
+  id:'req-live-backup-1',
+  action:'export-backup',
+  target:{system:'wwv-observability',component:'backup-archive'},
+  idempotencyKey:'live-backup-0001',
+  parameters:{approvalId:null}
+ })
+ req.parameters={approvalId:a.id}
+ const calls=[]
+ const runner=async spec=>{
+  calls.push(spec)
+  return {stdout:JSON.stringify({ok:true,snapshot:'/tmp/backup-test',createdAtUtc:'2026-12-19T08:21:00Z',files:[{name:'manifest-test.json',bytes:123}],databaseCounts:{broker_orders:9}}),stderr:''}
+ }
+ const opts={...options(dir,a),commandRunner:runner}
+ const result=await executeControlPlaneAction(req,opts)
+ assert.equal(result.status,'succeeded')
+ assert.equal(result.backup.snapshot,'/tmp/backup-test')
+ assert.equal(calls.length,1)
+ assert.deepEqual(calls[0].args.slice(0,2),['/home/ubuntu/repos/sas-main-journal/trading-desk/tools/export_cloud_backup.py','--repo-root'])
+ assert.equal(validateContract('UnifiedControlPlaneActionResult',result).valid,true)
+ assert.equal(verifyCorpus(a.corpus).ok,true)
+ const second={...req,id:'req-live-backup-2',idempotencyKey:'live-backup-0002'}
+ const limited=await executeControlPlaneAction(second,opts)
+ assert.equal(limited.status,'rejected')
+ assert.match(limited.error,/rate limited/)
+ assert.equal(calls.length,1)
+}))
+
+test('backup command timeout is uncertain rather than silently successful',()=>fixture(async dir=>{
+ const {approval:a,req}=request(dir,{
+  id:'req-live-backup-timeout',
+  action:'export-backup',
+  target:{system:'wwv-observability',component:'backup-archive'},
+  idempotencyKey:'live-backup-timeout',
+  parameters:{approvalId:null}
+ })
+ req.parameters={approvalId:a.id}
+ const timeout=Object.assign(new Error('process timed out'),{killed:true,stdout:'partial-output',stderr:''})
+ const result=await executeControlPlaneAction(req,{...options(dir,a),commandRunner:async()=>{throw timeout}})
+ assert.equal(result.status,'unknown')
+ assert.match(result.error,/timed out/)
+ assert.equal(result.rollback.action,'inspect backup output and process state before retrying because partial artifacts may exist')
 }))

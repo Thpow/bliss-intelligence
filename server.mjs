@@ -1437,11 +1437,11 @@ function migrationCutoverApprovalState(){
   executionMigrationPromoted:false,
   boundedProductionExecutor:{
    state:'available-approval-gated',
-   actions:['create-research-task','create-evidence-task'],
+   actions:['create-research-task','create-evidence-task','export-backup'],
    requiredApprovalKind:'migration-cutover',
    requiredApprovalActionRef:'migration-cutover:limited-control-plane',
    promoted:false,
-   boundary:'bounded mailbox/evidence orchestration only; no broker mutation, live order authority, production process control, or autonomy'
+   boundary:'bounded mailbox/evidence orchestration plus fixed-path backup export; no broker mutation, live order authority, production process control, autonomy, or restore authority'
   },
   note:'Approval rows are sealed decision evidence only. Filing or approving a review does not by itself promote authority. productionControlEnabled remains false because there is no standing promoted control authority; the bounded production executor is available only when a request carries the exact matching unexpired limited-control-plane approval.'
  }

@@ -1,18 +1,22 @@
+import {execFile} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {appendFileSync,existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {dirname,join} from 'node:path'
+import {promisify} from 'node:util'
 import {appendEntry} from './corpus/sealed.mjs'
 import {validateContract} from './contracts/index.mjs'
 import {requireApproval} from './approvals.mjs'
 
+const execFileAsync=promisify(execFile)
 const forbiddenMutationPattern=/order|broker|position|enter|exit|cancel|autonomy|credential|secret|token|password/i
-const productionActions=new Set(['create-research-task','create-evidence-task'])
+const productionActions=new Set(['create-research-task','create-evidence-task','export-backup'])
 const allowedTargets={
  'create-research-task':{system:'bliss-cockpit',component:'mailbox-orchestration'},
- 'create-evidence-task':{system:'bliss-cockpit',component:'artifact-evidence'}
+ 'create-evidence-task':{system:'bliss-cockpit',component:'artifact-evidence'},
+ 'export-backup':{system:'wwv-observability',component:'backup-archive'}
 }
+const backupRateLimitMs=3600e3
 const iso=value=>new Date(value).toISOString()
-function compactJson(value){return JSON.stringify(value)}
 function canonical(value){
  if(Array.isArray(value))return `[${value.map(canonical).join(',')}]`
  if(value&&typeof value==='object')return `{${Object.keys(value).sort().map(key=>`${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}`
@@ -21,7 +25,12 @@ function canonical(value){
 function requestHash(request){return createHash('sha256').update(canonical(request)).digest('hex')}
 function readResults(file){
  if(!existsSync(file))return []
- return readFileSync(file,'utf8').split('\n').filter(Boolean).map(line=>JSON.parse(line))
+ const rows=[]
+ for(const line of readFileSync(file,'utf8').split('\n')){
+  if(!line.trim())continue
+  try{rows.push(JSON.parse(line))}catch{}
+ }
+ return rows
 }
 function appendResult(file,result){
  mkdirSync(dirname(file),{recursive:true})
@@ -43,8 +52,9 @@ function baseResult(request,at,status){
   centerId:request.centerId,
   mode:request.mode,
   source:'control-plane-production-executor',
-  sourceRef:'bounded-nonbroker-mailbox-actions',
+  sourceRef:'bounded-nonbroker-control-plane-actions',
   actionId:request.id,
+  actionType:request.action,
   status,
   startedAt:null,
   finishedAt:null,
@@ -60,6 +70,11 @@ function reject(request,at,error,evidenceRefs=[]){
  row.finishedAt=iso(at)
  row.error=error
  row.evidenceRefs=evidenceRefs
+ return row
+}
+function persistReject(resultsFile,request,at,error,evidenceRefs=[]){
+ const row=reject(request,at,error,evidenceRefs)
+ appendResult(resultsFile,row)
  return row
 }
 function cleanText(value,name,max,fallback=''){
@@ -83,34 +98,32 @@ function taskMarkdown(request,kind){
  const deliverable=cleanText(params.deliverable,'parameters.deliverable',80,kind==='research'?'research-note':'verification-artifact')
  return `priority: normal\nsource: control-plane\ncontrolPlaneAction: ${request.id}\nidempotencyKey: ${request.idempotencyKey}\n\n# ${title}\n\nDeliverable: ${deliverable}\n\n${brief}\n\nBoundary: evidence/research only; no live trading mutation, production process control, credential access, or authority promotion is created by this task.\n`
 }
-export function executeControlPlaneAction(request,{root='.',approvalFile='runtime/approvals.json',corpusDir='runtime/corpus',resultsFile='runtime/control-plane-production/results.jsonl',now=new Date()}={}){
- const contract=validateContract('UnifiedControlPlaneActionRequest',request)
- if(!contract.valid)throw Error(`invalid control-plane action request: ${contract.errors.join('; ')}`)
- const existing=readResults(resultsFile).find(row=>row.idempotencyKey===request.idempotencyKey)
- if(existing){
-  if(existing.requestHash!==requestHash(request))return {...reject(request,now,'idempotency key was already used for a different request'),evidenceRefs:['control-plane-production:idempotency-guard']}
-  return {...existing,deduped:true}
+function tail(text,max=1000){
+ return String(text||'').slice(-max)
+}
+function defaultBackupCommand(){
+ return {
+  file:'python3',
+  args:[
+   '/home/ubuntu/repos/sas-main-journal/trading-desk/tools/export_cloud_backup.py',
+   '--repo-root','/home/ubuntu/repos/sas-main-journal',
+   '--runtime-repo-root','/home/ubuntu/repos/sas-geo-intelligence',
+   '--output-root','/home/ubuntu/backups'
+  ],
+  cwd:'/home/ubuntu/repos/sas-main-journal',
+  timeoutMs:600000,
+  maxBuffer:2*1024*1024
  }
- const forbidden=forbiddenPaths(request.parameters||{},'parameters.')
- if(request.mode!=='live'){const row=reject(request,now,'production executor requires mode=live');appendResult(resultsFile,row);return row}
- if(!productionActions.has(request.action)){const row=reject(request,now,'action outside bounded production executor boundary');appendResult(resultsFile,row);return row}
- const target=allowedTargets[request.action]
- if(request.target?.system!==target.system||request.target?.component!==target.component){const row=reject(request,now,'target outside bounded production executor boundary');appendResult(resultsFile,row);return row}
- if(forbidden.length){const row=reject(request,now,`forbidden mutation/credential-like content: ${forbidden.join(',')}`);appendResult(resultsFile,row);return row}
- if(request.approvalState!=='approved'){const row=reject(request,now,'request approvalState is not approved');appendResult(resultsFile,row);return row}
- if(Date.parse(request.expiresAt||'')<=+now){const row=reject(request,now,'request expired before execution');appendResult(resultsFile,row);return row}
- const approvalId=request.parameters?.approvalId
- if(typeof approvalId!=='string'||!approvalId.trim()){const row=reject(request,now,'parameters.approvalId is required');appendResult(resultsFile,row);return row}
- try{
-  requireApproval(approvalFile,{id:approvalId,kind:'migration-cutover',actionRef:'migration-cutover:limited-control-plane'},{now})
- }catch(error){
-  const row=reject(request,now,`approval requirement failed: ${error.message}`)
-  appendResult(resultsFile,row)
-  return row
- }
- const started=+now
- const row=baseResult(request,started,'executing')
- row.startedAt=iso(started)
+}
+async function defaultCommandRunner(spec){
+ const options={cwd:spec.cwd,timeout:spec.timeoutMs,maxBuffer:spec.maxBuffer||1024*1024,windowsHide:true}
+ const result=await execFileAsync(spec.file,spec.args,options)
+ return {stdout:result.stdout,stderr:result.stderr,code:0}
+}
+function auditBody(request,approvalId,lines,boundary){
+ return `# Control-plane production action\n\n- action: ${request.id}\n- type: ${request.action}\n- approval: ${approvalId}\n- idempotencyKey: ${request.idempotencyKey}\n${lines.map(line=>`- ${line}`).join('\n')}\n\n${boundary}`
+}
+async function executeMailboxTask(request,{root,corpusDir,resultsFile,started,row,approvalId}){
  const kind=request.action==='create-research-task'?'research':'evidence'
  const file=mailboxTaskFile(root,request,started,kind)
  let recovered=false
@@ -131,7 +144,7 @@ export function executeControlPlaneAction(request,{root='.',approvalFile='runtim
  row.evidenceRefs=[file,'control-plane-production:mailbox-orchestration']
  try{
   const entry=appendEntry(corpusDir,{
-   body:`# Control-plane production action\n\n- action: ${request.id}\n- type: ${request.action}\n- approval: ${approvalId}\n- idempotencyKey: ${request.idempotencyKey}\n- mailbox evidence: ${file}\n- recovery: ${recovered?'existing task file adopted after prior interrupted attempt':'new task file created'}\n\nBounded non-broker mailbox/evidence orchestration only. This does not promote execution or process authority.`,
+   body:auditBody(request,approvalId,[`mailbox evidence: ${file}`,`recovery: ${recovered?'existing task file adopted after prior interrupted attempt':'new task file created'}`],'Bounded non-broker mailbox/evidence orchestration only. This does not promote execution or process authority.'),
    provenance:'machine',
    sourceRefs:[`control-plane-action:${request.id}`,`approval:${approvalId}`],
    at:iso(started)
@@ -150,4 +163,101 @@ export function executeControlPlaneAction(request,{root='.',approvalFile='runtim
  if(recovered)row.evidenceRefs.push('control-plane-production:idempotent-recovery')
  appendResult(resultsFile,row)
  return row
+}
+function recentSuccessfulBackup(results,now){
+ return results
+  .filter(row=>row.actionType==='export-backup'&&row.status==='succeeded'&&Date.parse(row.finishedAt||row.at||'')>now-backupRateLimitMs)
+  .sort((a,b)=>String(b.finishedAt||b.at).localeCompare(String(a.finishedAt||a.at)))[0]
+}
+async function executeBackupExport(request,{corpusDir,resultsFile,started,row,approvalId,results,now,backupCommand,commandRunner}){
+ const recent=recentSuccessfulBackup(results,now)
+ if(recent){
+  row.status='rejected'
+  row.finishedAt=iso(Date.now())
+  row.error=`backup export rate limited; prior successful export finished at ${recent.finishedAt||recent.at}`
+  row.evidenceRefs=recent.evidenceRefs||[]
+  appendResult(resultsFile,row)
+  return row
+ }
+ const spec=backupCommand||defaultBackupCommand()
+ const runner=commandRunner||defaultCommandRunner
+ let outcome
+ try{
+  outcome=await runner(spec)
+ }catch(error){
+  row.status=error.killed?'unknown':'failed'
+  row.finishedAt=iso(Date.now())
+  row.error=`backup export command ${error.killed?'timed out after starting':'failed'}: ${error.message}`.slice(0,500)
+  row.evidenceRefs=['control-plane-production:backup-command']
+  row.stdoutTail=tail(error.stdout)
+  row.stderrTail=tail(error.stderr)
+  row.rollback=error.killed?{action:'inspect backup output and process state before retrying because partial artifacts may exist'}:null
+  appendResult(resultsFile,row)
+  return row
+ }
+ let parsed=null
+ try{parsed=JSON.parse(outcome.stdout||'{}')}catch{}
+ row.stdoutTail=tail(outcome.stdout)
+ row.stderrTail=tail(outcome.stderr)
+ if(!parsed||parsed.ok!==true||typeof parsed.snapshot!=='string'){
+  row.status='unknown'
+  row.finishedAt=iso(Date.now())
+  row.error='backup command exited successfully but did not return a parseable ok snapshot manifest; partial artifacts may exist'
+  row.evidenceRefs=['control-plane-production:backup-command']
+  row.rollback={action:'inspect backup output before retrying because partial artifacts may exist'}
+  appendResult(resultsFile,row)
+  return row
+ }
+ row.evidenceRefs=[parsed.snapshot,'control-plane-production:backup-export']
+ try{
+  const entry=appendEntry(corpusDir,{
+   body:auditBody(request,approvalId,[`backup snapshot: ${parsed.snapshot}`,`createdAtUtc: ${parsed.createdAtUtc||'unreported'}`,`files: ${(parsed.files||[]).map(file=>`${file.name}:${file.bytes}`).join(', ')||'unreported'}`],'Bounded non-broker backup orchestration only. This does not promote execution, process control, or restore authority.'),
+   provenance:'machine',
+   sourceRefs:[`control-plane-action:${request.id}`,`approval:${approvalId}`,'backup-export'],
+   at:iso(started)
+  })
+  row.evidenceRefs.push(`corpus:${entry.id}`)
+ }catch(error){
+  row.status='unknown'
+  row.finishedAt=iso(Date.now())
+  row.error=`backup snapshot exists but sealed audit failed: ${error.message}`
+  row.rollback={action:'inspect backup snapshot before retrying',snapshot:parsed.snapshot}
+  appendResult(resultsFile,row)
+  return row
+ }
+ row.status='succeeded'
+ row.finishedAt=iso(Date.now())
+ row.backup={snapshot:parsed.snapshot,createdAtUtc:parsed.createdAtUtc||null,fileCount:(parsed.files||[]).length,databaseCounts:parsed.databaseCounts||null}
+ appendResult(resultsFile,row)
+ return row
+}
+export async function executeControlPlaneAction(request,{root='.',approvalFile='runtime/approvals.json',corpusDir='runtime/corpus',resultsFile='runtime/control-plane-production/results.jsonl',now=new Date(),backupCommand,commandRunner}={}){
+ const contract=validateContract('UnifiedControlPlaneActionRequest',request)
+ if(!contract.valid)throw Error(`invalid control-plane action request: ${contract.errors.join('; ')}`)
+ const results=readResults(resultsFile)
+ const existing=results.find(row=>row.idempotencyKey===request.idempotencyKey)
+ if(existing){
+  if(existing.requestHash!==requestHash(request))return {...reject(request,now,'idempotency key was already used for a different request'),evidenceRefs:['control-plane-production:idempotency-guard']}
+  return {...existing,deduped:true}
+ }
+ const forbidden=forbiddenPaths(request.parameters||{},'parameters.')
+ if(request.mode!=='live')return persistReject(resultsFile,request,now,'production executor requires mode=live')
+ if(!productionActions.has(request.action))return persistReject(resultsFile,request,now,'action outside bounded production executor boundary')
+ const target=allowedTargets[request.action]
+ if(request.target?.system!==target.system||request.target?.component!==target.component)return persistReject(resultsFile,request,now,'target outside bounded production executor boundary')
+ if(forbidden.length)return persistReject(resultsFile,request,now,`forbidden mutation/credential-like content: ${forbidden.join(',')}`)
+ if(request.approvalState!=='approved')return persistReject(resultsFile,request,now,'request approvalState is not approved')
+ if(Date.parse(request.expiresAt||'')<=+now)return persistReject(resultsFile,request,now,'request expired before execution')
+ const approvalId=request.parameters?.approvalId
+ if(typeof approvalId!=='string'||!approvalId.trim())return persistReject(resultsFile,request,now,'parameters.approvalId is required')
+ try{
+  requireApproval(approvalFile,{id:approvalId,kind:'migration-cutover',actionRef:'migration-cutover:limited-control-plane'},{now})
+ }catch(error){
+  return persistReject(resultsFile,request,now,`approval requirement failed: ${error.message}`)
+ }
+ const started=+now
+ const row=baseResult(request,started,'executing')
+ row.startedAt=iso(started)
+ if(request.action==='export-backup')return executeBackupExport(request,{corpusDir,resultsFile,started,row,approvalId,results,now:+now,backupCommand,commandRunner})
+ return executeMailboxTask(request,{root,corpusDir,resultsFile,started,row,approvalId})
 }

@@ -152,7 +152,7 @@
       "criticality": "critical",
       "mode": "native",
       "state": "passing",
-      "note": "migration-cutover approval kind, exact action references, sealed corpus decisions, expiry, dashboard filing surface, approval-gated dashboard execution buttons, and a bounded production executor for non-broker mailbox/evidence tasks are live; approval alone does not promote authority and standing production control remains disabled"
+      "note": "migration-cutover approval kind, exact action references, sealed corpus decisions, expiry, dashboard filing surface, approval-gated dashboard execution buttons, and a bounded production executor for non-broker mailbox/evidence tasks plus rate-limited fixed-path backup export are live; approval alone does not promote authority and standing production control remains disabled"
     },
     {
       "id": "execution-actions",
@@ -197,7 +197,7 @@
     {
       "id": "operator-promotion-decision-flow",
       "state": "passing",
-      "rule": "future promotion executors must require a matching unexpired migration-cutover approval; bounded non-broker mailbox/evidence executor implements this boundary for create-research-task/create-evidence-task while current standing production-control/execution-promotion state remains false"
+      "rule": "future promotion executors must require a matching unexpired migration-cutover approval; bounded non-broker mailbox/evidence executor implements this boundary for create-research-task/create-evidence-task plus rate-limited fixed-path export-backup while current standing production-control/execution-promotion state remains false"
     },
     {
       "id": "continuous-verification",
