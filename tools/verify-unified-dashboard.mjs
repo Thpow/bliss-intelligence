@@ -34,6 +34,7 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  checks.triggerRows=(evidence.triggerDistanceMap?.rows||[]).length
  checks.readinessRows=(evidence.armedTheoryReadiness?.rows||[]).length
  checks.quantExperiments=(evidence.quantEdgeStatus?.experiments||[]).length
+ checks.positionRiskMonitors=(evidence.positionRiskMonitors?.monitors||[]).filter(row=>row.state==='present').length
  checks.marketQuotes=(evidence.marketIntelligence?.quotes||[]).length
  checks.geoProjectedEntities=evidence.geoEntities?.projectedEntities||0
  checks.portfolioTrips=(payload?.portfolio?.recentTrips||[]).length
@@ -50,6 +51,7 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  if(!checks.triggerRows)errors.push('trigger-distance rows are missing')
  if(!checks.readinessRows)errors.push('armed-theory readiness rows are missing')
  if(!checks.quantExperiments)errors.push('quant edge experiment rows are missing')
+ if(!checks.positionRiskMonitors)errors.push('live position risk monitor rows are missing')
  if(!checks.marketQuotes)errors.push('market intelligence quote rows are missing')
  if(!checks.geoProjectedEntities)errors.push('geospatial entity projection rows are missing')
  if(!checks.portfolioTrips)errors.push('portfolio attribution round-trip rows are missing')
@@ -74,12 +76,14 @@ checks.wwvNativeSourceFilters=readFileSync('app.js','utf8').includes('wwvgeoplug
 checks.wwvNativeTimeFilter=readFileSync('app.js','utf8').includes('wwvgeoage')
 checks.wwvNativeZoom=readFileSync('globe/earthgl.js','utf8').includes('onWheel')
 checks.migrationInlineDecision=readFileSync('app.js','utf8').includes('Approve after reading packet')
+checks.positionRiskTelemetry=readFileSync('app.js','utf8').includes('Live position risk telemetry')
 if(!checks.wwvNativeProjection)errors.push('native WWV bounded geospatial projection is missing from dashboard client')
 if(!checks.wwvNativeLazyDetail)errors.push('native WWV lazy read-only entity detail path is missing from dashboard client')
 if(!checks.wwvNativeSourceFilters)errors.push('native WWV source/label filters are missing from dashboard client')
 if(!checks.wwvNativeTimeFilter)errors.push('native WWV time-window filter is missing from dashboard client')
 if(!checks.wwvNativeZoom)errors.push('native WWV globe zoom interaction is missing')
 if(!checks.migrationInlineDecision)errors.push('migration approval rows are missing inline operator decision controls')
+if(!checks.positionRiskTelemetry)errors.push('live position risk telemetry panel is missing from dashboard client')
 checks.migrationBoundedExecutor=migrationApproval.boundedProductionExecutor?.state||null
  checks.migrationProductionControl=migrationApproval.productionControlEnabled===true
  checks.executionMigrationPromoted=migrationApproval.executionMigrationPromoted===true

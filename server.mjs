@@ -1484,6 +1484,7 @@ function unifiedDashboardReport(){
    quantEdgeStatus:dashboardEvidenceFile('quant-edge-status.json'),
    marketIntelligence:dashboardEvidenceFile('market-intelligence.json'),
    geoEntities:dashboardEvidenceFile('geo-entities.json'),
+   positionRiskMonitors:dashboardEvidenceFile('position-risk-monitors.json'),
    researchIndex:unifiedResearchIndex(),
    opportunityBoard:dashboardEvidenceFile('opportunity-board.md',{json:false}),
    sizingSummary:dashboardEvidenceFile('sizing-summary.md',{json:false}),
