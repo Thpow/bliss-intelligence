@@ -284,7 +284,7 @@ function enableOnlyAttributes(gl,locations){
  for(const location of locations)if(location>=0)gl.enableVertexAttribArray(location)
 }
 
-export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen=null}={}){
+export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen=null,focus=null}={}){
  canvas.__earthGlCleanup?.()
  const gl=canvas.getContext('webgl',{alpha:false,antialias:true,powerPreference:'high-performance'})
  if(!gl)return false
@@ -329,7 +329,10 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  const entityBuffer=gl.createBuffer()
  gl.bindBuffer(gl.ARRAY_BUFFER,entityBuffer)
  gl.bufferData(gl.ARRAY_BUFFER,entityAttributeData(entities),gl.STATIC_DRAW)
- let rotation=0,ambientRotation=0,userRotation=0,tilt=-.36,zoom=1,drag=null,moved=0,hover=null,dead=false,lineKey='',frame=0,ambientTimer=0,ambientPaused=false,renderCount=0
+ const focusLat=Number.isFinite(Number(focus?.lat))?Number(focus.lat)*Math.PI/180:null
+ const focusLon=Number.isFinite(Number(focus?.lon))?Number(focus.lon)*Math.PI/180:null
+ const initialAmbient=Math.floor((performance.now()/90000)/.0025)*.0025
+ let rotation=0,ambientRotation=0,userRotation=focusLon==null?0:-focusLon-initialAmbient,tilt=focusLat==null?-.36:Math.max(-.9,Math.min(.9,focusLat)),zoom=Math.max(.65,Math.min(3,Number(focus?.zoom)||1)),drag=null,moved=0,hover=null,dead=false,lineKey='',frame=0,ambientTimer=0,ambientPaused=false,renderCount=0
  let rendered=[],hitGrid=new Map(),hitGridRotation=null,hitGridTilt=null
  function viewRadius(){return radius*zoom}
  function resize(){

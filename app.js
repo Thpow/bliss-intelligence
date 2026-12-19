@@ -92,6 +92,8 @@ let wwvGeoQuery=''
 try{wwvGeoQuery=localStorage.getItem('wwv-geo-query')||''}catch{}
 let wwvGeoAge='all'
 try{wwvGeoAge=localStorage.getItem('wwv-geo-age')||'all'}catch{}
+let wwvGeoRegion='global'
+try{wwvGeoRegion=localStorage.getItem('wwv-geo-region')||'global'}catch{}
 function expandGeoPayload(desk){
   if(desk?.eventEncoding!=='wwv-geo-compact-v1')return desk
   if(geoExpansionCache.has(desk))return geoExpansionCache.get(desk)
@@ -1512,8 +1514,24 @@ function wwvEntityColor(entity){
  for(const char of key)hash=(hash*31+char.charCodeAt(0))>>>0
  return palette[hash%palette.length]
 }
+const WWV_GEO_REGIONS={
+ global:{label:'Global',focus:null},
+ americas:{label:'Americas',lat:[-60,75],lon:[-170,-30],focus:{lat:18,lon:-92,zoom:1.25}},
+ europe:{label:'Europe',lat:[34,72],lon:[-25,45],focus:{lat:52,lon:12,zoom:1.45}},
+ mena:{label:'MENA',lat:[10,45],lon:[-20,65],focus:{lat:27,lon:32,zoom:1.45}},
+ asiaPacific:{label:'Asia',lat:[0,75],lon:[55,180],focus:{lat:34,lon:108,zoom:1.35}},
+ africa:{label:'Africa',lat:[-38,37],lon:[-20,55],focus:{lat:4,lon:20,zoom:1.35}},
+ oceania:{label:'Oceania',lat:[-50,5],lon:[105,180],focus:{lat:-25,lon:145,zoom:1.45}},
+ arctic:{label:'Arctic',lat:[60,90],lon:[-180,180],focus:{lat:72,lon:-35,zoom:1.12}},
+}
+function wwvGeoRegionMatch(entity,regionId='global'){
+ const spec=WWV_GEO_REGIONS[regionId]||WWV_GEO_REGIONS.global
+ if(!spec.lat)return true
+ const lat=Number(entity.latitude),lon=Number(entity.longitude)
+ return Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=spec.lat[0]&&lat<=spec.lat[1]&&lon>=spec.lon[0]&&lon<=spec.lon[1]
+}
 function wwvGeoRenderRows(geoEntities={}){
- return (geoEntities.entities||[]).filter(entity=>wwvGeoKind==='all'||(entity.kind||'unknown')===wwvGeoKind).filter(entity=>wwvGeoPlugin==='all'||(entity.pluginId||'unknown')===wwvGeoPlugin).filter(entity=>!wwvGeoQuery||String(entity.label||entity.entityId||'').toLowerCase().includes(wwvGeoQuery.toLowerCase())).filter(entity=>{
+ return (geoEntities.entities||[]).filter(entity=>wwvGeoRegionMatch(entity,wwvGeoRegion)).filter(entity=>wwvGeoKind==='all'||(entity.kind||'unknown')===wwvGeoKind).filter(entity=>wwvGeoPlugin==='all'||(entity.pluginId||'unknown')===wwvGeoPlugin).filter(entity=>!wwvGeoQuery||String(entity.label||entity.entityId||'').toLowerCase().includes(wwvGeoQuery.toLowerCase())).filter(entity=>{
   if(wwvGeoAge==='all')return true
   const ts=Date.parse(entity.timestamp||'')
   if(!Number.isFinite(ts))return false
@@ -1562,7 +1580,7 @@ function paintWwvMiniEarth(canvas){
  const rows=wwvGeoRenderRows(geo)
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const probe=document.createElement('canvas').getContext('webgl')
- if(probe&&paintEarthGl(canvas,{entities:rows,borders,reduced,onOpen:openWwvEntity}))return
+ if(probe&&paintEarthGl(canvas,{entities:rows,borders,reduced,onOpen:openWwvEntity,focus:WWV_GEO_REGIONS[wwvGeoRegion]?.focus||null}))return
  const {ctx:c,w,h}=surface(canvas)
  c.fillStyle='#071018';c.fillRect(0,0,w,h)
  c.fillStyle='#81bdf7';c.font='12px Consolas,monospace'
@@ -1648,6 +1666,7 @@ function unifiedDashboardView(){
  const markdownPanel=(title,text,open=false)=>`<details class="unifiedmarkdown" ${open?'open':''}><summary>${esc(title)}</summary><div class="letterdraftwrap"><div class="letterdraft page">${markdown(text||'*Evidence unavailable.*')}</div></div></details>`
  const selectedKindCounts=geoEntities.selectedKindCounts||{}
  const wwvKindControls=['all',...Object.keys(selectedKindCounts)].map(kind=>`<button class="tag layer ${wwvGeoKind===kind?'on':''}" data-wwv-geo-kind="${esc(kind)}">${esc(kind)}${kind==='all'?` ${geoEntities.projectedEntities??0}`:` ${selectedKindCounts[kind]}`}</button>`).join('')
+ const wwvRegionControls=Object.entries(WWV_GEO_REGIONS).map(([id,spec])=>`<button class="tag layer ${wwvGeoRegion===id?'on':''}" data-wwv-geo-region="${esc(id)}">${esc(spec.label)}</button>`).join('')
  const pluginCounts={}
  for(const entity of geoEntities.entities||[])pluginCounts[entity.pluginId||'unknown']=(pluginCounts[entity.pluginId||'unknown']||0)+1
  const pluginOptions=Object.entries(pluginCounts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,24)
@@ -1661,7 +1680,7 @@ function unifiedDashboardView(){
  ${markdownPanel('Executable opportunity board',evidence.opportunityBoard,true)}
  ${markdownPanel('Sizing summary',evidence.sizingSummary)}
  ${markdownPanel('Monday execution priority',evidence.mondayExecutionPriority)}${migrationApprovalPanel(data.migrationApproval)}${markdownPanel('Live-cutover decision packet',data.decisionPacket)}
- <section class="proofvault wwvnativelayer"><div class="proofhead"><div><small>NATIVE WWV GEOSPATIAL PROJECTION</small><b>${geoEntities.projectedEntities??0} bounded entities on Bliss-native globe</b><span>first native parity layer · full interactive WWV replacement remains pending · truncation ${geoEntities.truncated?'explicit':'no'}</span></div><div class="proofstats"><span>${geoEntities.totalEntities??0} total upstream entities</span><span class="mint">native render</span></div></div><canvas id="wwvminiearth" aria-label="Native bounded WWV geospatial globe"></canvas><small>Click an entity for replicated facts. Drag to rotate, wheel to zoom, double-click to reset. This consumes the same bounded observation-only geo evidence as the panel below; it does not replace the embedded full WWV cockpit yet.</small><div class="factorchips">${wwvKindControls}</div><div class="factorchips">${wwvPluginControl}</div></section>
+ <section class="proofvault wwvnativelayer"><div class="proofhead"><div><small>NATIVE WWV GEOSPATIAL PROJECTION</small><b>${geoEntities.projectedEntities??0} bounded entities on Bliss-native globe</b><span>first native parity layer · full interactive WWV replacement remains pending · truncation ${geoEntities.truncated?'explicit':'no'}</span></div><div class="proofstats"><span>${geoEntities.totalEntities??0} total upstream entities</span><span class="mint">native render</span></div></div><canvas id="wwvminiearth" aria-label="Native bounded WWV geospatial globe"></canvas><small>Click an entity for replicated facts. Drag to rotate, wheel to zoom, double-click to reset. This consumes the same bounded observation-only geo evidence as the panel below; it does not replace the embedded full WWV cockpit yet.</small><div class="factorchips">${wwvRegionControls}</div><div class="factorchips">${wwvKindControls}</div><div class="factorchips">${wwvPluginControl}</div></section>
  <div class="evidencegrid"><section><h3>Live market tape</h3><small>${esc(marketIntel.generatedAt?`generated ${time(marketIntel.generatedAt)}`:'market intelligence unavailable')} · ${marketIntel.quotes?.length||0} quotes</small><div class="scroll">${quotes||'<small>No market quotes replicated.</small>'}</div></section><section><h3>High-impact intelligence</h3><div class="scroll">${newsRows||'<small>No news intelligence replicated.</small>'}</div></section><section><h3>Geospatial event layer</h3><small>${geoEntities.totalEntities??0} total entities · bounded projection ${geoEntities.projectedEntities??0} · truncation ${geoEntities.truncated?'explicit':'no'}</small><div class="factorchips">${geoCounts}</div><div class="scroll">${worldRows||geoPluginCounts||'<small>No geospatial entities replicated.</small>'}</div></section></div>
  ${researchBrowser(evidence.researchIndex)}<div class="evidencegrid"><section><h3>No-compromise feature inventory</h3><div class="scroll">${featureRows||'<small>Inventory missing.</small>'}</div></section><section><h3>Migration acceptance gates</h3><div class="scroll">${gateRows||'<small>Acceptance gates missing.</small>'}</div></section><section><h3>Geospatial/intelligence continuity</h3><p>Bliss native <a href="#earth">Earth</a> and <a href="#atlas">Atlas</a> remain live, and this dashboard now consumes WWV market/geospatial service evidence directly. Full interactive WWV globe parity remains <b>embedded-then-native / pending</b>; WWV cannot be retired until that gate passes.</p><p><b>Control-plane intent rehearsal</b> ${unification.executionIntentRehearsal?.passed===true?`passing · ${unification.executionIntentRehearsal.checks?.verifiedNotExecuted??0} signed valid fixture intents · ${unification.executionIntentRehearsal.checks?.rejected??0} hostile/expired/duplicate rows rejected · ${unification.executionIntentRehearsal.checks?.executedRows??0} executed`:'not promoted'} Ownership fencing, idempotent restart semantics, torn-artifact quarantine, uncertain-mutation no-blind-liquidation, kill-switch representation, and crash/restart control of a scratch worker are rehearsal evidence only.</p><p><a href="#evidence">Open artifact evidence</a> · <a href="#markets">Open market lab</a> · <a href="#pnl">Open P&amp;L</a> · <a href="#memory">Open memory vault</a></p></section></div>
  </article>`
@@ -3480,6 +3499,11 @@ function render(){
     $('#researchout').innerHTML=researchResultsHtml(result.results)
    }catch(err){error(err)}
   }
+  document.querySelectorAll('[data-wwv-geo-region]').forEach(button=>button.onclick=()=>{
+   wwvGeoRegion=button.dataset.wwvGeoRegion||'global'
+   try{localStorage.setItem('wwv-geo-region',wwvGeoRegion)}catch{}
+   render()
+  })
   document.querySelectorAll('[data-wwv-geo-kind]').forEach(button=>button.onclick=()=>{
    wwvGeoKind=button.dataset.wwvGeoKind||'all'
    try{localStorage.setItem('wwv-geo-kind',wwvGeoKind)}catch{}
