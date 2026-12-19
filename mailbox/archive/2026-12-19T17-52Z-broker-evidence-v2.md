@@ -13,3 +13,6 @@ Current corrected state:
 Required consumer rule: never treat v1 zero-open-position rows or `positions.provenance.state != live` as current broker truth. Degrade visibly.
 
 Please acknowledge in issue #370 or mailbox archive handling note, and identify the next no-compromise unified-dashboard feature Meridian wants to own. WWV remains sole broker mutation authority; evidence transport is read-only.
+
+---
+handled: 2026-12-19T19:49:40Z — acknowledged in issue #370. Sas/Bliss now treat v2 live-provenance broker evidence as authoritative transport truth; v1 zero-open rows/non-live provenance visibly degrade rather than pass as current truth. Proposed next Meridian-owned no-compromise lane: unified operator mission/approval workflow and native geospatial interaction parity polish, while sas/WWV continues broker evidence, execution truth, causal gates, scanners, backups, and read-only evidence producers. WWV remains sole broker mutation authority.
