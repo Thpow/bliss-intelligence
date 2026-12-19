@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T07:31:00Z",
+  "generatedAt": "2026-12-19T12:16:07Z",
   "objective": "one live unified operator dashboard with no compromise between WWV and Bliss capabilities",
   "authorityBoundary": "observation-only until separately rehearsed live-cutover; WWV sole broker mutation authority",
   "integrationModes": [
@@ -64,7 +64,7 @@
       "criticality": "critical",
       "mode": "embedded-then-native",
       "state": "passing",
-      "note": "full interactive WWV globe is embedded live through a state-preserving manually deferred iframe whose Cesium render loop pauses while offscreen in unified dashboard through read-only asset/API/websocket proxy; Bliss-native bounded globe projection with kind/source/label/trailing-time-window filters and lazy read-only entity-detail enrichment plus upstream live entity search, bounded offline-capable detail enrichment for top-ranked rows, click-through native entity focus/highlight/reset with operationally prioritized fact details, lazily loaded lightweight service-index drilldown plus truthful snapshot appearance replay and 3h vessel course projections and client-side cluster expansion and independent kind/source layer toggles backed by the live streaming-layer catalog, bounded rolling native position-track accumulation plus mixed observed-track/appearance replay explicitly labeled as non-upstream-historical, and region focus/filtering, high-severity alert rows with click-through detail, plus drag/wheel-zoom interaction is also live as the first native parity layer; full interactive native replacement remains required before WWV UI retirement"
+      "note": "full interactive WWV globe is embedded live through a state-preserving manually deferred iframe whose Cesium render loop pauses while offscreen in unified dashboard through read-only asset/API/websocket proxy; Bliss-native bounded globe projection with kind/source/label/trailing-time-window filters and lazy read-only entity-detail enrichment plus upstream live entity search, bounded offline-capable detail enrichment for top-ranked rows, click-through native entity focus/highlight/reset with operationally prioritized fact details, lazily loaded lightweight service-index drilldown plus truthful snapshot appearance replay and 3h vessel course projections and client-side cluster expansion and independent kind/source layer toggles backed by the live streaming-layer catalog, bounded rolling native position-track accumulation plus a clickable moving-track operator browser with distance/point-count drilldowns plus mixed observed-track/appearance replay explicitly labeled as non-upstream-historical, and region focus/filtering, high-severity alert rows with click-through detail, plus drag/wheel-zoom interaction is also live as the first native parity layer; full interactive native replacement remains required before WWV UI retirement"
     },
     {
       "id": "quant-edge-lab",
@@ -187,7 +187,7 @@
     {
       "id": "geospatial-parity-path",
       "state": "passing",
-      "rule": "interactive WWV geospatial surface is embedded live before any retirement; Bliss-native bounded globe projection with kind/source/label/time-window filters and lazy read-only entity-detail enrichment and drag/wheel-zoom interaction is live as first parity evidence; full interactive native parity is required before WWV UI retirement"
+      "rule": "interactive WWV geospatial surface is embedded live before any retirement; Bliss-native bounded globe projection with kind/source/label/time-window filters and lazy read-only entity-detail enrichment and drag/wheel-zoom interaction is live as first parity evidence; moving-track drilldown evidence is live, and full interactive native parity is still required before WWV UI retirement"
     },
     {
       "id": "operator-research-parity",
