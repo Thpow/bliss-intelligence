@@ -1664,6 +1664,57 @@ function wwvGeoRenderRows(geoEntities={}){
   return {entity:wwvEntityDetail(merged),index,lat:lat*Math.PI/180,lon:lon*Math.PI/180,color:wwvEntityColor(merged)}
  }).filter(Boolean)
 }
+function wwvClusterRenderRows(rows){
+ if((rows||[]).length<=240)return rows||[]
+ const cellDeg=5
+ const groups=new Map()
+ const output=[]
+ for(const row of rows){
+  const speed=Number(row.entity?.facts?.speed)
+  const course=Number(row.entity?.facts?.course??row.entity?.facts?.hdg)
+  if((Number.isFinite(course)&&Number.isFinite(speed)&&speed>=2)||Number(row.entity?.severity)>=0.8){
+   output.push(row)
+   continue
+  }
+  const latDeg=row.lat*180/Math.PI,lonDeg=row.lon*180/Math.PI
+  const key=[Math.floor(latDeg/cellDeg),Math.floor(lonDeg/cellDeg),row.entity?.kind||'unknown'].join(':')
+  if(!groups.has(key))groups.set(key,[])
+  groups.get(key).push(row)
+ }
+ for(const [key,members] of groups){
+  if(members.length<3){
+   output.push(...members)
+   continue
+  }
+  const dominant=members.slice().sort((a,b)=>(Number(b.entity?.severity)||0)-(Number(a.entity?.severity)||0))[0]
+  const lat=members.reduce((sum,row)=>sum+row.lat,0)/members.length
+  const lon=members.reduce((sum,row)=>sum+row.lon,0)/members.length
+  const kind=dominant.entity?.kind||'entity'
+  output.push({
+   entity:{
+    ...dominant.entity,
+    id:'wwv-cluster:'+key,
+    entityId:'wwv-cluster:'+key,
+    title:`${members.length} clustered ${kind} entities`,
+    theme:kind,
+    severity:dominant.entity?.severity,
+    coords:[lon*180/Math.PI,lat*180/Math.PI],
+    facts:{
+     clusterSize:members.length,
+     expansion:'open this cluster to inspect individual replicated entities',
+     memberPreview:members.slice(0,12).map(row=>row.entity?.title).filter(Boolean).join(' · '),
+    },
+    members:members.map(row=>row.entity),
+    projection:'Native client-side cluster of bounded WWV rows; open the cluster for expansion. Clustering is visual aggregation, not a source event.'
+   },
+   index:'cluster-'+key,
+   lat,
+   lon,
+   color:dominant.color
+  })
+ }
+ return output
+}
 const WWV_FACT_PRIORITY=['eventType','newsCategory','publisher','shipName','direction','flowSignal','destination','flag','deadweightTonnage','vesselLengthMeters','gapHours','severity','probability','keyLevel','keyLevels','price','value','assetClass','theme']
 function wwvSortedFactEntries(facts){
  const rank=key=>{
@@ -1686,8 +1737,15 @@ function wwvFactText(value){
 function openWwvEntity(entity){
  document.querySelector('#wwvminiearth')?.__earthGlApi?.focus?.(entity.coords?.[1],entity.coords?.[0],1.7)
  const factRows=facts=>wwvSortedFactEntries(facts).slice(0,18).map(([key,value])=>`<div class="line row"><div><b>${esc(key)}</b><br><small>${esc(wwvFactText(value))}</small></div></div>`).join('')
- const html=(facts,note)=>`<h2>${esc(entity.title)}</h2><div class="approvalmeta"><span>${esc(entity.theme||'entity')}</span><span>${esc(entity.source||'WWV')}</span><span>severity ${esc(entity.severity??'—')}</span></div><p>${esc(entity.projection||'Native bounded WWV projection row')}. Observation-only migration evidence; not execution or control authority.</p><p><b>Coordinates</b> ${Number(entity.coords?.[1]).toFixed(3)}, ${Number(entity.coords?.[0]).toFixed(3)} · <b>timestamp</b> ${esc(entity.date||'unavailable')}</p>${note||''}${factRows(facts)||'<p>No additional structured facts replicated in the bounded projection.</p>'}`
- modal(html(entity.facts,'<p><small>Loading read-only WWV entity detail…</small></p>'))
+ const memberRows=(entity.members||[]).map((member,index)=>`<button class="researchhit" data-wwv-member="${index}"><b>${esc(member.title||member.entityId||'unnamed entity')}</b><small>${esc(member.kind||'entity')} · severity ${esc(member.severity??'—')} · ${member.date?esc(time(member.date)):'no timestamp'}</small></button>`).join('')
+ const html=(facts,note)=>`<h2>${esc(entity.title)}</h2><div class="approvalmeta"><span>${esc(entity.theme||'entity')}</span><span>${esc(entity.source||'WWV')}</span><span>severity ${esc(entity.severity??'—')}</span></div><p>${esc(entity.projection||'Native bounded WWV projection row')}. Observation-only migration evidence; not execution or control authority.</p><p><b>Coordinates</b> ${Number(entity.coords?.[1]).toFixed(3)}, ${Number(entity.coords?.[0]).toFixed(3)} · <b>timestamp</b> ${esc(entity.date||'unavailable')}</p>${note||''}${entity.members?.length?`<h3>Cluster expansion</h3><div class="researchresults">${memberRows}</div>`:''}${factRows(facts)||'<p>No additional structured facts replicated in the bounded projection.</p>'}`
+ const bindMembers=()=>document.querySelectorAll('[data-wwv-member]').forEach(button=>button.onclick=()=>{
+  const member=(entity.members||[])[Number(button.dataset.wwvMember)]
+  if(member)openWwvEntity(member)
+ })
+ modal(html(entity.facts,entity.members?.length?'<p><small>Visual cluster expanded locally; member rows remain bounded replicated evidence.</small></p>':'<p><small>Loading read-only WWV entity detail…</small></p>'))
+ bindMembers()
+ if(entity.members?.length)return
  const plugin=encodeURIComponent(entity.source||'')
  const q=encodeURIComponent(entity.title||entity.entityId||'')
  fetch(`/wwv/api/v1/entities/search?q=${q}&pluginId=${plugin}&details=1&limit=5`).then(r=>r.ok?r.json():Promise.reject(Error(`WWV detail HTTP ${r.status}`))).then(result=>{
@@ -1709,7 +1767,8 @@ function wwvGeoUpstreamRenderRows(baseRows=[]){
 function paintWwvMiniEarth(canvas){
  const geo=unifiedDashboardData?.evidence?.geoEntities||{}
  const baseRows=wwvGeoRenderRows(geo)
- const rows=baseRows.concat(wwvGeoUpstreamRenderRows(baseRows))
+ const clusteredBaseRows=wwvClusterRenderRows(baseRows)
+ const rows=clusteredBaseRows.concat(wwvGeoUpstreamRenderRows(baseRows))
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const probe=document.createElement('canvas').getContext('webgl')
  if(probe&&paintEarthGl(canvas,{entities:rows,borders,reduced,onOpen:openWwvEntity,focus:WWV_GEO_REGIONS[wwvGeoRegion]?.focus||null}))return

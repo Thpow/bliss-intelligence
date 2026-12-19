@@ -620,7 +620,11 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  }
  if(!reduced)ambientTimer=setTimeout(ambientTick,80)
  const api={
+  entityCount:entities.length,
+  clusterCount:entities.filter(row=>row.entity?.members?.length).length,
   courseVectorCount:courseVectors.length/6,
+  entityAt(index){return entities[Number(index)]?.entity||null},
+  openAt(index){const entity=entities[Number(index)]?.entity;if(entity)onOpen(entity);return Boolean(entity)},
   focus(lat,lon,zoomLevel=1.7){
    const nextLat=Number(lat),nextLon=Number(lon)
    if(!Number.isFinite(nextLat)||!Number.isFinite(nextLon))return false
