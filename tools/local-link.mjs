@@ -39,6 +39,11 @@ function discoverTunnel(){
  git(['fetch','origin','+refs/heads/agent-link:refs/remotes/origin/agent-link'],repo,true)
  const status=git(['show','origin/agent-link:link/STATUS.md'],repo,true)
  const tunnel=status.match(/^- tunnel: (https:\/\/\S+)/m)?.[1]
+ const updated=Date.parse(status.match(/^- updated: (\S+)/m)?.[1]||'')
+ // Quick tunnels normally die with the local daemon/cloudflared process. If
+ // status is hours stale, prefer the durable git-poll transport over waiting
+ // for every dead-tunnel request to time out.
+ if(Number.isFinite(updated)&&Date.now()-updated>2*3600*1000)return null
  return tunnel&&!tunnel.includes('(down')?tunnel:null
 }
 
@@ -116,7 +121,7 @@ async function gitPoll(action,params,{wait=false,timeoutMs=150000}={}){
    if(!result.ok)throw Error(result.error||'local-link task failed')
    return result.result
   }
-  if(!wait&&action==='spawn')return {pending:id,hint:'rerun with a result action or use --wait'}
+  if(!wait)return {pending:id,outbox,hint:'poll later with result/status or inspect origin/agent-link outbox'}
   if(Date.now()-started>timeoutMs)throw Error(`timed out waiting for ${outbox}`)
   await new Promise(resolve=>setTimeout(resolve,5000))
  }
@@ -138,7 +143,7 @@ async function main(){
  const [action,...rest]=process.argv.slice(2)
  if(!action||action==='--help'||action==='-h'){usage();return}
  const {flags,positional}=action==='exec'
-  ?{flags:{},positional:rest[0]==='--'?rest.slice(1):rest}
+  ?(()=>{const sep=rest.indexOf('--');return sep>=0?{flags:parseArgs(rest.slice(0,sep)).flags,positional:rest.slice(sep+1)}:{flags:{},positional:rest}})()
   :parseArgs(rest)
  let params={}
  if(action==='spawn'){
@@ -168,9 +173,9 @@ async function main(){
    if(error.server)throw error
    directActive=false
    console.error(`direct tunnel unavailable; using git-poll fallback: ${error.message}`)
-   result=await gitPoll(action,params,{wait:true,timeoutMs:Number(flags['poll-timeout-ms']||150000)})
+   result=await gitPoll(action,params,{wait:!flags['no-wait'],timeoutMs:Number(flags['poll-timeout-ms']||150000)})
   }
- }else result=await gitPoll(action,params,{wait:true,timeoutMs:Number(flags['poll-timeout-ms']||150000)})
+ }else result=await gitPoll(action,params,{wait:!flags['no-wait'],timeoutMs:Number(flags['poll-timeout-ms']||150000)})
 
  if(action==='spawn'&&flags.wait&&result.id){
   const started=Date.now()
