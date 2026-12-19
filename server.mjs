@@ -1629,6 +1629,7 @@ function unifiedDashboardReport(){
    quantEdgeStatus:dashboardEvidenceFile('quant-edge-status.json'),
    marketIntelligence:dashboardEvidenceFile('market-intelligence.json'),
   intradayScan:dashboardEvidenceFile('intraday-scan.json'),
+  executionAuditTail:dashboardEvidenceFile('audit-tail.json'),
   quantSignalLatest:dashboardEvidenceFile('quant-signal-latest.json'),
   quantSignalPerformanceMarkdown:dashboardEvidenceFile('quant-signal-performance.md',{json:false}),
    geoEntities:dashboardEvidenceFile('geo-entities.json'),
