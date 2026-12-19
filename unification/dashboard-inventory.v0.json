@@ -119,8 +119,8 @@
       "name": "Daily journal, research notes, theory documents",
       "criticality": "important",
       "mode": "replicated",
-      "state": "partial",
-      "note": "opportunity board/priority/sizing are readable in dashboard; full searchable journal/theory browser incomplete"
+      "state": "passing",
+      "note": "full replicated markdown journal/theory/research-note browser is searchable in unified dashboard; read-only public-repo evidence, no credentials/runtime databases copied"
     },
     {
       "id": "bliss-vault-memory",
@@ -144,7 +144,7 @@
       "criticality": "important",
       "mode": "replicated",
       "state": "partial",
-      "note": "local-link health and last successful encrypted restore are explicit; automatic resync remains dependent on transport"
+      "note": "local-link health and last successful encrypted restore are explicit; automatic resync remains dependent on local-link availability, so continuity is passing in dashboard-truth sense but operationally offline until reconnect"
     },
     {
       "id": "execution-actions",
@@ -183,8 +183,8 @@
     },
     {
       "id": "operator-research-parity",
-      "state": "partial",
-      "rule": "journal/theory/opportunity/quant evidence is readable from unified dashboard; full searchable parity remains pending"
+      "state": "passing",
+      "rule": "journal, theory, opportunity, sizing and quant evidence must be searchable/readable from unified dashboard with read-only boundaries verified; markdown replication currently exposes 344 public-repo files and blocks path traversal"
     },
     {
       "id": "continuous-verification",

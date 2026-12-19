@@ -38,6 +38,10 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  checks.geoProjectedEntities=evidence.geoEntities?.projectedEntities||0
  checks.portfolioTrips=(payload?.portfolio?.recentTrips||[]).length
  checks.expectancyVerdicts=(payload?.portfolio?.expectancy?.verdicts||[]).length
+ checks.researchFiles=(evidence.researchIndex?.files||[]).filter(file=>file.path&&!file.state).length
+ checks.researchJournals=(evidence.researchIndex?.files||[]).filter(file=>file.kind==='journal'&&!file.state).length
+ checks.researchTheories=(evidence.researchIndex?.files||[]).filter(file=>file.kind==='theory'&&!file.state).length
+ checks.researchNotes=(evidence.researchIndex?.files||[]).filter(file=>file.kind==='note'&&!file.state).length
  if(!checks.triggerRows)errors.push('trigger-distance rows are missing')
  if(!checks.readinessRows)errors.push('armed-theory readiness rows are missing')
  if(!checks.quantExperiments)errors.push('quant edge experiment rows are missing')
@@ -45,6 +49,8 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  if(!checks.geoProjectedEntities)errors.push('geospatial entity projection rows are missing')
  if(!checks.portfolioTrips)errors.push('portfolio attribution round-trip rows are missing')
  if(!checks.expectancyVerdicts)errors.push('strategy expectancy verdict rows are missing')
+ if(checks.researchFiles<300)errors.push(`research markdown replication is incomplete: ${checks.researchFiles}`)
+ if(!checks.researchJournals||!checks.researchTheories||!checks.researchNotes)errors.push('research journal/theory/note replication categories are incomplete')
  if(!/Monday conditional priority/.test(evidence.opportunityBoard||''))errors.push('opportunity board content is missing or malformed')
  if(!/T-2026-/.test(evidence.sizingSummary||''))errors.push('sizing summary content is missing or malformed')
  const local=payload?.localContinuity||{}
@@ -72,6 +78,21 @@ async function proxyBoundaryChecks(baseUrl){
  if(asset.status!==200)errors.push(`embedded WWV wasm asset returned ${asset.status}`)
  return {passed:errors.length===0,errors,checks:{wwvHealthStatus:health.status,wwvPostStatus:mutation.status,wwvMutationGetStatus:forbidden.status,wwvWasmStatus:asset.status}}
 }
+async function researchEndpointChecks(baseUrl){
+ const errors=[]
+ const searchResponse=await fetch(`${baseUrl}/unification-research?q=${encodeURIComponent('XLE LPR')}`,{headers:{'X-Meridian':'desk'},signal:AbortSignal.timeout(10000)})
+ const fileResponse=await fetch(`${baseUrl}/unification-research-file?kind=journal&path=${encodeURIComponent('2026-12-19.md')}`,{headers:{'X-Meridian':'desk'},signal:AbortSignal.timeout(10000)})
+ const traversalResponse=await fetch(`${baseUrl}/unification-research-file?kind=journal&path=${encodeURIComponent('../2026-12-19.md')}`,{headers:{'X-Meridian':'desk'},signal:AbortSignal.timeout(10000)})
+ if(!searchResponse.ok)errors.push(`research search endpoint returned ${searchResponse.status}`)
+ if(!fileResponse.ok)errors.push(`research file endpoint returned ${fileResponse.status}`)
+ if(traversalResponse.ok)errors.push('research traversal path unexpectedly succeeded')
+ const search=searchResponse.ok?await searchResponse.json():{}
+ const file=fileResponse.ok?await fileResponse.json():{}
+ if(!(search.results||[]).length)errors.push('research search returned no results for live desk terms')
+ if(!/Unified cockpit-cutover advanced materially/.test(file.text||''))errors.push('current journal evidence is not searchable/readable through cockpit endpoint')
+ return {passed:errors.length===0,errors,checks:{searchStatus:searchResponse.status,fileStatus:fileResponse.status,traversalStatus:traversalResponse.status,searchResults:(search.results||[]).length,journalBytes:file.bytes||0}}
+}
+
 if(import.meta.url===`file://${process.argv[1]}`){
  const baseUrl=process.argv[2]||'http://127.0.0.1:4317'
  const out=process.argv[3]||'runtime/unification-dashboard-verification.json'
@@ -81,6 +102,9 @@ if(import.meta.url===`file://${process.argv[1]}`){
   const proxy=await proxyBoundaryChecks(baseUrl.replace(/\/$/,''))
   result.errors.push(...proxy.errors)
   result.checks.embeddedWwv=proxy.checks
+  const research=await researchEndpointChecks(baseUrl.replace(/\/$/,''))
+  result.errors.push(...research.errors)
+  result.checks.researchEndpoints=research.checks
   result.passed=result.errors.length===0
   mkdirSync('runtime',{recursive:true})
   writeFileSync(out,JSON.stringify(result,null,2)+'\n')

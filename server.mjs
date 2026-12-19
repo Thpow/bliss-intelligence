@@ -1367,6 +1367,44 @@ function unifiedPortfolioEvidence(){
  }finally{db.close()}
 }
 
+
+function unifiedResearchIndex(){
+ return readJsonIfExists('runtime/sas-desk-output/dashboard/research-index.json')
+}
+function researchPackFile(kind,path){
+ if(!['journal','theory','note'].includes(kind))throw Error('invalid research kind')
+ if(!path||path.length>180||path.includes('\0')||path.split('/').some(part=>!part||part==='..'||part==='.'))throw Error('invalid research path')
+ const root=resolve('runtime/sas-desk-output/dashboard/research-pack',kind)
+ const file=resolve(root,path)
+ if(!file.startsWith(root+'/'))throw Error('research path escapes pack')
+ if(!existsSync(file)||statSync(file).size>512*1024)throw Error('research file unavailable')
+ return {kind,path,text:readTextIfExists(file,512*1024),mtime:statSync(file).mtime.toISOString(),bytes:statSync(file).size}
+}
+function unifiedResearchSearch(query){
+ const index=unifiedResearchIndex()
+ const files=(index.files||[]).filter(file=>file.path&&!file.state)
+ const q=String(query||'').trim().toLowerCase()
+ if(!q)return {generatedAt:new Date().toISOString(),query:'',resultCount:Math.min(12,files.length),results:files.sort((a,b)=>String(b.mtime||'').localeCompare(String(a.mtime||''))).slice(0,12),totalFiles:files.length}
+ const terms=q.split(/\s+/).filter(Boolean)
+ const results=[]
+ for(const file of files){
+  let text=''
+  try{text=researchPackFile(file.kind,file.path).text.toLowerCase()}catch{continue}
+  const hay=`${file.kind} ${file.path} ${file.title||''}`.toLowerCase()
+  if(!terms.every(term=>hay.includes(term)||text.includes(term)))continue
+  let score=0
+  for(const term of terms){
+   if(hay.includes(term))score+=10
+   score+=Math.min(8,(text.split(term).length-1))
+  }
+  const first=terms.map(term=>text.indexOf(term)).filter(pos=>pos>=0).sort((a,b)=>a-b)[0]||0
+  const snippet=text.slice(Math.max(0,first-90),first+220).replace(/\s+/g,' ').trim()
+  results.push({kind:file.kind,path:file.path,title:file.title,mtime:file.mtime,score,snippet})
+ }
+ results.sort((a,b)=>b.score-a.score||String(b.mtime||'').localeCompare(String(a.mtime||'')))
+ return {generatedAt:new Date().toISOString(),query:q,resultCount:results.length,results:results.slice(0,20),totalFiles:files.length}
+}
+
 function unifiedDashboardReport(){
  return {
   format:'bliss-unified-dashboard/v0',
@@ -1384,6 +1422,7 @@ function unifiedDashboardReport(){
    quantEdgeStatus:dashboardEvidenceFile('quant-edge-status.json'),
    marketIntelligence:dashboardEvidenceFile('market-intelligence.json'),
    geoEntities:dashboardEvidenceFile('geo-entities.json'),
+   researchIndex:unifiedResearchIndex(),
    opportunityBoard:dashboardEvidenceFile('opportunity-board.md',{json:false}),
    sizingSummary:dashboardEvidenceFile('sizing-summary.md',{json:false}),
    mondayExecutionPriority:dashboardEvidenceFile('monday-execution-priority.md',{json:false}),
@@ -1669,6 +1708,8 @@ const server=createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/brain-summary')return res.end(JSON.stringify(brainSummary('runtime/corpus')))
     if(req.method==='GET'&&path==='/unification')return res.end(JSON.stringify(unificationReport()))
     if(req.method==='GET'&&path==='/unification-dashboard')return res.end(JSON.stringify(unifiedDashboardReport()))
+    if(req.method==='GET'&&path==='/unification-research')return res.end(JSON.stringify(unifiedResearchSearch(url.searchParams.get('q')||'')))
+    if(req.method==='GET'&&path==='/unification-research-file')return res.end(JSON.stringify(researchPackFile(url.searchParams.get('kind')||'',url.searchParams.get('path')||'')))
     if(req.method==='GET'&&path==='/artifact-mirror'){
       try{
         return res.end(JSON.stringify(mirrorSnapshot('runtime/artifact-mirror')))

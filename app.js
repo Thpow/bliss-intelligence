@@ -1472,6 +1472,16 @@ function unificationPanel(){
 }
 
 
+
+function researchCount(index,kind){return (index?.files||[]).filter(file=>file.kind===kind&&!file.state).length}
+function researchResultsHtml(rows){
+ return (rows||[]).map(row=>`<button class="researchhit" data-research-file="${esc(row.kind)}|${esc(row.path)}"><b>${esc(row.title||row.path)}</b><small>${esc(row.kind)} · ${esc(row.path)} · ${row.mtime?esc(new Date(row.mtime).toLocaleString()):'no timestamp'}</small>${row.snippet?`<em>${esc(row.snippet)}</em>`:row.preview?`<em>${esc(row.preview)}</em>`:''}</button>`).join('')||'<p class="payloadnote">No replicated research files match.</p>'
+}
+function researchBrowser(index){
+ const files=(index?.files||[]).filter(file=>file.path&&!file.state).sort((a,b)=>String(b.mtime||'').localeCompare(String(a.mtime||'')))
+ return `<section class="card wide researchpack"><h2>Research, journal &amp; theory parity</h2><small>${files.length||0} replicated markdown files · journal ${researchCount(index,'journal')} · theories ${researchCount(index,'theory')} · notes ${researchCount(index,'note')} · ${index?.generatedAtUtc?time(index.generatedAtUtc):'no replication timestamp'}</small><form id="researchsearch" class="researchsearch"><input name="q" data-focus-key="research-query" placeholder="Search XLE, LPR, crypto, sizing, migration…" maxlength="120"><button class="primary">Search replicated evidence</button></form><div id="researchout" data-preserve-scroll="researchout">${researchResultsHtml(files.slice(0,8))}</div><small class="payloadnote">Files are read-only public-repo markdown replicated by credentialed desk_sync; runtime databases, credentials, and token material are outside this boundary.</small></section>`
+}
+
 function unifiedDashboardView(){
  const data=unifiedDashboardData||{}
  const unification=data.unification||{}
@@ -1541,7 +1551,7 @@ function unifiedDashboardView(){
  ${markdownPanel('Sizing summary',evidence.sizingSummary)}
  ${markdownPanel('Monday execution priority',evidence.mondayExecutionPriority)}
  <div class="evidencegrid"><section><h3>Live market tape</h3><small>${esc(marketIntel.generatedAt?`generated ${time(marketIntel.generatedAt)}`:'market intelligence unavailable')} · ${marketIntel.quotes?.length||0} quotes</small><div class="scroll">${quotes||'<small>No market quotes replicated.</small>'}</div></section><section><h3>High-impact intelligence</h3><div class="scroll">${newsRows||'<small>No news intelligence replicated.</small>'}</div></section><section><h3>Geospatial event layer</h3><small>${geoEntities.totalEntities??0} total entities · bounded projection ${geoEntities.projectedEntities??0} · truncation ${geoEntities.truncated?'explicit':'no'}</small><div class="factorchips">${geoCounts}</div><div class="scroll">${worldRows||geoPluginCounts||'<small>No geospatial entities replicated.</small>'}</div></section></div>
- <div class="evidencegrid"><section><h3>No-compromise feature inventory</h3><div class="scroll">${featureRows||'<small>Inventory missing.</small>'}</div></section><section><h3>Migration acceptance gates</h3><div class="scroll">${gateRows||'<small>Acceptance gates missing.</small>'}</div></section><section><h3>Geospatial/intelligence continuity</h3><p>Bliss native <a href="#earth">Earth</a> and <a href="#atlas">Atlas</a> remain live, and this dashboard now consumes WWV market/geospatial service evidence directly. Full interactive WWV globe parity remains <b>embedded-then-native / pending</b>; WWV cannot be retired until that gate passes.</p><p><a href="#evidence">Open artifact evidence</a> · <a href="#markets">Open market lab</a> · <a href="#pnl">Open P&amp;L</a> · <a href="#memory">Open memory vault</a></p></section></div>
+ ${researchBrowser(evidence.researchIndex)}<div class="evidencegrid"><section><h3>No-compromise feature inventory</h3><div class="scroll">${featureRows||'<small>Inventory missing.</small>'}</div></section><section><h3>Migration acceptance gates</h3><div class="scroll">${gateRows||'<small>Acceptance gates missing.</small>'}</div></section><section><h3>Geospatial/intelligence continuity</h3><p>Bliss native <a href="#earth">Earth</a> and <a href="#atlas">Atlas</a> remain live, and this dashboard now consumes WWV market/geospatial service evidence directly. Full interactive WWV globe parity remains <b>embedded-then-native / pending</b>; WWV cannot be retired until that gate passes.</p><p><a href="#evidence">Open artifact evidence</a> · <a href="#markets">Open market lab</a> · <a href="#pnl">Open P&amp;L</a> · <a href="#memory">Open memory vault</a></p></section></div>
  </article>`
 }
 
@@ -3347,6 +3357,15 @@ function render(){
     $('#symbol').onchange=$('#window').onchange=()=>change(false)
     $('#refresh').onclick=()=>{ $('#refresh').disabled=true;change(true) }
   }
+
+  if($('#researchsearch'))$('#researchsearch').onsubmit=async e=>{
+   e.preventDefault()
+   const q=e.target.q.value.trim()
+   try{
+    const result=await api(`unification-research?q=${encodeURIComponent(q)}`)
+    $('#researchout').innerHTML=researchResultsHtml(result.results)
+   }catch(err){error(err)}
+  }
   draw()
 }
 function surface(canvas,{maxDpr=Infinity,willReadFrequently=false}={}){
@@ -3583,7 +3602,7 @@ document.querySelector('#commandpalette').onclick=e=>{
  }
 }
 document.onclick=e=>{
-  const b=e.target.closest('button,[data-job],[data-outlet],[data-allocation-outlet],[data-note],[data-review-cite],[data-mk],[data-stream-id],[data-pipe-station],[data-pnl-cell],[data-budget-cell],[data-view],[data-track-trip]')?.dataset
+  const b=e.target.closest('button,[data-job],[data-outlet],[data-allocation-outlet],[data-note],[data-review-cite],[data-mk],[data-stream-id],[data-pipe-station],[data-pnl-cell],[data-budget-cell],[data-view],[data-track-trip],[data-research-file]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);$('#unified')?.repaint?.();return}
   if(b.newMission!=null)mission()
@@ -3609,6 +3628,13 @@ document.onclick=e=>{
    modal(`<h2>${created?'Expectancy scale review filed':'Expectancy scale review deduped'}</h2><small>${requests.length} positive-expectancy candidate${requests.length===1?'':'s'} · approval-only clamp review boundary</small><p>${created} new approval request${created===1?'':'s'} created${deduped?`; ${deduped} existing pending request${deduped===1?'':'s'} deduped`:''}. No clamp, autonomy, sizing, order, or live-trading change occurred.</p><div class="approvalmeta">${requests.map(row=>`<span>${esc(row.approval?.actionRef||'unavailable')}</span>`).join('')||'<span>no candidates filed</span>'}</div><p class="payloadnote">Review the exact evidence in Approvals before any decision.</p>`)
    load(false)
   }).catch(error)
+
+  if(b.researchFile){
+   const sep=b.researchFile.indexOf('|'),kind=b.researchFile.slice(0,sep),path=b.researchFile.slice(sep+1)
+   api(`unification-research-file?kind=${encodeURIComponent(kind)}&path=${encodeURIComponent(path)}`).then(file=>{
+    modal(`<h2>${esc(file.path)}</h2><small>${esc(file.kind)} · ${esc(file.mtime||'no timestamp')} · replicated public markdown</small><pre>${esc(file.text||'No text replicated.')}</pre><p class="payloadnote">Read-only journal/theory/research evidence. This file does not authorize orders or mutate the live desk.</p>`)
+   }).catch(error)
+  }
   if(b.trackTrip){
    const trip=(trackRecordData?.attribution?.trips||[]).find(row=>row.id===b.trackTrip)
    if(trip){

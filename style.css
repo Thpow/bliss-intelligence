@@ -731,3 +731,11 @@ button.pipestation{text-align:left;color:inherit;font:inherit;cursor:pointer;wid
 
 .wwvgeoembed iframe{display:block;width:100%;height:640px;border:1px solid rgba(86,201,255,.16);border-radius:11px;background:#02070b}
 @media(max-width:980px){.wwvgeoembed iframe{height:520px}}
+
+.researchpack form{display:flex;gap:12px;margin:12px 0}
+.researchpack input{flex:1;background:rgba(8,22,24,.72);border:1px solid rgba(128,229,197,.16);border-radius:10px;color:#e4f7f2;padding:10px 12px}
+#researchout{max-height:430px;overflow:auto;display:grid;gap:8px;padding-right:4px}
+.researchhit{display:block;width:100%;text-align:left;background:rgba(8,22,24,.64);border:1px solid rgba(128,229,197,.13);border-radius:10px;color:#e4f7f2;padding:10px;cursor:pointer}
+.researchhit small,.researchhit em{display:block;color:#82a4a2;margin-top:4px;font-style:normal;line-height:1.45}
+.researchhit em{color:#aac6c2;font-size:11px}
+@media(max-width:700px){.researchpack form{display:grid}}
