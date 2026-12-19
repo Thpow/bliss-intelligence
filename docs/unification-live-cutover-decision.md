@@ -33,6 +33,22 @@ The operator packet must link or attach fresh artifacts showing all of the follo
 - rollback plan tested or rehearsed;
 - market-closed timing window confirmed.
 
+
+## Current limited-control-plane implementation scope
+
+If option 2 is ever explicitly approved, the currently implemented bounded executor scope is exactly:
+
+- create one mailbox research task (`create-research-task`);
+- create one mailbox evidence task (`create-evidence-task`);
+- run the fixed-path cloud backup export (`export-backup`), rate-limited hourly;
+- request and verify one non-broker desk snapshot refresh (`refresh-desk-snapshot`), rate-limited per minute;
+- gzip-archive and truncate one whitelisted observability log (`rotate-log`), rate-limited per log;
+- restart only the exact unification `desk_sync` observability watcher (`restart-observational-watcher`) after exact argv ownership and duplicate-process fencing, rate-limited, with fresh-manifest verification.
+
+The executor deliberately excludes broker/order mutation, autonomy, restore authority, broad production process control, cockpit self-restart authority, credential access, arbitrary commands, arbitrary paths, and order/exit/cancel endpoints. Cockpit self-restart is intentionally out of scope because a process cannot reliably attest to its own death/restart in the same request lifecycle; that operation remains external-supervisor/manual-operator territory unless separately designed and approved.
+
+Every implemented action still requires `mode=live`, exact target ownership, a matching unexpired `migration-cutover:limited-control-plane` approval, durable idempotency, forbidden-mutation scanning, and sealed corpus audit. Approval of option 2 does not select option 3 and does not move execution authority.
+
 ## Required explicit statements before promotion
 
 The signer must write, in their own words or by explicit checkbox:
@@ -42,6 +58,7 @@ The signer must write, in their own words or by explicit checkbox:
 - I understand a failed control plane must freeze new risk rather than blind-liquidate positions.
 - I understand exactly one broker writer is mandatory and duplicate writers are a hard stop.
 - I understand automation enablement is a separate decision from dashboard migration.
+- I understand limited-control-plane approval covers only the exact non-broker actions enumerated above and excludes cockpit self-restart, broad process control, restore authority, and all broker mutation.
 
 ## Rollback owner and trigger
 
