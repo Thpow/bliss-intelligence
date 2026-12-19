@@ -1588,6 +1588,7 @@ function wwvFactText(value){
  return String(value).slice(0,300)
 }
 function openWwvEntity(entity){
+ document.querySelector('#wwvminiearth')?.__earthGlApi?.focus?.(entity.coords?.[1],entity.coords?.[0],1.7)
  const factRows=facts=>Object.entries(facts||{}).slice(0,14).map(([key,value])=>`<div class="line row"><div><b>${esc(key)}</b><br><small>${esc(wwvFactText(value))}</small></div></div>`).join('')
  const html=(facts,note)=>`<h2>${esc(entity.title)}</h2><div class="approvalmeta"><span>${esc(entity.theme||'entity')}</span><span>${esc(entity.source||'WWV')}</span><span>severity ${esc(entity.severity??'—')}</span></div><p>${esc(entity.projection||'Native bounded WWV projection row')}. Observation-only migration evidence; not execution or control authority.</p><p><b>Coordinates</b> ${Number(entity.coords?.[1]).toFixed(3)}, ${Number(entity.coords?.[0]).toFixed(3)} · <b>timestamp</b> ${esc(entity.date||'unavailable')}</p>${note||''}${factRows(facts)||'<p>No additional structured facts replicated in the bounded projection.</p>'}`
  modal(html(entity.facts,'<p><small>Loading read-only WWV entity detail…</small></p>'))

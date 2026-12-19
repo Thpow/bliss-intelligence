@@ -567,8 +567,27 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   if(!reduced)ambientTimer=setTimeout(ambientTick,80)
  }
  if(!reduced)ambientTimer=setTimeout(ambientTick,80)
+ const api={
+  focus(lat,lon,zoomLevel=1.7){
+   const nextLat=Number(lat),nextLon=Number(lon)
+   if(!Number.isFinite(nextLat)||!Number.isFinite(nextLon))return false
+   const lonRad=nextLon*Math.PI/180
+   const latRad=nextLat*Math.PI/180
+   const currentAmbient=ambientRotation||initialAmbient
+   userRotation=-lonRad-currentAmbient
+   rotation=currentAmbient+userRotation
+   tilt=Math.max(-.9,Math.min(.9,latRad))
+   zoom=Math.max(.65,Math.min(3,Number(zoomLevel)||1.7))
+   lineKey=''
+   updateHits()
+   requestRender()
+   return true
+  }
+ }
+ canvas.__earthGlApi=api
  canvas.__earthGlCleanup=()=>{
   dead=true
+  if(canvas.__earthGlApi===api)canvas.__earthGlApi=null
   clearTimeout(ambientTimer)
   if(frame)cancelAnimationFrame(frame)
   if(hoverEl){hoverEl.remove();hoverEl=null}
@@ -589,5 +608,5 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
    gl.deleteProgram(item)
   }
  }
- return true
+ return api
 }
