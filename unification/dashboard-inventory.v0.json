@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T12:16:07Z",
+  "generatedAt": "2026-12-19T19:44:43Z",
   "objective": "one live unified operator dashboard with no compromise between WWV and Bliss capabilities",
   "authorityBoundary": "observation-only until separately rehearsed live-cutover; WWV sole broker mutation authority",
   "integrationModes": [
@@ -56,7 +56,7 @@
       "criticality": "critical",
       "mode": "replicated",
       "state": "passing",
-      "note": "structured quote tape, high-impact news and geospatial event intelligence replicated into unified dashboard; broad crypto positioning, official LPR evidence, Friday-close weekend macro-futures reopen telemetry, refined-product coverage, and the continuous weekend reopening synthesis pack are replicated as observation-only evidence."
+      "note": "structured quote tape, ranked WWV scanner candidates, heuristic options-signal snapshots/calibration, high-impact news and geospatial event intelligence replicated into unified dashboard; broad crypto positioning, official LPR evidence, Friday-close weekend macro-futures reopen telemetry, refined-product coverage, copper causal confirmation, and the continuous weekend reopening synthesis pack are replicated as observation-only evidence."
     },
     {
       "id": "geospatial-intelligence",
