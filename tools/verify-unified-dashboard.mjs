@@ -72,10 +72,12 @@ checks.wwvNativeProjection=readFileSync('app.js','utf8').includes('wwvminiearth'
 checks.wwvNativeLazyDetail=readFileSync('app.js','utf8').includes('/wwv/api/v1/entities/search')
 checks.wwvNativeSourceFilters=readFileSync('app.js','utf8').includes('wwvgeoplugin')
 checks.wwvNativeTimeFilter=readFileSync('app.js','utf8').includes('wwvgeoage')
+checks.migrationInlineDecision=readFileSync('app.js','utf8').includes('Approve after reading packet')
 if(!checks.wwvNativeProjection)errors.push('native WWV bounded geospatial projection is missing from dashboard client')
 if(!checks.wwvNativeLazyDetail)errors.push('native WWV lazy read-only entity detail path is missing from dashboard client')
 if(!checks.wwvNativeSourceFilters)errors.push('native WWV source/label filters are missing from dashboard client')
 if(!checks.wwvNativeTimeFilter)errors.push('native WWV time-window filter is missing from dashboard client')
+if(!checks.migrationInlineDecision)errors.push('migration approval rows are missing inline operator decision controls')
 checks.migrationBoundedExecutor=migrationApproval.boundedProductionExecutor?.state||null
  checks.migrationProductionControl=migrationApproval.productionControlEnabled===true
  checks.executionMigrationPromoted=migrationApproval.executionMigrationPromoted===true
