@@ -1,4 +1,5 @@
 import {spawn} from 'node:child_process'
+import {createHash} from 'node:crypto'
 import {gunzipSync} from 'node:zlib'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -17,7 +18,11 @@ async function fixture(fn){
 function approval(dir){
  const file=join(dir,'approvals.json')
  const corpus=join(dir,'corpus')
- const requested=requestApproval(file,corpus,{kind:'migration-cutover',actionRef:'migration-cutover:limited-control-plane',title:'Limited control-plane promotion review',requestedBy:'test'},{now:new Date('2026-12-19T08:00:00Z')}).approval
+ mkdirSync(join(dir,'docs'),{recursive:true})
+ const packet=join(dir,'docs','unification-live-cutover-decision.md')
+ writeFileSync(packet,'test decision packet\n','utf8')
+ const hash=createHash('sha256').update(readFileSync(packet)).digest('hex')
+ const requested=requestApproval(file,corpus,{kind:'migration-cutover',actionRef:'migration-cutover:limited-control-plane',title:'Limited control-plane promotion review',requestedBy:'test',payload:{decisionPacket:'docs/unification-live-cutover-decision.md',decisionPacketSha256:hash}},{now:new Date('2026-12-19T08:00:00Z')}).approval
  decideApproval(file,corpus,{id:requested.id,decision:'approved',operator:'operator:test'},{now:new Date('2026-12-19T08:01:00Z')})
  return {file,corpus,id:requested.id}
 }
@@ -284,4 +289,13 @@ test('watcher restart refuses to kill a pidfile process with mismatched argv',()
  assert.equal(result.status,'rejected')
  assert.match(result.error,/refusing to kill an unowned process/)
  assert.equal(readFileSync(pidFile,'utf8').trim(),String(process.pid))
+}))
+
+test('decision packet mutation after approval blocks execution before mailbox mutation',()=>fixture(async dir=>{
+ const {approval:a,req}=request(dir)
+ writeFileSync(join(dir,'docs','unification-live-cutover-decision.md'),'scope changed after approval\n','utf8')
+ const result=await executeControlPlaneAction(req,options(dir,a))
+ assert.equal(result.status,'rejected')
+ assert.match(result.error,/decision packet changed after approval/)
+ assert.equal(existsSync(join(dir,'mailbox','inbox')),false)
 }))

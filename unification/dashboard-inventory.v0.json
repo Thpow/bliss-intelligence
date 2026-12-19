@@ -152,7 +152,7 @@
       "criticality": "critical",
       "mode": "native",
       "state": "passing",
-      "note": "migration-cutover approval kind, exact action references, sealed corpus decisions, expiry, dashboard filing surface, approval-gated dashboard execution buttons, and a bounded production executor for the exact non-broker mailbox/evidence, backup, snapshot-refresh, log-rotation, and single desk-sync-watcher-restart actions are live; cockpit self-restart is deliberately excluded; approval alone does not promote authority and standing production control remains disabled"
+      "note": "migration-cutover approval kind, exact action references, sealed corpus decisions, expiry, dashboard filing surface, payload-hash-bound approval-gated dashboard execution buttons, and a bounded production executor for the exact non-broker mailbox/evidence, backup, snapshot-refresh, log-rotation, and single desk-sync-watcher-restart actions are live; cockpit self-restart is deliberately excluded; approval alone does not promote authority and standing production control remains disabled"
     },
     {
       "id": "execution-actions",
@@ -197,7 +197,7 @@
     {
       "id": "operator-promotion-decision-flow",
       "state": "passing",
-      "rule": "future promotion executors must require a matching unexpired migration-cutover approval; the bounded non-broker executor implements this boundary for the exact mailbox/evidence, backup, snapshot-refresh, log-rotation, and single desk-sync-watcher-restart actions while cockpit self-restart remains deliberately excluded and current standing production-control/execution-promotion state remains false"
+      "rule": "future promotion executors must require a matching unexpired migration-cutover approval bound to the exact decision-packet SHA-256; the bounded non-broker executor implements this boundary for the exact mailbox/evidence, backup, snapshot-refresh, log-rotation, and single desk-sync-watcher-restart actions while cockpit self-restart remains deliberately excluded and current standing production-control/execution-promotion state remains false"
     },
     {
       "id": "continuous-verification",

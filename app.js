@@ -1487,7 +1487,7 @@ function researchBrowser(index){
 function migrationApprovalPanel(report={}){
  const rows=(report.approvals||[]).slice(0,6).map(row=>{
   const valid=row.status==='approved'&&Date.parse(row.expiresAt||'')>Date.now()
-  return `<div class="line row"><div><b>${esc(row.title||row.actionRef||row.id)}</b> <span class="status ${valid?'active':row.status==='pending'?'pending':'blocked'}">${esc(row.status||'unknown')}</span><br><small>${esc(row.actionRef||'no action ref')} · requested ${time(row.requestedAt)} · expires ${time(row.expiresAt)}${row.decision?` · ${esc(row.decision.decision)} by ${esc(row.decision.operator)}`:''}</small></div></div>`
+  return `<div class="line row"><div><b>${esc(row.title||row.actionRef||row.id)}</b> <span class="status ${valid?'active':row.status==='pending'?'pending':'blocked'}">${esc(row.status||'unknown')}</span><br><small>${esc(row.actionRef||'no action ref')} · requested ${time(row.requestedAt)} · expires ${time(row.expiresAt)}${row.decision?` · ${esc(row.decision.decision)} by ${esc(row.decision.operator)}`:''}${row.decisionPacketSha256?` · packet ${esc(row.decisionPacketSha256.slice(0,12))}`:' · packet unbound'}</small></div></div>`
  }).join('')
  const approved=(report.validApproved||[]).length
  const limited=(report.validApproved||[]).find(row=>row.actionRef==='migration-cutover:limited-control-plane')
@@ -3749,7 +3749,7 @@ document.onclick=e=>{
     requestedBy:'operator:web'
    }).then(result=>{
     const approval=result.approval
-    modal(`<h2>${result.created?'Migration review filed':'Migration review deduped'}</h2><small>${esc(approval?.title||'migration review')} · approval-inbox decision boundary</small><p>${result.created?'The migration decision request was filed.':'A pending non-expired request with this exact action reference already exists.'} No control-plane, broker, autonomy, process, or execution authority changed.</p><div class="approvalmeta"><span>status ${esc(approval?.status||'unknown')}</span><span>${esc(actionRef)}</span><span>expires ${time(approval?.expiresAt)}</span></div><p class="payloadnote">Open Approvals to approve or reject after reading the decision packet. Any future executor must require this exact unexpired approval.</p>`)
+    modal(`<h2>${result.created?'Migration review filed':'Migration review deduped'}</h2><small>${esc(approval?.title||'migration review')} · approval-inbox decision boundary</small><p>${result.created?'The migration decision request was filed.':'A pending non-expired request with this exact action reference and packet hash already exists.'} No control-plane, broker, autonomy, process, or execution authority changed. The request is bound to the current decision-packet content hash.</p><div class="approvalmeta"><span>status ${esc(approval?.status||'unknown')}</span><span>${esc(actionRef)}</span><span>expires ${time(approval?.expiresAt)}</span></div><p class="payloadnote">Open Approvals to approve or reject after reading the decision packet. Any future executor must require this exact unexpired approval.</p>`)
     load(false)
    }).catch(error)
   }

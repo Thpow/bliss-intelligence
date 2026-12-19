@@ -60,3 +60,19 @@ test('migration cutover requests use the migration kind and exact action referen
  assert.throws(()=>requireApproval(file,{id:approval.id,kind:'migration-cutover',actionRef:'migration-cutover:execution-control-plane'}),/action reference mismatch|pending/)
  assert.equal(verifyCorpus(corpus).ok,true)
 }))
+
+test('pending approval dedupe is sensitive to payload binding changes',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'bliss-approvals-'))
+ try{
+  const file=join(dir,'approvals.json')
+  const corpus=join(dir,'corpus')
+  const base={kind:'migration-cutover',actionRef:'migration-cutover:limited-control-plane',title:'Limited review',requestedBy:'test'}
+  const first=requestApproval(file,corpus,{...base,payload:{decisionPacketSha256:'a'.repeat(64)}}).approval
+  const deduped=requestApproval(file,corpus,{...base,payload:{decisionPacketSha256:'a'.repeat(64)}})
+  assert.equal(deduped.created,false)
+  assert.equal(deduped.approval.id,first.id)
+  const changed=requestApproval(file,corpus,{...base,payload:{decisionPacketSha256:'b'.repeat(64)}})
+  assert.equal(changed.created,true)
+  assert.notEqual(changed.approval.id,first.id)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})

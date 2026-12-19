@@ -30,6 +30,11 @@ export function saveApprovals(file,approvals){
  writeFileSync(file+'.tmp',JSON.stringify(approvals,null,2)+'\n','utf8')
  renameSync(file+'.tmp',file)
 }
+function canonical(value){
+ if(Array.isArray(value))return `[${value.map(canonical).join(',')}]`
+ if(value&&typeof value==='object')return `{${Object.keys(value).sort().map(key=>`${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}`
+ return JSON.stringify(value)
+}
 function newId(existing){
  for(;;){
   const id=`ap-${randomBytes(5).toString('hex')}`
@@ -67,7 +72,8 @@ export function requestApproval(file,corpusDir,input,{now=new Date()}={}){
  if(!approvalKinds.includes(kind))throw Error(`kind must be one of ${approvalKinds.join(', ')}`)
  const actionRef=optionalText(input.actionRef,'actionRef',160)
  const requestedAt=iso(now,'now')
- const duplicate=actionRef?approvals.find(item=>item.actionRef===actionRef&&item.status==='pending'):null
+ const payload=validatePayload(input.payload)
+ const duplicate=actionRef?approvals.find(item=>item.actionRef===actionRef&&item.status==='pending'&&canonical(item.payload||{})===canonical(payload)):null
  if(duplicate)return {approval:duplicate,created:false}
  const approval={
   id:newId(new Set(approvals.map(item=>item.id))),
@@ -75,7 +81,7 @@ export function requestApproval(file,corpusDir,input,{now=new Date()}={}){
   actionRef,
   title:text(input.title,'title',140),
   detail:optionalText(input.detail,'detail',2000),
-  payload:validatePayload(input.payload),
+  payload,
   requestedBy:optionalText(input.requestedBy,'requestedBy',120)||'system',
   requestedAt,
   expiresAt:new Date(+new Date(requestedAt)+approvalTtlMs).toISOString(),

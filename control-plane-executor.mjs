@@ -616,6 +616,17 @@ async function executeBackupExport(request,{corpusDir,resultsFile,started,row,ap
  appendResult(resultsFile,row)
  return row
 }
+function validateMigrationDecisionPacketBinding(approval,root){
+ if(approval?.kind!=='migration-cutover')return
+ const packet=approval?.payload?.decisionPacket
+ if(packet!=='docs/unification-live-cutover-decision.md')throw Error('approval is not bound to the exact migration decision packet path')
+ const expected=approval?.payload?.decisionPacketSha256
+ if(!/^[a-f0-9]{64}$/.test(String(expected||'')))throw Error('approval is missing the decision packet sha256 binding')
+ const file=join(root,packet)
+ if(!existsSync(file))throw Error('bound migration decision packet is missing')
+ const actual=createHash('sha256').update(readFileSync(file)).digest('hex')
+ if(actual!==expected)throw Error('migration decision packet changed after approval; renewed operator review is required')
+}
 export async function executeControlPlaneAction(request,{root='.',approvalFile='runtime/approvals.json',corpusDir='runtime/corpus',resultsFile='runtime/control-plane-production/results.jsonl',now=new Date(),backupCommand,commandRunner,refreshRequestFile,refreshManifestFile,refreshTimeoutMs,refreshPollMs,logRotationPaths,logArchiveDir,watcherRestartSpec}={}){
  const contract=validateContract('UnifiedControlPlaneActionRequest',request)
  if(!contract.valid)throw Error(`invalid control-plane action request: ${contract.errors.join('; ')}`)
@@ -635,8 +646,10 @@ export async function executeControlPlaneAction(request,{root='.',approvalFile='
  if(Date.parse(request.expiresAt||'')<=+now)return persistReject(resultsFile,request,now,'request expired before execution')
  const approvalId=request.parameters?.approvalId
  if(typeof approvalId!=='string'||!approvalId.trim())return persistReject(resultsFile,request,now,'parameters.approvalId is required')
+ let approval=null
  try{
-  requireApproval(approvalFile,{id:approvalId,kind:'migration-cutover',actionRef:'migration-cutover:limited-control-plane'},{now})
+  approval=requireApproval(approvalFile,{id:approvalId,kind:'migration-cutover',actionRef:'migration-cutover:limited-control-plane'},{now})
+  validateMigrationDecisionPacketBinding(approval,root)
  }catch(error){
   return persistReject(resultsFile,request,now,`approval requirement failed: ${error.message}`)
  }

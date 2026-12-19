@@ -47,7 +47,7 @@ If option 2 is ever explicitly approved, the currently implemented bounded execu
 
 The executor deliberately excludes broker/order mutation, autonomy, restore authority, broad production process control, cockpit self-restart authority, credential access, arbitrary commands, arbitrary paths, and order/exit/cancel endpoints. Cockpit self-restart is intentionally out of scope because a process cannot reliably attest to its own death/restart in the same request lifecycle; that operation remains external-supervisor/manual-operator territory unless separately designed and approved.
 
-Every implemented action still requires `mode=live`, exact target ownership, a matching unexpired `migration-cutover:limited-control-plane` approval, durable idempotency, forbidden-mutation scanning, and sealed corpus audit. Approval of option 2 does not select option 3 and does not move execution authority.
+Every implemented action still requires `mode=live`, exact target ownership, a matching unexpired `migration-cutover:limited-control-plane` approval whose payload is bound to the SHA-256 of this exact decision-packet content, durable idempotency, forbidden-mutation scanning, and sealed corpus audit. If this packet changes after approval, the approval no longer authorizes executor action. Approval of option 2 does not select option 3 and does not move execution authority.
 
 ## Required explicit statements before promotion
 

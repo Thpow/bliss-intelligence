@@ -720,6 +720,21 @@ function sweepOutlets({manual=false}={}){
   }catch(e){sweepInfo.error=e.message}
   return sweepInfo
 }
+function bindMigrationDecisionPacket(data){
+ if(data?.kind!=='migration-cutover')return data
+ const packet=data?.payload?.decisionPacket
+ if(packet!=='docs/unification-live-cutover-decision.md')throw Error('migration-cutover approval payload must reference docs/unification-live-cutover-decision.md')
+ const bytes=readFileSync(packet)
+ return {
+  ...data,
+  payload:{
+   ...(data.payload||{}),
+   decisionPacket:packet,
+   decisionPacketSha256:createHash('sha256').update(bytes).digest('hex'),
+   decisionPacketBytes:bytes.length
+  }
+ }
+}
 const approvalStore='runtime/approvals.json'
 const approvalCorpus='runtime/corpus'
 function mailbox(){
@@ -1216,7 +1231,7 @@ async function action(path,data){
     if(typeof data.q!=='string'||!data.q.trim()||data.q.length>300)throw Error('Query must be 1-300 characters')
     return {notes:search(data.q),graph:related(data.q).graph}
   }
-  if(path==='/approvals/request')return requestApproval(approvalStore,approvalCorpus,data)
+  if(path==='/approvals/request')return requestApproval(approvalStore,approvalCorpus,bindMigrationDecisionPacket(data))
   if(path==='/atlas-alerts/label')return appendAlertLabel('runtime/atlas-alerts',{alertId:data.alertId,label:data.label,operator:data.operator||'operator:web'})
   if(path==='/atlas-alerts/publish'){
    const alert=readAlertEvents('runtime/atlas-alerts').find(item=>item.id===data.alertId)
@@ -1418,6 +1433,9 @@ function migrationCutoverApprovalState(){
   actionRef:row.actionRef,
   title:row.title,
   detail:row.detail,
+  decisionPacket:row.payload?.decisionPacket||null,
+  decisionPacketSha256:row.payload?.decisionPacketSha256||null,
+  decisionPacketBytes:row.payload?.decisionPacketBytes||null,
   requestedBy:row.requestedBy,
   requestedAt:row.requestedAt,
   expiresAt:row.expiresAt,
