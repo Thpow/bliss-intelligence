@@ -46,7 +46,7 @@ Safety semantics are enforced by `tools/verify-control-plane-rehearsal.mjs`:
 ## Proposed rehearsal sequence
 
 1. **Fixture-only contract rehearsal** — no processes touched; hostile fixtures prove schema and safety rejection behavior. Initial safe fixture: `fixtures/control-plane-rehearsal/basic/` passes `npm run verify:control-plane-rehearsal`.
-2. **Shadow adapter rehearsal** — run actions against fake/sparked observational adapters in a scratch directory or scratch service, never production WWV.
+2. **Shadow adapter rehearsal** — run actions against fake/sparked observational adapters in a scratch directory or scratch service, never production WWV. Initial fixture-only adapter: `npm run rehearse:control-plane-shadow`; it emits deterministic no-process-control results, rejects boundary/approval/expiry violations, and is regression-tested in `tests/control-plane-shadow-adapter.test.mjs`.
 3. **Bounded real observational rehearsal** — after Meridian review, permit exactly one low-risk action such as `refresh-desk-snapshot` through an explicit adapter while the existing parent session remains operator-of-record.
 4. **Failure rehearsal** — stale responses, duplicate delivery, expired requests, adapter crash, partial output, and unknown process state must all produce explicit non-success states.
 5. **Rollback rehearsal** — disable the unified adapter and prove existing WWV/runtime supervision continues without it.
