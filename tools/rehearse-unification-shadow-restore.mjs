@@ -141,6 +141,34 @@ if(import.meta.url===`file://${process.argv[1]}`){
      const extract=run('tar',['-xzf',resolve(baseDir,archive.name),'-C',temp],{timeout:120000})
      report.checks.artifactExtract={status:extract.status,error:extract.error,stderr:extract.stderr.slice(0,500)}
      if(extract.status!==0)report.errors.push(`artifact extraction failed: ${extract.stderr.slice(0,200)||extract.error}`)
+     else{
+      const chainPath=join(temp,'runtime','trading-desk','intelligence','chain-timeseries.sqlite3')
+      const trackPath=join(temp,'runtime','unification','dashboard','geo-track-history.json')
+      if(!existsSync(chainPath))report.errors.push('artifact archive is missing runtime chain-timeseries.sqlite3')
+      else{
+       const probe=run('python3',['-c','import sqlite3,sys,json;db=sqlite3.connect(sys.argv[1]);print(json.dumps(db.execute("select interval,count(*),count(distinct symbol) from underlying_bars group by interval order by interval").fetchall()))',chainPath],{timeout:30000})
+       report.checks.chainTimeseriesCounts={status:probe.status,rows:probe.stdout.trim(),stderr:probe.stderr.slice(0,300)}
+       if(probe.status!==0)report.errors.push(`archived chain-timeseries.sqlite3 cannot be queried: ${probe.stderr.slice(0,160)||probe.error}`)
+       else{
+        try{
+         const rows=JSON.parse(probe.stdout.trim()||'[]')
+         report.checks.chainTimeseriesCounts.parsed=rows
+         const daily=rows.find(row=>row[0]==='1d'),fiveMinute=rows.find(row=>row[0]==='5m')
+         if(!daily||daily[1]<=0||!fiveMinute||fiveMinute[1]<=0)report.errors.push('archived chain-timeseries.sqlite3 lacks nonzero daily or 5m underlying bars')
+        }catch(error){report.errors.push(`archived chain-timeseries count output is invalid: ${error.message}`)}
+       }
+      }
+      if(!existsSync(trackPath))report.errors.push('artifact archive is missing native geo-track-history.json')
+      else{
+       try{
+        const track=JSON.parse(readFileSync(trackPath,'utf8'))
+        const entities=track.entities||{}
+        const pointCount=Object.values(entities).reduce((sum,row)=>sum+((row.points||[]).length),0)
+        report.checks.geoTrackHistory={format:track.format,entityCount:Object.keys(entities).length,pointCount}
+        if(track.format!=='wwv-geo-track-history/v0')report.errors.push('archived geo-track-history format is not wwv-geo-track-history/v0')
+       }catch(error){report.errors.push(`archived geo-track-history cannot be parsed: ${error.message}`)}
+      }
+     }
     }finally{rmSync(temp,{recursive:true,force:true})}
    }
   }
