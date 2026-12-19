@@ -262,9 +262,11 @@ if(!(migrationApproval.boundedProductionExecutor?.actions||[]).includes('rotate-
 if(!(migrationApproval.boundedProductionExecutor?.actions||[]).includes('restart-observational-watcher'))errors.push('bounded production executor observational-watcher restart action is missing')
  const local=payload?.localContinuity||{}
  checks.localMonitorState=local.monitorState?.healthy===true?'healthy':local.monitorState?.healthy===false?'unhealthy':'unknown'
- checks.latestLocalSnapshot=local.latestSync?.snapshot||null
+ checks.offsiteBackupTruth=payload?.evidence?.offsiteBackup?.ciphertextOnly===true&&payload?.evidence?.offsiteBackup?.plaintextUploaded===false&&typeof payload?.evidence?.offsiteBackup?.state==='string'&&payload.evidence.offsiteBackup.state!=='unavailable'
+checks.latestLocalSnapshot=local.latestSync?.snapshot||null
  if(!local.monitorState||typeof local.monitorState!=='object'||typeof local.monitorState.healthy!=='boolean')errors.push('local backup monitor state is not explicit')
  if(!['present','missing','unavailable'].includes(local.latestSync?.state))errors.push('latest local backup sync state is not explicit')
+if(!checks.offsiteBackupTruth)errors.push('offsite backup ciphertext state is not explicit')
 if(!local.agentLink||typeof local.agentLink.pendingCount!=='number'||typeof local.agentLink.stale!=='boolean')errors.push('agent-link local continuity state is not explicit')
 if(!readRepo('app.js','utf8').includes('agent-link ${esc(agentLink.state'))errors.push('agent-link queue truth is missing from dashboard client')
  if(containsSecretKey(payload))errors.push('secret-like object keys present in unified dashboard payload')
