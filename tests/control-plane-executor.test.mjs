@@ -1,6 +1,7 @@
+import {gunzipSync} from 'node:zlib'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {decideApproval,requestApproval} from '../approvals.mjs'
@@ -80,7 +81,7 @@ test('forbidden live-trading instruction text is rejected',()=>fixture(async dir
 }))
 
 test('unsupported production actions are explicitly rejected',()=>fixture(async dir=>{
- const {approval:a,req}=request(dir,{action:'rotate-log',target:{system:'bliss-cockpit',component:'log-continuity'}})
+ const {approval:a,req}=request(dir,{action:'restart-cockpit',target:{system:'bliss-cockpit',component:'server-process'}})
  const result=await executeControlPlaneAction(req,options(dir,a))
  assert.equal(result.status,'rejected')
  assert.match(result.error,/outside bounded production executor boundary/)
@@ -180,4 +181,48 @@ test('desk snapshot refresh timeout is uncertain because the request may complet
  assert.match(result.error,/may still complete later/)
  assert.equal(result.rollback.action,'inspect desk-sync process/log before retrying')
  assert.equal(existsSync(requestFile),true)
+}))
+
+test('approved log rotation compresses then truncates only whitelisted log and rate-limits repeat',()=>fixture(async dir=>{
+ const {approval:a,req}=request(dir,{
+  id:'req-live-rotate-1',
+  action:'rotate-log',
+  target:{system:'wwv-observability',component:'log-continuity'},
+  idempotencyKey:'live-rotate-0001',
+  parameters:{approvalId:null}
+ })
+ req.parameters={approvalId:a.id,logName:'server-log'}
+ const source=join(dir,'server.log')
+ const archiveDir=join(dir,'log-archives')
+ writeFileSync(source,'line one\nline two\n','utf8')
+ const paths={'server-log':source}
+ const result=await executeControlPlaneAction(req,{...options(dir,a),logRotationPaths:paths,logArchiveDir:archiveDir})
+ assert.equal(result.status,'succeeded')
+ assert.equal(statSync(source).size,0)
+ assert.equal(existsSync(result.rotation.archive),true)
+ assert.equal(gunzipSync(readFileSync(result.rotation.archive)).toString(),'line one\nline two\n')
+ assert.equal(result.rotation.copyTruncateRaceWindow,true)
+ assert.equal(validateContract('UnifiedControlPlaneActionResult',result).valid,true)
+ assert.equal(verifyCorpus(a.corpus).ok,true)
+ const secondReq={...req,id:'req-live-rotate-2',idempotencyKey:'live-rotate-0002',at:new Date().toISOString()}
+ const second=await executeControlPlaneAction(secondReq,{...options(dir,a),logRotationPaths:paths,logArchiveDir:archiveDir})
+ assert.equal(second.status,'rejected')
+ assert.match(second.error,/rate limited/)
+}))
+
+test('log rotation rejects an operator-controlled non-whitelisted log before mutation',()=>fixture(async dir=>{
+ const {approval:a,req}=request(dir,{
+  id:'req-live-rotate-bad',
+  action:'rotate-log',
+  target:{system:'wwv-observability',component:'log-continuity'},
+  idempotencyKey:'live-rotate-bad',
+  parameters:{approvalId:null}
+ })
+ req.parameters={approvalId:a.id,logName:'../../etc/passwd'}
+ const source=join(dir,'server.log')
+ writeFileSync(source,'must remain\n','utf8')
+ const result=await executeControlPlaneAction(req,{...options(dir,a),logRotationPaths:{'server-log':source},logArchiveDir:join(dir,'archives')})
+ assert.equal(result.status,'rejected')
+ assert.match(result.error,/logName must be one of/)
+ assert.equal(readFileSync(source,'utf8'),'must remain\n')
 }))

@@ -1,6 +1,8 @@
 import {execFile} from 'node:child_process'
 import {createHash} from 'node:crypto'
-import {appendFileSync,existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
+import {appendFileSync,createReadStream,createWriteStream,existsSync,mkdirSync,readFileSync,renameSync,rmSync,statSync,truncateSync,writeFileSync} from 'node:fs'
+import {createGzip} from 'node:zlib'
+import {pipeline} from 'node:stream/promises'
 import {dirname,join} from 'node:path'
 import {promisify} from 'node:util'
 import {appendEntry} from './corpus/sealed.mjs'
@@ -9,15 +11,17 @@ import {requireApproval} from './approvals.mjs'
 
 const execFileAsync=promisify(execFile)
 const forbiddenMutationPattern=/order|broker|position|enter|exit|cancel|autonomy|credential|secret|token|password/i
-const productionActions=new Set(['create-research-task','create-evidence-task','export-backup','refresh-desk-snapshot'])
+const productionActions=new Set(['create-research-task','create-evidence-task','export-backup','refresh-desk-snapshot','rotate-log'])
 const allowedTargets={
  'create-research-task':{system:'bliss-cockpit',component:'mailbox-orchestration'},
  'create-evidence-task':{system:'bliss-cockpit',component:'artifact-evidence'},
  'export-backup':{system:'wwv-observability',component:'backup-archive'},
- 'refresh-desk-snapshot':{system:'wwv-observability',component:'desk-sync'}
+ 'refresh-desk-snapshot':{system:'wwv-observability',component:'desk-sync'},
+ 'rotate-log':{system:'wwv-observability',component:'log-continuity'}
 }
 const backupRateLimitMs=3600e3
 const refreshRateLimitMs=60e3
+const logRotateRateLimitMs=6*3600e3
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const iso=value=>new Date(value).toISOString()
 function canonical(value){
@@ -186,6 +190,103 @@ function atomicWriteJson(file,value){
  writeFileSync(tmp,JSON.stringify(value)+'\n','utf8')
  renameSync(tmp,file)
 }
+function defaultLogRotationPaths(){
+ return {
+  'server-log':'/home/ubuntu/.desk/server.log',
+  'pulse-log':'/home/ubuntu/.desk/pulse.log',
+  'unified-dashboard-log':'/home/ubuntu/.desk/unified-dashboard.log',
+  'desk-sync-log':'/home/ubuntu/.desk/unification-desk-sync.log'
+ }
+}
+function recentSuccessfulLogRotation(results,now,logName){
+ return results
+  .filter(row=>row.actionType==='rotate-log'&&row.status==='succeeded'&&row.rotation?.logName===logName&&Date.parse(row.finishedAt||row.at||'')>now-logRotateRateLimitMs)
+  .sort((a,b)=>String(b.finishedAt||b.at).localeCompare(String(a.finishedAt||a.at)))[0]
+}
+async function gzipCopy(source,destination){
+ mkdirSync(dirname(destination),{recursive:true})
+ await pipeline(createReadStream(source),createGzip({level:9}),createWriteStream(destination,{flags:'wx'}))
+}
+async function executeLogRotation(request,{corpusDir,resultsFile,started,row,approvalId,results,now,logRotationPaths,logArchiveDir}){
+ const paths=logRotationPaths||defaultLogRotationPaths()
+ const archiveDir=logArchiveDir||'/home/ubuntu/backups/log-archives'
+ const logName=String(request.parameters?.logName||'server-log')
+ const source=paths[logName]
+ row.evidenceRefs=['control-plane-production:log-rotation']
+ if(!source){
+  row.status='rejected'
+  row.finishedAt=iso(Date.now())
+  row.error=`logName must be one of ${Object.keys(paths).join(', ')}`
+  appendResult(resultsFile,row)
+  return row
+ }
+ const recent=recentSuccessfulLogRotation(results,now,logName)
+ if(recent){
+  row.status='rejected'
+  row.finishedAt=iso(Date.now())
+  row.error=`log rotation rate limited for ${logName}; prior successful rotation finished at ${recent.finishedAt||recent.at}`
+  row.evidenceRefs=recent.evidenceRefs||[]
+  appendResult(resultsFile,row)
+  return row
+ }
+ if(!existsSync(source)){
+  row.status='failed'
+  row.finishedAt=iso(Date.now())
+  row.error=`fixed source log does not exist: ${source}`
+  row.evidenceRefs.push(source)
+  appendResult(resultsFile,row)
+  return row
+ }
+ const beforeBytes=statSync(source).size
+ const stamp=iso(started).replace(/[:.]/g,'-')
+ const archive=join(archiveDir,`${logName}-${stamp}-${request.id}.log.gz`)
+ try{
+  await gzipCopy(source,archive)
+ }catch(error){
+  rmSync(archive,{force:true})
+  row.status='failed'
+  row.finishedAt=iso(Date.now())
+  row.error=`log archive compression failed before source truncation: ${error.message}`
+  row.evidenceRefs.push(source)
+  appendResult(resultsFile,row)
+  return row
+ }
+ row.evidenceRefs.push(source,archive)
+ let afterBytes=null
+ try{
+  truncateSync(source,0)
+  afterBytes=statSync(source).size
+ }catch(error){
+  row.status='unknown'
+  row.finishedAt=iso(Date.now())
+  row.error=`compressed archive exists but source truncation failed or is uncertain: ${error.message}`
+  row.rollback={action:'inspect archive and source log before retrying',source,archive}
+  appendResult(resultsFile,row)
+  return row
+ }
+ try{
+  const entry=appendEntry(corpusDir,{
+   body:auditBody(request,approvalId,[`source log: ${source}`,`compressed archive: ${archive}`,`beforeBytes: ${beforeBytes}`,`afterBytes: ${afterBytes}`,'copy-truncate race window: possible concurrent lines between archive end and truncation are not preserved'],'Bounded non-broker observability log maintenance only. This does not promote execution, process control, restore, or broker authority.'),
+   provenance:'machine',
+   sourceRefs:[`control-plane-action:${request.id}`,`approval:${approvalId}`,'log-rotation'],
+   at:iso(started)
+  })
+  row.evidenceRefs.push(`corpus:${entry.id}`)
+ }catch(error){
+  row.status='unknown'
+  row.finishedAt=iso(Date.now())
+  row.error=`log rotation completed but sealed audit failed: ${error.message}`
+  row.rollback={action:'inspect compressed archive before retrying',source,archive}
+  appendResult(resultsFile,row)
+  return row
+ }
+ row.status='succeeded'
+ row.finishedAt=iso(Date.now())
+ row.rotation={logName,source,archive,beforeBytes,afterBytes,copyTruncateRaceWindow:true}
+ appendResult(resultsFile,row)
+ return row
+}
+
 async function executeSnapshotRefresh(request,{corpusDir,resultsFile,started,row,approvalId,results,now,refreshRequestFile,refreshManifestFile,refreshTimeoutMs=90000,refreshPollMs=2000}){
  const recent=recentSuccessfulRefresh(results,now)
  if(recent){
@@ -313,7 +414,7 @@ async function executeBackupExport(request,{corpusDir,resultsFile,started,row,ap
  appendResult(resultsFile,row)
  return row
 }
-export async function executeControlPlaneAction(request,{root='.',approvalFile='runtime/approvals.json',corpusDir='runtime/corpus',resultsFile='runtime/control-plane-production/results.jsonl',now=new Date(),backupCommand,commandRunner,refreshRequestFile,refreshManifestFile,refreshTimeoutMs,refreshPollMs}={}){
+export async function executeControlPlaneAction(request,{root='.',approvalFile='runtime/approvals.json',corpusDir='runtime/corpus',resultsFile='runtime/control-plane-production/results.jsonl',now=new Date(),backupCommand,commandRunner,refreshRequestFile,refreshManifestFile,refreshTimeoutMs,refreshPollMs,logRotationPaths,logArchiveDir}={}){
  const contract=validateContract('UnifiedControlPlaneActionRequest',request)
  if(!contract.valid)throw Error(`invalid control-plane action request: ${contract.errors.join('; ')}`)
  const results=readResults(resultsFile)
@@ -342,5 +443,6 @@ export async function executeControlPlaneAction(request,{root='.',approvalFile='
  row.startedAt=iso(started)
  if(request.action==='export-backup')return executeBackupExport(request,{corpusDir,resultsFile,started,row,approvalId,results,now:+now,backupCommand,commandRunner})
  if(request.action==='refresh-desk-snapshot')return executeSnapshotRefresh(request,{corpusDir,resultsFile,started,row,approvalId,results,now:+now,refreshRequestFile,refreshManifestFile,refreshTimeoutMs,refreshPollMs})
+ if(request.action==='rotate-log')return executeLogRotation(request,{corpusDir,resultsFile,started,row,approvalId,results,now:+now,logRotationPaths,logArchiveDir})
  return executeMailboxTask(request,{root,corpusDir,resultsFile,started,row,approvalId})
 }
