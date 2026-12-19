@@ -104,7 +104,7 @@
       "criticality": "critical",
       "mode": "replicated",
       "state": "passing",
-      "note": "critical watcher health visible and verified"
+      "note": "critical watcher process/freshness health plus per-artifact replication manifest age/error audit are visible; unavailable/stale/missing states are explicit rather than silently zeroed"
     },
     {
       "id": "migration-control-plane",
