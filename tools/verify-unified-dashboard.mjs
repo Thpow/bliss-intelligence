@@ -142,7 +142,7 @@ checks.cryptoBroadPanel=readRepo('app.js','utf8').includes('Broad crypto positio
 checks.macroCalendarPanel=readRepo('app.js','utf8').includes('Macro catalyst calendar')&&readRepo('app.js','utf8').includes('macroRows')&&readRepo('server.mjs','utf8').includes('macroCalendar')&&readRepo('app.js','utf8').includes('lprOfficialRows')&&readRepo('server.mjs','utf8').includes('lprOfficial')
 checks.executionBoundary=readRepo('app.js','utf8').includes('Broker execution boundary')
 checks.artifactShadowTruth=readRepo('app.js','utf8').includes('Artifact &amp; shadow evidence truth')
-checks.backupContinuityDetail=readRepo('app.js','utf8').includes('Cloud backup continuity')&&readRepo('app.js','utf8').includes('Local encrypted restore')
+checks.backupContinuityDetail=readRepo('app.js','utf8').includes('Cloud backup continuity')&&readRepo('app.js','utf8').includes('Local encrypted restore')&&readRepo('app.js','utf8').includes('Offsite ciphertext replication')
 checks.watcherFreshnessPanel=readRepo('app.js','utf8').includes('Critical watcher freshness')&&readRepo('app.js','utf8').includes('watcherRows')
 checks.blissOrchestrationPanel=readRepo('app.js','utf8').includes('Bliss orchestration state')&&readRepo('app.js','utf8').includes('orchestrationTruth')
 if(!checks.wwvNativeProjection)errors.push('native WWV bounded geospatial projection is missing from dashboard client')

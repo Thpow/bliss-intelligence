@@ -1533,6 +1533,7 @@ function unifiedDashboardReport(){
   macroFutures:dashboardEvidenceFile('macro-futures.json'),
    weekendReopeningPack:dashboardEvidenceFile('weekend-reopening-pack.json'),
    weekendReopeningPackMarkdown:dashboardEvidenceFile('weekend-reopening-pack.md',{json:false}),
+   offsiteBackup:dashboardEvidenceFile('offsite-backup-status.json'),
    executionStatus:readJsonIfExists('runtime/sas-desk-output/intelligence/cloud-status.json'),
    artifactMirror:unifiedArtifactMirrorEvidence(),
    shadowDataGate:shadowDataGateSnapshot(process.env.SAS_SHADOW_DATA_GATE_FIXTURE||'runtime/sas-shadow-data-gate.json',{provenance:process.env.SAS_SHADOW_DATA_GATE_PROVENANCE||'fixture'}),
