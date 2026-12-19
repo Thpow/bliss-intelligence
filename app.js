@@ -100,6 +100,10 @@ let wwvGeoUpstreamResults=[]
 let wwvGeoUpstreamState='idle'
 let wwvGeoUpstreamError=''
 let wwvGeoUpstreamQuery=''
+let wwvGeoLayerCounts=null
+let wwvGeoLayerCatalogState='idle'
+let wwvGeoLayerCatalogError=''
+let wwvGeoLayerCatalogNextAttempt=0
 function expandGeoPayload(desk){
   if(desk?.eventEncoding!=='wwv-geo-compact-v1')return desk
   if(geoExpansionCache.has(desk))return geoExpansionCache.get(desk)
@@ -1585,8 +1589,37 @@ function wwvGeoKindSelection(){
  if(wwvGeoKind==='all')return new Set()
  return new Set(String(wwvGeoKind).split(',').map(kind=>kind.trim()).filter(Boolean))
 }
+function wwvGeoPluginSelection(){
+ if(wwvGeoPlugin==='all')return new Set()
+ return new Set(String(wwvGeoPlugin).split(',').map(plugin=>plugin.trim()).filter(Boolean))
+}
+function wwvGeoEnsureLayerCatalog(){
+ if(wwvGeoLayerCatalogState==='loading'||wwvGeoLayerCatalogState==='ready'||Date.now()<wwvGeoLayerCatalogNextAttempt)return
+ wwvGeoLayerCatalogState='loading'
+ fetch('/wwv/api/entities/summary').then(r=>r.ok?r.json():Promise.reject(Error(`WWV layer summary HTTP ${r.status}`))).then(result=>{
+  wwvGeoLayerCounts=result.layers||{}
+  wwvGeoLayerCatalogState='ready'
+  wwvGeoLayerCatalogError=''
+ }).catch(err=>{
+  wwvGeoLayerCatalogState='unavailable'
+  wwvGeoLayerCatalogNextAttempt=Date.now()+10*60*1000
+  wwvGeoLayerCatalogError=err.message||'layer catalog unavailable'
+ }).finally(()=>render())
+}
+function wwvGeoResolvePlugin(query){
+ const counts=wwvGeoLayerCounts||{}
+ const ids=Object.keys(counts)
+ const q=String(query||'').trim().toLowerCase()
+ if(!q)return ''
+ const exact=ids.find(id=>id.toLowerCase()===q)
+ if(exact)return exact
+ const starts=ids.filter(id=>id.toLowerCase().startsWith(q))
+ const includes=ids.filter(id=>id.toLowerCase().includes(q))
+ const ranked=(starts.length?starts:includes).sort((a,b)=>(Number(counts[b])||0)-(Number(counts[a])||0)||a.localeCompare(b))
+ return ranked[0]||''
+}
 function wwvGeoEntityMatches(entity){
- return wwvGeoRegionMatch(entity,wwvGeoRegion)&&(wwvGeoKind==='all'||wwvGeoKindSelection().has(entity.kind||'unknown'))&&(wwvGeoPlugin==='all'||(entity.pluginId||'unknown')===wwvGeoPlugin)&&(!wwvGeoQuery||String(entity.label||entity.entityId||'').toLowerCase().includes(wwvGeoQuery.toLowerCase()))&&(()=>{
+ return wwvGeoRegionMatch(entity,wwvGeoRegion)&&(wwvGeoKind==='all'||wwvGeoKindSelection().has(entity.kind||'unknown'))&&(wwvGeoPlugin==='all'||wwvGeoPluginSelection().has(entity.pluginId||'unknown'))&&(!wwvGeoQuery||String(entity.label||entity.entityId||'').toLowerCase().includes(wwvGeoQuery.toLowerCase()))&&(()=>{
   if(wwvGeoPlayback){
    const ts=Date.parse(entity.timestamp||'')
    if(!Number.isFinite(ts))return false
@@ -1885,9 +1918,19 @@ function unifiedDashboardView(){
  const wwvUpstreamRows=wwvGeoUpstreamState==='loading'?'<small>Searching live upstream WWV entities…</small>':wwvGeoUpstreamError?`<small>Upstream WWV search unavailable: ${esc(wwvGeoUpstreamError)}</small>`:(wwvGeoUpstreamResults||[]).map((row,index)=>`<button class="tag layer" data-wwv-upstream-index="${index}" title="Open upstream read-only entity detail">${esc((row.name||row.label||row.id||'entity').slice(0,64))} · ${esc(row.pluginId||'WWV')}</button>`).join('')
  const pluginCounts={}
  for(const entity of geoCountRows)pluginCounts[entity.pluginId||'unknown']=(pluginCounts[entity.pluginId||'unknown']||0)+1
- const pluginOptions=Object.entries(pluginCounts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,24)
- if(wwvGeoPlugin!=='all'&&!pluginCounts[wwvGeoPlugin])pluginOptions.unshift([wwvGeoPlugin,0])
- const wwvPluginControl=`<select id="wwvgeoplugin" aria-label="Filter native WWV globe by source"><option value="all">all sources ${geoCountRows.length}</option>${pluginOptions.map(([plugin,count])=>`<option value="${esc(plugin)}" ${wwvGeoPlugin===plugin?'selected':''}>${esc(plugin)} ${count}</option>`).join('')}</select><select id="wwvgeoage" aria-label="Filter native WWV globe by time window"><option value="all" ${wwvGeoAge==='all'?'selected':''}>all time</option>${[['1','last 1h'],['6','last 6h'],['24','last 24h'],['48','last 48h'],['168','last 7d']].map(([value,label])=>`<option value="${value}" ${wwvGeoAge===value?'selected':''}>${label}</option>`).join('')}</select><input id="wwvgeosearch" data-focus-key="wwvgeosearch" value="${esc(wwvGeoQuery)}" placeholder="filter label · Enter searches upstream WWV…" maxlength="60" aria-label="Filter native WWV globe labels">`
+ const catalogCounts=wwvGeoLayerCounts&&Object.keys(wwvGeoLayerCounts).length?wwvGeoLayerCounts:pluginCounts
+ wwvGeoEnsureLayerCatalog()
+ const selectedPlugins=wwvGeoPluginSelection()
+ const pluginOptions=Object.entries(catalogCounts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,24)
+ for(const plugin of selectedPlugins)if(!catalogCounts[plugin])pluginOptions.unshift([plugin,0])
+ const pluginChoices=pluginOptions.map(([plugin])=>plugin)
+ const pluginChipIds=['all',...new Set([...selectedPlugins,...pluginChoices.slice(0,8)])]
+ const wwvPluginChips=pluginChipIds.map(plugin=>{
+  const count=plugin==='all'?Object.keys(catalogCounts).length||geoCountRows.length:catalogCounts[plugin]??pluginCounts[plugin]??0
+  const on=plugin==='all'?wwvGeoPlugin==='all':selectedPlugins.has(plugin)
+  return `<button class="tag layer ${on?'on':''}" data-wwv-geo-plugin="${esc(plugin)}" title="${plugin==='all'?'Show all source layers':'Toggle this source layer independently'}">${esc(plugin==='all'?'all sources':plugin.replace(/^earth\./,''))} ${count}</button>`
+ }).join('')
+ const wwvPluginControl=`${wwvPluginChips}<input id="wwvgeopluginadd" list="wwvgeopluginchoices" placeholder="add source layer · ${Object.keys(catalogCounts).length||'catalog'} streaming…" maxlength="120" aria-label="Add native WWV source layer filter"><datalist id="wwvgeopluginchoices">${pluginOptions.slice(0,18).map(([plugin,count])=>`<option value="${esc(plugin)}">${count} entities</option>`).join('')}</datalist><select id="wwvgeoage" aria-label="Filter native WWV globe by time window"><option value="all" ${wwvGeoAge==='all'?'selected':''}>all time</option>${[['1','last 1h'],['6','last 6h'],['24','last 24h'],['48','last 48h'],['168','last 7d']].map(([value,label])=>`<option value="${value}" ${wwvGeoAge===value?'selected':''}>${label}</option>`).join('')}</select><input id="wwvgeosearch" data-focus-key="wwvgeosearch" value="${esc(wwvGeoQuery)}" placeholder="filter label · Enter searches upstream WWV…" maxlength="60" aria-label="Filter native WWV globe labels">`
  const playbackWindow=wwvGeoAge==='all'?24:Number(wwvGeoAge)
  const playbackLabel=wwvGeoPlaybackOffset===0?'now':`T${wwvGeoPlaybackOffset}h`
  const wwvPlaybackControl=`<button class="tag layer ${wwvGeoPlayback?'on':''}" data-wwv-geo-replay="1" title="Toggle snapshot appearance replay">${wwvGeoPlayback?'replay on':'replay off'}</button><button class="tag layer" data-wwv-geo-play="1" title="Animate the last 72 hours of entity appearance">play 72h</button><input id="wwvgeoplayback" type="range" min="-72" max="0" step="1" value="${esc(String(wwvGeoPlaybackOffset))}" aria-label="Scrub native WWV appearance replay"><span class="tag layer">${esc(playbackLabel)} · trailing ${playbackWindow}h · snapshot replay</span>`
@@ -1899,7 +1942,7 @@ function unifiedDashboardView(){
  ${markdownPanel('Sizing summary',evidence.sizingSummary)}
  ${markdownPanel('Monday execution priority',evidence.mondayExecutionPriority)}${migrationApprovalPanel(data.migrationApproval)}${markdownPanel('Live-cutover decision packet',data.decisionPacket)}
  <section class="proofvault wwvgeoembed"><div class="proofhead"><div><small>EMBEDDED WWV GEOSPATIAL INTELLIGENCE</small><b>live globe, layers, entities and intelligence panels</b><span>read-only embedded migration surface · websocket live · order/config mutations blocked by proxy</span></div><div class="proofstats"><span>embedded-then-native path</span><span class="mint">live</span></div></div><small>Full WWV cockpit activates near this section and is preserved across dashboard refreshes, so globe state and layer choices are not reset by evidence updates.</small><iframe id="wwvgeoiframe" data-src="/wwv/" title="Embedded WWV geospatial intelligence" loading="lazy"></iframe></section>
- <section class="proofvault wwvnativelayer"><div class="proofhead"><div><small>NATIVE WWV GEOSPATIAL PROJECTION</small><b>${geoEntities.projectedEntities??0} bounded entities on Bliss-native globe</b><span>first native parity layer · full interactive WWV replacement remains pending · truncation ${geoEntities.truncated?'explicit':'no'}</span></div><div class="proofstats"><span>${geoEntities.totalEntities??0} total upstream entities</span><span>${geoEntities.detailEnrichment?.enriched??0} detail-enriched rows</span><span>${geoEntityIndex.returnedEntities??0} lightweight index rows</span><span class="mint">native render</span></div></div><canvas id="wwvminiearth" aria-label="Native bounded WWV geospatial globe"></canvas><small>Click an entity for replicated facts; kind chips are independent layer toggles; filters/search drill into up to 600 ranked rows from the lightweight service index; replay reconstructs entity appearance times from the current snapshot, not true historical state; amber vessel vectors are 3h course projections, not track history, while top-ranked rows carry bounded detail even if live enrichment is unavailable. Drag to rotate, wheel to zoom, double-click to reset. This consumes the same bounded observation-only geo evidence as the panel below; it does not replace the embedded full WWV cockpit yet.</small><div class="factorchips">${wwvRegionControls}</div><div class="factorchips">${wwvKindControls}</div><div class="factorchips">${wwvPluginControl}</div><div class="factorchips">${wwvPlaybackControl}</div><div class="factorchips">${wwvAlertRows||'<small>No high-severity entities in the current region/filter selection.</small>'}</div><div class="factorchips">${wwvUpstreamRows||'<small>Press Enter in the label filter to search all live upstream WWV entities through the read-only proxy.</small>'}</div></section>
+ <section class="proofvault wwvnativelayer"><div class="proofhead"><div><small>NATIVE WWV GEOSPATIAL PROJECTION</small><b>${geoEntities.projectedEntities??0} bounded entities on Bliss-native globe</b><span>first native parity layer · full interactive WWV replacement remains pending · truncation ${geoEntities.truncated?'explicit':'no'}</span></div><div class="proofstats"><span>${geoEntities.totalEntities??0} total upstream entities</span><span>${geoEntities.detailEnrichment?.enriched??0} detail-enriched rows</span><span>${geoEntityIndex.returnedEntities??0} lightweight index rows</span><span class="mint">native render</span></div></div><canvas id="wwvminiearth" aria-label="Native bounded WWV geospatial globe"></canvas><small>Click an entity for replicated facts; kind/source chips are independent layer toggles; filters/search drill into up to 600 ranked rows from the lightweight service index; replay reconstructs entity appearance times from the current snapshot, not true historical state; amber vessel vectors are 3h course projections, not track history, while top-ranked rows carry bounded detail even if live enrichment is unavailable. Drag to rotate, wheel to zoom, double-click to reset. This consumes the same bounded observation-only geo evidence as the panel below; it does not replace the embedded full WWV cockpit yet.</small><div class="factorchips">${wwvRegionControls}</div><div class="factorchips">${wwvKindControls}</div><div class="factorchips">${wwvPluginControl}</div><div class="factorchips">${wwvPlaybackControl}</div><div class="factorchips">${wwvAlertRows||'<small>No high-severity entities in the current region/filter selection.</small>'}</div><div class="factorchips">${wwvUpstreamRows||'<small>Press Enter in the label filter to search all live upstream WWV entities through the read-only proxy.</small>'}</div></section>
  <div class="evidencegrid"><section><h3>Live market tape</h3><small>${esc(marketIntel.generatedAt?`generated ${time(marketIntel.generatedAt)}`:'market intelligence unavailable')} · ${marketIntel.quotes?.length||0} quotes</small><div class="scroll">${quotes||'<small>No market quotes replicated.</small>'}</div></section><section><h3>High-impact intelligence</h3><div class="scroll">${newsRows||'<small>No news intelligence replicated.</small>'}</div></section><section><h3>Geospatial event layer</h3><small>${geoEntities.totalEntities??0} total entities · bounded projection ${geoEntities.projectedEntities??0} · truncation ${geoEntities.truncated?'explicit':'no'}</small><div class="factorchips">${geoCounts}</div><div class="scroll">${worldRows||geoPluginCounts||'<small>No geospatial entities replicated.</small>'}</div></section></div>
  ${researchBrowser(evidence.researchIndex)}<div class="evidencegrid"><section><h3>No-compromise feature inventory</h3><div class="scroll">${featureRows||'<small>Inventory missing.</small>'}</div></section><section><h3>Migration acceptance gates</h3><div class="scroll">${gateRows||'<small>Acceptance gates missing.</small>'}</div></section><section><h3>Geospatial/intelligence continuity</h3>${continuityTruth}<p>Bliss native <a href="#earth">Earth</a> and <a href="#atlas">Atlas</a> remain live, and this dashboard now consumes WWV market/geospatial service evidence directly. Full interactive WWV globe parity remains <b>embedded-then-native / pending</b>; WWV cannot be retired until that gate passes.</p><p><b>Control-plane intent rehearsal</b> ${unification.executionIntentRehearsal?.passed===true?`passing · ${unification.executionIntentRehearsal.checks?.verifiedNotExecuted??0} signed valid fixture intents · ${unification.executionIntentRehearsal.checks?.rejected??0} hostile/expired/duplicate rows rejected · ${unification.executionIntentRehearsal.checks?.executedRows??0} executed`:'not promoted'} Ownership fencing, idempotent restart semantics, torn-artifact quarantine, uncertain-mutation no-blind-liquidation, kill-switch representation, and crash/restart control of a scratch worker are rehearsal evidence only.</p><p><a href="#evidence">Open artifact evidence</a> · <a href="#markets">Open market lab</a> · <a href="#pnl">Open P&amp;L</a> · <a href="#memory">Open memory vault</a></p></section></div>
  </article>`
@@ -3773,10 +3816,30 @@ function render(){
    const entity=wwvGeoEntityById(button.dataset.wwvOpenEntity)
    if(entity)openWwvEntity(wwvEntityDetail(entity))
   })
-  if($('#wwvgeoplugin'))$('#wwvgeoplugin').onchange=e=>{
-   wwvGeoPlugin=e.target.value||'all'
+  document.querySelectorAll('[data-wwv-geo-plugin]').forEach(button=>button.onclick=()=>{
+   const plugin=button.dataset.wwvGeoPlugin||'all'
+   if(plugin==='all')wwvGeoPlugin='all'
+   else{
+    const selected=wwvGeoPluginSelection()
+    if(selected.has(plugin))selected.delete(plugin)
+    else selected.add(plugin)
+    wwvGeoPlugin=selected.size?[...selected].join(','):'all'
+   }
    try{localStorage.setItem('wwv-geo-plugin',wwvGeoPlugin)}catch{}
    render()
+  })
+  const addWwvPlugin=raw=>{
+   const plugin=wwvGeoResolvePlugin(raw)||String(raw||'').trim()
+   if(!plugin)return
+   const selected=wwvGeoPluginSelection()
+   selected.add(plugin)
+   wwvGeoPlugin=[...selected].join(',')
+   try{localStorage.setItem('wwv-geo-plugin',wwvGeoPlugin)}catch{}
+   render()
+  }
+  if($('#wwvgeopluginadd')){
+   $('#wwvgeopluginadd').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addWwvPlugin(e.target.value)}}
+   $('#wwvgeopluginadd').onchange=e=>{if(e.target.value.trim())addWwvPlugin(e.target.value)}
   }
   if($('#wwvgeoage'))$('#wwvgeoage').onchange=e=>{
    wwvGeoAge=e.target.value||'all'
