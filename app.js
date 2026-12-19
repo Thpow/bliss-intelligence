@@ -3886,10 +3886,13 @@ function render(){
    render()
   })
   document.querySelectorAll('[data-wwv-open-entity]').forEach(button=>button.onclick=()=>{
-   const entity=wwvGeoEntityById(button.dataset.wwvOpenEntity)
-   if(entity)openWwvEntity(wwvEntityDetail(entity))
-   else{
-    const fallback=wwvGeoTrackFallbackEntity(button.dataset.wwvOpenEntity)
+   const entityId=button.dataset.wwvOpenEntity
+   const entity=wwvGeoEntityById(entityId)
+   if(entity){
+    const track=wwvGeoTrackRecord(entityId)
+    openWwvEntity(wwvEntityDetail(track?{...entity,track}:entity))
+   }else{
+    const fallback=wwvGeoTrackFallbackEntity(entityId)
     if(fallback)openWwvEntity(fallback)
    }
   })
