@@ -1,9 +1,9 @@
 import {createServer} from 'node:http'
 import {createHash,randomUUID} from 'node:crypto'
-import {execFile} from 'node:child_process'
+import {execFile,execFileSync} from 'node:child_process'
 import {DatabaseSync} from 'node:sqlite'
 import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,readdirSync,statSync} from 'node:fs'
-import {dirname,resolve} from 'node:path'
+import {dirname,join,resolve} from 'node:path'
 import {atlas,desk,deskFromIntelligence,history,replay,symbols} from './market.mjs'
 import {fetchEntitySnapshot,fetchWwvHealth,fetchWwvService} from './wwv-service.mjs'
 import {activationAdvisor} from './atlas-source-advisor.mjs'
@@ -875,13 +875,46 @@ function syncSasLedger({force=false}={}){
  finally{sasLedgerSync.running=false}
  return sasLedgerSync
 }
+const liveDeskEvidenceCache={at:0,value:null,fetchedAt:0}
+function readSasLiveDeskEvidence(){
+ const now=Date.now()
+ if(liveDeskEvidenceCache.value&&now-liveDeskEvidenceCache.at<60000)return liveDeskEvidenceCache.value
+ try{
+  let text=null
+  if(process.env.SAS_LIVE_EVIDENCE&&existsSync(process.env.SAS_LIVE_EVIDENCE)){
+   text=readFileSync(process.env.SAS_LIVE_EVIDENCE,'utf8')
+  }else{
+   const repo=process.env.SAS_REPO_PATH||'../sas-geo-intelligence'
+   if(now-liveDeskEvidenceCache.fetchedAt>600e3){
+    liveDeskEvidenceCache.fetchedAt=now
+    try{execFileSync('git',['-C',repo,'fetch','origin','main','-q'],{timeout:20000,stdio:'ignore'})}catch{}
+   }
+   try{text=execFileSync('git',['-C',repo,'show','origin/main:trading-desk/evidence/broker-truth.json'],{timeout:10000,maxBuffer:16*1024*1024}).toString()}catch{}
+   if(!text){try{const direct=join(repo,'trading-desk/evidence/broker-truth.json');if(existsSync(direct))text=readFileSync(direct,'utf8')}catch{}}
+  }
+  if(!text)return liveDeskEvidenceCache.value
+  const parsed=JSON.parse(text)
+  if(parsed?.version!=='broker-truth-evidence-v1'||!Array.isArray(parsed.orders))return liveDeskEvidenceCache.value
+  const generatedMs=Date.parse(parsed.generatedAt)||0
+  const value={...parsed,freshnessSeconds:generatedMs?Math.max(0,Math.round((now-generatedMs)/1000)):null,contentSha256Short:String(parsed.contentSha256||'').slice(0,12)}
+  liveDeskEvidenceCache.at=now
+  liveDeskEvidenceCache.value=value
+  return value
+ }catch{return liveDeskEvidenceCache.value}
+}
+
 function strataData(){
  const db=openLedger('runtime/ledger.sqlite')
  try{
   const rows=db.prepare("select raw_json from orders where center_id='PC3' order by placed_at").all().map(row=>JSON.parse(row.raw_json))
-  const attribution=attributeRoundTrips(rows)
+  const liveEvidence=readSasLiveDeskEvidence()
+  const knownIds=new Set(rows.map(row=>row.id))
+  const liveRows=(liveEvidence?.orders||[]).filter(order=>order?.id&&!knownIds.has(order.id))
+  const rowsMerged=liveRows.length?[...rows,...liveRows]:rows
+  const attribution=attributeRoundTrips(rowsMerged)
   const report=strataReport({attribution,expectancy:expectancyVerdicts(attribution.trips)})
   report.openBook=readSasDeskSnapshot().openPositions||[]
+  if(liveEvidence)report.liveDeskEvidence={generatedAt:liveEvidence.generatedAt,freshnessSeconds:liveEvidence.freshnessSeconds,contentSha256:liveEvidence.contentSha256Short,orders:(liveEvidence.orders||[]).length,openPositions:(liveEvidence.positions?.open||[]).length,source:liveEvidence.source}
   report.ledgerSync={lastRun:sasLedgerSync.lastRun,error:sasLedgerSync.error,path:sasLedgerSync.path,result:sasLedgerSync.result?{orderRows:sasLedgerSync.result.orderRows,orders:sasLedgerSync.result.orders,fills:sasLedgerSync.result.fills}:null}
   if(coachInfo.result?.proposal)report.edgeCoach=coachInfo.result
   return report
