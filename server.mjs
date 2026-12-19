@@ -1968,6 +1968,11 @@ const server=createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/unification-dashboard')return res.end(JSON.stringify(unifiedDashboardReport()))
     if(req.method==='GET'&&path==='/unification-geo-entity-index')return res.end(JSON.stringify(geoEntityIndexEvidence({includeRows:true})))
     if(req.method==='GET'&&path==='/unification-geo-track-history')return res.end(JSON.stringify(geoTrackHistoryEvidence({includeEntities:true})))
+    if(req.method==='GET'&&path==='/migration-decision-packet'){
+      const packet='docs/unification-live-cutover-decision.md'
+      const bytes=readFileSync(packet)
+      return res.end(JSON.stringify({path:packet,sha256:createHash('sha256').update(bytes).digest('hex'),bytes:bytes.length,markdown:String(bytes),meaning:'Exact hash-bound migration decision packet content for operator review; reading it does not approve or promote anything'}))
+    }
     if(req.method==='GET'&&path==='/unification-promotion-approval')return res.end(JSON.stringify(migrationCutoverApprovalState()))
     if(req.method==='GET'&&path==='/unification-research')return res.end(JSON.stringify(unifiedResearchSearch(url.searchParams.get('q')||'')))
     if(req.method==='GET'&&path==='/unification-research-file')return res.end(JSON.stringify(researchPackFile(url.searchParams.get('kind')||'',url.searchParams.get('path')||'')))

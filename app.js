@@ -2844,7 +2844,7 @@ function approvalView(){
    ${Object.keys(payloadEvidence).length?`<pre>${esc(JSON.stringify(payloadEvidence,null,2))}</pre>`:''}
    <small>requested by ${esc(item.requestedBy)} at ${new Date(item.requestedAt).toLocaleString()}</small>
    ${item.decision?`<small class="mint">${esc(item.decision.decision)} by ${esc(item.decision.operator)} · sealed entry ${esc(item.decision.corpusEntryId?.slice(0,12)||'')}</small>`:''}
-   ${item.status==='pending'?`<div class="approvalactions"><button class="primary" data-approve="${esc(item.id)}">Approve</button><button class="danger" data-reject="${esc(item.id)}">Reject</button></div>`:''}
+   <div class="approvalactions">${item.kind==='migration-cutover'?`<button class="tag layer" data-decision-packet="${esc(item.payload?.decisionPacketSha256||'unbound')}">Read exact decision packet</button>`:''}${item.status==='pending'?`<button class="primary" data-approve="${esc(item.id)}">Approve</button><button class="danger" data-reject="${esc(item.id)}">Reject</button>`:''}</div>
   </section>`
   }
   const gateZero=items.length?'':`<section class="approvalzero"><div class="approvalgate"><i></i><i></i><b>GATE<br>CLOSED</b><span style="--a:0">REQUEST</span><span style="--a:90deg">OPERATOR</span><span style="--a:180deg">SEAL</span><span style="--a:270deg">EXECUTE</span></div><div><h3>Protected-action gate idle</h3><p>No approval is waiting. This is a truthful closed gate, not missing telemetry: live orders, publishes and clamp changes cannot execute until a signed human decision is sealed into the corpus.</p><div class="approvalchain"><span>PROPOSE</span><i></i><span>HUMAN SIGN</span><i></i><span>SEAL PROOF</span><i></i><span>EXECUTE ONCE</span></div></div></section>`
@@ -4658,6 +4658,12 @@ document.onclick=e=>{
    api('control-plane/execute',payload).then(result=>{
     modal(`<h2>Bounded control task ${esc(result.status||'unknown')}</h2><small>${esc(actionName)} · approval-gated non-broker execution</small><div class="approvalmeta"><span>${esc(result.id||'no result id')}</span><span>${esc(result.error||'no execution error')}</span></div><p>${result.status==='succeeded'?'The bounded action completed once and sealed into corpus evidence.':'No task was executed unless the result explicitly says succeeded; inspect the durable result row before retrying.'}</p><pre>${esc((result.evidenceRefs||[]).join('\n')||'No evidence refs returned.')}</pre><p class="payloadnote">This is bounded mailbox/evidence/backup/observability-refresh/log-maintenance/single-watcher-restart orchestration only. It does not promote broad process control, live trading, restore authority, or execution migration.</p>`)
     load(false)
+   }).catch(error)
+  }
+  if(b.decisionPacket){
+   api('migration-decision-packet').then(result=>{
+    const hashMatches=b.decisionPacket!=='unbound'&&result.sha256===b.decisionPacket
+    modal(`<h2>Exact migration decision packet</h2><small>${esc(result.path)} · sha256 ${esc(result.sha256)} · ${result.bytes} bytes</small><div class="approvalmeta"><span class="status ${hashMatches?'active':'blocked'}">${hashMatches?'hash matches approval request':'hash mismatch or unbound request; do not approve'}</span></div><div class="letterdraft page">${markdown(result.markdown||'')}</div><p class="payloadnote">Reading this packet does not approve anything. Approval must be an explicit operator click in the approval inbox and remains decision evidence only; execution authority is not promoted.</p>`)
    }).catch(error)
   }
   if(b.approve)action('approvals/decide',{id:b.approve,decision:'approved',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
