@@ -28,6 +28,7 @@ import {pipelineStatus,readHeartbeats} from './pipeline/status.mjs'
 import {budgetStatus,loadBudgets} from './ledger/budgets.mjs'
 import {centerPnl} from './ledger/pnl.mjs'
 import {decideApproval,refreshApprovals,requestApproval,requireApproval} from './approvals.mjs'
+import {executeControlPlaneAction} from './control-plane-executor.mjs'
 import {gradeJobOutput} from './grader.mjs'
 import {appendEntry,readEntries} from './corpus/sealed.mjs'
 import {workspaceAnswer} from './workspace.mjs'
@@ -1233,6 +1234,7 @@ async function action(path,data){
   if(path==='/coach/run')return runCoachCycle({force:true})
   if(path==='/approvals/decide')return decideApproval(approvalStore,approvalCorpus,{...data,operator:data.operator||'operator:web'})
   if(path==='/approvals/check')return {approval:requireApproval(approvalStore,data)}
+  if(path==='/control-plane/execute')return executeControlPlaneAction(data,{root:process.cwd(),approvalFile:approvalStore,corpusDir:approvalCorpus,resultsFile:'runtime/control-plane-production/results.jsonl'})
   if(path==='/letter/file')return fileVigilLetter(approvalStore,approvalCorpus,vigilDraft(),{force:data.force===true})
   if(path==='/expectancy/file-recommendations'){
    const report=expectancyReport()
@@ -1433,7 +1435,15 @@ function migrationCutoverApprovalState(){
   approvedScopes:Object.fromEntries(scopes.map(scope=>[scope,validApproved.some(row=>row.actionRef===`migration-cutover:${scope}`)])),
   productionControlEnabled:false,
   executionMigrationPromoted:false,
-  note:'Approval rows are sealed decision evidence only. Filing or approving a review does not promote control or execution authority; a separate verified production executor must require a matching unexpired approval before any future migration action.'
+  boundedProductionExecutor:{
+   state:'available-approval-gated',
+   actions:['create-research-task','create-evidence-task'],
+   requiredApprovalKind:'migration-cutover',
+   requiredApprovalActionRef:'migration-cutover:limited-control-plane',
+   promoted:false,
+   boundary:'bounded mailbox/evidence orchestration only; no broker mutation, live order authority, production process control, or autonomy'
+  },
+  note:'Approval rows are sealed decision evidence only. Filing or approving a review does not by itself promote authority. productionControlEnabled remains false because there is no standing promoted control authority; the bounded production executor is available only when a request carries the exact matching unexpired limited-control-plane approval.'
  }
 }
 
@@ -1661,7 +1671,7 @@ const server=createServer(async(req,res)=>{
   if(isRemote)expectedOrigins.add(`https://${host}`)
   if(isRemote&&req.method!=='GET'){
     const readOnlyPost=['/ask','/workspace-chat','/corpus-recall','/mindstream-trace','/theory-note','/approvals/check']
-    const approvalPost=['/approvals/request','/approvals/decide']
+    const approvalPost=['/approvals/request','/approvals/decide','/control-plane/execute']
     const allowed=readOnlyPost.includes(path)||(remoteOperators.has(access.email)&&approvalPost.includes(path))
     if(!allowed){
       res.writeHead(403).end(JSON.stringify({error:'remote access is read-only'}));return

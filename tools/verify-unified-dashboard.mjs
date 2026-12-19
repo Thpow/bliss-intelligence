@@ -68,12 +68,15 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  checks.migrationApprovalRequests=(migrationApproval.approvals||[]).length
  checks.migrationApprovalValidApproved=(migrationApproval.validApproved||[]).length
  checks.migrationApprovalScopes=(migrationApproval.actionScopes||[]).length
+checks.migrationBoundedExecutor=migrationApproval.boundedProductionExecutor?.state||null
  checks.migrationProductionControl=migrationApproval.productionControlEnabled===true
  checks.executionMigrationPromoted=migrationApproval.executionMigrationPromoted===true
  if(migrationApproval.format!=='migration-cutover-approval/v0')errors.push('migration-cutover approval state is missing or malformed')
  if(checks.migrationApprovalScopes<2)errors.push('migration-cutover approval scopes are incomplete')
  if(checks.migrationProductionControl)errors.push('production control is unexpectedly enabled')
  if(checks.executionMigrationPromoted)errors.push('execution migration is unexpectedly marked promoted')
+if(migrationApproval.boundedProductionExecutor?.promoted!==false)errors.push('bounded production executor is unexpectedly marked promoted')
+if(migrationApproval.boundedProductionExecutor?.requiredApprovalActionRef!=='migration-cutover:limited-control-plane')errors.push('bounded production executor approval boundary is missing or wrong')
  const local=payload?.localContinuity||{}
  checks.localMonitorState=local.monitorState?.healthy===true?'healthy':local.monitorState?.healthy===false?'unhealthy':'unknown'
  checks.latestLocalSnapshot=local.latestSync?.snapshot||null

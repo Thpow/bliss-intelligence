@@ -39,7 +39,8 @@
       "enum": [
         "shadow",
         "paper",
-        "robinhood"
+        "robinhood",
+        "live"
       ]
     },
     "source": {
