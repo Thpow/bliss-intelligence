@@ -34,7 +34,7 @@ const valid={
 }
 
 test('contract registry contains every event contract',()=>{
- assert.deepEqual(contractNames(),['Alert','AlertLabel','CashFlow','Deliverable','Fill','Grade','JournalEntry','MemoryEntry','Order','Signal','Theory'])
+ assert.deepEqual(contractNames(),['Alert','AlertLabel','CashFlow','Deliverable','Fill','Grade','JournalEntry','MemoryEntry','Order','Signal','Theory','WwvExecutionPositions','WwvExecutionStatus','WwvTheoryRegistry'])
 })
 
 test('valid examples pass every schema',()=>{

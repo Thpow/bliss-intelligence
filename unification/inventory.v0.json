@@ -22,7 +22,7 @@
     {
       "id": "contracts",
       "name": "Contract compatibility and hostile fixtures",
-      "state": "not-started",
+      "state": "in-progress",
       "rollback": "Delete or ignore fixtures; no production impact.",
       "verificationGates": [
         "execution status/positions/orders/registry fixtures pass",

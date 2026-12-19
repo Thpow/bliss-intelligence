@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["config", "state"],
+  "properties": {
+    "config": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["mode", "autonomyEnabled", "exitMode"],
+      "properties": {
+        "mode": {"type": "string", "minLength": 1},
+        "autonomyEnabled": {"type": "boolean"},
+        "exitMode": {"type": "string", "minLength": 1},
+        "maxPremiumUsd": {"type": ["number", "null"]},
+        "maxDailyPremiumUsd": {"type": ["number", "null"]},
+        "maxOpenPositions": {"type": ["integer", "null"]},
+        "maxContractsPerSignal": {"type": ["integer", "null"]},
+        "maxSpreadPercent": {"type": ["number", "null"]},
+        "minOpenInterest": {"type": ["integer", "null"]}
+      }
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["connectionStatus", "openPositions", "portfolioReadComplete", "orders", "audit", "updatedAt"],
+      "properties": {
+        "connectionStatus": {"type": "string", "minLength": 1},
+        "buyingPower": {"type": ["number", "null"]},
+        "buyingPowerUpdatedAt": {"type": ["string", "null"]},
+        "openPositions": {"type": "integer", "minimum": 0},
+        "portfolioReadComplete": {"type": "boolean"},
+        "orders": {"type": "array"},
+        "audit": {"type": "array"},
+        "lastError": {"type": ["string", "null"]},
+        "updatedAt": {"type": "string", "minLength": 1}
+      }
+    },
+    "shadowRuntime": {
+      "type": ["object", "null"],
+      "additionalProperties": true,
+      "required": ["currentlyDegraded", "coverageLossObserved", "status"],
+      "properties": {
+        "currentlyDegraded": {"type": "boolean"},
+        "coverageLossObserved": {"type": "boolean"},
+        "status": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}
