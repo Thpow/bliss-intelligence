@@ -164,7 +164,7 @@ Required outputs:
 
 Rollback: disable unified control plane; existing WWV desk continues.
 
-Current rehearsal evidence, still fixture-only and non-promoting: the shadow adapter now rehearses refresh/backup plus mailbox/orchestration creation of research/evidence tasks without broker mutation; signed execution-intent fixtures cover ownership fencing, stale generations, idempotent restart semantics, expiry, tampered signatures/commands, torn-artifact quarantine, uncertain mutation outcomes with no-blind-liquidation, and a valid autonomy-off kill-switch intent. Zero fixture commands execute. Missing before promotion: real operator approval flow, real process-control adapter rehearsal, and written operator signoff.
+Current rehearsal evidence, still fixture-only and non-promoting: the shadow adapter now rehearses refresh/backup plus mailbox/orchestration creation of research/evidence tasks without broker mutation; signed execution-intent fixtures cover ownership fencing, stale generations, idempotent restart semantics, expiry, tampered signatures/commands, torn-artifact quarantine, uncertain mutation outcomes with no-blind-liquidation, and a valid autonomy-off kill-switch intent. Zero fixture commands execute. Missing before promotion: real operator approval flow and written operator signoff. Scratch process-control rehearsal now covers real start/adopt/stop/crash/restart behavior with exact argv validation, ownership fencing, stale-generation rejection, and no production control; it remains fixture/scratch evidence rather than authority over production services.
 
 ### Phase 6 — live cutover window
 
