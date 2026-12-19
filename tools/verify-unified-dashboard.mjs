@@ -95,6 +95,7 @@ checks.executionBoundary=readFileSync('app.js','utf8').includes('Broker executio
 checks.artifactShadowTruth=readFileSync('app.js','utf8').includes('Artifact &amp; shadow evidence truth')
 checks.backupContinuityDetail=readFileSync('app.js','utf8').includes('Cloud backup continuity')&&readFileSync('app.js','utf8').includes('Local encrypted restore')
 checks.watcherFreshnessPanel=readFileSync('app.js','utf8').includes('Critical watcher freshness')&&readFileSync('app.js','utf8').includes('watcherRows')
+checks.blissOrchestrationPanel=readFileSync('app.js','utf8').includes('Bliss orchestration state')&&readFileSync('app.js','utf8').includes('orchestrationTruth')
 if(!checks.wwvNativeProjection)errors.push('native WWV bounded geospatial projection is missing from dashboard client')
 if(!checks.wwvNativeLazyDetail)errors.push('native WWV lazy read-only entity detail path is missing from dashboard client')
 if(!checks.wwvNativeSourceFilters)errors.push('native WWV source/label filters are missing from dashboard client')
@@ -110,6 +111,7 @@ if(!checks.executionBoundary)errors.push('broker execution boundary panel is mis
 if(!checks.artifactShadowTruth)errors.push('artifact and shadow evidence truth panel is missing from dashboard client')
 if(!checks.backupContinuityDetail)errors.push('backup/local continuity detail is missing from dashboard client')
 if(!checks.watcherFreshnessPanel)errors.push('critical watcher freshness panel is missing from dashboard client')
+if(!checks.blissOrchestrationPanel)errors.push('Bliss orchestration state panel is missing from dashboard client')
 checks.migrationBoundedExecutor=migrationApproval.boundedProductionExecutor?.state||null
  checks.migrationProductionControl=migrationApproval.productionControlEnabled===true
  checks.executionMigrationPromoted=migrationApproval.executionMigrationPromoted===true
