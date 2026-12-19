@@ -1765,6 +1765,7 @@ function unifiedDashboardReport(){
    geoEntities:dashboardEvidenceFile('geo-entities.json'),
    geoEntityIndex:geoEntityIndexEvidence(),
    geoTrackHistory:geoTrackHistoryEvidence(),
+   atlasAcceptance:readJsonIfExists('runtime/m4-2-atlas-acceptance.json'),
    positionRiskMonitors:dashboardEvidenceFile('position-risk-monitors.json'),
   cryptoBroadDerivatives:dashboardEvidenceFile('crypto-broad-derivatives.json'),
   macroCalendar:dashboardEvidenceFile('macro-calendar.json'),

@@ -129,6 +129,7 @@ checks.wwvNativeTrackAccumulation=readRepo('globe/earthgl.js','utf8').includes('
 checks.wwvNativeMovingTrackBrowser=readRepo('app.js','utf8').includes('wwvGeoMovingTrackRows')&&readRepo('app.js','utf8').includes('wwvGeoTrackFallbackEntity')&&readRepo('app.js','utf8').includes('TRACK ')
 checks.wwvNativeTimelineReplay=readRepo('app.js','utf8').includes('wwvgeoplayback')&&readRepo('app.js','utf8').includes('snapshot replay')&&readRepo('app.js','utf8').includes('not full historical state')
 checks.wwvNativeIndexDrilldown=readRepo('app.js','utf8').includes('geoEntityIndex')&&readRepo('app.js','utf8').includes('wwvGeoDrilldownRows')&&readRepo('app.js','utf8').includes('unification-geo-entity-index')&&readRepo('server.mjs','utf8').includes('geoEntityIndexEvidence')
+checks.atlasScaleTruth=payload?.evidence?.atlasAcceptance?.pass===true&&Number(payload?.evidence?.atlasAcceptance?.scale?.renderedEvents||0)>=10000&&Number(payload?.evidence?.atlasAcceptance?.scale?.signedSampleEntities||0)>=1000&&readRepo('app.js','utf8').includes('Native Atlas scale proof')&&readRepo('server.mjs','utf8').includes('atlasAcceptance:readJsonIfExists')
 checks.cockpitKeylessGeoReplication=readRepo('server.mjs','utf8').includes('function replicatedWwvDesk()')&&readRepo('server.mjs','utf8').includes('wwv:replicated-service-entity-index')&&readRepo('server.mjs','utf8').includes('replicationProvenance')&&readRepo('server.mjs','utf8').includes('authentication secret remains only in the producer environment')
 checks.cockpitProcessKeyless=cockpitProcessKeylessEvidence().state==='keyless'
 checks.wwvNativeFactPrioritization=readRepo('app.js','utf8').includes('WWV_FACT_PRIORITY')&&readRepo('app.js','utf8').includes('wwvSortedFactEntries')
@@ -201,6 +202,7 @@ checks.blissOrchestrationPanel=readRepo('app.js','utf8').includes('Bliss orchest
 if(!checks.wwvNativeProjection)errors.push('native WWV bounded geospatial projection is missing from dashboard client')
 if(!checks.cockpitKeylessGeoReplication)errors.push('zero-secret replicated geospatial service fallback is missing')
 if(!checks.cockpitProcessKeyless)errors.push('running cockpit process does not verify as keyless')
+if(!checks.atlasScaleTruth)errors.push('native Atlas zero-key scale proof is missing or failing')
 if(!checks.wwvNativeLazyDetail)errors.push('native WWV lazy read-only entity detail path is missing from dashboard client')
 if(!checks.wwvNativeSourceFilters)errors.push('native WWV source/label filters are missing from dashboard client')
 if(!checks.wwvNativeTimeFilter)errors.push('native WWV time-window filter is missing from dashboard client')
