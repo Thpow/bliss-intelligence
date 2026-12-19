@@ -1,0 +1,1 @@
+{"action":"exec","params":{"argv":["git","-C","meridian","pull","--ff-only","--no-wait"]}}
