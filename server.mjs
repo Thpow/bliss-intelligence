@@ -938,14 +938,30 @@ function strataData(){
  try{
   const rows=db.prepare("select raw_json from orders where center_id='PC3' order by placed_at").all().map(row=>JSON.parse(row.raw_json))
   const liveEvidence=readSasLiveDeskEvidence()
-  const knownIds=new Set(rows.map(row=>row.id))
-  const liveRows=(liveEvidence?.orders||[]).filter(order=>order?.id&&!knownIds.has(order.id))
-  const rowsMerged=liveRows.length?[...rows,...liveRows]:rows
+  const evidenceRows=(liveEvidence?.orders||[]).filter(order=>order?.id)
+  const evidenceIds=new Set(evidenceRows.map(row=>row.id))
+  // Broker evidence rows are canonical for overlapping ids because the publisher
+  // preserves desk/theory context while overlaying exact direct broker fill
+  // reconciliation. Ledger-only rows remain as local history when absent upstream.
+  const rowsMerged=evidenceRows.length?[...rows.filter(row=>!evidenceIds.has(row.id)),...evidenceRows]:rows
   const attribution=attributeRoundTrips(rowsMerged)
   const report=strataReport({attribution,expectancy:expectancyVerdicts(attribution.trips)})
   const evidenceOpenBook=liveEvidenceOpenBook(liveEvidence)
   report.openBook=evidenceOpenBook.length?evidenceOpenBook:(readSasDeskSnapshot().openPositions||[])
   if(liveEvidence)report.liveDeskEvidence={version:liveEvidence.version,generatedAt:liveEvidence.generatedAt,freshnessSeconds:liveEvidence.freshnessSeconds,contentSha256:liveEvidence.contentSha256Short,orders:(liveEvidence.orders||[]).length,openPositions:(liveEvidence.positions?.open||[]).length,source:liveEvidence.source,positionsProvenance:liveEvidence.positions?.provenance||{state:'v1-unprovenanced-static-position-risk'},reconciliationProvenance:liveEvidence.reconciliationProvenance||{state:'v1-unprovenanced-reconciliation-risk'}}
+  const directReconciliation=liveEvidence?.reconciliation
+  if(directReconciliation)report.directBrokerPerformance={
+   asOf:directReconciliation.asOf||null,
+   filledOrderCount:directReconciliation.filledOrderCount??null,
+   roundTripCount:directReconciliation.roundTripCount??null,
+   roundTripNetPnl:directReconciliation.roundTripNetPnl??null,
+   netOptionCashFlow:directReconciliation.netOptionCashFlow??null,
+   coverage:directReconciliation.coverage||{},
+   residualOpenLots:directReconciliation.residualOpenLots??null,
+   authority:'authoritative direct broker FIFO order-cashflow reconciliation',
+   reconstructionContrast:'Strata orbital trade cards are memory/attribution evidence, not authoritative broker P&L; repeated-contract matching can diverge from direct FIFO reconciliation',
+   meaning:directReconciliation.meaning||'direct broker evidence only; never order authority'
+  }
   report.ledgerSync={lastRun:sasLedgerSync.lastRun,error:sasLedgerSync.error,path:sasLedgerSync.path,result:sasLedgerSync.result?{orderRows:sasLedgerSync.result.orderRows,orders:sasLedgerSync.result.orders,fills:sasLedgerSync.result.fills}:null}
   if(coachInfo.result?.proposal)report.edgeCoach=coachInfo.result
   return report
