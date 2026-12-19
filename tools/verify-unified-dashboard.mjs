@@ -63,6 +63,17 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  if(!/Monday conditional priority/.test(evidence.opportunityBoard||''))errors.push('opportunity board content is missing or malformed')
  if(!/T-2026-/.test(evidence.sizingSummary||''))errors.push('sizing summary content is missing or malformed')
  if(!/not signed, not approved, not promoted/.test(payload?.decisionPacket||''))errors.push('live-cutover decision packet is missing or falsely promoted')
+ const migrationApproval=payload?.migrationApproval||{}
+ checks.migrationApprovalFormat=migrationApproval.format||null
+ checks.migrationApprovalRequests=(migrationApproval.approvals||[]).length
+ checks.migrationApprovalValidApproved=(migrationApproval.validApproved||[]).length
+ checks.migrationApprovalScopes=(migrationApproval.actionScopes||[]).length
+ checks.migrationProductionControl=migrationApproval.productionControlEnabled===true
+ checks.executionMigrationPromoted=migrationApproval.executionMigrationPromoted===true
+ if(migrationApproval.format!=='migration-cutover-approval/v0')errors.push('migration-cutover approval state is missing or malformed')
+ if(checks.migrationApprovalScopes<2)errors.push('migration-cutover approval scopes are incomplete')
+ if(checks.migrationProductionControl)errors.push('production control is unexpectedly enabled')
+ if(checks.executionMigrationPromoted)errors.push('execution migration is unexpectedly marked promoted')
  const local=payload?.localContinuity||{}
  checks.localMonitorState=local.monitorState?.healthy===true?'healthy':local.monitorState?.healthy===false?'unhealthy':'unknown'
  checks.latestLocalSnapshot=local.latestSync?.snapshot||null

@@ -1482,6 +1482,16 @@ function researchBrowser(index){
  return `<section class="card wide researchpack"><h2>Research, journal &amp; theory parity</h2><small>${files.length||0} replicated markdown files · journal ${researchCount(index,'journal')} · theories ${researchCount(index,'theory')} · notes ${researchCount(index,'note')} · ${index?.generatedAtUtc?time(index.generatedAtUtc):'no replication timestamp'}</small><form id="researchsearch" class="researchsearch"><input name="q" data-focus-key="research-query" placeholder="Search XLE, LPR, crypto, sizing, migration…" maxlength="120"><button class="primary">Search replicated evidence</button></form><div id="researchout" data-preserve-scroll="researchout">${researchResultsHtml(files.slice(0,8))}</div><small class="payloadnote">Files are read-only public-repo markdown replicated by credentialed desk_sync; runtime databases, credentials, and token material are outside this boundary.</small></section>`
 }
 
+function migrationApprovalPanel(report={}){
+ const rows=(report.approvals||[]).slice(0,6).map(row=>{
+  const valid=row.status==='approved'&&Date.parse(row.expiresAt||'')>Date.now()
+  return `<div class="line row"><div><b>${esc(row.title||row.actionRef||row.id)}</b> <span class="status ${valid?'active':row.status==='pending'?'pending':'blocked'}">${esc(row.status||'unknown')}</span><br><small>${esc(row.actionRef||'no action ref')} · requested ${time(row.requestedAt)} · expires ${time(row.expiresAt)}${row.decision?` · ${esc(row.decision.decision)} by ${esc(row.decision.operator)}`:''}</small></div></div>`
+ }).join('')
+ const approved=(report.validApproved||[]).length
+ const scopeButton=(scope,label)=>`<button class="tag layer" data-migration-review="${esc(scope)}">${esc(label)}</button>`
+ return `<section class="card wide migrationapproval"><h2>Live-cutover operator approval gate</h2><small>${approved} unexpired approved migration decision${approved===1?'':'s'} · production control ${report.productionControlEnabled?'ENABLED':'disabled'} · execution migration ${report.executionMigrationPromoted?'PROMOTED':'not promoted'}</small><div class="approvalchain"><span>FILE REVIEW</span><i></i><span>OPERATOR DECIDES</span><i></i><span>SEALED CORPUS</span><i></i><span>FUTURE EXECUTOR CHECKS</span></div><p>No approval row currently promotes anything. Filing a review creates a 30-minute sealed decision request only; the approvals inbox must still approve or reject it, and any future production migration executor must require the exact matching unexpired action reference.</p><div class="approvalactions">${scopeButton('limited-control-plane','File limited control-plane review')}${scopeButton('execution-control-plane','File execution migration review')}<a class="tag layer" href="#approvals">Open approval inbox</a></div><div class="scroll">${rows||'<small>No migration-cutover approval requests have been filed.</small>'}</div><small class="payloadnote">Required understanding remains explicit: scanner/theory/quant outputs are evidence, exactly one broker writer is mandatory, truth failure freezes new risk rather than blind-liquidating, and automation enablement is a separate decision.</small></section>`
+}
+
 function unifiedDashboardView(){
  const data=unifiedDashboardData||{}
  const unification=data.unification||{}
@@ -1549,7 +1559,7 @@ function unifiedDashboardView(){
  <section class="proofvault"><div class="proofhead"><div><small>QUANT EDGE OUTLETS</small><b>${esc(quant.strictestCurrentTruth||'strict Kelly zero')}</b><span>evidence factories only · never order authority</span></div></div><div class="scroll">${quantRows||'<small>No quant status replicated.</small>'}</div></section>
  ${markdownPanel('Executable opportunity board',evidence.opportunityBoard,true)}
  ${markdownPanel('Sizing summary',evidence.sizingSummary)}
- ${markdownPanel('Monday execution priority',evidence.mondayExecutionPriority)}${markdownPanel('Live-cutover decision packet',data.decisionPacket)}
+ ${markdownPanel('Monday execution priority',evidence.mondayExecutionPriority)}${migrationApprovalPanel(data.migrationApproval)}${markdownPanel('Live-cutover decision packet',data.decisionPacket)}
  <div class="evidencegrid"><section><h3>Live market tape</h3><small>${esc(marketIntel.generatedAt?`generated ${time(marketIntel.generatedAt)}`:'market intelligence unavailable')} · ${marketIntel.quotes?.length||0} quotes</small><div class="scroll">${quotes||'<small>No market quotes replicated.</small>'}</div></section><section><h3>High-impact intelligence</h3><div class="scroll">${newsRows||'<small>No news intelligence replicated.</small>'}</div></section><section><h3>Geospatial event layer</h3><small>${geoEntities.totalEntities??0} total entities · bounded projection ${geoEntities.projectedEntities??0} · truncation ${geoEntities.truncated?'explicit':'no'}</small><div class="factorchips">${geoCounts}</div><div class="scroll">${worldRows||geoPluginCounts||'<small>No geospatial entities replicated.</small>'}</div></section></div>
  ${researchBrowser(evidence.researchIndex)}<div class="evidencegrid"><section><h3>No-compromise feature inventory</h3><div class="scroll">${featureRows||'<small>Inventory missing.</small>'}</div></section><section><h3>Migration acceptance gates</h3><div class="scroll">${gateRows||'<small>Acceptance gates missing.</small>'}</div></section><section><h3>Geospatial/intelligence continuity</h3><p>Bliss native <a href="#earth">Earth</a> and <a href="#atlas">Atlas</a> remain live, and this dashboard now consumes WWV market/geospatial service evidence directly. Full interactive WWV globe parity remains <b>embedded-then-native / pending</b>; WWV cannot be retired until that gate passes.</p><p><b>Control-plane intent rehearsal</b> ${unification.executionIntentRehearsal?.passed===true?`passing · ${unification.executionIntentRehearsal.checks?.verifiedNotExecuted??0} signed valid fixture intents · ${unification.executionIntentRehearsal.checks?.rejected??0} hostile/expired/duplicate rows rejected · ${unification.executionIntentRehearsal.checks?.executedRows??0} executed`:'not promoted'} Ownership fencing, idempotent restart semantics, torn-artifact quarantine, uncertain-mutation no-blind-liquidation, kill-switch representation, and crash/restart control of a scratch worker are rehearsal evidence only.</p><p><a href="#evidence">Open artifact evidence</a> · <a href="#markets">Open market lab</a> · <a href="#pnl">Open P&amp;L</a> · <a href="#memory">Open memory vault</a></p></section></div>
  </article>`
@@ -2062,8 +2072,8 @@ function approvalView(){
    ${operatorDecisionPanel()}
    ${gateZero}
    <div class="approvallist">${items.map(card).join('')}</div>
-   <form id="approvalrequest" class="approvalform"><h3>Request approval</h3><div><label>Kind<select name="kind"><option>live-order</option><option>publish</option><option>clamp-change</option></select></label><label>Action reference<input name="actionRef" maxlength="160" placeholder="order/publish/clamp id"></label></div><label>Title<input required maxlength="140" name="title" placeholder="Human approval required"></label><label>Detail<textarea name="detail" maxlength="2000" placeholder="Evidence, payload and exact protected action"></textarea></label><button class="primary">File request</button></form>
-   <small>Protected live-order, publish and clamp-change executors must call /approvals/check with the matching approval id before acting. Pending approvals older than 30 minutes cannot execute.</small></article>`
+   <form id="approvalrequest" class="approvalform"><h3>Request approval</h3><div><label>Kind<select name="kind"><option>live-order</option><option>publish</option><option>clamp-change</option><option>migration-cutover</option></select></label><label>Action reference<input name="actionRef" maxlength="160" placeholder="order/publish/clamp id"></label></div><label>Title<input required maxlength="140" name="title" placeholder="Human approval required"></label><label>Detail<textarea name="detail" maxlength="2000" placeholder="Evidence, payload and exact protected action"></textarea></label><button class="primary">File request</button></form>
+   <small>Protected live-order, publish, clamp-change and migration-cutover executors must call /approvals/check with the matching approval id before acting. Pending approvals older than 30 minutes cannot execute.</small></article>`
 }
 function pnlReactorCellId(row){
  return [row.centerId,row.mode,row.currency].map(encodeURIComponent).join(':')
@@ -3669,6 +3679,23 @@ document.onclick=e=>{
   if(b.pipeStation){const [desk,station]=b.pipeStation.split(':');pipelineStationDetail(desk,station);return}
   if(b.pnlCell){pnlReactorDetail(b.pnlCell);return}
   if(b.budgetCell){budgetModeDetail(b.budgetCell);return}
+  if(b.migrationReview){
+   const scope=b.migrationReview
+   const execution=scope==='execution-control-plane'
+   const actionRef=`migration-cutover:${scope}`
+   api('approvals/request',{
+    kind:'migration-cutover',
+    actionRef,
+    title:execution?'Execution control-plane migration review':'Limited control-plane promotion review',
+    detail:execution?'Review whether broker execution authority may migrate during a future market-closed rehearsed window. Approval is decision evidence only; it does not promote authority.':'Review whether non-broker observability, backup, cockpit, and process-control authority may be promoted in a future verified implementation. Approval is decision evidence only; broker mutation remains in WWV.',
+    payload:{scope,decisionPacket:'docs/unification-live-cutover-decision.md',notPromotion:true,evidenceOnly:true,productionControlEnabled:false,requiredStatements:['active-cash instructions do not waive sizing truth reconciliation or evidence gates','scanner theory and quant outputs are evidence not order authority','control-plane failure freezes new risk rather than blind-liquidating','exactly one broker writer is mandatory','automation enablement is separate from dashboard migration']},
+    requestedBy:'operator:web'
+   }).then(result=>{
+    const approval=result.approval
+    modal(`<h2>${result.created?'Migration review filed':'Migration review deduped'}</h2><small>${esc(approval?.title||'migration review')} · approval-inbox decision boundary</small><p>${result.created?'The migration decision request was filed.':'A pending non-expired request with this exact action reference already exists.'} No control-plane, broker, autonomy, process, or execution authority changed.</p><div class="approvalmeta"><span>status ${esc(approval?.status||'unknown')}</span><span>${esc(actionRef)}</span><span>expires ${time(approval?.expiresAt)}</span></div><p class="payloadnote">Open Approvals to approve or reject after reading the decision packet. Any future executor must require this exact unexpired approval.</p>`)
+    load(false)
+   }).catch(error)
+  }
   if(b.approve)action('approvals/decide',{id:b.approve,decision:'approved',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
   if(b.reject)action('approvals/decide',{id:b.reject,decision:'rejected',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
   if(b.sourceInspect){

@@ -147,6 +147,14 @@
       "note": "local-link health and last successful encrypted restore are explicit; automatic resync remains dependent on local-link availability, so continuity is passing in dashboard-truth sense but operationally offline until reconnect"
     },
     {
+      "id": "operator-promotion-approval",
+      "name": "Live-cutover operator approval flow",
+      "criticality": "critical",
+      "mode": "native",
+      "state": "passing",
+      "note": "migration-cutover approval kind, exact action references, sealed corpus decisions, expiry, and dashboard filing surface are live; no approval row itself promotes authority and production control remains disabled"
+    },
+    {
       "id": "execution-actions",
       "name": "Order/cancel/exit/autonomy controls",
       "criticality": "critical",
@@ -185,6 +193,11 @@
       "id": "operator-research-parity",
       "state": "passing",
       "rule": "journal, theory, opportunity, sizing and quant evidence must be searchable/readable from unified dashboard with read-only boundaries verified; markdown replication currently exposes 344 public-repo files and blocks path traversal"
+    },
+    {
+      "id": "operator-promotion-decision-flow",
+      "state": "passing",
+      "rule": "future promotion executors must require a matching unexpired migration-cutover approval; filing/approval state is visible and current production-control/execution-promotion state remains false"
     },
     {
       "id": "continuous-verification",

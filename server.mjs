@@ -1405,6 +1405,38 @@ function unifiedResearchSearch(query){
  return {generatedAt:new Date().toISOString(),query:q,resultCount:results.length,results:results.slice(0,20),totalFiles:files.length}
 }
 
+function migrationCutoverApprovalState(){
+ const scopes=['limited-control-plane','execution-control-plane']
+ const rows=refreshApprovals(approvalStore)
+  .filter(row=>row.kind==='migration-cutover')
+  .sort((a,b)=>String(b.requestedAt||'').localeCompare(String(a.requestedAt||'')))
+ const compact=rows.map(row=>({
+  id:row.id,
+  kind:row.kind,
+  actionRef:row.actionRef,
+  title:row.title,
+  detail:row.detail,
+  requestedBy:row.requestedBy,
+  requestedAt:row.requestedAt,
+  expiresAt:row.expiresAt,
+  status:row.status,
+  decision:row.decision?{decision:row.decision.decision,operator:row.decision.operator,note:row.decision.note,at:row.decision.at,corpusEntryId:row.decision.corpusEntryId}:null
+ }))
+ const now=Date.now()
+ const validApproved=compact.filter(row=>row.status==='approved'&&Date.parse(row.expiresAt||'')>now)
+ return {
+  format:'migration-cutover-approval/v0',
+  generatedAt:new Date(now).toISOString(),
+  actionScopes:scopes,
+  approvals:compact,
+  validApproved,
+  approvedScopes:Object.fromEntries(scopes.map(scope=>[scope,validApproved.some(row=>row.actionRef===`migration-cutover:${scope}`)])),
+  productionControlEnabled:false,
+  executionMigrationPromoted:false,
+  note:'Approval rows are sealed decision evidence only. Filing or approving a review does not promote control or execution authority; a separate verified production executor must require a matching unexpired approval before any future migration action.'
+ }
+}
+
 function unifiedDashboardReport(){
  return {
   format:'bliss-unified-dashboard/v0',
@@ -1412,6 +1444,7 @@ function unifiedDashboardReport(){
   authorityBoundary:'observation-only unified dashboard; WWV remains sole live broker mutation authority until rehearsed live-cutover',
   migrationDoc:'docs/unification-live-migration.md',
   decisionPacket:readTextIfExists('docs/unification-live-cutover-decision.md'),
+  migrationApproval:migrationCutoverApprovalState(),
   inventory:readJsonIfExists('unification/dashboard-inventory.v0.json'),
   inventoryVerification:readJsonIfExists('runtime/unification-dashboard-verification.json'),
   unification:unificationReport(),
@@ -1713,6 +1746,7 @@ const server=createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/brain-summary')return res.end(JSON.stringify(brainSummary('runtime/corpus')))
     if(req.method==='GET'&&path==='/unification')return res.end(JSON.stringify(unificationReport()))
     if(req.method==='GET'&&path==='/unification-dashboard')return res.end(JSON.stringify(unifiedDashboardReport()))
+    if(req.method==='GET'&&path==='/unification-promotion-approval')return res.end(JSON.stringify(migrationCutoverApprovalState()))
     if(req.method==='GET'&&path==='/unification-research')return res.end(JSON.stringify(unifiedResearchSearch(url.searchParams.get('q')||'')))
     if(req.method==='GET'&&path==='/unification-research-file')return res.end(JSON.stringify(researchPackFile(url.searchParams.get('kind')||'',url.searchParams.get('path')||'')))
     if(req.method==='GET'&&path==='/artifact-mirror'){

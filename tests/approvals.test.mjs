@@ -52,3 +52,11 @@ test('secret-looking payload fields are redacted before storage and audit',()=>f
  assert.equal(approval.payload.nested.token,'[redacted]')
  assert.equal(JSON.stringify(approval.payload).includes('should-not-persist'),false)
 }))
+
+test('migration cutover requests use the migration kind and exact action reference',()=>fixture((file,corpus)=>{
+ const approval=request(file,corpus,{kind:'migration-cutover',actionRef:'migration-cutover:limited-control-plane',title:'Limited control-plane promotion review',payload:{scope:'limited-control-plane',notPromotion:true}})
+ assert.equal(approval.kind,'migration-cutover')
+ assert.equal(approval.actionRef,'migration-cutover:limited-control-plane')
+ assert.throws(()=>requireApproval(file,{id:approval.id,kind:'migration-cutover',actionRef:'migration-cutover:execution-control-plane'}),/action reference mismatch|pending/)
+ assert.equal(verifyCorpus(corpus).ok,true)
+}))

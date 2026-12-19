@@ -2,7 +2,7 @@ import {randomBytes} from 'node:crypto'
 import {existsSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
 import {appendEntry} from './corpus/sealed.mjs'
 
-export const approvalKinds=['live-order','publish','clamp-change']
+export const approvalKinds=['live-order','publish','clamp-change','migration-cutover']
 export const approvalTtlMs=30*60*1000
 const decisions=new Set(['approved','rejected'])
 
