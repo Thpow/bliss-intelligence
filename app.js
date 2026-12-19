@@ -90,6 +90,8 @@ let wwvGeoPlugin='all'
 try{wwvGeoPlugin=localStorage.getItem('wwv-geo-plugin')||'all'}catch{}
 let wwvGeoQuery=''
 try{wwvGeoQuery=localStorage.getItem('wwv-geo-query')||''}catch{}
+let wwvGeoAge='all'
+try{wwvGeoAge=localStorage.getItem('wwv-geo-age')||'all'}catch{}
 function expandGeoPayload(desk){
   if(desk?.eventEncoding!=='wwv-geo-compact-v1')return desk
   if(geoExpansionCache.has(desk))return geoExpansionCache.get(desk)
@@ -1510,7 +1512,12 @@ function wwvEntityColor(entity){
  return palette[hash%palette.length]
 }
 function wwvGeoRenderRows(geoEntities={}){
- return (geoEntities.entities||[]).filter(entity=>wwvGeoKind==='all'||(entity.kind||'unknown')===wwvGeoKind).filter(entity=>wwvGeoPlugin==='all'||(entity.pluginId||'unknown')===wwvGeoPlugin).filter(entity=>!wwvGeoQuery||String(entity.label||entity.entityId||'').toLowerCase().includes(wwvGeoQuery.toLowerCase())).map((entity,index)=>{
+ return (geoEntities.entities||[]).filter(entity=>wwvGeoKind==='all'||(entity.kind||'unknown')===wwvGeoKind).filter(entity=>wwvGeoPlugin==='all'||(entity.pluginId||'unknown')===wwvGeoPlugin).filter(entity=>!wwvGeoQuery||String(entity.label||entity.entityId||'').toLowerCase().includes(wwvGeoQuery.toLowerCase())).filter(entity=>{
+  if(wwvGeoAge==='all')return true
+  const ts=Date.parse(entity.timestamp||'')
+  if(!Number.isFinite(ts))return false
+  return Math.abs(Date.now()-ts)<=Number(wwvGeoAge)*3600e3
+ }).map((entity,index)=>{
   const lat=Number(entity.latitude),lon=Number(entity.longitude)
   if(!Number.isFinite(lat)||!Number.isFinite(lon))return null
   const detail={
@@ -1626,7 +1633,7 @@ function unifiedDashboardView(){
  for(const entity of geoEntities.entities||[])pluginCounts[entity.pluginId||'unknown']=(pluginCounts[entity.pluginId||'unknown']||0)+1
  const pluginOptions=Object.entries(pluginCounts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,24)
  if(wwvGeoPlugin!=='all'&&!pluginCounts[wwvGeoPlugin])pluginOptions.unshift([wwvGeoPlugin,0])
- const wwvPluginControl=`<select id="wwvgeoplugin" aria-label="Filter native WWV globe by source"><option value="all">all sources ${geoEntities.projectedEntities??0}</option>${pluginOptions.map(([plugin,count])=>`<option value="${esc(plugin)}" ${wwvGeoPlugin===plugin?'selected':''}>${esc(plugin)} ${count}</option>`).join('')}</select><input id="wwvgeosearch" value="${esc(wwvGeoQuery)}" placeholder="filter label…" maxlength="60" aria-label="Filter native WWV globe labels">`
+ const wwvPluginControl=`<select id="wwvgeoplugin" aria-label="Filter native WWV globe by source"><option value="all">all sources ${geoEntities.projectedEntities??0}</option>${pluginOptions.map(([plugin,count])=>`<option value="${esc(plugin)}" ${wwvGeoPlugin===plugin?'selected':''}>${esc(plugin)} ${count}</option>`).join('')}</select><select id="wwvgeoage" aria-label="Filter native WWV globe by time window"><option value="all" ${wwvGeoAge==='all'?'selected':''}>all time</option>${[['1','±1h'],['6','±6h'],['24','±24h'],['72','±72h']].map(([value,label])=>`<option value="${value}" ${wwvGeoAge===value?'selected':''}>${label}</option>`).join('')}</select><input id="wwvgeosearch" value="${esc(wwvGeoQuery)}" placeholder="filter label…" maxlength="60" aria-label="Filter native WWV globe labels">`
  const generated=manifest.generatedAtUtc?time(manifest.generatedAtUtc):'not replicated'
  return `<article class="evidenceview unifieddash"><div class="row"><div><h2>Unified live command</h2><small>WWV TRADING + GEOSPATIAL/RESEARCH/QUANT + BLISS EVIDENCE/ORCHESTRATION · OBSERVATION-ONLY PRE-CUTOVER</small></div><div class="evidencestats"><span><b>${esc(data.generatedAt?time(data.generatedAt):'—')}</b> dashboard generated</span><span><b>${esc(generated)}</b> WWV replication</span><span class="${pass?'mint':'red'}"><b>${pass?'PASS':'FAIL'}</b> reconciliation</span></div></div><section class="proofvault unificationpanel"><div class="proofhead"><div><small>NO-COMPROMISE MIGRATION TARGET</small><b>one operator dashboard</b><span>${esc(data.authorityBoundary||'authority boundary unavailable')}</span></div><div class="proofstats"><span class="${pass?'mint':'red'}">${pass?'truth reconciled':'truth failing'}</span><span>execution actions blocked pre-cutover</span></div></div><div class="proofgrid">${truthStats}</div></section>
  <section class="proofvault wwvgeoembed"><div class="proofhead"><div><small>EMBEDDED WWV GEOSPATIAL INTELLIGENCE</small><b>live globe, layers, entities and intelligence panels</b><span>read-only embedded migration surface · websocket live · order/config mutations blocked by proxy</span></div><div class="proofstats"><span>embedded-then-native path</span><span class="mint">live</span></div></div><iframe src="/wwv/" title="Embedded WWV geospatial intelligence" loading="eager"></iframe></section>
@@ -3460,6 +3467,11 @@ function render(){
   if($('#wwvgeoplugin'))$('#wwvgeoplugin').onchange=e=>{
    wwvGeoPlugin=e.target.value||'all'
    try{localStorage.setItem('wwv-geo-plugin',wwvGeoPlugin)}catch{}
+   render()
+  }
+  if($('#wwvgeoage'))$('#wwvgeoage').onchange=e=>{
+   wwvGeoAge=e.target.value||'all'
+   try{localStorage.setItem('wwv-geo-age',wwvGeoAge)}catch{}
    render()
   }
   if($('#wwvgeosearch'))$('#wwvgeosearch').oninput=e=>{
