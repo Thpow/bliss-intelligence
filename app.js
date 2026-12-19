@@ -1516,7 +1516,7 @@ function researchBrowser(index){
 function migrationApprovalPanel(report={}){
  const rows=(report.approvals||[]).slice(0,6).map(row=>{
   const valid=row.status==='approved'&&Date.parse(row.expiresAt||'')>Date.now()
-  const decisionButtons=row.status==='pending'?`<div class="approvalactions"><button class="primary" data-approve="${esc(row.id)}">Approve after reading packet</button><button class="danger" data-reject="${esc(row.id)}">Reject</button></div>`:''
+  const decisionButtons=row.status==='pending'?`<div class="approvalactions"><button class="tag layer" data-decision-packet="${esc(row.decisionPacketSha256||'unbound')}">Read exact packet</button><button class="primary" data-approve="${esc(row.id)}">Approve after reading packet</button><button class="danger" data-reject="${esc(row.id)}">Reject</button></div>`:''
   return `<div class="line row"><div><b>${esc(row.title||row.actionRef||row.id)}</b> <span class="status ${valid?'active':row.status==='pending'?'pending':'blocked'}">${esc(row.status||'unknown')}</span><br><small>${esc(row.actionRef||'no action ref')} · requested ${time(row.requestedAt)} · expires ${time(row.expiresAt)}${row.decision?` · ${esc(row.decision.decision)} by ${esc(row.decision.operator)}`:''}${row.decisionPacketSha256?` · packet ${esc(row.decisionPacketSha256.slice(0,12))}`:' · packet unbound'}</small></div>${decisionButtons}</div>`
  }).join('')
  const approved=(report.validApproved||[]).length
