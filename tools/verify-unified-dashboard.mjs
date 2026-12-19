@@ -1,5 +1,10 @@
 #!/usr/bin/env node
 import {writeFileSync,mkdirSync,readFileSync} from 'node:fs'
+import {dirname,join} from 'node:path'
+import {fileURLToPath} from 'node:url'
+
+const repoRoot=dirname(dirname(fileURLToPath(import.meta.url)))
+const readRepo=path=>readFileSync(join(repoRoot,path),'utf8')
 
 const secretKeyPattern=/secret|token|password|private[-_]?key|credential/i
 function containsSecretKey(value){
@@ -83,31 +88,31 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  checks.migrationApprovalRequests=(migrationApproval.approvals||[]).length
  checks.migrationApprovalValidApproved=(migrationApproval.validApproved||[]).length
  checks.migrationApprovalScopes=(migrationApproval.actionScopes||[]).length
-checks.wwvNativeProjection=readFileSync('app.js','utf8').includes('wwvminiearth')
-checks.wwvNativeLazyDetail=readFileSync('app.js','utf8').includes('/wwv/api/v1/entities/search')
-checks.wwvNativeSourceFilters=readFileSync('app.js','utf8').includes('wwvgeoplugin')
-checks.wwvNativeTimeFilter=readFileSync('app.js','utf8').includes('wwvgeoage')
-checks.wwvNativeZoom=readFileSync('globe/earthgl.js','utf8').includes('onWheel')
-checks.wwvNativeRegionFocus=readFileSync('app.js','utf8').includes('WWV_GEO_REGIONS')&&readFileSync('globe/earthgl.js','utf8').includes('focus?.lon')
-checks.wwvNativeSeverityAlerts=readFileSync('app.js','utf8').includes('data-wwv-open-entity')&&readFileSync('app.js','utf8').includes('wwvAlertRows')
-checks.wwvNativeTimeWindowParity=readFileSync('app.js','utf8').includes('last 48h')&&readFileSync('app.js','utf8').includes('last 7d')
-checks.wwvNativeDetailEnrichment=readFileSync('app.js','utf8').includes('detailEnrichment?.enriched')&&readFileSync('app.js','utf8').includes('top-ranked rows carry bounded detail')
-checks.wwvNativeMultiLayerToggles=readFileSync('app.js','utf8').includes('wwvGeoKindSelection')&&readFileSync('app.js','utf8').includes('wwvGeoPluginSelection')&&readFileSync('app.js','utf8').includes('wwvGeoResolvePlugin')&&readFileSync('app.js','utf8').includes('Toggle this entity layer independently')&&readFileSync('app.js','utf8').includes('Toggle this source layer independently')
-checks.wwvNativeClusterExpansion=readFileSync('app.js','utf8').includes('wwvClusterRenderRows')&&readFileSync('app.js','utf8').includes('Cluster expansion')&&readFileSync('globe/earthgl.js','utf8').includes('clusterCount')
-checks.wwvNativeCourseVectors=readFileSync('globe/earthgl.js','utf8').includes('courseVectorCoordinates')&&readFileSync('globe/earthgl.js','utf8').includes('courseVectorCount')&&readFileSync('app.js','utf8').includes('3h course projections')
-checks.wwvNativeTimelineReplay=readFileSync('app.js','utf8').includes('wwvgeoplayback')&&readFileSync('app.js','utf8').includes('snapshot replay')&&readFileSync('app.js','utf8').includes('not true historical state')
-checks.wwvNativeIndexDrilldown=readFileSync('app.js','utf8').includes('geoEntityIndex')&&readFileSync('app.js','utf8').includes('wwvGeoDrilldownRows')&&readFileSync('app.js','utf8').includes('unification-geo-entity-index')&&readFileSync('server.mjs','utf8').includes('geoEntityIndexEvidence')
-checks.wwvNativeFactPrioritization=readFileSync('app.js','utf8').includes('WWV_FACT_PRIORITY')&&readFileSync('app.js','utf8').includes('wwvSortedFactEntries')
-checks.wwvNativeEntityFocus=readFileSync('globe/earthgl.js','utf8').includes('__earthGlApi')&&readFileSync('globe/earthgl.js','utf8').includes('selectedPoint')&&readFileSync('app.js','utf8').includes('__earthGlApi?.focus')
-checks.wwvUpstreamSearch=readFileSync('app.js','utf8').includes('/wwv/api/v1/entities/search')&&readFileSync('app.js','utf8').includes('Live upstream WWV read-only search result')&&readFileSync('app.js','utf8').includes('wwvGeoUpstreamRenderRows')
-checks.wwvEmbeddedFramePreserved=readFileSync('app.js','utf8').includes('__wwvEmbeddedFrame')&&readFileSync('app.js','utf8').includes('wwvgeoiframe')
-checks.migrationInlineDecision=readFileSync('app.js','utf8').includes('Approve after reading packet')
-checks.positionRiskTelemetry=readFileSync('app.js','utf8').includes('Live position risk telemetry')
-checks.executionBoundary=readFileSync('app.js','utf8').includes('Broker execution boundary')
-checks.artifactShadowTruth=readFileSync('app.js','utf8').includes('Artifact &amp; shadow evidence truth')
-checks.backupContinuityDetail=readFileSync('app.js','utf8').includes('Cloud backup continuity')&&readFileSync('app.js','utf8').includes('Local encrypted restore')
-checks.watcherFreshnessPanel=readFileSync('app.js','utf8').includes('Critical watcher freshness')&&readFileSync('app.js','utf8').includes('watcherRows')
-checks.blissOrchestrationPanel=readFileSync('app.js','utf8').includes('Bliss orchestration state')&&readFileSync('app.js','utf8').includes('orchestrationTruth')
+checks.wwvNativeProjection=readRepo('app.js','utf8').includes('wwvminiearth')
+checks.wwvNativeLazyDetail=readRepo('app.js','utf8').includes('/wwv/api/v1/entities/search')
+checks.wwvNativeSourceFilters=readRepo('app.js','utf8').includes('wwvgeoplugin')
+checks.wwvNativeTimeFilter=readRepo('app.js','utf8').includes('wwvgeoage')
+checks.wwvNativeZoom=readRepo('globe/earthgl.js','utf8').includes('onWheel')
+checks.wwvNativeRegionFocus=readRepo('app.js','utf8').includes('WWV_GEO_REGIONS')&&readRepo('globe/earthgl.js','utf8').includes('focus?.lon')
+checks.wwvNativeSeverityAlerts=readRepo('app.js','utf8').includes('data-wwv-open-entity')&&readRepo('app.js','utf8').includes('wwvAlertRows')
+checks.wwvNativeTimeWindowParity=readRepo('app.js','utf8').includes('last 48h')&&readRepo('app.js','utf8').includes('last 7d')
+checks.wwvNativeDetailEnrichment=readRepo('app.js','utf8').includes('detailEnrichment?.enriched')&&readRepo('app.js','utf8').includes('top-ranked rows carry bounded detail')
+checks.wwvNativeMultiLayerToggles=readRepo('app.js','utf8').includes('wwvGeoKindSelection')&&readRepo('app.js','utf8').includes('wwvGeoPluginSelection')&&readRepo('app.js','utf8').includes('wwvGeoResolvePlugin')&&readRepo('app.js','utf8').includes('Toggle this entity layer independently')&&readRepo('app.js','utf8').includes('Toggle this source layer independently')
+checks.wwvNativeClusterExpansion=readRepo('app.js','utf8').includes('wwvClusterRenderRows')&&readRepo('app.js','utf8').includes('Cluster expansion')&&readRepo('globe/earthgl.js','utf8').includes('clusterCount')
+checks.wwvNativeCourseVectors=readRepo('globe/earthgl.js','utf8').includes('courseVectorCoordinates')&&readRepo('globe/earthgl.js','utf8').includes('courseVectorCount')&&readRepo('app.js','utf8').includes('3h course projections')
+checks.wwvNativeTimelineReplay=readRepo('app.js','utf8').includes('wwvgeoplayback')&&readRepo('app.js','utf8').includes('snapshot replay')&&readRepo('app.js','utf8').includes('not true historical state')
+checks.wwvNativeIndexDrilldown=readRepo('app.js','utf8').includes('geoEntityIndex')&&readRepo('app.js','utf8').includes('wwvGeoDrilldownRows')&&readRepo('app.js','utf8').includes('unification-geo-entity-index')&&readRepo('server.mjs','utf8').includes('geoEntityIndexEvidence')
+checks.wwvNativeFactPrioritization=readRepo('app.js','utf8').includes('WWV_FACT_PRIORITY')&&readRepo('app.js','utf8').includes('wwvSortedFactEntries')
+checks.wwvNativeEntityFocus=readRepo('globe/earthgl.js','utf8').includes('__earthGlApi')&&readRepo('globe/earthgl.js','utf8').includes('selectedPoint')&&readRepo('app.js','utf8').includes('__earthGlApi?.focus')
+checks.wwvUpstreamSearch=readRepo('app.js','utf8').includes('/wwv/api/v1/entities/search')&&readRepo('app.js','utf8').includes('Live upstream WWV read-only search result')&&readRepo('app.js','utf8').includes('wwvGeoUpstreamRenderRows')
+checks.wwvEmbeddedFramePreserved=readRepo('app.js','utf8').includes('__wwvEmbeddedFrame')&&readRepo('app.js','utf8').includes('wwvgeoiframe')
+checks.migrationInlineDecision=readRepo('app.js','utf8').includes('Approve after reading packet')
+checks.positionRiskTelemetry=readRepo('app.js','utf8').includes('Live position risk telemetry')
+checks.executionBoundary=readRepo('app.js','utf8').includes('Broker execution boundary')
+checks.artifactShadowTruth=readRepo('app.js','utf8').includes('Artifact &amp; shadow evidence truth')
+checks.backupContinuityDetail=readRepo('app.js','utf8').includes('Cloud backup continuity')&&readRepo('app.js','utf8').includes('Local encrypted restore')
+checks.watcherFreshnessPanel=readRepo('app.js','utf8').includes('Critical watcher freshness')&&readRepo('app.js','utf8').includes('watcherRows')
+checks.blissOrchestrationPanel=readRepo('app.js','utf8').includes('Bliss orchestration state')&&readRepo('app.js','utf8').includes('orchestrationTruth')
 if(!checks.wwvNativeProjection)errors.push('native WWV bounded geospatial projection is missing from dashboard client')
 if(!checks.wwvNativeLazyDetail)errors.push('native WWV lazy read-only entity detail path is missing from dashboard client')
 if(!checks.wwvNativeSourceFilters)errors.push('native WWV source/label filters are missing from dashboard client')
