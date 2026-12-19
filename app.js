@@ -3471,21 +3471,32 @@ function editNote(n){
     }catch(err){error(err)}
   }
 }
+function setEmbeddedWwvRenderLoop(frame,enabled){
+ try{
+  const viewer=frame?.contentWindow?.WwvCesiumBridge?.getViewer?.()
+  const widget=viewer?.cesiumWidget
+  if(widget&&widget.useDefaultRenderLoop!==enabled){
+   widget.useDefaultRenderLoop=enabled
+   if(enabled)viewer?.scene?.requestRender?.()
+  }
+ }catch(error){}
+}
 function mountEmbeddedWwvFrame(){
  const frame=$('#wwvgeoiframe')
- if(!frame||frame.src||frame.dataset.loaded==='1')return
+ if(!frame)return
  const activate=()=>{
-  if(frame.dataset.loaded==='1')return
-  frame.dataset.loaded='1'
-  frame.src=frame.dataset.src||'/wwv/'
+  if(frame.dataset.loaded!=='1'){
+   frame.dataset.loaded='1'
+   frame.src=frame.dataset.src||'/wwv/'
+  }
+  setEmbeddedWwvRenderLoop(frame,true)
  }
  window.__wwvFrameObserver?.disconnect?.()
  if(!('IntersectionObserver' in window)){activate();return}
  window.__wwvFrameObserver=new IntersectionObserver(entries=>{
-  if(entries.some(entry=>entry.isIntersecting)){
-   activate()
-   window.__wwvFrameObserver?.disconnect?.()
-  }
+  const entry=entries.find(row=>row.target===frame)||entries[0]
+  if(entry?.isIntersecting)activate()
+  else if(frame.dataset.loaded==='1')setEmbeddedWwvRenderLoop(frame,false)
  },{rootMargin:'500px'})
  window.__wwvFrameObserver.observe(frame)
 }
