@@ -1605,6 +1605,13 @@ function unifiedDashboardReport(){
    verticalLiquidityHistory:dashboardEvidenceFile('vertical-liquidity-history.json'),
    openVerticalLiquidity:dashboardEvidenceFile('open-vertical-liquidity.json'),
    performanceReconcile:dashboardEvidenceFile('performance-reconcile.json'),
+   brokerTruthEvidence:(()=>{
+    const evidence=readSasLiveDeskEvidence()
+    if(!evidence)return {state:'unavailable',meaning:'broker evidence transport unavailable; consumers must not infer positions or orders'}
+    return {
+     state:'available',version:evidence.version,generatedAt:evidence.generatedAt,freshnessSeconds:evidence.freshnessSeconds,contentSha256:evidence.contentSha256Short,orders:(evidence.orders||[]).length,openPositions:(evidence.positions?.open||[]).length,positionsProvenance:evidence.positions?.provenance||{state:'v1-unprovenanced-static-position-risk'},reconciliationProvenance:evidence.reconciliationProvenance||{state:'v1-unprovenanced-reconciliation-risk'},meaning:'cross-VM read-only broker evidence transport; never instructions or order authority'
+    }
+   })(),
    preopenEvidenceBrief:dashboardEvidenceFile('preopen-evidence-brief.json'),
    preopenEvidenceBriefMarkdown:dashboardEvidenceFile('preopen-evidence-brief.md',{json:false}),
    lprReleaseDecision:dashboardEvidenceFile('lpr-release-decision.json'),
