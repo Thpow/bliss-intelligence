@@ -2057,7 +2057,10 @@ function unifiedDashboardView(){
   return {...row,title,relevance:macroRelevance({...row,title})}
  }).filter(Boolean).filter(row=>row.relevance>=2||Number(row.importance)>=1).sort((a,b)=>b.relevance-a.relevance||String(a.date||'').localeCompare(String(b.date||''))).slice(0,16).map(row=>{
   const hot=row.priority?'active':'pending'
-  return `<div class="line row"><div><b>${esc(row.country||'?')} ${esc(row.title)}</b> <span class="status ${hot}">${row.priority?'desk catalyst':'calendar'}</span><br><small>${time(row.date)} · forecast ${esc(macroFmt(row.forecast))} · previous ${esc(macroFmt(row.previous))} · actual ${esc(macroFmt(row.actual))} · ${esc(row.period||'')}</small></div></div>`
+  const eventTs=Date.parse(row.date||'')
+  const minutes=Number.isFinite(eventTs)?Math.round((eventTs-Date.now())/60000):null
+  const countdown=minutes==null?'time unknown':minutes>=0?`T-${minutes>=120?Math.round(minutes/60)+'h':minutes+'m'}`:`released/late ${Math.abs(minutes)>=120?Math.round(Math.abs(minutes)/60)+'h':Math.abs(minutes)+'m'} ago`
+  return `<div class="line row"><div><b>${esc(row.country||'?')} ${esc(row.title)}</b> <span class="status ${hot}">${row.priority?'desk catalyst':'calendar'}</span><br><small>${time(row.date)} · ${countdown} · forecast ${esc(macroFmt(row.forecast))} · previous ${esc(macroFmt(row.previous))} · actual ${esc(macroFmt(row.actual))} · ${esc(row.period||'')}</small></div></div>`
  }).join('')
  const macroFuturePriority=['NQ=F','ES=F','RTY=F','^TNX','^TYX','DX-Y.NYB','CL=F','BZG27.NYM','GC=F','BTC-USD','ETH-USD','JPY=X','^N225','000300.SS']
  const macroFutureRows=macroFuturePriority.map(symbol=>(macroFutures.rows||[]).find(row=>row.symbol===symbol)).filter(Boolean).map(row=>{
