@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {writeFileSync,mkdirSync} from 'node:fs'
+import {writeFileSync,mkdirSync,readFileSync} from 'node:fs'
 
 const secretKeyPattern=/secret|token|password|private[-_]?key|credential/i
 function containsSecretKey(value){
@@ -68,6 +68,8 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  checks.migrationApprovalRequests=(migrationApproval.approvals||[]).length
  checks.migrationApprovalValidApproved=(migrationApproval.validApproved||[]).length
  checks.migrationApprovalScopes=(migrationApproval.actionScopes||[]).length
+checks.wwvNativeProjection=readFileSync('app.js','utf8').includes('wwvminiearth')
+if(!checks.wwvNativeProjection)errors.push('native WWV bounded geospatial projection is missing from dashboard client')
 checks.migrationBoundedExecutor=migrationApproval.boundedProductionExecutor?.state||null
  checks.migrationProductionControl=migrationApproval.productionControlEnabled===true
  checks.executionMigrationPromoted=migrationApproval.executionMigrationPromoted===true

@@ -739,3 +739,7 @@ button.pipestation{text-align:left;color:inherit;font:inherit;cursor:pointer;wid
 .researchhit small,.researchhit em{display:block;color:#82a4a2;margin-top:4px;font-style:normal;line-height:1.45}
 .researchhit em{color:#aac6c2;font-size:11px}
 @media(max-width:700px){.researchpack form{display:grid}}
+.wvvnativelayer,.wwvnativelayer{margin:14px 0}
+.wwvnativelayer canvas{display:block;width:100%;height:390px;border:1px solid rgba(86,201,255,.16);border-radius:11px;background:#02070b}
+.wwvnativelayer>small{display:block;margin:8px 2px 0;color:#7f96a3}
+@media(max-width:980px){.wwvnativelayer canvas{height:300px}}

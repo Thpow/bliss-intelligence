@@ -253,3 +253,6 @@ Thomas narrowed the target again: migrate to one unified live dashboard with all
 
 Cockpit-cutover has now passed its machine-verified inspection-surface gates (`runtime/cockpit-cutover-verification.json`, ignored runtime evidence regenerated continuously): positions/reconciliation, armed theories/trigger risk, journal/theory/research search parity, market/geospatial evidence, embedded WWV interactivity, backup/watcher truth, read-only mutation boundaries, visible read-only migration banner, and realized-attribution labeling all pass. This means the unified Bliss dashboard can be treated as the primary **inspection** surface. It does **not** mean execution authority migrated. Migration state is now `control-plane-rehearsal` in progress; WWV remains the sole broker mutation authority until a separately rehearsed and operator-approved live-cutover.
 
+
+
+The embedded WWV surface is live and read-only. A Bliss-native bounded globe projection is now also live as the first native parity layer, but full interactive geospatial parity is still future work; the full WWV runtime cannot be retired yet.

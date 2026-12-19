@@ -1496,6 +1496,48 @@ function migrationApprovalPanel(report={}){
 }
 
 
+function wwvEntityColor(entity){
+ const palette=['#87efc0','#81bdf7','#f7ba7c','#df8c88','#ece5ad','#bba1ff','#56c9ff','#ff8ab7']
+ const key=String(entity?.kind||entity?.pluginId||'entity')
+ let hash=0
+ for(const char of key)hash=(hash*31+char.charCodeAt(0))>>>0
+ return palette[hash%palette.length]
+}
+function wwvGeoRenderRows(geoEntities={}){
+ return (geoEntities.entities||[]).map((entity,index)=>{
+  const lat=Number(entity.latitude),lon=Number(entity.longitude)
+  if(!Number.isFinite(lat)||!Number.isFinite(lon))return null
+  const detail={
+   id:entity.entityId,
+   title:entity.label||entity.entityId||'unnamed WWV entity',
+   city:entity.pluginId||'WWV plugin',
+   source:entity.pluginId||'WWV',
+   severity:entity.severity,
+   theme:entity.kind||'entity',
+   coords:[lon,lat],
+   date:entity.timestamp,
+   entityId:entity.entityId,
+   kind:entity.kind,
+   facts:entity.facts||{}
+  }
+  return {entity:detail,index,lat:lat*Math.PI/180,lon:lon*Math.PI/180,color:wwvEntityColor(entity)}
+ }).filter(Boolean)
+}
+function openWwvEntity(entity){
+ const facts=Object.entries(entity.facts||{}).slice(0,10).map(([key,value])=>`<div class="line row"><div><b>${esc(key)}</b><br><small>${esc(value)}</small></div></div>`).join('')
+ modal(`<h2>${esc(entity.title)}</h2><div class="approvalmeta"><span>${esc(entity.theme||'entity')}</span><span>${esc(entity.source||'WWV')}</span><span>severity ${esc(entity.severity??'—')}</span></div><p>Native bounded WWV projection row. Observation-only migration evidence; not execution or control authority.</p><p><b>Coordinates</b> ${Number(entity.coords?.[1]).toFixed(3)}, ${Number(entity.coords?.[0]).toFixed(3)} · <b>timestamp</b> ${esc(entity.date||'unavailable')}</p>${facts||'<p>No additional structured facts replicated in the bounded projection.</p>'}`)
+}
+function paintWwvMiniEarth(canvas){
+ const geo=unifiedDashboardData?.evidence?.geoEntities||{}
+ const rows=wwvGeoRenderRows(geo)
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const probe=document.createElement('canvas').getContext('webgl')
+ if(probe&&paintEarthGl(canvas,{entities:rows,borders,reduced,onOpen:openWwvEntity}))return
+ const {ctx:c,w,h}=surface(canvas)
+ c.fillStyle='#071018';c.fillRect(0,0,w,h)
+ c.fillStyle='#81bdf7';c.font='12px Consolas,monospace'
+ c.fillText(`${rows.length} bounded WWV entities replicated; WebGL unavailable`,14,24)
+}
 function unifiedDashboardView(){
  const data=unifiedDashboardData||{}
  const unification=data.unification||{}
@@ -1564,6 +1606,7 @@ function unifiedDashboardView(){
  ${markdownPanel('Executable opportunity board',evidence.opportunityBoard,true)}
  ${markdownPanel('Sizing summary',evidence.sizingSummary)}
  ${markdownPanel('Monday execution priority',evidence.mondayExecutionPriority)}${migrationApprovalPanel(data.migrationApproval)}${markdownPanel('Live-cutover decision packet',data.decisionPacket)}
+ <section class="proofvault wwvnativelayer"><div class="proofhead"><div><small>NATIVE WWV GEOSPATIAL PROJECTION</small><b>${geoEntities.projectedEntities??0} bounded entities on Bliss-native globe</b><span>first native parity layer · full interactive WWV replacement remains pending · truncation ${geoEntities.truncated?'explicit':'no'}</span></div><div class="proofstats"><span>${geoEntities.totalEntities??0} total upstream entities</span><span class="mint">native render</span></div></div><canvas id="wwvminiearth" aria-label="Native bounded WWV geospatial globe"></canvas><small>Click an entity for replicated facts. This consumes the same bounded observation-only geo evidence as the panel below; it does not replace the embedded full WWV cockpit yet.</small></section>
  <div class="evidencegrid"><section><h3>Live market tape</h3><small>${esc(marketIntel.generatedAt?`generated ${time(marketIntel.generatedAt)}`:'market intelligence unavailable')} · ${marketIntel.quotes?.length||0} quotes</small><div class="scroll">${quotes||'<small>No market quotes replicated.</small>'}</div></section><section><h3>High-impact intelligence</h3><div class="scroll">${newsRows||'<small>No news intelligence replicated.</small>'}</div></section><section><h3>Geospatial event layer</h3><small>${geoEntities.totalEntities??0} total entities · bounded projection ${geoEntities.projectedEntities??0} · truncation ${geoEntities.truncated?'explicit':'no'}</small><div class="factorchips">${geoCounts}</div><div class="scroll">${worldRows||geoPluginCounts||'<small>No geospatial entities replicated.</small>'}</div></section></div>
  ${researchBrowser(evidence.researchIndex)}<div class="evidencegrid"><section><h3>No-compromise feature inventory</h3><div class="scroll">${featureRows||'<small>Inventory missing.</small>'}</div></section><section><h3>Migration acceptance gates</h3><div class="scroll">${gateRows||'<small>Acceptance gates missing.</small>'}</div></section><section><h3>Geospatial/intelligence continuity</h3><p>Bliss native <a href="#earth">Earth</a> and <a href="#atlas">Atlas</a> remain live, and this dashboard now consumes WWV market/geospatial service evidence directly. Full interactive WWV globe parity remains <b>embedded-then-native / pending</b>; WWV cannot be retired until that gate passes.</p><p><b>Control-plane intent rehearsal</b> ${unification.executionIntentRehearsal?.passed===true?`passing · ${unification.executionIntentRehearsal.checks?.verifiedNotExecuted??0} signed valid fixture intents · ${unification.executionIntentRehearsal.checks?.rejected??0} hostile/expired/duplicate rows rejected · ${unification.executionIntentRehearsal.checks?.executedRows??0} executed`:'not promoted'} Ownership fencing, idempotent restart semantics, torn-artifact quarantine, uncertain-mutation no-blind-liquidation, kill-switch representation, and crash/restart control of a scratch worker are rehearsal evidence only.</p><p><a href="#evidence">Open artifact evidence</a> · <a href="#markets">Open market lab</a> · <a href="#pnl">Open P&amp;L</a> · <a href="#memory">Open memory vault</a></p></section></div>
  </article>`
@@ -3457,6 +3500,7 @@ function draw(){
   if($('#network'))map($('#network'))
   if($('#unified'))unified($('#unified'))
   if($('#earthglobe'))paintEarth($('#earthglobe'))
+  if($('#wwvminiearth'))paintWwvMiniEarth($('#wwvminiearth'))
   if($('#sources'))loadSources(atlasSourceQuery)
   if($('#mindgraph'))mindgraph($('#mindgraph'))
   if($('#workspacebrain')){
