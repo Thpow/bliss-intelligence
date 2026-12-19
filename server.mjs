@@ -1529,6 +1529,7 @@ function unifiedDashboardReport(){
    positionRiskMonitors:dashboardEvidenceFile('position-risk-monitors.json'),
   cryptoBroadDerivatives:dashboardEvidenceFile('crypto-broad-derivatives.json'),
   macroCalendar:dashboardEvidenceFile('macro-calendar.json'),
+  lprOfficial:dashboardEvidenceFile('lpr-official.json'),
    executionStatus:readJsonIfExists('runtime/sas-desk-output/intelligence/cloud-status.json'),
    artifactMirror:unifiedArtifactMirrorEvidence(),
    shadowDataGate:shadowDataGateSnapshot(process.env.SAS_SHADOW_DATA_GATE_FIXTURE||'runtime/sas-shadow-data-gate.json',{provenance:process.env.SAS_SHADOW_DATA_GATE_PROVENANCE||'fixture'}),

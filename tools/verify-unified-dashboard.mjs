@@ -50,6 +50,7 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  checks.cryptoBroadState=evidence.cryptoBroadDerivatives?.latest?.broadPositioningState||null
  checks.macroCalendarRows=(evidence.macroCalendar?.rows||[]).length
  checks.macroCalendarPriorityRows=(evidence.macroCalendar?.rows||[]).filter(row=>row.priority).length
+ checks.lprOfficialEvidence=Boolean(evidence.lprOfficial?.latest?.timestampUtc)
  checks.geoProjectedEntities=evidence.geoEntities?.projectedEntities||0
  checks.geoEntityIndexRows=evidence.geoEntityIndex?.entityCount||0
  checks.geoEntityIndexEndpoint=evidence.geoEntityIndex?.endpoint||null
@@ -78,6 +79,7 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  if(!checks.marketQuotes)errors.push('market intelligence quote rows are missing')
  if(!checks.cryptoBroadPositioning)errors.push('broad crypto positioning evidence is missing')
  if(!checks.macroCalendarRows||!checks.macroCalendarPriorityRows)errors.push('macro catalyst calendar evidence is missing or has no desk-priority rows')
+ if(!checks.lprOfficialEvidence)errors.push('official LPR watcher evidence is missing')
  if(!checks.geoProjectedEntities)errors.push('geospatial entity projection rows are missing')
  if(checks.geoEntityIndexRows<1000||checks.geoEntityIndexEndpoint!=='/unification-geo-entity-index')errors.push('geospatial lightweight drilldown index metadata is missing or too small')
  if(typeof checks.geoTrackHistoryPoints!=='number'||checks.geoTrackHistoryEndpoint!=='/unification-geo-track-history')errors.push('geo track history evidence is missing or malformed')
@@ -120,7 +122,7 @@ checks.wwvEmbeddedFramePreserved=readRepo('app.js','utf8').includes('__wwvEmbedd
 checks.migrationInlineDecision=readRepo('app.js','utf8').includes('Approve after reading packet')
 checks.positionRiskTelemetry=readRepo('app.js','utf8').includes('Live position risk telemetry')
 checks.cryptoBroadPanel=readRepo('app.js','utf8').includes('Broad crypto positioning gate')&&readRepo('app.js','utf8').includes('cryptoBroadRows')&&readRepo('server.mjs','utf8').includes('cryptoBroadDerivatives')
-checks.macroCalendarPanel=readRepo('app.js','utf8').includes('Macro catalyst calendar')&&readRepo('app.js','utf8').includes('macroRows')&&readRepo('server.mjs','utf8').includes('macroCalendar')
+checks.macroCalendarPanel=readRepo('app.js','utf8').includes('Macro catalyst calendar')&&readRepo('app.js','utf8').includes('macroRows')&&readRepo('server.mjs','utf8').includes('macroCalendar')&&readRepo('app.js','utf8').includes('lprOfficialRows')&&readRepo('server.mjs','utf8').includes('lprOfficial')
 checks.executionBoundary=readRepo('app.js','utf8').includes('Broker execution boundary')
 checks.artifactShadowTruth=readRepo('app.js','utf8').includes('Artifact &amp; shadow evidence truth')
 checks.backupContinuityDetail=readRepo('app.js','utf8').includes('Cloud backup continuity')&&readRepo('app.js','utf8').includes('Local encrypted restore')
