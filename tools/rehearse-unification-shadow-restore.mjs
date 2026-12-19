@@ -80,13 +80,13 @@ if(import.meta.url===`file://${process.argv[1]}`){
   const files=verifyManifestFiles(manifest,baseDir)
   report.checks.files=files.rows
   report.errors.push(...files.errors)
-  const archive=(manifest.files||[]).find(file=>file.name.endsWith('.tar.gz'))
+  const archive=(manifest.files||[]).find(file=>/\.tar\.(gz|xz)$/.test(file.name))
   const dump=(manifest.files||[]).find(file=>file.name.endsWith('.dump'))
-  if(!archive)report.errors.push('artifact tar.gz missing from manifest')
+  if(!archive)report.errors.push('compressed artifact tar missing from manifest')
   if(!dump)report.errors.push('Postgres dump missing from manifest')
   if(archive){
    const archivePath=resolve(baseDir,archive.name)
-   const list=run('tar',['-tzf',archivePath],{timeout:120000})
+   const list=run('tar',['-tf',archivePath],{timeout:120000})
    report.checks.archiveList={status:list.status,entries:list.stdout?list.stdout.trim().split('\n').filter(Boolean).length:0,error:list.error,stderr:list.stderr.slice(0,500)}
    if(list.status!==0)report.errors.push(`artifact archive listing failed: ${list.stderr.slice(0,200)||list.error}`)
    else{
@@ -138,7 +138,7 @@ if(import.meta.url===`file://${process.argv[1]}`){
    if(archive){
     const temp=mkdtempSync(join(tmpdir(),'bliss-shadow-artifacts-'))
     try{
-     const extract=run('tar',['-xzf',resolve(baseDir,archive.name),'-C',temp],{timeout:120000})
+     const extract=run('tar',['-xf',resolve(baseDir,archive.name),'-C',temp],{timeout:120000})
      report.checks.artifactExtract={status:extract.status,error:extract.error,stderr:extract.stderr.slice(0,500)}
      if(extract.status!==0)report.errors.push(`artifact extraction failed: ${extract.stderr.slice(0,200)||extract.error}`)
      else{
