@@ -256,3 +256,5 @@ Cockpit-cutover has now passed its machine-verified inspection-surface gates (`r
 
 
 The embedded WWV surface is live and read-only. A Bliss-native bounded globe projection with kind/source/label/time-window filters and lazy read-only entity-detail enrichment, bounded camera-follow for moving replicated entities, a live UTC solar day/night terminator approximation, and bounded aggregate lightweight-index density cells with expandable member drilldown is now also live as the first native parity layer, but full interactive geospatial parity is still future work; the full WWV runtime cannot be retired yet. Market evidence parity now also includes broad crypto positioning, official LPR evidence, and Friday-close weekend macro-futures reopen telemetry as observation-only inputs.
+
+Current broker-truth parity includes replicated buying power, portfolio-read completeness, aggregate defined-risk utilization, per-spread structural max loss/payoff/breakeven/width-capture, working/unmanaged counts, realized attribution, and strict promotion truth. This is inspection evidence only; WWV remains the sole mutation authority.
