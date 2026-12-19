@@ -34,9 +34,13 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  checks.triggerRows=(evidence.triggerDistanceMap?.rows||[]).length
  checks.readinessRows=(evidence.armedTheoryReadiness?.rows||[]).length
  checks.quantExperiments=(evidence.quantEdgeStatus?.experiments||[]).length
+ checks.marketQuotes=(evidence.marketIntelligence?.quotes||[]).length
+ checks.geoProjectedEntities=evidence.geoEntities?.projectedEntities||0
  if(!checks.triggerRows)errors.push('trigger-distance rows are missing')
  if(!checks.readinessRows)errors.push('armed-theory readiness rows are missing')
  if(!checks.quantExperiments)errors.push('quant edge experiment rows are missing')
+ if(!checks.marketQuotes)errors.push('market intelligence quote rows are missing')
+ if(!checks.geoProjectedEntities)errors.push('geospatial entity projection rows are missing')
  if(!/Monday conditional priority/.test(evidence.opportunityBoard||''))errors.push('opportunity board content is missing or malformed')
  if(!/T-2026-/.test(evidence.sizingSummary||''))errors.push('sizing summary content is missing or malformed')
  const local=payload?.localContinuity||{}

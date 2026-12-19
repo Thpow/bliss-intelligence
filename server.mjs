@@ -1360,6 +1360,8 @@ function unifiedDashboardReport(){
    armedTheoryReadiness:dashboardEvidenceFile('armed-theory-readiness.json'),
    triggerDistanceMap:dashboardEvidenceFile('trigger-distance-map.json'),
    quantEdgeStatus:dashboardEvidenceFile('quant-edge-status.json'),
+   marketIntelligence:dashboardEvidenceFile('market-intelligence.json'),
+   geoEntities:dashboardEvidenceFile('geo-entities.json'),
    opportunityBoard:dashboardEvidenceFile('opportunity-board.md',{json:false}),
    sizingSummary:dashboardEvidenceFile('sizing-summary.md',{json:false}),
    mondayExecutionPriority:dashboardEvidenceFile('monday-execution-priority.md',{json:false}),
