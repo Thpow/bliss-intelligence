@@ -1448,6 +1448,7 @@ function unificationReport(){
   shadowRestore:readJsonIfExists('runtime/unification-shadow-restore.json'),
   parallelSoak:readJsonIfExists('runtime/unification-parallel-soak.json'),
   controlPlaneRehearsal:readJsonIfExists('runtime/control-plane-shadow-rehearsal/verification.json'),
+  executionIntentRehearsal:readJsonIfExists('runtime/control-plane-execution-intent-rehearsal/verification.json'),
   watcherHealth:readJsonIfExists('runtime/wwv-watcher-health.json'),
   backup:latestBackupEvidence(),
   journal:latestJournalEvidence(),

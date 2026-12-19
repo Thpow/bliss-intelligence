@@ -4,7 +4,7 @@ import {writeFileSync,mkdirSync} from 'node:fs'
 const secretKeyPattern=/secret|token|password|private[-_]?key|credential/i
 function containsSecretKey(value){
  if(Array.isArray(value))return value.some(containsSecretKey)
- if(value&&typeof value==='object')return Object.entries(value).some(([key,child])=>!['secretLikeEnvKeys','privateKeyTransferred'].includes(key)&&secretKeyPattern.test(key)||containsSecretKey(child))
+ if(value&&typeof value==='object')return Object.entries(value).some(([key,child])=>!['secretLikeEnvKeys','privateKeyTransferred','credentialLikeArtifactNames'].includes(key)&&secretKeyPattern.test(key)||containsSecretKey(child))
  return false
 }
 function ageMinutes(iso,now){
@@ -42,6 +42,8 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  checks.researchJournals=(evidence.researchIndex?.files||[]).filter(file=>file.kind==='journal'&&!file.state).length
  checks.researchTheories=(evidence.researchIndex?.files||[]).filter(file=>file.kind==='theory'&&!file.state).length
  checks.researchNotes=(evidence.researchIndex?.files||[]).filter(file=>file.kind==='note'&&!file.state).length
+ checks.executionIntentRehearsal=payload?.unification?.executionIntentRehearsal?.passed===true
+ checks.executionIntentExecutedRows=payload?.unification?.executionIntentRehearsal?.checks?.executedRows??null
  if(!checks.triggerRows)errors.push('trigger-distance rows are missing')
  if(!checks.readinessRows)errors.push('armed-theory readiness rows are missing')
  if(!checks.quantExperiments)errors.push('quant edge experiment rows are missing')
@@ -51,6 +53,8 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  if(!checks.expectancyVerdicts)errors.push('strategy expectancy verdict rows are missing')
  if(checks.researchFiles<300)errors.push(`research markdown replication is incomplete: ${checks.researchFiles}`)
  if(!checks.researchJournals||!checks.researchTheories||!checks.researchNotes)errors.push('research journal/theory/note replication categories are incomplete')
+ if(checks.executionIntentRehearsal!==true)errors.push('signed execution-intent control-plane rehearsal is not passing')
+ if(checks.executionIntentExecutedRows!==0)errors.push('execution-intent rehearsal unexpectedly executed commands')
  if(!/Monday conditional priority/.test(evidence.opportunityBoard||''))errors.push('opportunity board content is missing or malformed')
  if(!/T-2026-/.test(evidence.sizingSummary||''))errors.push('sizing summary content is missing or malformed')
  const local=payload?.localContinuity||{}
