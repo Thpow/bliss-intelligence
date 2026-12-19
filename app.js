@@ -1730,7 +1730,7 @@ function unifiedDashboardView(){
  ${markdownPanel('Executable opportunity board',evidence.opportunityBoard,true)}
  ${markdownPanel('Sizing summary',evidence.sizingSummary)}
  ${markdownPanel('Monday execution priority',evidence.mondayExecutionPriority)}${migrationApprovalPanel(data.migrationApproval)}${markdownPanel('Live-cutover decision packet',data.decisionPacket)}
- <section class="proofvault wwvgeoembed"><div class="proofhead"><div><small>EMBEDDED WWV GEOSPATIAL INTELLIGENCE</small><b>live globe, layers, entities and intelligence panels</b><span>read-only embedded migration surface · websocket live · order/config mutations blocked by proxy</span></div><div class="proofstats"><span>embedded-then-native path</span><span class="mint">live</span></div></div><iframe src="/wwv/" title="Embedded WWV geospatial intelligence" loading="eager"></iframe></section>
+ <section class="proofvault wwvgeoembed"><div class="proofhead"><div><small>EMBEDDED WWV GEOSPATIAL INTELLIGENCE</small><b>live globe, layers, entities and intelligence panels</b><span>read-only embedded migration surface · websocket live · order/config mutations blocked by proxy</span></div><div class="proofstats"><span>embedded-then-native path</span><span class="mint">live</span></div></div><iframe id="wwvgeoiframe" data-src="/wwv/" title="Embedded WWV geospatial intelligence" loading="lazy"></iframe></section>
  <section class="proofvault wwvnativelayer"><div class="proofhead"><div><small>NATIVE WWV GEOSPATIAL PROJECTION</small><b>${geoEntities.projectedEntities??0} bounded entities on Bliss-native globe</b><span>first native parity layer · full interactive WWV replacement remains pending · truncation ${geoEntities.truncated?'explicit':'no'}</span></div><div class="proofstats"><span>${geoEntities.totalEntities??0} total upstream entities</span><span class="mint">native render</span></div></div><canvas id="wwvminiearth" aria-label="Native bounded WWV geospatial globe"></canvas><small>Click an entity for replicated facts. Drag to rotate, wheel to zoom, double-click to reset. This consumes the same bounded observation-only geo evidence as the panel below; it does not replace the embedded full WWV cockpit yet.</small><div class="factorchips">${wwvRegionControls}</div><div class="factorchips">${wwvKindControls}</div><div class="factorchips">${wwvPluginControl}</div><div class="factorchips">${wwvAlertRows||'<small>No high-severity entities in the current region/filter selection.</small>'}</div><div class="factorchips">${wwvUpstreamRows||'<small>Press Enter in the label filter to search all live upstream WWV entities through the read-only proxy.</small>'}</div></section>
  <div class="evidencegrid"><section><h3>Live market tape</h3><small>${esc(marketIntel.generatedAt?`generated ${time(marketIntel.generatedAt)}`:'market intelligence unavailable')} · ${marketIntel.quotes?.length||0} quotes</small><div class="scroll">${quotes||'<small>No market quotes replicated.</small>'}</div></section><section><h3>High-impact intelligence</h3><div class="scroll">${newsRows||'<small>No news intelligence replicated.</small>'}</div></section><section><h3>Geospatial event layer</h3><small>${geoEntities.totalEntities??0} total entities · bounded projection ${geoEntities.projectedEntities??0} · truncation ${geoEntities.truncated?'explicit':'no'}</small><div class="factorchips">${geoCounts}</div><div class="scroll">${worldRows||geoPluginCounts||'<small>No geospatial entities replicated.</small>'}</div></section></div>
  ${researchBrowser(evidence.researchIndex)}<div class="evidencegrid"><section><h3>No-compromise feature inventory</h3><div class="scroll">${featureRows||'<small>Inventory missing.</small>'}</div></section><section><h3>Migration acceptance gates</h3><div class="scroll">${gateRows||'<small>Acceptance gates missing.</small>'}</div></section><section><h3>Geospatial/intelligence continuity</h3>${continuityTruth}<p>Bliss native <a href="#earth">Earth</a> and <a href="#atlas">Atlas</a> remain live, and this dashboard now consumes WWV market/geospatial service evidence directly. Full interactive WWV globe parity remains <b>embedded-then-native / pending</b>; WWV cannot be retired until that gate passes.</p><p><b>Control-plane intent rehearsal</b> ${unification.executionIntentRehearsal?.passed===true?`passing · ${unification.executionIntentRehearsal.checks?.verifiedNotExecuted??0} signed valid fixture intents · ${unification.executionIntentRehearsal.checks?.rejected??0} hostile/expired/duplicate rows rejected · ${unification.executionIntentRehearsal.checks?.executedRows??0} executed`:'not promoted'} Ownership fencing, idempotent restart semantics, torn-artifact quarantine, uncertain-mutation no-blind-liquidation, kill-switch representation, and crash/restart control of a scratch worker are rehearsal evidence only.</p><p><a href="#evidence">Open artifact evidence</a> · <a href="#markets">Open market lab</a> · <a href="#pnl">Open P&amp;L</a> · <a href="#memory">Open memory vault</a></p></section></div>
@@ -3471,6 +3471,24 @@ function editNote(n){
     }catch(err){error(err)}
   }
 }
+function mountEmbeddedWwvFrame(){
+ const frame=$('#wwvgeoiframe')
+ if(!frame||frame.src||frame.dataset.loaded==='1')return
+ const activate=()=>{
+  if(frame.dataset.loaded==='1')return
+  frame.dataset.loaded='1'
+  frame.src=frame.dataset.src||'/wwv/'
+ }
+ window.__wwvFrameObserver?.disconnect?.()
+ if(!('IntersectionObserver' in window)){activate();return}
+ window.__wwvFrameObserver=new IntersectionObserver(entries=>{
+  if(entries.some(entry=>entry.isIntersecting)){
+   activate()
+   window.__wwvFrameObserver?.disconnect?.()
+  }
+ },{rootMargin:'500px'})
+ window.__wwvFrameObserver.observe(frame)
+}
 function render(){
   const scrollMemory={}
   document.querySelectorAll('[data-preserve-scroll]').forEach(el=>scrollMemory[el.dataset.preserveScroll]=el.scrollTop)
@@ -3478,10 +3496,15 @@ function render(){
   $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Earth:'Living earth',Mind:'Mind corpus',Mindstream:'Mindstream',Nebula:'Nebula',Engines:'Profit engines',Brain:'Living mind corpus',Workspace:'Obsidian workspace',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault',Evidence:'Artifact evidence',Unified:'Unified live command',Strata:'Strata journal'})[view]
   $('#stamp').textContent='BLISS  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
+  const priorWwvFrame=$('#wwvgeoiframe')
+  if(priorWwvFrame){window.__wwvEmbeddedFrame=priorWwvFrame;priorWwvFrame.remove()}
   $('#content').innerHTML=view==='Overview'?`${operatingLoop()}${flow()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
     view==='Atlas'?atlasView():view==='Earth'?earthView():view==='Mind'?memoryContinuum('Mind')+mindView():view==='Brain'?memoryContinuum('Brain')+brainView(brain,brainRegion):view==='Workspace'?memoryContinuum('Workspace')+workspaceView():view==='Mindstream'?mindstreamView():view==='Nebula'?nebulaView():view==='Engines'?enginesView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
     view==='Agents'?jobs():view==='Markets'?markets():view==='Unified'?unifiedDashboardView():view==='Evidence'?evidenceView():
     memoryContinuum('Memory')+notebook()
+  const freshWwvFrame=$('#wwvgeoiframe')
+  if(freshWwvFrame&&window.__wwvEmbeddedFrame)freshWwvFrame.replaceWith(window.__wwvEmbeddedFrame)
+  mountEmbeddedWwvFrame()
   Object.entries(scrollMemory).forEach(([key,top])=>{const el=document.querySelector(`[data-preserve-scroll="${key}"]`);if(el)el.scrollTop=top})
   const focusedElement=focusKey?document.querySelector(`[data-focus-key="${focusKey}"]`):null
   if(focusedElement)focusedElement.focus({preventScroll:true})
