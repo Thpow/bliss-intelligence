@@ -46,6 +46,8 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  checks.shadowDataGateState=evidence.shadowDataGate?.state||null
  checks.shadowDataLayerReady=evidence.shadowDataGate?.data?.rungOneDataGate?.dataLayerReady??null
  checks.marketQuotes=(evidence.marketIntelligence?.quotes||[]).length
+ checks.cryptoBroadPositioning=Boolean(evidence.cryptoBroadDerivatives?.latest?.timestampUtc)
+ checks.cryptoBroadState=evidence.cryptoBroadDerivatives?.latest?.broadPositioningState||null
  checks.geoProjectedEntities=evidence.geoEntities?.projectedEntities||0
  checks.geoEntityIndexRows=evidence.geoEntityIndex?.entityCount||0
  checks.geoEntityIndexEndpoint=evidence.geoEntityIndex?.endpoint||null
@@ -72,6 +74,7 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  if(!['current','fixture','stale','unavailable'].includes(checks.shadowDataGateState))errors.push('shadow data gate state is missing or malformed')
  if(checks.shadowDataLayerReady===null)errors.push('shadow data gate readiness is missing')
  if(!checks.marketQuotes)errors.push('market intelligence quote rows are missing')
+ if(!checks.cryptoBroadPositioning)errors.push('broad crypto positioning evidence is missing')
  if(!checks.geoProjectedEntities)errors.push('geospatial entity projection rows are missing')
  if(checks.geoEntityIndexRows<1000||checks.geoEntityIndexEndpoint!=='/unification-geo-entity-index')errors.push('geospatial lightweight drilldown index metadata is missing or too small')
  if(typeof checks.geoTrackHistoryPoints!=='number'||checks.geoTrackHistoryEndpoint!=='/unification-geo-track-history')errors.push('geo track history evidence is missing or malformed')
@@ -113,6 +116,7 @@ checks.wwvUpstreamSearch=readRepo('app.js','utf8').includes('/wwv/api/v1/entitie
 checks.wwvEmbeddedFramePreserved=readRepo('app.js','utf8').includes('__wwvEmbeddedFrame')&&readRepo('app.js','utf8').includes('wwvgeoiframe')
 checks.migrationInlineDecision=readRepo('app.js','utf8').includes('Approve after reading packet')
 checks.positionRiskTelemetry=readRepo('app.js','utf8').includes('Live position risk telemetry')
+checks.cryptoBroadPanel=readRepo('app.js','utf8').includes('Broad crypto positioning gate')&&readRepo('app.js','utf8').includes('cryptoBroadRows')&&readRepo('server.mjs','utf8').includes('cryptoBroadDerivatives')
 checks.executionBoundary=readRepo('app.js','utf8').includes('Broker execution boundary')
 checks.artifactShadowTruth=readRepo('app.js','utf8').includes('Artifact &amp; shadow evidence truth')
 checks.backupContinuityDetail=readRepo('app.js','utf8').includes('Cloud backup continuity')&&readRepo('app.js','utf8').includes('Local encrypted restore')
@@ -133,6 +137,7 @@ if(!checks.wwvNativeMovingTrackBrowser)errors.push('native WWV moving-track brow
 if(!checks.wwvNativeClusterExpansion)errors.push('native WWV cluster expansion is missing')
 if(!checks.wwvNativeMultiLayerToggles)errors.push('native WWV independent layer toggles are missing')
 if(!checks.wwvUpstreamSearch)errors.push('native upstream WWV entity search is missing')
+if(!checks.cryptoBroadPanel)errors.push('broad crypto positioning dashboard panel is missing')
 if(!checks.wwvEmbeddedFramePreserved)errors.push('embedded WWV frame is not preserved across dashboard refreshes')
 if(!checks.migrationInlineDecision)errors.push('migration approval rows are missing inline operator decision controls')
 if(!checks.positionRiskTelemetry)errors.push('live position risk telemetry panel is missing from dashboard client')
