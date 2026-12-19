@@ -72,7 +72,7 @@
       "criticality": "critical",
       "mode": "native-plus-replicated",
       "state": "passing",
-      "note": "experiment maturity, minimums, blockers and strict negative-edge truth are visible in unified dashboard"
+      "note": "experiment maturity, minimums, blockers and strict negative-edge truth are visible in unified dashboard Immutable underlying-bar quality is continuously audited and visible so invalid/restated history is explicit."
     },
     {
       "id": "artifact-evidence",
