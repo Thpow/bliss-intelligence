@@ -144,7 +144,7 @@
       "criticality": "important",
       "mode": "replicated",
       "state": "partial",
-      "note": "local-link health and last successful encrypted restore are explicit; automatic resync remains dependent on local-link availability, so continuity is passing in dashboard-truth sense but operationally offline until reconnect"
+      "note": "local-link health and last successful encrypted restore are explicit; ciphertext-only offsite replication tooling is implemented and dashboard-visible but remains deliberately blocked until a verified Windows/operator public key is available, so continuity is passing in dashboard-truth sense but operationally offline until key/reconnect activation"
     },
     {
       "id": "operator-promotion-approval",
