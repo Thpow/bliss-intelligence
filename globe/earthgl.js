@@ -56,6 +56,15 @@ function courseVectorCoordinates(rows,hours=3){
  }
  return new Float32Array(target)
 }
+
+function trackCoordinates(rows){
+ const target=[]
+ for(const row of rows||[]){
+  const points=(row.entity?.track?.points||[]).map(point=>[Number(point.lat),Number(point.lon),Date.parse(point.timestamp||'')]).filter(point=>Number.isFinite(point[0])&&Number.isFinite(point[1])).sort((a,b)=>a[2]-b[2]).map(point=>[point[0],point[1]])
+  appendCoordinatePolyline(target,points)
+ }
+ return new Float32Array(target)
+}
 function appendCoordinateSegment(target,first,second){
  const lonDelta=Math.abs(first[1]-second[1])
  if(lonDelta>30)return
@@ -354,6 +363,10 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  const courseVectorBuffer=gl.createBuffer()
  gl.bindBuffer(gl.ARRAY_BUFFER,courseVectorBuffer)
  gl.bufferData(gl.ARRAY_BUFFER,courseVectors,gl.STATIC_DRAW)
+ const trackVectorCoordinates=trackCoordinates(entities)
+ const trackVectorBuffer=gl.createBuffer()
+ gl.bindBuffer(gl.ARRAY_BUFFER,trackVectorBuffer)
+ gl.bufferData(gl.ARRAY_BUFFER,trackVectorCoordinates,gl.STATIC_DRAW)
  const highlightBuffer=gl.createBuffer()
  const focusLat=Number.isFinite(Number(focus?.lat))?Number(focus.lat)*Math.PI/180:null
  const focusLon=Number.isFinite(Number(focus?.lon))?Number(focus.lon)*Math.PI/180:null
@@ -480,6 +493,25 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   gl.uniform4f(gl.getUniformLocation(lineProgram,'uColor'),.95,.72,.32,.72)
   gl.drawArrays(gl.LINES,0,count)
  }
+
+ function drawTrackVectors(){
+  const count=trackVectorCoordinates.length/6
+  if(!count)return
+  gl.useProgram(lineProgram)
+  gl.bindBuffer(gl.ARRAY_BUFFER,trackVectorBuffer)
+  enableOnlyAttributes(gl,[lineProgram.aPoint,lineProgram.aOther])
+  gl.vertexAttribPointer(lineProgram.aPoint,3,gl.FLOAT,false,24,0)
+  gl.vertexAttribPointer(lineProgram.aOther,3,gl.FLOAT,false,24,12)
+  gl.uniform1f(lineProgram.locations.uRotCos,Math.cos(rotation))
+  gl.uniform1f(lineProgram.locations.uRotSin,Math.sin(rotation))
+  gl.uniform1f(lineProgram.locations.uTiltCos,Math.cos(tilt))
+  gl.uniform1f(lineProgram.locations.uTiltSin,Math.sin(tilt))
+  gl.uniform2f(lineProgram.locations.uCenter,cx,cy)
+  gl.uniform1f(lineProgram.locations.uRadius,viewRadius())
+  gl.uniform2f(lineProgram.locations.uResolution,w,h)
+  gl.uniform4f(gl.getUniformLocation(lineProgram,'uColor'),.35,.86,1,.52)
+  gl.drawArrays(gl.LINES,0,count)
+ }
  function drawEntities(){
   if(!entities.length)return
   gl.useProgram(pointProgram)
@@ -535,6 +567,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   drawLines('grid',[0.20,0.62,0.90,0.075])
   drawLines(drag?'coastLow':'coast',[0.54,0.92,1.0,0.52])
   drawCourseVectors()
+  drawTrackVectors()
   drawEntities()
  }
  function requestRender(){
@@ -623,6 +656,8 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   entityCount:entities.length,
   clusterCount:entities.filter(row=>row.entity?.members?.length).length,
   courseVectorCount:courseVectors.length/6,
+  trackVectorCount:trackVectorCoordinates.length/6,
+  trackEntityCount:entities.filter(row=>(row.entity?.track?.points||[]).length>1).length,
   entityAt(index){return entities[Number(index)]?.entity||null},
   openAt(index){const entity=entities[Number(index)]?.entity;if(entity)onOpen(entity);return Boolean(entity)},
   focus(lat,lon,zoomLevel=1.7){

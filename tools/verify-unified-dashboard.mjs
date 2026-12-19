@@ -49,6 +49,8 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  checks.geoProjectedEntities=evidence.geoEntities?.projectedEntities||0
  checks.geoEntityIndexRows=evidence.geoEntityIndex?.entityCount||0
  checks.geoEntityIndexEndpoint=evidence.geoEntityIndex?.endpoint||null
+ checks.geoTrackHistoryPoints=evidence.geoTrackHistory?.pointCount??null
+ checks.geoTrackHistoryEndpoint=evidence.geoTrackHistory?.endpoint||null
  checks.portfolioTrips=(payload?.portfolio?.recentTrips||[]).length
  checks.expectancyVerdicts=(payload?.portfolio?.expectancy?.verdicts||[]).length
  checks.researchFiles=(evidence.researchIndex?.files||[]).filter(file=>file.path&&!file.state).length
@@ -72,6 +74,7 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  if(!checks.marketQuotes)errors.push('market intelligence quote rows are missing')
  if(!checks.geoProjectedEntities)errors.push('geospatial entity projection rows are missing')
  if(checks.geoEntityIndexRows<1000||checks.geoEntityIndexEndpoint!=='/unification-geo-entity-index')errors.push('geospatial lightweight drilldown index metadata is missing or too small')
+ if(typeof checks.geoTrackHistoryPoints!=='number'||checks.geoTrackHistoryEndpoint!=='/unification-geo-track-history')errors.push('geo track history evidence is missing or malformed')
  if(!checks.portfolioTrips)errors.push('portfolio attribution round-trip rows are missing')
  if(!checks.expectancyVerdicts)errors.push('strategy expectancy verdict rows are missing')
  if(checks.researchFiles<300)errors.push(`research markdown replication is incomplete: ${checks.researchFiles}`)
@@ -100,6 +103,7 @@ checks.wwvNativeDetailEnrichment=readRepo('app.js','utf8').includes('detailEnric
 checks.wwvNativeMultiLayerToggles=readRepo('app.js','utf8').includes('wwvGeoKindSelection')&&readRepo('app.js','utf8').includes('wwvGeoPluginSelection')&&readRepo('app.js','utf8').includes('wwvGeoResolvePlugin')&&readRepo('app.js','utf8').includes('Toggle this entity layer independently')&&readRepo('app.js','utf8').includes('Toggle this source layer independently')
 checks.wwvNativeClusterExpansion=readRepo('app.js','utf8').includes('wwvClusterRenderRows')&&readRepo('app.js','utf8').includes('Cluster expansion')&&readRepo('globe/earthgl.js','utf8').includes('clusterCount')
 checks.wwvNativeCourseVectors=readRepo('globe/earthgl.js','utf8').includes('courseVectorCoordinates')&&readRepo('globe/earthgl.js','utf8').includes('courseVectorCount')&&readRepo('app.js','utf8').includes('3h course projections')
+checks.wwvNativeTrackAccumulation=readRepo('globe/earthgl.js','utf8').includes('trackCoordinates')&&readRepo('globe/earthgl.js','utf8').includes('trackVectorCount')&&readRepo('app.js','utf8').includes('wwvGeoEnsureTrackHistory')&&readRepo('server.mjs','utf8').includes('geoTrackHistoryEvidence')
 checks.wwvNativeTimelineReplay=readRepo('app.js','utf8').includes('wwvgeoplayback')&&readRepo('app.js','utf8').includes('snapshot replay')&&readRepo('app.js','utf8').includes('not true historical state')
 checks.wwvNativeIndexDrilldown=readRepo('app.js','utf8').includes('geoEntityIndex')&&readRepo('app.js','utf8').includes('wwvGeoDrilldownRows')&&readRepo('app.js','utf8').includes('unification-geo-entity-index')&&readRepo('server.mjs','utf8').includes('geoEntityIndexEvidence')
 checks.wwvNativeFactPrioritization=readRepo('app.js','utf8').includes('WWV_FACT_PRIORITY')&&readRepo('app.js','utf8').includes('wwvSortedFactEntries')
@@ -123,6 +127,7 @@ if(!checks.wwvNativeSeverityAlerts)errors.push('native WWV severity alert rows a
 if(!checks.wwvNativeTimeWindowParity)errors.push('native WWV trailing time-window parity is missing')
 if(!checks.wwvNativeTimelineReplay)errors.push('native WWV snapshot timeline replay is missing')
 if(!checks.wwvNativeCourseVectors)errors.push('native WWV vessel course-vector projection is missing')
+if(!checks.wwvNativeTrackAccumulation)errors.push('native WWV rolling track accumulation is missing')
 if(!checks.wwvNativeClusterExpansion)errors.push('native WWV cluster expansion is missing')
 if(!checks.wwvNativeMultiLayerToggles)errors.push('native WWV independent layer toggles are missing')
 if(!checks.wwvUpstreamSearch)errors.push('native upstream WWV entity search is missing')

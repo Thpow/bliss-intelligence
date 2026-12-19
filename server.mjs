@@ -1485,6 +1485,26 @@ function geoEntityIndexEvidence({includeRows=false}={}){
  }
 }
 
+function geoTrackHistoryEvidence({includeEntities=false}={}){
+ const data=dashboardEvidenceFile('geo-track-history.json')
+ if(includeEntities||!data||typeof data!=='object')return data
+ const entities=data.entities&&typeof data.entities==='object'?data.entities:{}
+ const entityRows=Object.values(entities)
+ return {
+  format:data.format,
+  generatedAtUtc:data.generatedAtUtc,
+  meaning:data.meaning,
+  retentionHours:data.retentionHours,
+  maxEntities:data.maxEntities,
+  maxPointsPerEntity:data.maxPointsPerEntity,
+  candidateEntitiesThisSnapshot:data.candidateEntitiesThisSnapshot,
+  entityCount:Object.keys(entities).length,
+  pointCount:entityRows.reduce((sum,row)=>sum+(row.points||[]).length,0),
+  multiPointTrackCount:entityRows.filter(row=>(row.points||[]).length>1).length,
+  endpoint:'/unification-geo-track-history',
+ }
+}
+
 function unifiedDashboardReport(){
  return {
   format:'bliss-unified-dashboard/v0',
@@ -1505,6 +1525,7 @@ function unifiedDashboardReport(){
    marketIntelligence:dashboardEvidenceFile('market-intelligence.json'),
    geoEntities:dashboardEvidenceFile('geo-entities.json'),
    geoEntityIndex:geoEntityIndexEvidence(),
+   geoTrackHistory:geoTrackHistoryEvidence(),
    positionRiskMonitors:dashboardEvidenceFile('position-risk-monitors.json'),
    executionStatus:readJsonIfExists('runtime/sas-desk-output/intelligence/cloud-status.json'),
    artifactMirror:unifiedArtifactMirrorEvidence(),
@@ -1801,6 +1822,7 @@ const server=createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/unification')return res.end(JSON.stringify(unificationReport()))
     if(req.method==='GET'&&path==='/unification-dashboard')return res.end(JSON.stringify(unifiedDashboardReport()))
     if(req.method==='GET'&&path==='/unification-geo-entity-index')return res.end(JSON.stringify(geoEntityIndexEvidence({includeRows:true})))
+    if(req.method==='GET'&&path==='/unification-geo-track-history')return res.end(JSON.stringify(geoTrackHistoryEvidence({includeEntities:true})))
     if(req.method==='GET'&&path==='/unification-promotion-approval')return res.end(JSON.stringify(migrationCutoverApprovalState()))
     if(req.method==='GET'&&path==='/unification-research')return res.end(JSON.stringify(unifiedResearchSearch(url.searchParams.get('q')||'')))
     if(req.method==='GET'&&path==='/unification-research-file')return res.end(JSON.stringify(researchPackFile(url.searchParams.get('kind')||'',url.searchParams.get('path')||'')))
