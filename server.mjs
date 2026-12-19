@@ -1631,6 +1631,7 @@ function unifiedDashboardReport(){
    weekendReopeningPackMarkdown:dashboardEvidenceFile('weekend-reopening-pack.md',{json:false}),
    offsiteBackup:dashboardEvidenceFile('offsite-backup-status.json'),
    catalystGate:dashboardEvidenceFile('catalyst-gate-status.json'),
+   tacticalTriggerAlerts:dashboardEvidenceFile('tactical-trigger-alerts.json'),
    cryptoContinuationGate:dashboardEvidenceFile('crypto-continuation-gate-state.json'),
    underlyingBarQuality:dashboardEvidenceFile('underlying-bar-quality.json'),
    holidaySeasonality:dashboardEvidenceFile('holiday-seasonality.json'),
