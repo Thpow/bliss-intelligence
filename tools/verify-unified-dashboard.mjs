@@ -149,6 +149,7 @@ checks.strataDirectPerformanceTruth=readRepo('app.js','utf8').includes('Authorit
 checks.brokerEvidenceTransportTruth=payload?.evidence?.brokerTruthEvidence?.state==='available'&&typeof payload?.evidence?.brokerTruthEvidence?.freshnessSeconds==='number'&&readRepo('app.js','utf8').includes('Broker evidence transport')
 checks.cryptoContinuationWatcherTruth=Boolean(payload?.evidence?.cryptoContinuationGate?.updatedAtUtc)&&readRepo('app.js','utf8').includes('crypto transition watcher')
 checks.tacticalAlertTruth=Array.isArray(payload?.evidence?.tacticalTriggerAlerts?.rows)&&readRepo('app.js','utf8').includes('Tactical evidence alerts')
+checks.armedQuotePriorityCoverage=['KRE','LEN','IBIT','XLE'].every(symbol=>readRepo('app.js','utf8').includes(`'${symbol}'`))
 checks.preopenEvidenceBrief=Boolean(payload?.evidence?.preopenEvidenceBrief?.generatedAtUtc)&&readRepo('app.js','utf8').includes('Pre-open evidence brief')
 checks.lprReleaseDecisionTruth=Boolean(payload?.evidence?.lprReleaseDecision?.generatedAtUtc)&&Boolean(payload?.evidence?.lprReleaseDecision?.releaseClass)&&readRepo('app.js','utf8').includes('CN LPR release decision evidence')
 checks.branchPortfolioTruth=readRepo('app.js','utf8').includes('portfolioTruth')&&readRepo('app.js','utf8').includes('no mechanical warnings')&&readRepo('app.js','utf8').includes('explicit exclusion')
