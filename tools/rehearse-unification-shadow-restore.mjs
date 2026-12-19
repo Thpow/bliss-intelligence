@@ -142,9 +142,14 @@ if(import.meta.url===`file://${process.argv[1]}`){
      report.checks.artifactExtract={status:extract.status,error:extract.error,stderr:extract.stderr.slice(0,500)}
      if(extract.status!==0)report.errors.push(`artifact extraction failed: ${extract.stderr.slice(0,200)||extract.error}`)
      else{
+      if(manifest.chainSqliteChunks){
+       const reconstruct=run('python3',[join(root,'tools','restore-chunked-sqlite.py'),baseDir,temp],{timeout:120000})
+       report.checks.chunkedSqliteReconstruction={status:reconstruct.status,stdout:reconstruct.stdout.trim().slice(0,500),stderr:reconstruct.stderr.slice(0,500),error:reconstruct.error}
+       if(reconstruct.status!==0)report.errors.push(`chunked chain SQLite reconstruction failed: ${reconstruct.stderr.slice(0,200)||reconstruct.error}`)
+      }
       const chainPath=join(temp,'runtime','trading-desk','intelligence','chain-timeseries.sqlite3')
       const trackPath=join(temp,'runtime','unification','dashboard','geo-track-history.json')
-      if(!existsSync(chainPath))report.errors.push('artifact archive is missing runtime chain-timeseries.sqlite3')
+      if(!existsSync(chainPath))report.errors.push('artifact archive/chunk reconstruction is missing runtime chain-timeseries.sqlite3')
       else{
        const probe=run('python3',['-c','import sqlite3,sys,json;db=sqlite3.connect(sys.argv[1]);print(json.dumps(db.execute("select interval,count(*),count(distinct symbol) from underlying_bars group by interval order by interval").fetchall()))',chainPath],{timeout:30000})
        report.checks.chainTimeseriesCounts={status:probe.status,rows:probe.stdout.trim(),stderr:probe.stderr.slice(0,300)}

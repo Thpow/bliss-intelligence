@@ -1403,12 +1403,19 @@ function latestBackupEvidence(dir='/home/ubuntu/backups'){
   if(!snapshot)return {state:'missing'}
   const manifestPath=resolve(dir,snapshot,`manifest-${snapshot}.json`)
   const manifest=readJsonIfExists(manifestPath)
-  let backupRootBytes=0,backupRootFiles=0,snapshotCount=0
+  let backupRootBytes=0,backupRootLogicalBytes=0,backupRootFiles=0,snapshotCount=0
+  const seenBackupInodes=new Set()
   for(const snap of snapshots){
    try{
     const files=readdirSync(resolve(dir,snap)).filter(name=>statSync(resolve(dir,snap,name)).isFile())
     if(files.length){snapshotCount+=1}
-    for(const name of files){backupRootBytes+=statSync(resolve(dir,snap,name)).size;backupRootFiles+=1}
+    for(const name of files){
+     const stat=statSync(resolve(dir,snap,name))
+     backupRootLogicalBytes+=stat.size
+     backupRootFiles+=1
+     const inodeKey=`${stat.dev}:${stat.ino}`
+     if(!seenBackupInodes.has(inodeKey)){seenBackupInodes.add(inodeKey);backupRootBytes+=stat.size}
+    }
    }catch{}
   }
   let filesystem={}
@@ -1422,8 +1429,9 @@ function latestBackupEvidence(dir='/home/ubuntu/backups'){
   return {
    state:'present',snapshot,createdAtUtc:manifest.createdAtUtc||null,database:manifest.database||null,
    databaseCounts:manifest.databaseCounts||{},
+   chainSqliteChunks:manifest.chainSqliteChunks||null,
    files:(manifest.files||[]).map(file=>({name:file.name,bytes:file.bytes,sha256:file.sha256})),
-   backupRoot:{path:dir,snapshotCount,fileCount:backupRootFiles,bytes:backupRootBytes,meanSnapshotBytes:snapshotCount?backupRootBytes/snapshotCount:null,...filesystem,retentionPolicy:'no automatic deletion; capacity measurement is observability only'}
+   backupRoot:{path:dir,snapshotCount,fileCount:backupRootFiles,bytes:backupRootBytes,logicalBytes:backupRootLogicalBytes,deduplicatedInodeCount:seenBackupInodes.size,meanSnapshotBytes:snapshotCount?backupRootBytes/snapshotCount:null,...filesystem,retentionPolicy:'no automatic deletion; capacity measurement is observability only'}
   }
  }catch(error){return {state:'unavailable',error:error.message}}
 }
