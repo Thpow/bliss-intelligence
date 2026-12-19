@@ -403,9 +403,10 @@ export function runEdgeLab({strategies,datasets,datasetHashes={},corpusDir='runt
   const outOfSampleWindow=segmentWindow(outOfSampleRows)
   const evidenceGate=evidenceGateResult(adapter,outOfSampleRows,oosMetrics)
   const evidenceSatisfied=evidenceGate.status==='satisfied'
+  const sampleSufficient=oosMetrics.trades>=(evidenceGate.minOutOfSampleTrades||0)&&Number(evidenceGate.outOfSampleDays)>=(evidenceGate.minOutOfSampleDays||0)
   const performancePositive=oosMetrics.trades>0&&oosMetrics.netPnl>0&&beatsIncumbent&&stressMetrics.every(stress=>!stress.ruined)
   const accepted=evidenceSatisfied&&performancePositive
-  const verdict=accepted?'research-accepted':(performancePositive||oosMetrics.trades===0?'insufficient-evidence':'rejected')
+  const verdict=accepted?'research-accepted':(sampleSufficient?'rejected':'insufficient-evidence')
   const result={
    adapterId:adapter.id,
    genome:adapter.genome||{},

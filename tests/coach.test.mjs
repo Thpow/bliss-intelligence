@@ -82,8 +82,8 @@ test('coach proposal runs through edge lab and writes a cited verdict note',()=>
   assert.match(note,new RegExp(result.proposal.id))
   assert.match(note,/OOS trades/)
   const generatedLine=note.split('\n').find(line=>line.startsWith('- '))
-  assert.ok(generatedLine.includes('rejected'))
-  assert.ok(generatedLine.indexOf('rejected')<60)
+  assert.ok(generatedLine.includes('insufficient-evidence'))
+  assert.ok(generatedLine.indexOf('insufficient-evidence')<60)
   assert.match(note,/\[entry:[0-9a-f]{64}\]/)
   const sealedBody=readEntries(join(dir,'corpus')).at(-1).body
   assert.match(sealedBody,/SPY put spread/)
