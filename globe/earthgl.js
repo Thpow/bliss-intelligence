@@ -39,10 +39,12 @@ export function entityAttributeData(rows){
   data[base]=position[0]
   data[base+1]=position[1]
   data[base+2]=position[2]
-  data[base+3]=r
-  data[base+4]=g
-  data[base+5]=b
-  data[base+6]=row.entity?.severity>=.8?1.45:1
+  const densityCount=Math.max(1,Number(row.densityCount)||1)
+  const densityScale=row.densityOnly?Math.min(.78,.34+Math.log2(densityCount)*.055):1
+  data[base+3]=r*densityScale
+  data[base+4]=g*densityScale
+  data[base+5]=b*densityScale
+  data[base+6]=row.densityOnly?Math.min(1.15,.42+Math.log2(densityCount+1)*.11):row.entity?.severity>=.8?1.45:1
  })
  return data
 }

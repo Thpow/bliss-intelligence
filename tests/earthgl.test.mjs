@@ -20,6 +20,12 @@ test('webgl globe packs entity attributes deterministically',()=>{
  assert.deepEqual([...data.slice(3,6)].map(v=>Math.round(v*100)/100),[0.34,0.79,1])
  assert.ok(Math.abs(data[6]-1.45)<1e-6)
  assert.deepEqual(hexColor('#fff'),[1,1,1])
+ const density=entityAttributeData([{lon:0,lat:0,color:'#56c9ff',entity:{severity:.9},densityOnly:true,densityCount:4}])
+ assert.ok(density[3]<data[3])
+ assert.ok(density[6]>.48)
+ const dense=entityAttributeData([{lon:0,lat:0,color:'#56c9ff',entity:{severity:.9},densityOnly:true,densityCount:64}])
+ assert.ok(dense[3]>density[3])
+ assert.ok(dense[6]>density[6])
 })
 
 test('webgl globe prepacks coastlines as rotation-independent segment vertices',()=>{

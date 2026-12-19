@@ -1564,7 +1564,7 @@ function wwvEntityDetail(entity){
   kind:entity.kind,
   facts:{...(entity.course!=null?{course:entity.course}:{}),...(entity.speed!=null?{speed:entity.speed}:{}),...(entity.facts||{})},
   track:entity.track||null,
-  projection:'Native bounded WWV projection row'
+  projection:entity.projection||'Native bounded WWV projection row'
  }
 }
 function wwvUpstreamEntityDetail(row){
@@ -1732,7 +1732,7 @@ function wwvGeoIndexEntities(){
   evidence.indexGeneratedAtUtc=cached.generatedAtUtc
   return evidence.entities
  }
- if(wwvGeoFiltersActive()&&!window.__wwvGeoEntityIndexPromise){
+ if(!window.__wwvGeoEntityIndexPromise){
   window.__wwvGeoEntityIndexPromise=api('unification-geo-entity-index').then(result=>{
    window.__wwvGeoEntityIndexCache=result
    const current=unifiedDashboardData?.evidence?.geoEntityIndex
@@ -1769,6 +1769,50 @@ function wwvGeoEntityById(entityId){
  if(curated)return curated
  return wwvGeoIndexEntities().find(row=>row.entityId===entityId)
 }
+function wwvGeoDensityRows(detailRows){
+ if(wwvGeoFiltersActive())return []
+ const indexRows=wwvGeoIndexEntities()
+ if(!indexRows.length)return []
+ const detailIds=new Set((detailRows||[]).map(row=>row.entity?.entityId).filter(Boolean))
+ const candidates=indexRows.filter(entity=>{
+  const lat=Number(entity.latitude),lon=Number(entity.longitude)
+  return entity.entityId&&!detailIds.has(entity.entityId)&&Number.isFinite(lat)&&Number.isFinite(lon)&&wwvGeoEntityMatches(entity)
+ })
+ if(!candidates.length)return []
+ let cellDeg=2
+ let groups=new Map()
+ for(const candidateDeg of [2,3,4,6,9]){
+  cellDeg=candidateDeg
+  groups=new Map()
+  for(const entity of candidates){
+   const lat=Number(entity.latitude),lon=Number(entity.longitude)
+   const key=`${Math.floor((lat+90)/cellDeg)}:${Math.floor((lon+180)/cellDeg)}`
+   if(!groups.has(key))groups.set(key,[])
+   groups.get(key).push(entity)
+  }
+  if(groups.size<=840)break
+ }
+ return Array.from(groups.entries()).map(([key,members],index)=>{
+  const lat=members.reduce((sum,entity)=>sum+Number(entity.latitude),0)/members.length
+  const lon=members.reduce((sum,entity)=>sum+Number(entity.longitude),0)/members.length
+  const kindCounts={}
+  for(const entity of members)kindCounts[entity.kind||'unknown']=(kindCounts[entity.kind||'unknown']||0)+1
+  const dominantKind=Object.entries(kindCounts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0]?.[0]||'entity'
+  const entity=wwvEntityDetail({
+   entityId:`density-cell:${key}`,
+   label:`${members.length} lightweight entities in one bounded density cell`,
+   kind:dominantKind,
+   pluginId:'multiple-sources',
+   latitude:lat,
+   longitude:lon,
+   timestamp:members.map(row=>row.timestamp).filter(Boolean).sort().at(-1),
+   facts:{densityCellEntities:members.length,cellDegrees:cellDeg,dominantKind,representation:'aggregate lightweight-index density cell'},
+   projection:'Aggregated bounded lightweight service-index density cell; every non-curated candidate is represented once, but individual positions/facts require filter/search drilldown'
+  })
+  return {entity,index:-1-index,lat:lat*Math.PI/180,lon:lon*Math.PI/180,color:wwvEntityColor({kind:dominantKind,pluginId:'multiple-sources'}),densityOnly:true,densityCount:members.length}
+ })
+}
+
 function wwvGeoRenderRows(geoEntities={}){
  const projected=geoEntities.entities||[]
  const detailById=new Map(projected.map(entity=>[entity.entityId,entity]))
@@ -1907,7 +1951,7 @@ function paintWwvMiniEarth(canvas){
  const geo=unifiedDashboardData?.evidence?.geoEntities||{}
  const baseRows=wwvGeoRenderRows(geo)
  const clusteredBaseRows=wwvClusterRenderRows(baseRows)
- const rows=clusteredBaseRows.concat(wwvGeoUpstreamRenderRows(baseRows))
+ const rows=wwvGeoDensityRows(baseRows).concat(clusteredBaseRows,wwvGeoUpstreamRenderRows(baseRows))
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const probe=document.createElement('canvas').getContext('webgl')
  if(probe&&paintEarthGl(canvas,{entities:rows,borders,reduced,onOpen:openWwvEntity,focus:wwvGeoCameraFocus()}))return
@@ -2089,7 +2133,7 @@ function unifiedDashboardView(){
  ${markdownPanel('Sizing summary',evidence.sizingSummary)}
  ${markdownPanel('Monday execution priority',evidence.mondayExecutionPriority)}${migrationApprovalPanel(data.migrationApproval)}${markdownPanel('Live-cutover decision packet',data.decisionPacket)}
  <section class="proofvault wwvgeoembed"><div class="proofhead"><div><small>EMBEDDED WWV GEOSPATIAL INTELLIGENCE</small><b>live globe, layers, entities and intelligence panels</b><span>read-only embedded migration surface · websocket live · order/config mutations blocked by proxy</span></div><div class="proofstats"><span>embedded-then-native path</span><span class="mint">live</span></div></div><small>Full WWV cockpit activates near this section and is preserved across dashboard refreshes, so globe state and layer choices are not reset by evidence updates.</small><iframe id="wwvgeoiframe" data-src="/wwv/" title="Embedded WWV geospatial intelligence" loading="lazy"></iframe></section>
- <section class="proofvault wwvnativelayer"><div class="proofhead"><div><small>NATIVE WWV GEOSPATIAL PROJECTION</small><b>${geoEntities.projectedEntities??0} bounded entities on Bliss-native globe</b><span>first native parity layer · full interactive WWV replacement remains pending · truncation ${geoEntities.truncated?'explicit':'no'}</span></div><div class="proofstats"><span>${geoEntities.totalEntities??0} total upstream entities</span><span>${geoEntities.detailEnrichment?.enriched??0} detail-enriched rows</span><span>${geoEntityIndex.returnedEntities??0} lightweight index rows</span><span>${geoTrackHistory.pointCount??0} native track points</span><span class="mint">native render</span></div></div><canvas id="wwvminiearth" aria-label="Native bounded WWV geospatial globe"></canvas><small>Click an entity for replicated facts; kind/source chips are independent layer toggles; filters/search drill into up to 600 ranked rows from the lightweight service index; replay uses observed rolling track positions where accumulated and otherwise reconstructs appearance times from the current snapshot (mixed, explicitly not full historical state); amber vessel vectors are 3h course projections; cyan track lines are bounded rolling positions accumulated natively since replication deployment, not upstream historical replay; terrain shading is a live UTC solar day/night terminator approximation; top-ranked rows carry bounded detail even if live enrichment is unavailable. Drag to rotate, wheel to zoom, double-click to reset; follow keeps the camera centered on a selected moving replicated entity as bounded track evidence refreshes. This consumes the same bounded observation-only geo evidence as the panel below; it does not replace the embedded full WWV cockpit yet.</small><div class="factorchips">${wwvRegionControls}</div><div class="factorchips">${wwvKindControls}</div><div class="factorchips">${wwvPluginControl}</div><div class="factorchips">${wwvPlaybackControl}</div><div class="factorchips">${wwvCameraControl}</div><div class="factorchips">${wwvAlertRows||'<small>No high-severity entities in the current region/filter selection.</small>'}</div><div class="factorchips">${wwvMovingTrackRows||'<small>No multi-point moving native tracks yet; rolling observation is accumulating truthfully.</small>'}</div><div class="factorchips">${wwvUpstreamRows||'<small>Press Enter in the label filter to search all live upstream WWV entities through the read-only proxy.</small>'}</div></section>
+ <section class="proofvault wwvnativelayer"><div class="proofhead"><div><small>NATIVE WWV GEOSPATIAL PROJECTION</small><b>${geoEntities.projectedEntities??0} curated + bounded density rows on Bliss-native globe</b><span>first native parity layer · full interactive WWV replacement remains pending · truncation ${geoEntities.truncated?'explicit':'no'}</span></div><div class="proofstats"><span>${geoEntities.totalEntities??0} total upstream entities</span><span>${geoEntities.detailEnrichment?.enriched??0} detail-enriched rows</span><span>${geoEntityIndex.returnedEntities??0} lightweight index rows</span><span>${geoTrackHistory.pointCount??0} native track points</span><span class="mint">native render</span></div></div><canvas id="wwvminiearth" aria-label="Native bounded WWV geospatial globe"></canvas><small>Click an entity for replicated facts; kind/source chips are independent layer toggles; filters/search drill into up to 600 ranked rows from the lightweight service index and the default globe aggregates every non-curated lightweight service-index row into bounded dim density cells; replay uses observed rolling track positions where accumulated and otherwise reconstructs appearance times from the current snapshot (mixed, explicitly not full historical state); amber vessel vectors are 3h course projections; cyan track lines are bounded rolling positions accumulated natively since replication deployment, not upstream historical replay; terrain shading is a live UTC solar day/night terminator approximation; top-ranked rows carry bounded detail even if live enrichment is unavailable. Drag to rotate, wheel to zoom, double-click to reset; follow keeps the camera centered on a selected moving replicated entity as bounded track evidence refreshes. This consumes the same bounded observation-only geo evidence as the panel below; it does not replace the embedded full WWV cockpit yet.</small><div class="factorchips">${wwvRegionControls}</div><div class="factorchips">${wwvKindControls}</div><div class="factorchips">${wwvPluginControl}</div><div class="factorchips">${wwvPlaybackControl}</div><div class="factorchips">${wwvCameraControl}</div><div class="factorchips">${wwvAlertRows||'<small>No high-severity entities in the current region/filter selection.</small>'}</div><div class="factorchips">${wwvMovingTrackRows||'<small>No multi-point moving native tracks yet; rolling observation is accumulating truthfully.</small>'}</div><div class="factorchips">${wwvUpstreamRows||'<small>Press Enter in the label filter to search all live upstream WWV entities through the read-only proxy.</small>'}</div></section>
  <div class="evidencegrid"><section><h3>Live market tape</h3><small>${esc(marketIntel.generatedAt?`generated ${time(marketIntel.generatedAt)}`:'market intelligence unavailable')} · ${marketIntel.quotes?.length||0} quotes</small><div class="scroll">${quotes||'<small>No market quotes replicated.</small>'}</div></section><section><h3>Macro catalyst calendar</h3><small>TradingView public calendar replicated through WWV · snapshot values resnapshot after releases · ${macroCalendar.returnedRows??0}/${macroCalendar.totalSourceRows??0} rows · truncation ${macroCalendar.truncated?'explicit':'no'}</small><div class="scroll">${lprOfficialRows}${macroRows||'<small>No macro calendar rows replicated.</small>'}</div></section><section><h3>Broad crypto positioning gate</h3><small>f1ow cross-exchange perpetual evidence · continuous crypto gate · never order authority</small><div class="scroll">${cryptoBroadRows||'<small>No broad crypto positioning rows replicated.</small>'}</div></section><section><h3>High-impact intelligence</h3><div class="scroll">${newsRows||'<small>No news intelligence replicated.</small>'}</div></section><section><h3>Geospatial event layer</h3><small>${geoEntities.totalEntities??0} total entities · bounded projection ${geoEntities.projectedEntities??0} · truncation ${geoEntities.truncated?'explicit':'no'}</small><div class="factorchips">${geoCounts}</div><div class="scroll">${worldRows||geoPluginCounts||'<small>No geospatial entities replicated.</small>'}</div></section></div>
  ${researchBrowser(evidence.researchIndex)}<div class="evidencegrid"><section><h3>No-compromise feature inventory</h3><div class="scroll">${featureRows||'<small>Inventory missing.</small>'}</div></section><section><h3>Migration acceptance gates</h3><div class="scroll">${gateRows||'<small>Acceptance gates missing.</small>'}</div></section><section><h3>Geospatial/intelligence continuity</h3>${continuityTruth}<p>Bliss native <a href="#earth">Earth</a> and <a href="#atlas">Atlas</a> remain live, and this dashboard now consumes WWV market/geospatial service evidence directly. Full interactive WWV globe parity remains <b>embedded-then-native / pending</b>; WWV cannot be retired until that gate passes.</p><p><b>Control-plane intent rehearsal</b> ${unification.executionIntentRehearsal?.passed===true?`passing · ${unification.executionIntentRehearsal.checks?.verifiedNotExecuted??0} signed valid fixture intents · ${unification.executionIntentRehearsal.checks?.rejected??0} hostile/expired/duplicate rows rejected · ${unification.executionIntentRehearsal.checks?.executedRows??0} executed`:'not promoted'} Ownership fencing, idempotent restart semantics, torn-artifact quarantine, uncertain-mutation no-blind-liquidation, kill-switch representation, and crash/restart control of a scratch worker are rehearsal evidence only.</p><p><a href="#evidence">Open artifact evidence</a> · <a href="#markets">Open market lab</a> · <a href="#pnl">Open P&amp;L</a> · <a href="#memory">Open memory vault</a></p></section></div>
  </article>`
