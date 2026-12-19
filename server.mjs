@@ -991,6 +991,7 @@ function nebulaData(){
   report.edgeVerdict=latestEdgeLabVerdict('kalshi-maker')
   report.edgeBandVerdict=latestEdgeLabVerdict('kalshi-maker-band')
   report.edgeTakerVerdict=latestEdgeLabVerdict('kalshi-taker-band')
+  report.edgeBlindVerdict=latestEdgeLabVerdict('kalshi-taker-blind')
   return report
  }finally{db.close()}
 }
