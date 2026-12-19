@@ -3537,7 +3537,8 @@ function render(){
   if($('#wwvgeosearch'))$('#wwvgeosearch').oninput=e=>{
    wwvGeoQuery=e.target.value.trim()
    try{localStorage.setItem('wwv-geo-query',wwvGeoQuery)}catch{}
-   if($('#wwvminiearth'))paintWwvMiniEarth($('#wwvminiearth'))
+   clearTimeout(window.__wwvGeoSearchTimer)
+   window.__wwvGeoSearchTimer=setTimeout(render,220)
   }
   draw()
 }
