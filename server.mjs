@@ -933,17 +933,22 @@ function liveEvidenceOpenBook(evidence){
  })
 }
 
+function canonicalMergedOrderRows(ledgerRows,liveEvidence){
+ const evidenceRows=(liveEvidence?.orders||[]).filter(order=>order?.id)
+ if(!evidenceRows.length)return ledgerRows
+ const evidenceIds=new Set(evidenceRows.map(row=>row.id))
+ // Broker evidence rows are canonical for overlapping ids because the publisher
+ // preserves desk/theory context while overlaying exact direct broker fill
+ // reconciliation. Ledger-only rows remain as local history when absent upstream.
+ return [...ledgerRows.filter(row=>!evidenceIds.has(row.id)),...evidenceRows]
+}
+
 function strataData(){
  const db=openLedger('runtime/ledger.sqlite')
  try{
   const rows=db.prepare("select raw_json from orders where center_id='PC3' order by placed_at").all().map(row=>JSON.parse(row.raw_json))
   const liveEvidence=readSasLiveDeskEvidence()
-  const evidenceRows=(liveEvidence?.orders||[]).filter(order=>order?.id)
-  const evidenceIds=new Set(evidenceRows.map(row=>row.id))
-  // Broker evidence rows are canonical for overlapping ids because the publisher
-  // preserves desk/theory context while overlaying exact direct broker fill
-  // reconciliation. Ledger-only rows remain as local history when absent upstream.
-  const rowsMerged=evidenceRows.length?[...rows.filter(row=>!evidenceIds.has(row.id)),...evidenceRows]:rows
+  const rowsMerged=canonicalMergedOrderRows(rows,liveEvidence)
   const attribution=attributeRoundTrips(rowsMerged)
   const report=strataReport({attribution,expectancy:expectancyVerdicts(attribution.trips)})
   const evidenceOpenBook=liveEvidenceOpenBook(liveEvidence)
@@ -959,7 +964,7 @@ function strataData(){
    coverage:directReconciliation.coverage||{},
    residualOpenLots:directReconciliation.residualOpenLots??null,
    authority:'authoritative direct broker FIFO order-cashflow reconciliation',
-   reconstructionContrast:'Strata orbital trade cards are memory/attribution evidence, not authoritative broker P&L; repeated-contract matching can diverge from direct FIFO reconciliation',
+   reconstructionContrast:'Strata orbital trade cards are FIFO memory/attribution evidence, not authoritative broker P&L; fees/proportional allocation and theory filtering can diverge slightly from direct order-cashflow reconciliation',
    meaning:directReconciliation.meaning||'direct broker evidence only; never order authority'
   }
   report.ledgerSync={lastRun:sasLedgerSync.lastRun,error:sasLedgerSync.error,path:sasLedgerSync.path,result:sasLedgerSync.result?{orderRows:sasLedgerSync.result.orderRows,orders:sasLedgerSync.result.orders,fills:sasLedgerSync.result.fills}:null}
@@ -1449,7 +1454,8 @@ function unifiedPortfolioEvidence(){
  const db=openLedger('runtime/ledger.sqlite')
  try{
   const rows=db.prepare("select raw_json from orders where center_id='PC3' order by placed_at").all()
-  const orders=rows.map(row=>JSON.parse(row.raw_json))
+  const ledgerOrders=rows.map(row=>JSON.parse(row.raw_json))
+  const orders=canonicalMergedOrderRows(ledgerOrders,readSasLiveDeskEvidence())
   const attributed=attributeRoundTrips(orders,{theoryAudit:true})
   return {
    pnl:centerPnl(db),

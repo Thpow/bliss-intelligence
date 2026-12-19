@@ -146,6 +146,7 @@ checks.triggerEvaluatedTruthSupport=readRepo('app.js','utf8').includes('trigger-
 checks.openVerticalLiquidityTruth=Boolean(payload?.evidence?.openVerticalLiquidity?.generatedAtUtc)&&readRepo('app.js','utf8').includes('exact-leg liquidity')&&readRepo('server.mjs','utf8').includes('openVerticalLiquidity')
 checks.directPerformanceTruth=Boolean(payload?.evidence?.performanceReconcile?.asOf)&&(payload?.evidence?.performanceReconcile?.roundTripCount||0)>0&&readRepo('app.js','utf8').includes('Direct broker performance truth')
 checks.strataDirectPerformanceTruth=readRepo('app.js','utf8').includes('Authoritative broker performance')&&readRepo('server.mjs','utf8').includes('directBrokerPerformance')&&readRepo('server.mjs','utf8').includes('Broker evidence rows are canonical')
+checks.canonicalFifoAttributionTruth=readRepo('ledger/attribution.mjs','utf8').includes('FIFO allocation per exact contract/mode')&&readRepo('server.mjs','utf8').includes('canonicalMergedOrderRows(ledgerOrders,readSasLiveDeskEvidence())')&&(payload?.portfolio?.attributionSummary?.brokerVerifiedCount||0)>0
 checks.brokerEvidenceTransportTruth=payload?.evidence?.brokerTruthEvidence?.state==='available'&&typeof payload?.evidence?.brokerTruthEvidence?.freshnessSeconds==='number'&&readRepo('app.js','utf8').includes('Broker evidence transport')
 checks.cryptoContinuationWatcherTruth=Boolean(payload?.evidence?.cryptoContinuationGate?.updatedAtUtc)&&readRepo('app.js','utf8').includes('crypto transition watcher')
 checks.tacticalAlertTruth=Array.isArray(payload?.evidence?.tacticalTriggerAlerts?.rows)&&readRepo('app.js','utf8').includes('Tactical evidence alerts')
@@ -219,6 +220,7 @@ if(!checks.branchEntryPrepTruth)errors.push('branch entry preparation truth rend
 if(!checks.executionQualityTruth)errors.push('direct execution-quality truth rendering is missing')
 if(!checks.entryAttributionTruth)errors.push('entry execution-attribution truth rendering is missing')
 if(!checks.strataDirectPerformanceTruth)errors.push('strata direct broker performance authority truth is missing')
+if(!checks.canonicalFifoAttributionTruth)errors.push('canonical FIFO broker-evidence attribution is missing')
 if(!checks.brokerEvidenceTransportTruth)errors.push('broker evidence transport freshness/provenance truth is missing')
 if(!checks.cryptoContinuationWatcherTruth)errors.push('crypto continuation watcher evidence truth is missing')
 if(!checks.tacticalAlertTruth)errors.push('tactical evidence alert replication/surface truth is missing')

@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-19T12:57:31.361Z",
+  "generatedAt": "2026-12-19T18:37:34.874Z",
   "attribution": {
-    "generatedAt": "2026-12-19T12:57:31.366Z",
+    "generatedAt": "2026-12-19T18:37:34.877Z",
     "trips": [
       {
-        "id": "6b0d7c47-66cd-4375-a8ac-6c0f91f69cdc->6b0d93df-2400-444f-81c5-f26cf4c74e6c",
+        "id": "6b0d7c47-66cd-4375-a8ac-6c0f91f69cdc->6b0d93df-2400-444f-81c5-f26cf4c74e6c#1",
         "centerId": "PC3",
         "mode": "live",
         "theoryId": "LEGACY-C85829EDC8E1",
@@ -14,6 +14,7 @@
         "closedAt": "2026-11-30T15:18:54.164Z",
         "entryOrderId": "6b0d7c47-66cd-4375-a8ac-6c0f91f69cdc",
         "exitOrderId": "6b0d93df-2400-444f-81c5-f26cf4c74e6c",
+        "allocatedQuantity": 1,
         "entryDebitUsd": 26,
         "exitProceedsUsd": 20,
         "markValueUsd": 20.5,
@@ -38,7 +39,7 @@
         "thesis": "TLT shows bullish pressure from ai-semiconductors, fed-rates, geopolitical-conflict, oil-supply across 4 source(s); market movement conflicts; treat as contrarian or wait for confirmation"
       },
       {
-        "id": "6b0d9897-db92-4686-9fdb-7d242cb60ee5->6b0dc18c-bbd3-4e49-8c44-8a268037f8f2",
+        "id": "6b0d9897-db92-4686-9fdb-7d242cb60ee5->6b0dc18c-bbd3-4e49-8c44-8a268037f8f2#1",
         "centerId": "PC3",
         "mode": "live",
         "theoryId": "T-2026-004",
@@ -48,6 +49,7 @@
         "closedAt": "2026-11-30T18:33:48.250Z",
         "entryOrderId": "6b0d9897-db92-4686-9fdb-7d242cb60ee5",
         "exitOrderId": "6b0dc18c-bbd3-4e49-8c44-8a268037f8f2",
+        "allocatedQuantity": 1,
         "entryDebitUsd": 124,
         "exitProceedsUsd": 98,
         "markValueUsd": 103.5,
@@ -72,109 +74,7 @@
         "thesis": "T-2026-004 energy escalation expressed through liquid energy equities because direct USO single-leg premium fails the $200 clamp: Hormuz/Saudi energy disruption repricing while XLE remains liquid and defined-risk."
       },
       {
-        "id": "6b0d9b09-2547-416b-9d54-5ebf1f7c0124->6b0f0908-5db6-415e-be36-8441b41474df",
-        "centerId": "PC3",
-        "mode": "live",
-        "theoryId": "T-2026-003",
-        "underlying": "TLT",
-        "strategy": "long_put",
-        "openedAt": "2026-11-30T15:49:29.852Z",
-        "closedAt": "2026-12-01T17:51:04.525Z",
-        "entryOrderId": "6b0d9b09-2547-416b-9d54-5ebf1f7c0124",
-        "exitOrderId": "6b0f0908-5db6-415e-be36-8441b41474df",
-        "entryDebitUsd": 40,
-        "exitProceedsUsd": 62,
-        "markValueUsd": 62.5,
-        "feesUsd": 0.06,
-        "netPnlUsd": 21.94,
-        "initialRiskUsd": 40.04,
-        "r": 0.55,
-        "outcome": "win",
-        "exitReason": "agent_tlt_protect_large_winner_at_resistance_repriced",
-        "evidence": "unconfirmed-close-intent reconstructed for audit",
-        "brokerVerified": false,
-        "brokerEvidence": {
-          "entry": null,
-          "exit": null
-        },
-        "attribution": {
-          "thesisUsd": 6.75,
-          "timingUsd": 7.87,
-          "exitUsd": 7.88,
-          "haircutUsd": -0.56
-        },
-        "thesis": "T-2026-003 debasement/term-premium regime: product TLT market structure bearish while conflict-driven energy supply disruption raises inflation persistence; long put inside 21-45 DTE clamp."
-      },
-      {
-        "id": "6b0d9c92-71cb-410c-bffe-603e89e2c867->6b0f0955-41aa-44c1-8fac-85d9f8767c12",
-        "centerId": "PC3",
-        "mode": "live",
-        "theoryId": "T-2026-001",
-        "underlying": "HYG",
-        "strategy": "long_put",
-        "openedAt": "2026-11-30T15:56:02.995Z",
-        "closedAt": "2026-12-01T17:52:21.977Z",
-        "entryOrderId": "6b0d9c92-71cb-410c-bffe-603e89e2c867",
-        "exitOrderId": "6b0f0955-41aa-44c1-8fac-85d9f8767c12",
-        "entryDebitUsd": 46,
-        "exitProceedsUsd": 40,
-        "markValueUsd": 43,
-        "feesUsd": 0.06,
-        "netPnlUsd": -6.06,
-        "initialRiskUsd": 46.04,
-        "r": -0.13,
-        "outcome": "loss",
-        "exitReason": "agent_hyg_tail_hedge_no_confirmation_cleanup",
-        "evidence": "unconfirmed-close-intent reconstructed for audit",
-        "brokerVerified": false,
-        "brokerEvidence": {
-          "entry": null,
-          "exit": null
-        },
-        "attribution": {
-          "thesisUsd": -1.65,
-          "timingUsd": -0.3,
-          "exitUsd": -1.05,
-          "haircutUsd": -3.06
-        },
-        "thesis": "T-2026-001 high-yield credit complacency: physical Hormuz disruption and energy/insurance cost shock can restart input-price pressure while product HYG structure is already bearish; long cheap put as tail hedge inside clamps."
-      },
-      {
-        "id": "6b0db023-ad68-4150-9cc1-0757350f3ea4->6b0eea1b-bc8c-4fdf-9826-6b80ce07e25d",
-        "centerId": "PC3",
-        "mode": "live",
-        "theoryId": "T-2026-004",
-        "underlying": "USO",
-        "strategy": "long_call_spread",
-        "openedAt": "2026-11-30T17:19:31.728Z",
-        "closedAt": "2026-12-01T15:39:08.020Z",
-        "entryOrderId": "6b0db023-ad68-4150-9cc1-0757350f3ea4",
-        "exitOrderId": "6b0eea1b-bc8c-4fdf-9826-6b80ce07e25d",
-        "entryDebitUsd": 102,
-        "exitProceedsUsd": 113,
-        "markValueUsd": 139.5,
-        "feesUsd": 0.12,
-        "netPnlUsd": 10.88,
-        "initialRiskUsd": 102.08,
-        "r": 0.11,
-        "outcome": "win",
-        "exitReason": "agent_uso_strength_harvest_flow_recovery",
-        "evidence": "unconfirmed-close-intent reconstructed for audit",
-        "brokerVerified": false,
-        "brokerEvidence": {
-          "entry": null,
-          "exit": null
-        },
-        "attribution": {
-          "thesisUsd": 20.63,
-          "timingUsd": 9.37,
-          "exitUsd": 7.5,
-          "haircutUsd": -26.62
-        },
-        "thesis": "T-2026-004 Hormuz physical-flow impairment remains unresolved; use defined-risk direct crude upside instead of a naked far-OTM call."
-      },
-      {
-        "id": "6b0dc1a9-9793-4bd1-92ff-7f84fef0fc19->6b0ee4d7-e151-4a25-a945-7c7ae15cedd7",
+        "id": "6b0dc1a9-9793-4bd1-92ff-7f84fef0fc19->6b0ee4d7-e151-4a25-a945-7c7ae15cedd7#1",
         "centerId": "PC3",
         "mode": "live",
         "theoryId": "T-2026-006",
@@ -184,6 +84,7 @@
         "closedAt": "2026-12-01T15:16:39.653Z",
         "entryOrderId": "6b0dc1a9-9793-4bd1-92ff-7f84fef0fc19",
         "exitOrderId": "6b0ee4d7-e151-4a25-a945-7c7ae15cedd7",
+        "allocatedQuantity": 1,
         "entryDebitUsd": 92,
         "exitProceedsUsd": 106,
         "markValueUsd": 113.5,
@@ -208,7 +109,42 @@
         "thesis": "T-2026-006 tactical roll: Hormuz mine/flow impairment can reprice energy equities quickly; replace inefficient Dec31 single with lower-breakeven defined-risk spread."
       },
       {
-        "id": "6b0eecc9-27f3-43e5-84f5-bdac1cc6d444->6b0efb2b-496b-4352-a204-e139eb3df7f7",
+        "id": "6b0db023-ad68-4150-9cc1-0757350f3ea4->6b0eea1b-bc8c-4fdf-9826-6b80ce07e25d#1",
+        "centerId": "PC3",
+        "mode": "live",
+        "theoryId": "T-2026-004",
+        "underlying": "USO",
+        "strategy": "long_call_spread",
+        "openedAt": "2026-11-30T17:19:31.728Z",
+        "closedAt": "2026-12-01T15:39:08.020Z",
+        "entryOrderId": "6b0db023-ad68-4150-9cc1-0757350f3ea4",
+        "exitOrderId": "6b0eea1b-bc8c-4fdf-9826-6b80ce07e25d",
+        "allocatedQuantity": 1,
+        "entryDebitUsd": 102,
+        "exitProceedsUsd": 113,
+        "markValueUsd": 139.5,
+        "feesUsd": 0.12,
+        "netPnlUsd": 10.88,
+        "initialRiskUsd": 102.08,
+        "r": 0.11,
+        "outcome": "win",
+        "exitReason": "agent_uso_strength_harvest_flow_recovery",
+        "evidence": "unconfirmed-close-intent reconstructed for audit",
+        "brokerVerified": false,
+        "brokerEvidence": {
+          "entry": null,
+          "exit": null
+        },
+        "attribution": {
+          "thesisUsd": 20.63,
+          "timingUsd": 9.37,
+          "exitUsd": 7.5,
+          "haircutUsd": -26.62
+        },
+        "thesis": "T-2026-004 Hormuz physical-flow impairment remains unresolved; use defined-risk direct crude upside instead of a naked far-OTM call."
+      },
+      {
+        "id": "6b0eecc9-27f3-43e5-84f5-bdac1cc6d444->6b0efb2b-496b-4352-a204-e139eb3df7f7#1",
         "centerId": "PC3",
         "mode": "live",
         "theoryId": "T-2026-009",
@@ -218,6 +154,7 @@
         "closedAt": "2026-12-01T16:51:55.306Z",
         "entryOrderId": "6b0eecc9-27f3-43e5-84f5-bdac1cc6d444",
         "exitOrderId": "6b0efb2b-496b-4352-a204-e139eb3df7f7",
+        "allocatedQuantity": 1,
         "entryDebitUsd": 37,
         "exitProceedsUsd": 30,
         "markValueUsd": 31.5,
@@ -242,7 +179,7 @@
         "thesis": "T-2026-009 natural gas breakout continuation: UNG above VWAP/opening-range high as front gas reprices sharply; small defined-risk tactical convexity"
       },
       {
-        "id": "6b0efb54-f4d9-4964-a9ed-99e29195d1a4->6b0efcf2-fa93-46bd-8cdd-46146da943d8",
+        "id": "6b0efb54-f4d9-4964-a9ed-99e29195d1a4->6b0efcf2-fa93-46bd-8cdd-46146da943d8#1",
         "centerId": "PC3",
         "mode": "live",
         "theoryId": "T-2026-010",
@@ -252,6 +189,7 @@
         "closedAt": "2026-12-01T16:59:30.376Z",
         "entryOrderId": "6b0efb54-f4d9-4964-a9ed-99e29195d1a4",
         "exitOrderId": "6b0efcf2-fa93-46bd-8cdd-46146da943d8",
+        "allocatedQuantity": 1,
         "entryDebitUsd": 67,
         "exitProceedsUsd": 50,
         "markValueUsd": 55.5,
@@ -276,7 +214,77 @@
         "thesis": "T-2026-010 conditional re-entry triggered: USO held above opening-range high near144 with elevated volume while Hormuz flow remains depressed"
       },
       {
-        "id": "6b0f0abe-c2ae-4d14-b649-1e7d81a0c690->6b0f123b-eca9-4c48-9d0f-2977570a9968",
+        "id": "6b0d9b09-2547-416b-9d54-5ebf1f7c0124->6b0f0908-5db6-415e-be36-8441b41474df#1",
+        "centerId": "PC3",
+        "mode": "live",
+        "theoryId": "T-2026-003",
+        "underlying": "TLT",
+        "strategy": "long_put",
+        "openedAt": "2026-11-30T15:49:29.852Z",
+        "closedAt": "2026-12-01T17:51:04.525Z",
+        "entryOrderId": "6b0d9b09-2547-416b-9d54-5ebf1f7c0124",
+        "exitOrderId": "6b0f0908-5db6-415e-be36-8441b41474df",
+        "allocatedQuantity": 1,
+        "entryDebitUsd": 40,
+        "exitProceedsUsd": 62,
+        "markValueUsd": 62.5,
+        "feesUsd": 0.06,
+        "netPnlUsd": 21.94,
+        "initialRiskUsd": 40.04,
+        "r": 0.55,
+        "outcome": "win",
+        "exitReason": "agent_tlt_protect_large_winner_at_resistance_repriced",
+        "evidence": "unconfirmed-close-intent reconstructed for audit",
+        "brokerVerified": false,
+        "brokerEvidence": {
+          "entry": null,
+          "exit": null
+        },
+        "attribution": {
+          "thesisUsd": 6.75,
+          "timingUsd": 7.87,
+          "exitUsd": 7.88,
+          "haircutUsd": -0.56
+        },
+        "thesis": "T-2026-003 debasement/term-premium regime: product TLT market structure bearish while conflict-driven energy supply disruption raises inflation persistence; long put inside 21-45 DTE clamp."
+      },
+      {
+        "id": "6b0d9c92-71cb-410c-bffe-603e89e2c867->6b0f0955-41aa-44c1-8fac-85d9f8767c12#1",
+        "centerId": "PC3",
+        "mode": "live",
+        "theoryId": "T-2026-001",
+        "underlying": "HYG",
+        "strategy": "long_put",
+        "openedAt": "2026-11-30T15:56:02.995Z",
+        "closedAt": "2026-12-01T17:52:21.977Z",
+        "entryOrderId": "6b0d9c92-71cb-410c-bffe-603e89e2c867",
+        "exitOrderId": "6b0f0955-41aa-44c1-8fac-85d9f8767c12",
+        "allocatedQuantity": 1,
+        "entryDebitUsd": 46,
+        "exitProceedsUsd": 40,
+        "markValueUsd": 43,
+        "feesUsd": 0.06,
+        "netPnlUsd": -6.06,
+        "initialRiskUsd": 46.04,
+        "r": -0.13,
+        "outcome": "loss",
+        "exitReason": "agent_hyg_tail_hedge_no_confirmation_cleanup",
+        "evidence": "unconfirmed-close-intent reconstructed for audit",
+        "brokerVerified": false,
+        "brokerEvidence": {
+          "entry": null,
+          "exit": null
+        },
+        "attribution": {
+          "thesisUsd": -1.65,
+          "timingUsd": -0.3,
+          "exitUsd": -1.05,
+          "haircutUsd": -3.06
+        },
+        "thesis": "T-2026-001 high-yield credit complacency: physical Hormuz disruption and energy/insurance cost shock can restart input-price pressure while product HYG structure is already bearish; long cheap put as tail hedge inside clamps."
+      },
+      {
+        "id": "6b0f0abe-c2ae-4d14-b649-1e7d81a0c690->6b0f123b-eca9-4c48-9d0f-2977570a9968#1",
         "centerId": "PC3",
         "mode": "live",
         "theoryId": "T-2026-011",
@@ -286,6 +294,7 @@
         "closedAt": "2026-12-01T18:30:19.699Z",
         "entryOrderId": "6b0f0abe-c2ae-4d14-b649-1e7d81a0c690",
         "exitOrderId": "6b0f123b-eca9-4c48-9d0f-2977570a9968",
+        "allocatedQuantity": 1,
         "entryDebitUsd": 95,
         "exitProceedsUsd": 70,
         "markValueUsd": 80,
@@ -310,7 +319,7 @@
         "thesis": "T-2026-011 triggered: GLD held below 330 for two completed five-minute bars while below VWAP, with elevated volume and a strong dollar near resistance"
       },
       {
-        "id": "6b103a2c-f3ff-4213-8d58-192065ea7cc5->6b1040b3-6c70-4297-8c49-227ae2577940",
+        "id": "6b103a2c-f3ff-4213-8d58-192065ea7cc5->6b1040b3-6c70-4297-8c49-227ae2577940#1",
         "centerId": "PC3",
         "mode": "live",
         "theoryId": "T-2026-016",
@@ -320,6 +329,7 @@
         "closedAt": "2026-12-02T16:00:51.423Z",
         "entryOrderId": "6b103a2c-f3ff-4213-8d58-192065ea7cc5",
         "exitOrderId": "6b1040b3-6c70-4297-8c49-227ae2577940",
+        "allocatedQuantity": 1,
         "entryDebitUsd": 88,
         "exitProceedsUsd": 73,
         "markValueUsd": 78,
@@ -344,7 +354,7 @@
         "thesis": "T-2026-016 XLE confirmed multi-bar opening-range energy breakout; depressed Hormuz flow; defined-risk 64/66 vertical"
       },
       {
-        "id": "6b11803e-58d8-44cd-8e70-cbbb32a4d5fa->6b118069-696d-4294-a886-f517eacf75cb",
+        "id": "6b11803e-58d8-44cd-8e70-cbbb32a4d5fa->6b118069-696d-4294-a886-f517eacf75cb#1",
         "centerId": "PC3",
         "mode": "live",
         "theoryId": "T-2026-021",
@@ -354,6 +364,7 @@
         "closedAt": "2026-12-03T14:44:57.371Z",
         "entryOrderId": "6b11803e-58d8-44cd-8e70-cbbb32a4d5fa",
         "exitOrderId": "6b118069-696d-4294-a886-f517eacf75cb",
+        "allocatedQuantity": 1,
         "entryDebitUsd": 83,
         "exitProceedsUsd": 75,
         "markValueUsd": 78.5,
@@ -378,7 +389,7 @@
         "thesis": "T-2026-021 silver hard-asset breakout: two completed regular-session closes above 41.71, price above VWAP; defined-risk swing only"
       },
       {
-        "id": "6b119585-31b2-4407-a5fa-e2cae14d2c4e->6b119d37-4cca-44a5-9fc5-dd05f923b52d",
+        "id": "6b119585-31b2-4407-a5fa-e2cae14d2c4e->6b119d37-4cca-44a5-9fc5-dd05f923b52d#1",
         "centerId": "PC3",
         "mode": "live",
         "theoryId": "T-2026-029",
@@ -388,6 +399,7 @@
         "closedAt": "2026-12-03T16:47:51.890Z",
         "entryOrderId": "6b119585-31b2-4407-a5fa-e2cae14d2c4e",
         "exitOrderId": "6b119d37-4cca-44a5-9fc5-dd05f923b52d",
+        "allocatedQuantity": 1,
         "entryDebitUsd": 76,
         "exitProceedsUsd": 66,
         "markValueUsd": 68.5,
@@ -412,7 +424,7 @@
         "thesis": "T-2026-029 silver post-opening-range continuation swing"
       },
       {
-        "id": "6b13031e-5138-4ecf-9ba0-80b3e8fe4575->6b22df7d-6c1a-4adc-9f4d-5bb7c728a7d6",
+        "id": "6b13031e-5138-4ecf-9ba0-80b3e8fe4575->6b22df7d-6c1a-4adc-9f4d-5bb7c728a7d6#1",
         "centerId": "PC3",
         "mode": "live",
         "theoryId": "T-2026-030",
@@ -422,6 +434,7 @@
         "closedAt": "2026-12-16T18:59:09.957Z",
         "entryOrderId": "6b13031e-5138-4ecf-9ba0-80b3e8fe4575",
         "exitOrderId": "6b22df7d-6c1a-4adc-9f4d-5bb7c728a7d6",
+        "allocatedQuantity": 1,
         "entryDebitUsd": 92,
         "exitProceedsUsd": 116,
         "markValueUsd": 116,
@@ -452,7 +465,7 @@
         "thesis": "T-2026-030 payroll duration swing. Post-open consolidation held original 80.52 trigger; severe payroll miss/revision, cooling wages and inflation expectations, crowded shorts, AI-capex shock. Multi-session swing; invalidation daily close back below 80.20 or yields rebounding sharply."
       },
       {
-        "id": "6b215d26-687f-42eb-9fa0-776ccc8064c8->6b22e38f-5a0f-4be5-8f51-23740811e870",
+        "id": "6b215d26-687f-42eb-9fa0-776ccc8064c8->6b22e38f-5a0f-4be5-8f51-23740811e870#1",
         "centerId": "PC3",
         "mode": "live",
         "theoryId": "T-2026-048",
@@ -462,6 +475,7 @@
         "closedAt": "2026-12-16T19:16:31.568Z",
         "entryOrderId": "6b215d26-687f-42eb-9fa0-776ccc8064c8",
         "exitOrderId": "6b22e38f-5a0f-4be5-8f51-23740811e870",
+        "allocatedQuantity": 1,
         "entryDebitUsd": 89,
         "exitProceedsUsd": 97,
         "markValueUsd": 96,
@@ -498,7 +512,7 @@
         "thesis": "T-2026-048: confirmed XLE support failure below 58.20 after opening consolidation; fresh crude evidence shows 2027 surplus expectations and weak Chinese demand outweighing Hormuz risk. Defined-risk one-unit Jan15 57.5/55 put spread; no physical supply disruption confirmed; portfolio fit is a small bearish energy expression rather than adding TLT."
       },
       {
-        "id": "6b22bd9d-da50-4b2c-8a93-a9bc400283f5->6b22f89b-bccd-4857-b33f-a7bd70dc4770",
+        "id": "6b22bd9d-da50-4b2c-8a93-a9bc400283f5->6b22f89b-bccd-4857-b33f-a7bd70dc4770#1",
         "centerId": "PC3",
         "mode": "live",
         "theoryId": "T-2026-052",
@@ -508,6 +522,7 @@
         "closedAt": "2026-12-16T20:46:19.654Z",
         "entryOrderId": "6b22bd9d-da50-4b2c-8a93-a9bc400283f5",
         "exitOrderId": "6b22f89b-bccd-4857-b33f-a7bd70dc4770",
+        "allocatedQuantity": 1,
         "entryDebitUsd": 35,
         "exitProceedsUsd": 26,
         "markValueUsd": 29.5,
@@ -564,14 +579,31 @@
       "meanR": -0.03,
       "totalInitialRiskUsd": 942.6
     },
-    "methodology": "Historical exits are reconstructed from the latest close order per contract. Most sas close records are unconfirmed, so values are conservative order-intent audits unless both orders carry exact broker reconciliation snapshots with matching filled quantity and nonzero processed premium. Gross edge is mark value minus entry debit; haircut is execution shortfall plus recorded review fees; thesis/timing/exit split the gross edge with transparent deterministic weights and reconcile exactly to net P&L."
+    "unmatchedCloseRows": [
+      {
+        "orderId": "6b22c610-4262-4b08-9c7e-9d8f93f52640",
+        "underlying": "TLT",
+        "unmatchedQuantity": 2
+      },
+      {
+        "orderId": "6b22c9a7-879f-4d47-bbe5-0fb1108ec40b",
+        "underlying": "TLT",
+        "unmatchedQuantity": 2
+      },
+      {
+        "orderId": "6b22ce3d-82c6-44d1-a0fe-37b21a6c63b4",
+        "underlying": "TLT",
+        "unmatchedQuantity": 2
+      }
+    ],
+    "methodology": "Historical exits are reconstructed with FIFO allocation per exact contract/mode. Broker-valid close fills supersede duplicate unconfirmed close intents when direct evidence exists; unverified close intents remain only as audit reconstruction where no broker-valid close exists for that contract, with rapid same-size legacy reprices conservatively collapsed to the latest intent. Most sas close records are unconfirmed, so values are conservative order-intent audits unless both orders carry exact broker reconciliation snapshots with matching filled quantity and nonzero processed premium. Gross edge is mark value minus entry debit; haircut is execution shortfall plus recorded review fees; thesis/timing/exit split the gross edge with transparent deterministic weights and reconcile exactly to net P&L."
   },
   "modes": [
     {
       "mode": "live",
       "trips": [
         {
-          "id": "6b0d7c47-66cd-4375-a8ac-6c0f91f69cdc->6b0d93df-2400-444f-81c5-f26cf4c74e6c",
+          "id": "6b0d7c47-66cd-4375-a8ac-6c0f91f69cdc->6b0d93df-2400-444f-81c5-f26cf4c74e6c#1",
           "centerId": "PC3",
           "mode": "live",
           "theoryId": "LEGACY-C85829EDC8E1",
@@ -581,6 +613,7 @@
           "closedAt": "2026-11-30T15:18:54.164Z",
           "entryOrderId": "6b0d7c47-66cd-4375-a8ac-6c0f91f69cdc",
           "exitOrderId": "6b0d93df-2400-444f-81c5-f26cf4c74e6c",
+          "allocatedQuantity": 1,
           "entryDebitUsd": 26,
           "exitProceedsUsd": 20,
           "markValueUsd": 20.5,
@@ -605,7 +638,7 @@
           "thesis": "TLT shows bullish pressure from ai-semiconductors, fed-rates, geopolitical-conflict, oil-supply across 4 source(s); market movement conflicts; treat as contrarian or wait for confirmation"
         },
         {
-          "id": "6b0d9897-db92-4686-9fdb-7d242cb60ee5->6b0dc18c-bbd3-4e49-8c44-8a268037f8f2",
+          "id": "6b0d9897-db92-4686-9fdb-7d242cb60ee5->6b0dc18c-bbd3-4e49-8c44-8a268037f8f2#1",
           "centerId": "PC3",
           "mode": "live",
           "theoryId": "T-2026-004",
@@ -615,6 +648,7 @@
           "closedAt": "2026-11-30T18:33:48.250Z",
           "entryOrderId": "6b0d9897-db92-4686-9fdb-7d242cb60ee5",
           "exitOrderId": "6b0dc18c-bbd3-4e49-8c44-8a268037f8f2",
+          "allocatedQuantity": 1,
           "entryDebitUsd": 124,
           "exitProceedsUsd": 98,
           "markValueUsd": 103.5,
@@ -639,109 +673,7 @@
           "thesis": "T-2026-004 energy escalation expressed through liquid energy equities because direct USO single-leg premium fails the $200 clamp: Hormuz/Saudi energy disruption repricing while XLE remains liquid and defined-risk."
         },
         {
-          "id": "6b0d9b09-2547-416b-9d54-5ebf1f7c0124->6b0f0908-5db6-415e-be36-8441b41474df",
-          "centerId": "PC3",
-          "mode": "live",
-          "theoryId": "T-2026-003",
-          "underlying": "TLT",
-          "strategy": "long_put",
-          "openedAt": "2026-11-30T15:49:29.852Z",
-          "closedAt": "2026-12-01T17:51:04.525Z",
-          "entryOrderId": "6b0d9b09-2547-416b-9d54-5ebf1f7c0124",
-          "exitOrderId": "6b0f0908-5db6-415e-be36-8441b41474df",
-          "entryDebitUsd": 40,
-          "exitProceedsUsd": 62,
-          "markValueUsd": 62.5,
-          "feesUsd": 0.06,
-          "netPnlUsd": 21.94,
-          "initialRiskUsd": 40.04,
-          "r": 0.55,
-          "outcome": "win",
-          "exitReason": "agent_tlt_protect_large_winner_at_resistance_repriced",
-          "evidence": "unconfirmed-close-intent reconstructed for audit",
-          "brokerVerified": false,
-          "brokerEvidence": {
-            "entry": null,
-            "exit": null
-          },
-          "attribution": {
-            "thesisUsd": 6.75,
-            "timingUsd": 7.87,
-            "exitUsd": 7.88,
-            "haircutUsd": -0.56
-          },
-          "thesis": "T-2026-003 debasement/term-premium regime: product TLT market structure bearish while conflict-driven energy supply disruption raises inflation persistence; long put inside 21-45 DTE clamp."
-        },
-        {
-          "id": "6b0d9c92-71cb-410c-bffe-603e89e2c867->6b0f0955-41aa-44c1-8fac-85d9f8767c12",
-          "centerId": "PC3",
-          "mode": "live",
-          "theoryId": "T-2026-001",
-          "underlying": "HYG",
-          "strategy": "long_put",
-          "openedAt": "2026-11-30T15:56:02.995Z",
-          "closedAt": "2026-12-01T17:52:21.977Z",
-          "entryOrderId": "6b0d9c92-71cb-410c-bffe-603e89e2c867",
-          "exitOrderId": "6b0f0955-41aa-44c1-8fac-85d9f8767c12",
-          "entryDebitUsd": 46,
-          "exitProceedsUsd": 40,
-          "markValueUsd": 43,
-          "feesUsd": 0.06,
-          "netPnlUsd": -6.06,
-          "initialRiskUsd": 46.04,
-          "r": -0.13,
-          "outcome": "loss",
-          "exitReason": "agent_hyg_tail_hedge_no_confirmation_cleanup",
-          "evidence": "unconfirmed-close-intent reconstructed for audit",
-          "brokerVerified": false,
-          "brokerEvidence": {
-            "entry": null,
-            "exit": null
-          },
-          "attribution": {
-            "thesisUsd": -1.65,
-            "timingUsd": -0.3,
-            "exitUsd": -1.05,
-            "haircutUsd": -3.06
-          },
-          "thesis": "T-2026-001 high-yield credit complacency: physical Hormuz disruption and energy/insurance cost shock can restart input-price pressure while product HYG structure is already bearish; long cheap put as tail hedge inside clamps."
-        },
-        {
-          "id": "6b0db023-ad68-4150-9cc1-0757350f3ea4->6b0eea1b-bc8c-4fdf-9826-6b80ce07e25d",
-          "centerId": "PC3",
-          "mode": "live",
-          "theoryId": "T-2026-004",
-          "underlying": "USO",
-          "strategy": "long_call_spread",
-          "openedAt": "2026-11-30T17:19:31.728Z",
-          "closedAt": "2026-12-01T15:39:08.020Z",
-          "entryOrderId": "6b0db023-ad68-4150-9cc1-0757350f3ea4",
-          "exitOrderId": "6b0eea1b-bc8c-4fdf-9826-6b80ce07e25d",
-          "entryDebitUsd": 102,
-          "exitProceedsUsd": 113,
-          "markValueUsd": 139.5,
-          "feesUsd": 0.12,
-          "netPnlUsd": 10.88,
-          "initialRiskUsd": 102.08,
-          "r": 0.11,
-          "outcome": "win",
-          "exitReason": "agent_uso_strength_harvest_flow_recovery",
-          "evidence": "unconfirmed-close-intent reconstructed for audit",
-          "brokerVerified": false,
-          "brokerEvidence": {
-            "entry": null,
-            "exit": null
-          },
-          "attribution": {
-            "thesisUsd": 20.63,
-            "timingUsd": 9.37,
-            "exitUsd": 7.5,
-            "haircutUsd": -26.62
-          },
-          "thesis": "T-2026-004 Hormuz physical-flow impairment remains unresolved; use defined-risk direct crude upside instead of a naked far-OTM call."
-        },
-        {
-          "id": "6b0dc1a9-9793-4bd1-92ff-7f84fef0fc19->6b0ee4d7-e151-4a25-a945-7c7ae15cedd7",
+          "id": "6b0dc1a9-9793-4bd1-92ff-7f84fef0fc19->6b0ee4d7-e151-4a25-a945-7c7ae15cedd7#1",
           "centerId": "PC3",
           "mode": "live",
           "theoryId": "T-2026-006",
@@ -751,6 +683,7 @@
           "closedAt": "2026-12-01T15:16:39.653Z",
           "entryOrderId": "6b0dc1a9-9793-4bd1-92ff-7f84fef0fc19",
           "exitOrderId": "6b0ee4d7-e151-4a25-a945-7c7ae15cedd7",
+          "allocatedQuantity": 1,
           "entryDebitUsd": 92,
           "exitProceedsUsd": 106,
           "markValueUsd": 113.5,
@@ -775,7 +708,42 @@
           "thesis": "T-2026-006 tactical roll: Hormuz mine/flow impairment can reprice energy equities quickly; replace inefficient Dec31 single with lower-breakeven defined-risk spread."
         },
         {
-          "id": "6b0eecc9-27f3-43e5-84f5-bdac1cc6d444->6b0efb2b-496b-4352-a204-e139eb3df7f7",
+          "id": "6b0db023-ad68-4150-9cc1-0757350f3ea4->6b0eea1b-bc8c-4fdf-9826-6b80ce07e25d#1",
+          "centerId": "PC3",
+          "mode": "live",
+          "theoryId": "T-2026-004",
+          "underlying": "USO",
+          "strategy": "long_call_spread",
+          "openedAt": "2026-11-30T17:19:31.728Z",
+          "closedAt": "2026-12-01T15:39:08.020Z",
+          "entryOrderId": "6b0db023-ad68-4150-9cc1-0757350f3ea4",
+          "exitOrderId": "6b0eea1b-bc8c-4fdf-9826-6b80ce07e25d",
+          "allocatedQuantity": 1,
+          "entryDebitUsd": 102,
+          "exitProceedsUsd": 113,
+          "markValueUsd": 139.5,
+          "feesUsd": 0.12,
+          "netPnlUsd": 10.88,
+          "initialRiskUsd": 102.08,
+          "r": 0.11,
+          "outcome": "win",
+          "exitReason": "agent_uso_strength_harvest_flow_recovery",
+          "evidence": "unconfirmed-close-intent reconstructed for audit",
+          "brokerVerified": false,
+          "brokerEvidence": {
+            "entry": null,
+            "exit": null
+          },
+          "attribution": {
+            "thesisUsd": 20.63,
+            "timingUsd": 9.37,
+            "exitUsd": 7.5,
+            "haircutUsd": -26.62
+          },
+          "thesis": "T-2026-004 Hormuz physical-flow impairment remains unresolved; use defined-risk direct crude upside instead of a naked far-OTM call."
+        },
+        {
+          "id": "6b0eecc9-27f3-43e5-84f5-bdac1cc6d444->6b0efb2b-496b-4352-a204-e139eb3df7f7#1",
           "centerId": "PC3",
           "mode": "live",
           "theoryId": "T-2026-009",
@@ -785,6 +753,7 @@
           "closedAt": "2026-12-01T16:51:55.306Z",
           "entryOrderId": "6b0eecc9-27f3-43e5-84f5-bdac1cc6d444",
           "exitOrderId": "6b0efb2b-496b-4352-a204-e139eb3df7f7",
+          "allocatedQuantity": 1,
           "entryDebitUsd": 37,
           "exitProceedsUsd": 30,
           "markValueUsd": 31.5,
@@ -809,7 +778,7 @@
           "thesis": "T-2026-009 natural gas breakout continuation: UNG above VWAP/opening-range high as front gas reprices sharply; small defined-risk tactical convexity"
         },
         {
-          "id": "6b0efb54-f4d9-4964-a9ed-99e29195d1a4->6b0efcf2-fa93-46bd-8cdd-46146da943d8",
+          "id": "6b0efb54-f4d9-4964-a9ed-99e29195d1a4->6b0efcf2-fa93-46bd-8cdd-46146da943d8#1",
           "centerId": "PC3",
           "mode": "live",
           "theoryId": "T-2026-010",
@@ -819,6 +788,7 @@
           "closedAt": "2026-12-01T16:59:30.376Z",
           "entryOrderId": "6b0efb54-f4d9-4964-a9ed-99e29195d1a4",
           "exitOrderId": "6b0efcf2-fa93-46bd-8cdd-46146da943d8",
+          "allocatedQuantity": 1,
           "entryDebitUsd": 67,
           "exitProceedsUsd": 50,
           "markValueUsd": 55.5,
@@ -843,7 +813,77 @@
           "thesis": "T-2026-010 conditional re-entry triggered: USO held above opening-range high near144 with elevated volume while Hormuz flow remains depressed"
         },
         {
-          "id": "6b0f0abe-c2ae-4d14-b649-1e7d81a0c690->6b0f123b-eca9-4c48-9d0f-2977570a9968",
+          "id": "6b0d9b09-2547-416b-9d54-5ebf1f7c0124->6b0f0908-5db6-415e-be36-8441b41474df#1",
+          "centerId": "PC3",
+          "mode": "live",
+          "theoryId": "T-2026-003",
+          "underlying": "TLT",
+          "strategy": "long_put",
+          "openedAt": "2026-11-30T15:49:29.852Z",
+          "closedAt": "2026-12-01T17:51:04.525Z",
+          "entryOrderId": "6b0d9b09-2547-416b-9d54-5ebf1f7c0124",
+          "exitOrderId": "6b0f0908-5db6-415e-be36-8441b41474df",
+          "allocatedQuantity": 1,
+          "entryDebitUsd": 40,
+          "exitProceedsUsd": 62,
+          "markValueUsd": 62.5,
+          "feesUsd": 0.06,
+          "netPnlUsd": 21.94,
+          "initialRiskUsd": 40.04,
+          "r": 0.55,
+          "outcome": "win",
+          "exitReason": "agent_tlt_protect_large_winner_at_resistance_repriced",
+          "evidence": "unconfirmed-close-intent reconstructed for audit",
+          "brokerVerified": false,
+          "brokerEvidence": {
+            "entry": null,
+            "exit": null
+          },
+          "attribution": {
+            "thesisUsd": 6.75,
+            "timingUsd": 7.87,
+            "exitUsd": 7.88,
+            "haircutUsd": -0.56
+          },
+          "thesis": "T-2026-003 debasement/term-premium regime: product TLT market structure bearish while conflict-driven energy supply disruption raises inflation persistence; long put inside 21-45 DTE clamp."
+        },
+        {
+          "id": "6b0d9c92-71cb-410c-bffe-603e89e2c867->6b0f0955-41aa-44c1-8fac-85d9f8767c12#1",
+          "centerId": "PC3",
+          "mode": "live",
+          "theoryId": "T-2026-001",
+          "underlying": "HYG",
+          "strategy": "long_put",
+          "openedAt": "2026-11-30T15:56:02.995Z",
+          "closedAt": "2026-12-01T17:52:21.977Z",
+          "entryOrderId": "6b0d9c92-71cb-410c-bffe-603e89e2c867",
+          "exitOrderId": "6b0f0955-41aa-44c1-8fac-85d9f8767c12",
+          "allocatedQuantity": 1,
+          "entryDebitUsd": 46,
+          "exitProceedsUsd": 40,
+          "markValueUsd": 43,
+          "feesUsd": 0.06,
+          "netPnlUsd": -6.06,
+          "initialRiskUsd": 46.04,
+          "r": -0.13,
+          "outcome": "loss",
+          "exitReason": "agent_hyg_tail_hedge_no_confirmation_cleanup",
+          "evidence": "unconfirmed-close-intent reconstructed for audit",
+          "brokerVerified": false,
+          "brokerEvidence": {
+            "entry": null,
+            "exit": null
+          },
+          "attribution": {
+            "thesisUsd": -1.65,
+            "timingUsd": -0.3,
+            "exitUsd": -1.05,
+            "haircutUsd": -3.06
+          },
+          "thesis": "T-2026-001 high-yield credit complacency: physical Hormuz disruption and energy/insurance cost shock can restart input-price pressure while product HYG structure is already bearish; long cheap put as tail hedge inside clamps."
+        },
+        {
+          "id": "6b0f0abe-c2ae-4d14-b649-1e7d81a0c690->6b0f123b-eca9-4c48-9d0f-2977570a9968#1",
           "centerId": "PC3",
           "mode": "live",
           "theoryId": "T-2026-011",
@@ -853,6 +893,7 @@
           "closedAt": "2026-12-01T18:30:19.699Z",
           "entryOrderId": "6b0f0abe-c2ae-4d14-b649-1e7d81a0c690",
           "exitOrderId": "6b0f123b-eca9-4c48-9d0f-2977570a9968",
+          "allocatedQuantity": 1,
           "entryDebitUsd": 95,
           "exitProceedsUsd": 70,
           "markValueUsd": 80,
@@ -877,7 +918,7 @@
           "thesis": "T-2026-011 triggered: GLD held below 330 for two completed five-minute bars while below VWAP, with elevated volume and a strong dollar near resistance"
         },
         {
-          "id": "6b103a2c-f3ff-4213-8d58-192065ea7cc5->6b1040b3-6c70-4297-8c49-227ae2577940",
+          "id": "6b103a2c-f3ff-4213-8d58-192065ea7cc5->6b1040b3-6c70-4297-8c49-227ae2577940#1",
           "centerId": "PC3",
           "mode": "live",
           "theoryId": "T-2026-016",
@@ -887,6 +928,7 @@
           "closedAt": "2026-12-02T16:00:51.423Z",
           "entryOrderId": "6b103a2c-f3ff-4213-8d58-192065ea7cc5",
           "exitOrderId": "6b1040b3-6c70-4297-8c49-227ae2577940",
+          "allocatedQuantity": 1,
           "entryDebitUsd": 88,
           "exitProceedsUsd": 73,
           "markValueUsd": 78,
@@ -911,7 +953,7 @@
           "thesis": "T-2026-016 XLE confirmed multi-bar opening-range energy breakout; depressed Hormuz flow; defined-risk 64/66 vertical"
         },
         {
-          "id": "6b11803e-58d8-44cd-8e70-cbbb32a4d5fa->6b118069-696d-4294-a886-f517eacf75cb",
+          "id": "6b11803e-58d8-44cd-8e70-cbbb32a4d5fa->6b118069-696d-4294-a886-f517eacf75cb#1",
           "centerId": "PC3",
           "mode": "live",
           "theoryId": "T-2026-021",
@@ -921,6 +963,7 @@
           "closedAt": "2026-12-03T14:44:57.371Z",
           "entryOrderId": "6b11803e-58d8-44cd-8e70-cbbb32a4d5fa",
           "exitOrderId": "6b118069-696d-4294-a886-f517eacf75cb",
+          "allocatedQuantity": 1,
           "entryDebitUsd": 83,
           "exitProceedsUsd": 75,
           "markValueUsd": 78.5,
@@ -945,7 +988,7 @@
           "thesis": "T-2026-021 silver hard-asset breakout: two completed regular-session closes above 41.71, price above VWAP; defined-risk swing only"
         },
         {
-          "id": "6b119585-31b2-4407-a5fa-e2cae14d2c4e->6b119d37-4cca-44a5-9fc5-dd05f923b52d",
+          "id": "6b119585-31b2-4407-a5fa-e2cae14d2c4e->6b119d37-4cca-44a5-9fc5-dd05f923b52d#1",
           "centerId": "PC3",
           "mode": "live",
           "theoryId": "T-2026-029",
@@ -955,6 +998,7 @@
           "closedAt": "2026-12-03T16:47:51.890Z",
           "entryOrderId": "6b119585-31b2-4407-a5fa-e2cae14d2c4e",
           "exitOrderId": "6b119d37-4cca-44a5-9fc5-dd05f923b52d",
+          "allocatedQuantity": 1,
           "entryDebitUsd": 76,
           "exitProceedsUsd": 66,
           "markValueUsd": 68.5,
@@ -979,7 +1023,7 @@
           "thesis": "T-2026-029 silver post-opening-range continuation swing"
         },
         {
-          "id": "6b13031e-5138-4ecf-9ba0-80b3e8fe4575->6b22df7d-6c1a-4adc-9f4d-5bb7c728a7d6",
+          "id": "6b13031e-5138-4ecf-9ba0-80b3e8fe4575->6b22df7d-6c1a-4adc-9f4d-5bb7c728a7d6#1",
           "centerId": "PC3",
           "mode": "live",
           "theoryId": "T-2026-030",
@@ -989,6 +1033,7 @@
           "closedAt": "2026-12-16T18:59:09.957Z",
           "entryOrderId": "6b13031e-5138-4ecf-9ba0-80b3e8fe4575",
           "exitOrderId": "6b22df7d-6c1a-4adc-9f4d-5bb7c728a7d6",
+          "allocatedQuantity": 1,
           "entryDebitUsd": 92,
           "exitProceedsUsd": 116,
           "markValueUsd": 116,
@@ -1019,7 +1064,7 @@
           "thesis": "T-2026-030 payroll duration swing. Post-open consolidation held original 80.52 trigger; severe payroll miss/revision, cooling wages and inflation expectations, crowded shorts, AI-capex shock. Multi-session swing; invalidation daily close back below 80.20 or yields rebounding sharply."
         },
         {
-          "id": "6b215d26-687f-42eb-9fa0-776ccc8064c8->6b22e38f-5a0f-4be5-8f51-23740811e870",
+          "id": "6b215d26-687f-42eb-9fa0-776ccc8064c8->6b22e38f-5a0f-4be5-8f51-23740811e870#1",
           "centerId": "PC3",
           "mode": "live",
           "theoryId": "T-2026-048",
@@ -1029,6 +1074,7 @@
           "closedAt": "2026-12-16T19:16:31.568Z",
           "entryOrderId": "6b215d26-687f-42eb-9fa0-776ccc8064c8",
           "exitOrderId": "6b22e38f-5a0f-4be5-8f51-23740811e870",
+          "allocatedQuantity": 1,
           "entryDebitUsd": 89,
           "exitProceedsUsd": 97,
           "markValueUsd": 96,
@@ -1065,7 +1111,7 @@
           "thesis": "T-2026-048: confirmed XLE support failure below 58.20 after opening consolidation; fresh crude evidence shows 2027 surplus expectations and weak Chinese demand outweighing Hormuz risk. Defined-risk one-unit Jan15 57.5/55 put spread; no physical supply disruption confirmed; portfolio fit is a small bearish energy expression rather than adding TLT."
         },
         {
-          "id": "6b22bd9d-da50-4b2c-8a93-a9bc400283f5->6b22f89b-bccd-4857-b33f-a7bd70dc4770",
+          "id": "6b22bd9d-da50-4b2c-8a93-a9bc400283f5->6b22f89b-bccd-4857-b33f-a7bd70dc4770#1",
           "centerId": "PC3",
           "mode": "live",
           "theoryId": "T-2026-052",
@@ -1075,6 +1121,7 @@
           "closedAt": "2026-12-16T20:46:19.654Z",
           "entryOrderId": "6b22bd9d-da50-4b2c-8a93-a9bc400283f5",
           "exitOrderId": "6b22f89b-bccd-4857-b33f-a7bd70dc4770",
+          "allocatedQuantity": 1,
           "entryDebitUsd": 35,
           "exitProceedsUsd": 26,
           "markValueUsd": 29.5,

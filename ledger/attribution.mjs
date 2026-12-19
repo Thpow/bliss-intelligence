@@ -99,62 +99,112 @@ export function summarizeTrips(trips){
 
 export function attributeRoundTrips(orders,{through=null,theoryAudit=false,centerId='PC3'}={}){
  const sorted=[...orders].sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)))
- const opens=sorted.filter(order=>isOpen(order)&&(!through||String(order.createdAt)<=through))
- const closes=sorted.filter(isClose)
+ const bounded=sorted.filter(order=>!through||String(order.createdAt)<=through)
+ const allCloseRows=bounded.filter(isClose)
+ const closeGroups=new Map()
+ for(const row of allCloseRows){
+  const groupKey=`${contractKey(row)}|${attributionMode(row)}`
+  if(!closeGroups.has(groupKey))closeGroups.set(groupKey,[])
+  closeGroups.get(groupKey).push(row)
+ }
+ const closeRows=[]
+ for(const rows of closeGroups.values()){
+  const verified=rows.filter(order=>brokerFillEvidence(order))
+  if(verified.length){
+   closeRows.push(...verified)
+   continue
+  }
+  // Legacy close records are order intents, not fills. Rapid same-size reprices are
+  // ambiguous retries; retain only the latest intent in each two-hour cluster.
+  let cluster=[]
+  const flush=()=>{if(cluster.length)closeRows.push(cluster.at(-1));cluster=[]}
+  for(const row of rows){
+   const prior=cluster.at(-1)
+   const sameQuantity=prior&&Number(prior.quantity||1)===Number(row.quantity||1)
+   const closeInTime=prior&&(Date.parse(row.createdAt)-Date.parse(prior.createdAt))<=2*3600e3
+   if(prior&&sameQuantity&&closeInTime)cluster.push(row)
+   else{flush();cluster=[row]}
+  }
+  flush()
+ }
+ const closeIds=new Set(closeRows.map(order=>order.id))
+ const closeIsUsable=order=>closeIds.has(order.id)
+ const openLots=new Map()
  const trips=[]
- for(const entry of opens){
-  const key=contractKey(entry)
-  const candidates=closes.filter(order=>contractKey(order)===key&&attributionMode(order)===attributionMode(entry)&&String(order.createdAt)>=String(entry.createdAt))
-  if(!candidates.length)continue
-  const exit=candidates.at(-1)
-  const exitReason=exit.request?.exit?.reason||''
-  const theoryDriven=String(entry.signalId||'').startsWith('agent-')||Boolean(explicitTheoryId(entry.thesis))
-  const rollMigration=/roll_into/i.test(exitReason)
-  if(theoryAudit&&(!theoryDriven||rollMigration))continue
-  const quantity=Number(entry.quantity||1)
-  const entryEvidence=brokerFillEvidence(entry)
-  const exitEvidence=brokerFillEvidence(exit)
-  const entryDebitUsd=entryEvidence?entryEvidence.premiumUsd:(Number(entry.estimatedPremiumUsd)||Number(entry.limitPrice)*100*quantity)
-  const exitProceedsUsd=exitEvidence?exitEvidence.premiumUsd:(Number(exit.request?.exit?.estimatedProceedsUsd)||Number(exit.limitPrice)*100*quantity)
-  const feesUsd=fee(entry)+fee(exit)
-  const markValueUsd=exitMark(exit)
-  const grossEdgeUsd=money(markValueUsd-entryDebitUsd)
-  const executionCostUsd=money(markValueUsd-exitProceedsUsd+feesUsd)
-  const netPnlUsd=money(exitProceedsUsd-entryDebitUsd-feesUsd)
-  const riskUsd=money(entryDebitUsd+fee(entry))
-  const r=riskUsd?money(netPnlUsd/riskUsd):0
-  trips.push({
-   id:`${entry.id}->${exit.id}`,
-   centerId,
-   mode:attributionMode(entry),
-   theoryId:theoryIdFor(entry,exit),
-   underlying:entry.underlying,
-   strategy:entry.strategy,
-   openedAt:entry.createdAt,
-   closedAt:exit.createdAt,
-   entryOrderId:entry.id,
-   exitOrderId:exit.id,
-   entryDebitUsd:money(entryDebitUsd),
-   exitProceedsUsd:money(exitProceedsUsd),
-   markValueUsd:money(markValueUsd),
-   feesUsd:money(feesUsd),
-   netPnlUsd,
-   initialRiskUsd:riskUsd,
-   r,
-   outcome:netPnlUsd>0?'win':netPnlUsd<0?'loss':'flat',
-   exitReason:exit.request?.exit?.reason||'close',
-   evidence:entryEvidence&&exitEvidence?'broker-verified-round-trip':exitEvidence?'broker-verified-close; entry fill evidence missing':`${exit.status}-close-intent reconstructed for audit`,
-   brokerVerified:Boolean(entryEvidence&&exitEvidence),
-   brokerEvidence:{entry:entryEvidence,exit:exitEvidence},
-   attribution:attributionSplit({entry,exit,grossEdgeUsd,executionCostUsd}),
-   thesis:entry.thesis||''
-  })
+ const unmatchedCloseRows=[]
+ for(const order of bounded){
+  const groupKey=`${contractKey(order)}|${attributionMode(order)}`
+  if(isOpen(order)){
+   if(!openLots.has(groupKey))openLots.set(groupKey,[])
+   openLots.get(groupKey).push({order,remainingQuantity:Number(order.quantity||1)})
+   continue
+  }
+  if(!isClose(order)||!closeIsUsable(order))continue
+  let remainingCloseQuantity=Number(order.quantity||1)
+  const lots=openLots.get(groupKey)||[]
+  while(remainingCloseQuantity>1e-9&&lots.length){
+   const lot=lots[0]
+   const entry=lot.order
+   const allocatedQuantity=Math.min(remainingCloseQuantity,lot.remainingQuantity)
+   const entryFraction=allocatedQuantity/Number(entry.quantity||1)
+   const exitFraction=allocatedQuantity/Number(order.quantity||1)
+   const exitReason=order.request?.exit?.reason||''
+   const theoryDriven=String(entry.signalId||'').startsWith('agent-')||Boolean(explicitTheoryId(entry.thesis))
+   const rollMigration=/roll_into/i.test(exitReason)
+   const entryEvidence=brokerFillEvidence(entry)
+   const exitEvidence=brokerFillEvidence(order)
+   const entryDebitUsd=(entryEvidence?entryEvidence.premiumUsd:(Number(entry.estimatedPremiumUsd)||Number(entry.limitPrice)*100*Number(entry.quantity||1)))*entryFraction
+   const exitProceedsUsd=(exitEvidence?exitEvidence.premiumUsd:(Number(order.request?.exit?.estimatedProceedsUsd)||Number(order.limitPrice)*100*Number(order.quantity||1)))*exitFraction
+   const entryFeesUsd=fee(entry)*entryFraction
+   const exitFeesUsd=fee(order)*exitFraction
+   const feesUsd=entryFeesUsd+exitFeesUsd
+   const markValueUsd=exitMark(order)*exitFraction
+   const grossEdgeUsd=money(markValueUsd-entryDebitUsd)
+   const executionCostUsd=money(markValueUsd-exitProceedsUsd+feesUsd)
+   const netPnlUsd=money(exitProceedsUsd-entryDebitUsd-feesUsd)
+   const riskUsd=money(entryDebitUsd+entryFeesUsd)
+   const r=riskUsd?money(netPnlUsd/riskUsd):0
+   if(!theoryAudit||(theoryDriven&&!rollMigration)){
+    trips.push({
+     id:`${entry.id}->${order.id}#${allocatedQuantity}`,
+     centerId,
+     mode:attributionMode(entry),
+     theoryId:theoryIdFor(entry,order),
+     underlying:entry.underlying,
+     strategy:entry.strategy,
+     openedAt:entry.createdAt,
+     closedAt:order.createdAt,
+     entryOrderId:entry.id,
+     exitOrderId:order.id,
+     allocatedQuantity,
+     entryDebitUsd:money(entryDebitUsd),
+     exitProceedsUsd:money(exitProceedsUsd),
+     markValueUsd:money(markValueUsd),
+     feesUsd:money(feesUsd),
+     netPnlUsd,
+     initialRiskUsd:riskUsd,
+     r,
+     outcome:netPnlUsd>0?'win':netPnlUsd<0?'loss':'flat',
+     exitReason:order.request?.exit?.reason||'close',
+     evidence:entryEvidence&&exitEvidence?'broker-verified-round-trip':exitEvidence?'broker-verified-close; entry fill evidence missing':`${order.status}-close-intent reconstructed for audit`,
+     brokerVerified:Boolean(entryEvidence&&exitEvidence),
+     brokerEvidence:{entry:entryEvidence,exit:exitEvidence},
+     attribution:attributionSplit({entry,exit:order,grossEdgeUsd,executionCostUsd}),
+     thesis:entry.thesis||''
+    })
+   }
+   lot.remainingQuantity-=allocatedQuantity
+   remainingCloseQuantity-=allocatedQuantity
+   if(lot.remainingQuantity<=1e-9)lots.shift()
+  }
+  if(remainingCloseQuantity>1e-9)unmatchedCloseRows.push({orderId:order.id,underlying:order.underlying,unmatchedQuantity:remainingCloseQuantity})
  }
  return {
   generatedAt:new Date().toISOString(),
   trips,
   summary:summarizeTrips(trips),
   theoryAudit,
-  methodology:'Historical exits are reconstructed from the latest close order per contract. Most sas close records are unconfirmed, so values are conservative order-intent audits unless both orders carry exact broker reconciliation snapshots with matching filled quantity and nonzero processed premium. Gross edge is mark value minus entry debit; haircut is execution shortfall plus recorded review fees; thesis/timing/exit split the gross edge with transparent deterministic weights and reconcile exactly to net P&L.'
+  unmatchedCloseRows,
+  methodology:'Historical exits are reconstructed with FIFO allocation per exact contract/mode. Broker-valid close fills supersede duplicate unconfirmed close intents when direct evidence exists; unverified close intents remain only as audit reconstruction where no broker-valid close exists for that contract, with rapid same-size legacy reprices conservatively collapsed to the latest intent. Most sas close records are unconfirmed, so values are conservative order-intent audits unless both orders carry exact broker reconciliation snapshots with matching filled quantity and nonzero processed premium. Gross edge is mark value minus entry debit; haircut is execution shortfall plus recorded review fees; thesis/timing/exit split the gross edge with transparent deterministic weights and reconcile exactly to net P&L.'
  }
 }
