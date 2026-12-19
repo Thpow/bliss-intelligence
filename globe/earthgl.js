@@ -667,7 +667,28 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   }
   return best
  }
+ const activePointers=new Map()
+ let pinch=null
+ function updatePinch(e){
+  if(!activePointers.has(e.pointerId))return
+  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  const points=[...activePointers.values()]
+  if(points.length>=2){
+   const dx=points[1].x-points[0].x,dy=points[1].y-points[0].y
+   const distance=Math.max(20,Math.hypot(dx,dy))
+   if(!pinch)pinch={distance,startZoom:zoom}
+   zoom=Math.max(.65,Math.min(3,pinch.startZoom*(distance/Math.max(20,pinch.distance))))
+   drag=null
+   lineKey=''
+   updateHits()
+   requestRender()
+   return true
+  }
+  pinch=null
+  return false
+ }
  function pointerMove(e){
+  if(updatePinch(e))return
   if(drag){
    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
    moved=Math.max(moved,Math.hypot(dx,dy))
@@ -680,8 +701,33 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   }
   setHover(hitTestEvent(e))
  }
- const onDown=e=>{drag={x:e.clientX,y:e.clientY,userRotation,tilt};moved=0;setHover(hitTestEvent(e));canvas.setPointerCapture?.(e.pointerId);canvas.style.cursor='grabbing'}
- const onUp=e=>{drag=null;setHover(hitTestEvent(e));requestRender()}
+ const onDown=e=>{
+  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  if(activePointers.size>=2){pinch=null;drag=null;canvas.setPointerCapture?.(e.pointerId);return}
+  drag={x:e.clientX,y:e.clientY,userRotation,tilt};moved=0;setHover(hitTestEvent(e));canvas.setPointerCapture?.(e.pointerId);canvas.style.cursor='grabbing'
+ }
+ const onUp=e=>{
+  activePointers.delete(e.pointerId)
+  if(activePointers.size<2)pinch=null
+  drag=null;setHover(hitTestEvent(e));requestRender()
+ }
+ const onPointerCancel=e=>{activePointers.delete(e.pointerId);if(activePointers.size<2)pinch=null;drag=null}
+ const onKeyDown=e=>{
+  const key=e.key
+  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-','_','0'].includes(key))return
+  e.preventDefault()
+  if(key==='ArrowLeft')userRotation-=.12
+  if(key==='ArrowRight')userRotation+=.12
+  if(key==='ArrowUp')tilt=Math.max(-1.2,tilt-.08)
+  if(key==='ArrowDown')tilt=Math.min(1.2,tilt+.08)
+  if(key==='+'||key==='=')zoom=Math.min(3,zoom*1.12)
+  if(key==='-'||key==='_')zoom=Math.max(.65,zoom/1.12)
+  if(key==='0'){api.reset();return}
+  rotation=ambientRotation+userRotation
+  lineKey=''
+  updateHits()
+  requestRender()
+ }
  const onLeave=()=>setHover(null)
  const onWheel=e=>{
   e.preventDefault()
@@ -698,10 +744,14 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  canvas.addEventListener('pointerdown',onDown)
  canvas.addEventListener('pointermove',pointerMove)
  canvas.addEventListener('pointerup',onUp)
+ canvas.addEventListener('pointercancel',onPointerCancel)
  canvas.addEventListener('pointerleave',onLeave)
+ canvas.addEventListener('keydown',onKeyDown)
  canvas.addEventListener('click',onClick)
  canvas.addEventListener('wheel',onWheel,{passive:false})
  canvas.addEventListener('dblclick',onDoubleClick)
+ if(canvas.tabIndex<0)canvas.tabIndex=0
+ canvas.style.touchAction='none'
  canvas.style.cursor='grab'
  render()
  function ambientTick(){
@@ -713,10 +763,13 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  const api={
   entityCount:entities.length,
   shapedEntityCount:entities.filter(row=>geoShapeCode(row.entity?.kind,row.entity?.pluginId)>0).length,
+  touchPinchSupported:true,
+  keyboardControlSupported:true,
   clusterCount:entities.filter(row=>row.entity?.members?.length).length,
   courseVectorCount:courseVectors.length/6,
   trackVectorCount:trackVectorCoordinates.length/6,
   trackEntityCount:entities.filter(row=>(row.entity?.track?.points||[]).length>1).length,
+  viewState(){return{rotation,tilt,zoom}},
   entityAt(index){return entities[Number(index)]?.entity||null},
   openAt(index){const entity=entities[Number(index)]?.entity;if(entity)onOpen(entity);return Boolean(entity)},
   focus(lat,lon,zoomLevel=1.7){
@@ -758,7 +811,9 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   canvas.removeEventListener('pointerdown',onDown)
   canvas.removeEventListener('pointermove',pointerMove)
   canvas.removeEventListener('pointerup',onUp)
+  canvas.removeEventListener('pointercancel',onPointerCancel)
   canvas.removeEventListener('pointerleave',onLeave)
+  canvas.removeEventListener('keydown',onKeyDown)
   canvas.removeEventListener('click',onClick)
   canvas.removeEventListener('wheel',onWheel)
   canvas.removeEventListener('dblclick',onDoubleClick)

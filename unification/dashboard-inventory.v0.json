@@ -187,7 +187,7 @@
     {
       "id": "geospatial-parity-path",
       "state": "passing",
-      "rule": "interactive WWV geospatial surface is embedded live before any retirement; Bliss-native bounded globe projection now includes kind/source/label/time-window filters, lazy read-only detail enrichment, drag/wheel-zoom interaction, moving-track drilldown evidence, rolling track accumulation, camera follow, live solar terminator, bounded density aggregation, high-severity index alerts, upstream search, and kind-discriminating shape rendering as parity evidence; full interactive native parity is still required before WWV UI retirement"
+      "rule": "interactive WWV geospatial surface is embedded live before any retirement; Bliss-native bounded globe projection now includes kind/source/label/time-window filters, lazy read-only detail enrichment, drag/wheel-zoom interaction, moving-track drilldown evidence, rolling track accumulation, camera follow, live solar terminator, bounded density aggregation, high-severity index alerts, upstream search, and kind-discriminating shape rendering plus browser-verified touch pinch and keyboard controls as parity evidence; full interactive native parity is still required before WWV UI retirement"
     },
     {
       "id": "operator-research-parity",
