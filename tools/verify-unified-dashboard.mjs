@@ -62,6 +62,7 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  if(checks.executionIntentExecutedRows!==0)errors.push('execution-intent rehearsal unexpectedly executed commands')
  if(!/Monday conditional priority/.test(evidence.opportunityBoard||''))errors.push('opportunity board content is missing or malformed')
  if(!/T-2026-/.test(evidence.sizingSummary||''))errors.push('sizing summary content is missing or malformed')
+ if(!/not signed, not approved, not promoted/.test(payload?.decisionPacket||''))errors.push('live-cutover decision packet is missing or falsely promoted')
  const local=payload?.localContinuity||{}
  checks.localMonitorState=local.monitorState?.healthy===true?'healthy':local.monitorState?.healthy===false?'unhealthy':'unknown'
  checks.latestLocalSnapshot=local.latestSync?.snapshot||null

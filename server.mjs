@@ -1411,6 +1411,7 @@ function unifiedDashboardReport(){
   generatedAt:new Date().toISOString(),
   authorityBoundary:'observation-only unified dashboard; WWV remains sole live broker mutation authority until rehearsed live-cutover',
   migrationDoc:'docs/unification-live-migration.md',
+  decisionPacket:readTextIfExists('docs/unification-live-cutover-decision.md'),
   inventory:readJsonIfExists('unification/dashboard-inventory.v0.json'),
   inventoryVerification:readJsonIfExists('runtime/unification-dashboard-verification.json'),
   unification:unificationReport(),
