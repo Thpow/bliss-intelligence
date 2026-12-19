@@ -264,11 +264,13 @@ if(!(migrationApproval.boundedProductionExecutor?.actions||[]).includes('restart
  checks.localMonitorState=local.monitorState?.healthy===true?'healthy':local.monitorState?.healthy===false?'unhealthy':'unknown'
  checks.offsiteBackupTruth=payload?.evidence?.offsiteBackup?.ciphertextOnly===true&&payload?.evidence?.offsiteBackup?.plaintextUploaded===false&&typeof payload?.evidence?.offsiteBackup?.state==='string'&&payload.evidence.offsiteBackup.state!=='unavailable'
 checks.offsiteRemoteDigestTruth=payload?.evidence?.offsiteBackup?.remoteVerification?.state==='verified'&&payload?.evidence?.offsiteBackup?.remoteVerification?.hashMatches===true&&payload?.evidence?.offsiteBackup?.remoteVerification?.bytesMatch===true
+checks.backupDedupeDeltaTruth=payload?.unification?.backup?.latestSnapshotDelta?.chainSqliteChunkTotal>0&&typeof payload?.unification?.backup?.latestSnapshotDelta?.chainSqliteChunkReusePct==='number'&&typeof payload?.unification?.backup?.latestSnapshotDelta?.reusePct==='number'
 checks.latestLocalSnapshot=local.latestSync?.snapshot||null
  if(!local.monitorState||typeof local.monitorState!=='object'||typeof local.monitorState.healthy!=='boolean')errors.push('local backup monitor state is not explicit')
  if(!['present','missing','unavailable'].includes(local.latestSync?.state))errors.push('latest local backup sync state is not explicit')
 if(!checks.offsiteBackupTruth)errors.push('offsite backup ciphertext state is not explicit')
 if(!checks.offsiteRemoteDigestTruth)errors.push('offsite backup remote digest is not verified')
+if(!checks.backupDedupeDeltaTruth)errors.push('backup dedupe delta truth is missing')
 if(!local.agentLink||typeof local.agentLink.pendingCount!=='number'||typeof local.agentLink.stale!=='boolean')errors.push('agent-link local continuity state is not explicit')
 if(!readRepo('app.js','utf8').includes('agent-link ${esc(agentLink.state'))errors.push('agent-link queue truth is missing from dashboard client')
  if(containsSecretKey(payload))errors.push('secret-like object keys present in unified dashboard payload')

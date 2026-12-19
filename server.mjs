@@ -1431,6 +1431,36 @@ function latestBackupEvidence(dir='/home/ubuntu/backups'){
    }
    walkBackup(dir)
   }catch{}
+  let latestSnapshotDelta=null
+  try{
+   if(snapshots.length>=2){
+    const previous=snapshots.at(-2)
+    const previousKeys=new Set()
+    for(const file of readdirSync(resolve(dir,previous))){
+     const stat=statSync(resolve(dir,previous,file))
+     if(stat.isFile())previousKeys.add(`${stat.dev}:${stat.ino}`)
+    }
+    let fileCount=0,logicalBytes=0,sharedInodeFiles=0,newInodeFiles=0,newInodeBytes=0,chainSqliteChunkTotal=0,chainSqliteChunkShared=0
+    for(const file of readdirSync(resolve(dir,snapshot))){
+     const stat=statSync(resolve(dir,snapshot,file))
+     if(!stat.isFile())continue
+     fileCount+=1
+     logicalBytes+=stat.size
+     const key=`${stat.dev}:${stat.ino}`
+     const shared=previousKeys.has(key)
+     const isChainChunk=file.startsWith('chain-sqlite-chunk-')&&file.endsWith('.xz')
+     if(isChainChunk)chainSqliteChunkTotal+=1
+     if(shared){
+      sharedInodeFiles+=1
+      if(isChainChunk)chainSqliteChunkShared+=1
+     }else{
+      newInodeFiles+=1
+      newInodeBytes+=stat.size
+     }
+    }
+    latestSnapshotDelta={previousSnapshot:previous,fileCount,logicalBytes,sharedInodeFiles,newInodeFiles,newInodeBytes,reusePct:logicalBytes?Math.max(0,(1-newInodeBytes/logicalBytes)*100):null,chainSqliteChunkTotal,chainSqliteChunkShared,chainSqliteChunkReusePct:chainSqliteChunkTotal?chainSqliteChunkShared/chainSqliteChunkTotal*100:null,meaning:'local hardlink reuse versus the immediately prior snapshot; offsite packs remain self-contained ciphertext payloads'}
+   }
+  }catch{}
   let filesystem={}
   try{
    const stats=statfsSync(dir)
@@ -1444,7 +1474,8 @@ function latestBackupEvidence(dir='/home/ubuntu/backups'){
    databaseCounts:manifest.databaseCounts||{},
    chainSqliteChunks:manifest.chainSqliteChunks||null,
    files:(manifest.files||[]).map(file=>({name:file.name,bytes:file.bytes,sha256:file.sha256})),
-   backupRoot:{path:dir,snapshotCount,fileCount:backupRootFiles,bytes:backupRootBytes,logicalBytes:backupRootLogicalBytes,snapshotLogicalBytes,deduplicatedInodeCount:seenBackupInodes.size,meanSnapshotBytes:snapshotCount?backupRootBytes/snapshotCount:null,...filesystem,retentionPolicy:'no automatic deletion; capacity measurement is observability only'}
+   backupRoot:{path:dir,snapshotCount,fileCount:backupRootFiles,bytes:backupRootBytes,logicalBytes:backupRootLogicalBytes,snapshotLogicalBytes,deduplicatedInodeCount:seenBackupInodes.size,meanSnapshotBytes:snapshotCount?backupRootBytes/snapshotCount:null,...filesystem,retentionPolicy:'no automatic deletion; capacity measurement is observability only'},
+   latestSnapshotDelta
   }
  }catch(error){return {state:'unavailable',error:error.message}}
 }
