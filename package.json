@@ -32,7 +32,8 @@
     "verify:wwv-reconciliation": "node tools/verify-wwv-unification-reconciliation.mjs",
     "rehearse:unification-shadow": "node tools/rehearse-unification-shadow-restore.mjs",
     "verify:unification-soak": "node tools/verify-unification-parallel-soak.mjs",
-    "verify:unification-cockpit": "node tools/verify-unification-cockpit.mjs"
+    "verify:unification-cockpit": "node tools/verify-unification-cockpit.mjs",
+    "verify:control-plane-rehearsal": "node tools/verify-control-plane-rehearsal.mjs fixtures/control-plane-rehearsal/basic"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
