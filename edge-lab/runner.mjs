@@ -18,6 +18,7 @@ export const EDGE_DATASET_META=[
  {id:'kalshi-maker',label:'Kalshi maker',recorderFile:'/mooney-recorder/kalshi-maker.json'},
  {id:'kalshi-maker-band',label:'Kalshi maker band',recorderFile:'/mooney-recorder/kalshi-maker.json'},
  {id:'kalshi-taker-band',label:'Kalshi taker band',recorderFile:'/mooney-recorder/kalshi-maker.json'},
+ {id:'kalshi-taker-blind',label:'Kalshi taker blind band',recorderFile:'/mooney-recorder/kalshi-maker.json'},
  {id:'options-spread',label:'Options spread'},
  {id:'vertical-spreads',label:'Vertical spreads'},
  {id:'spy-rules',label:'SPY rules'}
