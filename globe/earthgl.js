@@ -20,21 +20,77 @@ function cartesianLatLon(lat,lon){
  return [cosLat*Math.sin(lon),Math.sin(lat),cosLat*Math.cos(lon)]
 }
 
+export function solarPosition(date=new Date()){
+ const start=Date.UTC(date.getUTCFullYear(),0,0)
+ const dayOfYear=Math.floor((date.getTime()-start)/86400000)
+ const utcMinutes=date.getUTCHours()*60+date.getUTCMinutes()+date.getUTCSeconds()/60
+ const gamma=2*Math.PI/365*(dayOfYear-1+utcMinutes/1440)
+ const equationMinutes=229.18*(0.000075+0.001868*Math.cos(gamma)-0.032077*Math.sin(gamma)-0.014615*Math.cos(2*gamma)-0.040849*Math.sin(2*gamma))
+ const declination=0.006918-0.399912*Math.cos(gamma)+0.070257*Math.sin(gamma)-0.006758*Math.cos(2*gamma)+0.000907*Math.sin(2*gamma)-0.002697*Math.cos(3*gamma)+0.00148*Math.sin(3*gamma)
+ const subsolarLon=(720-utcMinutes-equationMinutes)/4
+ const wrappedLon=((subsolarLon+540)%360)-180
+ return {declination,subsolarLonDeg:wrappedLon,vector:cartesianLatLon(declination,wrappedLon*Math.PI/180)}
+}
+
+export function geoShapeCode(kind,pluginId=''){
+ const text=`${kind||''} ${pluginId||''}`.toLowerCase()
+ if(/maritime|ship|vessel|ais|tanker|port|hormuz|shipping/.test(text))return 1
+ if(/conflict|war|attack|strike|military|security|terror|explosion|missile/.test(text))return 2
+ if(/weather|storm|cyclone|hurricane|typhoon|flood|rain|wind/.test(text))return 3
+ if(/earthquake|seismic|tsunami/.test(text))return 4
+ if(/energy|power|refinery|pipeline|infrastructure|utility|grid|oil|gas/.test(text))return 5
+ if(/aviation|flight|aircraft|airport/.test(text))return 6
+ return 0
+}
+
 export function entityAttributeData(rows){
- const data=new Float32Array(rows.length*7)
+ const data=new Float32Array(rows.length*8)
  rows.forEach((row,index)=>{
-  const base=index*7,[r,g,b]=hexColor(row.color),position=cartesianLatLon(row.lat,row.lon)
+  const base=index*8,[r,g,b]=hexColor(row.color),position=cartesianLatLon(row.lat,row.lon)
   data[base]=position[0]
   data[base+1]=position[1]
   data[base+2]=position[2]
-  data[base+3]=r
-  data[base+4]=g
-  data[base+5]=b
-  data[base+6]=row.entity?.severity>=.8?1.45:1
+  const densityCount=Math.max(1,Number(row.densityCount)||1)
+  const densityScale=row.densityOnly?Math.min(.78,.34+Math.log2(densityCount)*.055):1
+  data[base+3]=r*densityScale
+  data[base+4]=g*densityScale
+  data[base+5]=b*densityScale
+  data[base+6]=row.densityOnly?Math.min(1.15,.42+Math.log2(densityCount+1)*.11):row.entity?.severity>=.8?1.45:1
+  data[base+7]=row.densityOnly?0:geoShapeCode(row.entity?.kind,row.entity?.pluginId)
  })
  return data
 }
 
+function destinationLatLon(latDeg,lonDeg,courseDeg,distanceNm){
+ const distance=Number(distanceNm)/(180*60)*Math.PI
+ const bearing=Number(courseDeg)*Math.PI/180
+ const lat=Number(latDeg)*Math.PI/180,lon=Number(lonDeg)*Math.PI/180
+ const nextLat=Math.asin(Math.sin(lat)*Math.cos(distance)+Math.cos(lat)*Math.sin(distance)*Math.cos(bearing))
+ const nextLon=lon+Math.atan2(Math.sin(bearing)*Math.sin(distance)*Math.cos(lat),Math.cos(distance)-Math.sin(lat)*Math.sin(nextLat))
+ return [nextLat*180/Math.PI,nextLon*180/Math.PI]
+}
+function courseVectorCoordinates(rows,hours=3){
+ const target=[]
+ for(const row of rows||[]){
+  const facts=row.entity?.facts||{}
+  const course=Number(facts.course??facts.hdg)
+  const speed=Number(facts.speed)
+  if(!Number.isFinite(course)||!Number.isFinite(speed)||speed<2)continue
+  const lat=row.lat*180/Math.PI,lon=row.lon*180/Math.PI
+  const end=destinationLatLon(lat,lon,course,speed*hours)
+  appendCoordinateSegment(target,[lat,lon],end)
+ }
+ return new Float32Array(target)
+}
+
+function trackCoordinates(rows){
+ const target=[]
+ for(const row of rows||[]){
+  const points=(row.entity?.track?.points||[]).map(point=>[Number(point.lat),Number(point.lon),Date.parse(point.timestamp||'')]).filter(point=>Number.isFinite(point[0])&&Number.isFinite(point[1])).sort((a,b)=>a[2]-b[2]).map(point=>[point[0],point[1]])
+  appendCoordinatePolyline(target,points)
+ }
+ return new Float32Array(target)
+}
 function appendCoordinateSegment(target,first,second){
  const lonDelta=Math.abs(first[1]-second[1])
  if(lonDelta>30)return
@@ -150,6 +206,7 @@ uniform float uRadius;
 uniform float uRotation;
 uniform float uTiltCos;
 uniform float uTiltSin;
+uniform vec3 uSun;
 uniform sampler2D uLand;
 void main(){
  vec2 uv=(gl_FragCoord.xy-uCenter)/uRadius;
@@ -167,13 +224,20 @@ void main(){
   float lon=orientedLon-uRotation;
   vec2 mapUv=vec2(fract((lon+3.14159265)/6.2831853),0.5-lat/3.14159265);
   float land=smoothstep(0.18,0.72,texture2D(uLand,mapUv).r);
-  float lit=0.48+0.52*max(0.0,uv.x*-0.4435138+uv.y*0.6652707+shade*0.6005916);
+  vec3 normal=vec3(uv.x,tiltedY,tiltedZ);
+  float sunDot=dot(normal,normalize(uSun));
+  float daylight=smoothstep(-0.10,0.32,sunDot);
+  float lit=0.36+0.64*max(0.0,sunDot);
   vec3 deep=vec3(0.010,0.075,0.125);
   vec3 shallow=vec3(0.055,0.245,0.335);
-  vec3 ocean=mix(deep,shallow,lit)*(0.58+0.42*shade);
+  vec3 nightOcean=vec3(0.004,0.022,0.058);
+  vec3 dayOcean=mix(deep,shallow,lit);
+  vec3 ocean=mix(nightOcean,dayOcean,0.22+0.78*daylight)*(0.58+0.42*shade);
   vec3 landLow=vec3(0.025,0.145,0.120);
   vec3 landHigh=vec3(0.185,0.430,0.305);
-  vec3 terrain=mix(landLow,landHigh,lit)*(0.68+0.32*shade);
+  vec3 nightTerrain=vec3(0.010,0.050,0.050);
+  vec3 dayTerrain=mix(landLow,landHigh,lit);
+  vec3 terrain=mix(nightTerrain,dayTerrain,0.20+0.80*daylight)*(0.68+0.32*shade);
   vec3 surface=mix(ocean,terrain,land);
   float rim=smoothstep(0.965,1.0,d);
   surface+=vec3(0.30,0.82,1.0)*rim*0.24;
@@ -235,6 +299,7 @@ const pointVertex=`
 attribute vec3 aPosition;
 attribute vec3 aColor;
 attribute float aSize;
+attribute float aShape;
 uniform float uRotCos;
 uniform float uRotSin;
 uniform float uTiltCos;
@@ -246,6 +311,7 @@ uniform float uDpr;
 varying vec3 vColor;
 varying float vVisible;
 varying float vDepth;
+varying float vShape;
 void main(){
  float x0=aPosition.x*uRotCos+aPosition.z*uRotSin;
  float z0=aPosition.z*uRotCos-aPosition.x*uRotSin;
@@ -257,6 +323,7 @@ void main(){
  vVisible=step(0.0,z);
  vDepth=z;
  vColor=aColor;
+ vShape=aShape;
  gl_PointSize=(3.3*aSize+1.8*z)*uDpr*vVisible;
 }
 `
@@ -265,11 +332,27 @@ precision mediump float;
 varying vec3 vColor;
 varying float vVisible;
 varying float vDepth;
+varying float vShape;
 void main(){
  if(vVisible<0.5)discard;
  vec2 p=gl_PointCoord*2.0-1.0;
  float d=length(p);
  if(d>1.0)discard;
+ float circle=step(d,0.86);
+ float triangle=step(abs(p.x),(0.88-p.y)*0.72)*step(-0.72,p.y);
+ float diamond=step(abs(p.x)+abs(p.y),0.92);
+ float ring=step(0.34,d)*step(d,0.88);
+ float crossShape=clamp(step(abs(p.x),0.24)+step(abs(p.y),0.24),0.0,1.0);
+ float square=step(max(abs(p.x),abs(p.y)),0.72);
+ float invertedTriangle=step(abs(p.x),(0.88+p.y)*0.72)*step(p.y,0.72);
+ float shape=circle;
+ shape=mix(shape,triangle,step(0.5,vShape)*step(vShape,1.5));
+ shape=mix(shape,diamond,step(1.5,vShape)*step(vShape,2.5));
+ shape=mix(shape,ring,step(2.5,vShape)*step(vShape,3.5));
+ shape=mix(shape,crossShape,step(3.5,vShape)*step(vShape,4.5));
+ shape=mix(shape,square,step(4.5,vShape)*step(vShape,5.5));
+ shape=mix(shape,invertedTriangle,step(5.5,vShape));
+ if(shape<0.5)discard;
  float core=smoothstep(0.48,0.0,d);
  float glow=smoothstep(1.0,0.0,d)*0.34;
  float energy=(core*1.18+glow*1.25);
@@ -284,7 +367,7 @@ function enableOnlyAttributes(gl,locations){
  for(const location of locations)if(location>=0)gl.enableVertexAttribArray(location)
 }
 
-export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen=null}={}){
+export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen=null,focus=null}={}){
  canvas.__earthGlCleanup?.()
  const gl=canvas.getContext('webgl',{alpha:false,antialias:true,powerPreference:'high-performance'})
  if(!gl)return false
@@ -298,7 +381,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  const pointProgram=program(gl,pointVertex,pointFragment)
  for(const item of [sphereProgram,copyProgram]){
   item.locations={}
-  for(const name of item===sphereProgram?['uResolution','uCenter','uRadius','uRotation','uTiltCos','uTiltSin','uLand']:['uScene','uCenter','uRadius'])item.locations[name]=gl.getUniformLocation(item,name)
+  for(const name of item===sphereProgram?['uResolution','uCenter','uRadius','uRotation','uTiltCos','uTiltSin','uSun','uLand']:['uScene','uCenter','uRadius'])item.locations[name]=gl.getUniformLocation(item,name)
   item.aClip=gl.getAttribLocation(item,'aClip')
  }
  lineProgram.locations=Object.fromEntries(['uRotCos','uRotSin','uTiltCos','uTiltSin','uCenter','uRadius','uResolution'].map(name=>[name,gl.getUniformLocation(lineProgram,name)]))
@@ -308,6 +391,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  pointProgram.aPosition=gl.getAttribLocation(pointProgram,'aPosition')
  pointProgram.aColor=gl.getAttribLocation(pointProgram,'aColor')
  pointProgram.aSize=gl.getAttribLocation(pointProgram,'aSize')
+ pointProgram.aShape=gl.getAttribLocation(pointProgram,'aShape')
  const sphereBuffer=gl.createBuffer()
  gl.bindBuffer(gl.ARRAY_BUFFER,sphereBuffer)
  gl.bufferData(gl.ARRAY_BUFFER,FULLSCREEN_TRIANGLE,gl.STATIC_DRAW)
@@ -329,8 +413,23 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  const entityBuffer=gl.createBuffer()
  gl.bindBuffer(gl.ARRAY_BUFFER,entityBuffer)
  gl.bufferData(gl.ARRAY_BUFFER,entityAttributeData(entities),gl.STATIC_DRAW)
- let rotation=0,ambientRotation=0,userRotation=0,tilt=-.36,drag=null,moved=0,hover=null,dead=false,lineKey='',frame=0,ambientTimer=0,ambientPaused=false,renderCount=0
+ const courseVectors=courseVectorCoordinates(entities)
+ const courseVectorBuffer=gl.createBuffer()
+ gl.bindBuffer(gl.ARRAY_BUFFER,courseVectorBuffer)
+ gl.bufferData(gl.ARRAY_BUFFER,courseVectors,gl.STATIC_DRAW)
+ const trackVectorCoordinates=trackCoordinates(entities)
+ const trackVectorBuffer=gl.createBuffer()
+ gl.bindBuffer(gl.ARRAY_BUFFER,trackVectorBuffer)
+ gl.bufferData(gl.ARRAY_BUFFER,trackVectorCoordinates,gl.STATIC_DRAW)
+ const highlightBuffer=gl.createBuffer()
+ const focusLat=Number.isFinite(Number(focus?.lat))?Number(focus.lat)*Math.PI/180:null
+ const focusLon=Number.isFinite(Number(focus?.lon))?Number(focus.lon)*Math.PI/180:null
+ const initialAmbient=Math.floor((performance.now()/90000)/.0025)*.0025
+ const initialTilt=focusLat==null?-.36:Math.max(-.9,Math.min(.9,focusLat))
+ const initialZoom=Math.max(.65,Math.min(3,Number(focus?.zoom)||1))
+ let rotation=0,ambientRotation=0,userRotation=focusLon==null?0:-focusLon-initialAmbient,tilt=initialTilt,zoom=initialZoom,drag=null,moved=0,hover=null,dead=false,lineKey='',frame=0,ambientTimer=0,ambientPaused=false,renderCount=0,selectedPoint=null
  let rendered=[],hitGrid=new Map(),hitGridRotation=null,hitGridTilt=null
+ function viewRadius(){return radius*zoom}
  function resize(){
   const nextW=canvas.clientWidth||1,nextH=canvas.clientHeight||1
   const nextDpr=Math.min(window.devicePixelRatio||1,1.5)
@@ -345,7 +444,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   rendered=[]
   hitGrid=new Map()
   for(const row of entities){
-   const p=projectLatLon(row.lat,row.lon,rotation,tilt,cx,cy,radius)
+   const p=projectLatLon(row.lat,row.lon,rotation,tilt,cx,cy,viewRadius())
    if(p.z<=0)continue
    const hit={...p,row}
    rendered.push(hit)
@@ -379,10 +478,12 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   const scale=width/canvas.width
   gl.uniform2f(sphereProgram.locations.uResolution,width,height)
   gl.uniform2f(sphereProgram.locations.uCenter,cx*dpr*scale,(h-cy)*dpr*scale)
-  gl.uniform1f(sphereProgram.locations.uRadius,radius*dpr*scale)
+  gl.uniform1f(sphereProgram.locations.uRadius,viewRadius()*dpr*scale)
   gl.uniform1f(sphereProgram.locations.uRotation,rotation)
   gl.uniform1f(sphereProgram.locations.uTiltCos,Math.cos(tilt))
   gl.uniform1f(sphereProgram.locations.uTiltSin,Math.sin(tilt))
+  const sun=solarPosition().vector
+  gl.uniform3f(sphereProgram.locations.uSun,sun[0],sun[1],sun[2])
   gl.activeTexture(gl.TEXTURE0)
   gl.bindTexture(gl.TEXTURE_2D,landTexture)
   gl.uniform1i(sphereProgram.locations.uLand,0)
@@ -408,7 +509,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   gl.bindTexture(gl.TEXTURE_2D,sphereTarget.texture)
   gl.uniform1i(copyProgram.locations.uScene,0)
   gl.uniform2f(copyProgram.locations.uCenter,cx*dpr,(h-cy)*dpr)
-  gl.uniform1f(copyProgram.locations.uRadius,radius*dpr)
+  gl.uniform1f(copyProgram.locations.uRadius,viewRadius()*dpr)
   gl.disable(gl.BLEND)
   gl.drawArrays(gl.TRIANGLES,0,6)
  }
@@ -425,30 +526,77 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   gl.uniform1f(lineProgram.locations.uTiltCos,Math.cos(tilt))
   gl.uniform1f(lineProgram.locations.uTiltSin,Math.sin(tilt))
   gl.uniform2f(lineProgram.locations.uCenter,cx,cy)
-  gl.uniform1f(lineProgram.locations.uRadius,radius)
+  gl.uniform1f(lineProgram.locations.uRadius,viewRadius())
   gl.uniform2f(lineProgram.locations.uResolution,w,h)
   gl.uniform4f(gl.getUniformLocation(lineProgram,'uColor'),...color)
+  gl.drawArrays(gl.LINES,0,count)
+ }
+ function drawCourseVectors(){
+  const count=courseVectors.length/6
+  if(!count)return
+  gl.useProgram(lineProgram)
+  gl.bindBuffer(gl.ARRAY_BUFFER,courseVectorBuffer)
+  enableOnlyAttributes(gl,[lineProgram.aPoint,lineProgram.aOther])
+  gl.vertexAttribPointer(lineProgram.aPoint,3,gl.FLOAT,false,24,0)
+  gl.vertexAttribPointer(lineProgram.aOther,3,gl.FLOAT,false,24,12)
+  gl.uniform1f(lineProgram.locations.uRotCos,Math.cos(rotation))
+  gl.uniform1f(lineProgram.locations.uRotSin,Math.sin(rotation))
+  gl.uniform1f(lineProgram.locations.uTiltCos,Math.cos(tilt))
+  gl.uniform1f(lineProgram.locations.uTiltSin,Math.sin(tilt))
+  gl.uniform2f(lineProgram.locations.uCenter,cx,cy)
+  gl.uniform1f(lineProgram.locations.uRadius,viewRadius())
+  gl.uniform2f(lineProgram.locations.uResolution,w,h)
+  gl.uniform4f(gl.getUniformLocation(lineProgram,'uColor'),.95,.72,.32,.72)
+  gl.drawArrays(gl.LINES,0,count)
+ }
+
+ function drawTrackVectors(){
+  const count=trackVectorCoordinates.length/6
+  if(!count)return
+  gl.useProgram(lineProgram)
+  gl.bindBuffer(gl.ARRAY_BUFFER,trackVectorBuffer)
+  enableOnlyAttributes(gl,[lineProgram.aPoint,lineProgram.aOther])
+  gl.vertexAttribPointer(lineProgram.aPoint,3,gl.FLOAT,false,24,0)
+  gl.vertexAttribPointer(lineProgram.aOther,3,gl.FLOAT,false,24,12)
+  gl.uniform1f(lineProgram.locations.uRotCos,Math.cos(rotation))
+  gl.uniform1f(lineProgram.locations.uRotSin,Math.sin(rotation))
+  gl.uniform1f(lineProgram.locations.uTiltCos,Math.cos(tilt))
+  gl.uniform1f(lineProgram.locations.uTiltSin,Math.sin(tilt))
+  gl.uniform2f(lineProgram.locations.uCenter,cx,cy)
+  gl.uniform1f(lineProgram.locations.uRadius,viewRadius())
+  gl.uniform2f(lineProgram.locations.uResolution,w,h)
+  gl.uniform4f(gl.getUniformLocation(lineProgram,'uColor'),.35,.86,1,.52)
   gl.drawArrays(gl.LINES,0,count)
  }
  function drawEntities(){
   if(!entities.length)return
   gl.useProgram(pointProgram)
-  const stride=28
+  const stride=32
   gl.bindBuffer(gl.ARRAY_BUFFER,entityBuffer)
-  enableOnlyAttributes(gl,[pointProgram.aPosition,pointProgram.aColor,pointProgram.aSize])
+  enableOnlyAttributes(gl,[pointProgram.aPosition,pointProgram.aColor,pointProgram.aSize,pointProgram.aShape])
   gl.vertexAttribPointer(pointProgram.aPosition,3,gl.FLOAT,false,stride,0)
   gl.vertexAttribPointer(pointProgram.aColor,3,gl.FLOAT,false,stride,12)
   gl.vertexAttribPointer(pointProgram.aSize,1,gl.FLOAT,false,stride,24)
+  gl.vertexAttribPointer(pointProgram.aShape,1,gl.FLOAT,false,stride,28)
   gl.uniform1f(pointProgram.locations.uRotCos,Math.cos(rotation))
   gl.uniform1f(pointProgram.locations.uRotSin,Math.sin(rotation))
   gl.uniform1f(pointProgram.locations.uTiltCos,Math.cos(tilt))
   gl.uniform1f(pointProgram.locations.uTiltSin,Math.sin(tilt))
   gl.uniform2f(pointProgram.locations.uCenter,cx,cy)
-  gl.uniform1f(pointProgram.locations.uRadius,radius)
+  gl.uniform1f(pointProgram.locations.uRadius,viewRadius())
   gl.uniform2f(pointProgram.locations.uResolution,w,h)
   gl.uniform1f(pointProgram.locations.uDpr,dpr)
   gl.blendFunc(gl.ONE,gl.ONE)
   gl.drawArrays(gl.POINTS,0,entities.length)
+  if(selectedPoint){
+   gl.bindBuffer(gl.ARRAY_BUFFER,highlightBuffer)
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([...selectedPoint,1,.78,.35,2.4,0]),gl.DYNAMIC_DRAW)
+   gl.vertexAttribPointer(pointProgram.aPosition,3,gl.FLOAT,false,stride,0)
+   gl.vertexAttribPointer(pointProgram.aColor,3,gl.FLOAT,false,stride,12)
+   gl.vertexAttribPointer(pointProgram.aSize,1,gl.FLOAT,false,stride,24)
+   gl.vertexAttribPointer(pointProgram.aShape,1,gl.FLOAT,false,stride,28)
+   gl.drawArrays(gl.POINTS,0,1)
+  }
  }
  function render(now=performance.now()){
   if(dead||!canvas.isConnected){dead=true;return}
@@ -464,7 +612,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
    }
    rotation=ambientRotation+userRotation
   }else rotation=userRotation
-  const key=[Math.round(rotation*10000),Math.round(tilt*10000),entities.length,w,h,drag?1:0].join(':')
+  const key=[Math.round(rotation*10000),Math.round(tilt*10000),Math.round(zoom*10000),entities.length,w,h,drag?1:0].join(':')
   if(key===lineKey)return
   renderCount++
   if(!drag&&(renderCount===1||renderCount%6===0))updateHits()
@@ -476,6 +624,8 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
   drawLines('grid',[0.20,0.62,0.90,0.075])
   drawLines(drag?'coastLow':'coast',[0.54,0.92,1.0,0.52])
+  drawCourseVectors()
+  drawTrackVectors()
   drawEntities()
  }
  function requestRender(){
@@ -517,7 +667,28 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   }
   return best
  }
+ const activePointers=new Map()
+ let pinch=null
+ function updatePinch(e){
+  if(!activePointers.has(e.pointerId))return
+  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  const points=[...activePointers.values()]
+  if(points.length>=2){
+   const dx=points[1].x-points[0].x,dy=points[1].y-points[0].y
+   const distance=Math.max(20,Math.hypot(dx,dy))
+   if(!pinch)pinch={distance,startZoom:zoom}
+   zoom=Math.max(.65,Math.min(3,pinch.startZoom*(distance/Math.max(20,pinch.distance))))
+   drag=null
+   lineKey=''
+   updateHits()
+   requestRender()
+   return true
+  }
+  pinch=null
+  return false
+ }
  function pointerMove(e){
+  if(updatePinch(e))return
   if(drag){
    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
    moved=Math.max(moved,Math.hypot(dx,dy))
@@ -530,15 +701,57 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   }
   setHover(hitTestEvent(e))
  }
- const onDown=e=>{drag={x:e.clientX,y:e.clientY,userRotation,tilt};moved=0;setHover(hitTestEvent(e));canvas.setPointerCapture?.(e.pointerId);canvas.style.cursor='grabbing'}
- const onUp=e=>{drag=null;setHover(hitTestEvent(e));requestRender()}
+ const onDown=e=>{
+  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  if(activePointers.size>=2){pinch=null;drag=null;canvas.setPointerCapture?.(e.pointerId);return}
+  drag={x:e.clientX,y:e.clientY,userRotation,tilt};moved=0;setHover(hitTestEvent(e));canvas.setPointerCapture?.(e.pointerId);canvas.style.cursor='grabbing'
+ }
+ const onUp=e=>{
+  activePointers.delete(e.pointerId)
+  if(activePointers.size<2)pinch=null
+  drag=null;setHover(hitTestEvent(e));requestRender()
+ }
+ const onPointerCancel=e=>{activePointers.delete(e.pointerId);if(activePointers.size<2)pinch=null;drag=null}
+ const onKeyDown=e=>{
+  const key=e.key
+  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-','_','0'].includes(key))return
+  e.preventDefault()
+  if(key==='ArrowLeft')userRotation-=.12
+  if(key==='ArrowRight')userRotation+=.12
+  if(key==='ArrowUp')tilt=Math.max(-1.2,tilt-.08)
+  if(key==='ArrowDown')tilt=Math.min(1.2,tilt+.08)
+  if(key==='+'||key==='=')zoom=Math.min(3,zoom*1.12)
+  if(key==='-'||key==='_')zoom=Math.max(.65,zoom/1.12)
+  if(key==='0'){api.reset();return}
+  rotation=ambientRotation+userRotation
+  lineKey=''
+  updateHits()
+  requestRender()
+ }
  const onLeave=()=>setHover(null)
+ const onWheel=e=>{
+  e.preventDefault()
+  zoom=Math.max(.65,Math.min(3,zoom*Math.exp(-e.deltaY*.001)))
+  lineKey=''
+  updateHits()
+  requestRender()
+ }
+ const onDoubleClick=e=>{
+  e.preventDefault()
+  api.reset()
+ }
  const onClick=e=>{const hit=hitTestEvent(e);setHover(hit);if(moved<=5&&hit&&onOpen)onOpen(hit.row.entity)}
  canvas.addEventListener('pointerdown',onDown)
  canvas.addEventListener('pointermove',pointerMove)
  canvas.addEventListener('pointerup',onUp)
+ canvas.addEventListener('pointercancel',onPointerCancel)
  canvas.addEventListener('pointerleave',onLeave)
+ canvas.addEventListener('keydown',onKeyDown)
  canvas.addEventListener('click',onClick)
+ canvas.addEventListener('wheel',onWheel,{passive:false})
+ canvas.addEventListener('dblclick',onDoubleClick)
+ if(canvas.tabIndex<0)canvas.tabIndex=0
+ canvas.style.touchAction='none'
  canvas.style.cursor='grab'
  render()
  function ambientTick(){
@@ -547,8 +760,50 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   if(!reduced)ambientTimer=setTimeout(ambientTick,80)
  }
  if(!reduced)ambientTimer=setTimeout(ambientTick,80)
+ const api={
+  entityCount:entities.length,
+  shapedEntityCount:entities.filter(row=>geoShapeCode(row.entity?.kind,row.entity?.pluginId)>0).length,
+  touchPinchSupported:true,
+  keyboardControlSupported:true,
+  clusterCount:entities.filter(row=>row.entity?.members?.length).length,
+  courseVectorCount:courseVectors.length/6,
+  trackVectorCount:trackVectorCoordinates.length/6,
+  trackEntityCount:entities.filter(row=>(row.entity?.track?.points||[]).length>1).length,
+  viewState(){return{rotation,tilt,zoom}},
+  entityAt(index){return entities[Number(index)]?.entity||null},
+  openAt(index){const entity=entities[Number(index)]?.entity;if(entity)onOpen(entity);return Boolean(entity)},
+  focus(lat,lon,zoomLevel=1.7){
+   const nextLat=Number(lat),nextLon=Number(lon)
+   if(!Number.isFinite(nextLat)||!Number.isFinite(nextLon))return false
+   const lonRad=nextLon*Math.PI/180
+   const latRad=nextLat*Math.PI/180
+   const currentAmbient=ambientRotation||initialAmbient
+   userRotation=-lonRad-currentAmbient
+   rotation=currentAmbient+userRotation
+   tilt=Math.max(-.9,Math.min(.9,latRad))
+   zoom=Math.max(.65,Math.min(3,Number(zoomLevel)||1.7))
+   selectedPoint=cartesianLatLon(latRad,lonRad)
+   lineKey=''
+   updateHits()
+   requestRender()
+   return true
+  },
+  reset(){
+   const currentAmbient=ambientRotation||initialAmbient
+   userRotation=focusLon==null?initialAmbient-currentAmbient:-focusLon-currentAmbient
+   rotation=currentAmbient+userRotation
+   tilt=initialTilt
+   zoom=initialZoom
+   selectedPoint=null
+   lineKey=''
+   updateHits()
+   requestRender()
+  }
+ }
+ canvas.__earthGlApi=api
  canvas.__earthGlCleanup=()=>{
   dead=true
+  if(canvas.__earthGlApi===api)canvas.__earthGlApi=null
   clearTimeout(ambientTimer)
   if(frame)cancelAnimationFrame(frame)
   if(hoverEl){hoverEl.remove();hoverEl=null}
@@ -556,9 +811,13 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   canvas.removeEventListener('pointerdown',onDown)
   canvas.removeEventListener('pointermove',pointerMove)
   canvas.removeEventListener('pointerup',onUp)
+  canvas.removeEventListener('pointercancel',onPointerCancel)
   canvas.removeEventListener('pointerleave',onLeave)
+  canvas.removeEventListener('keydown',onKeyDown)
   canvas.removeEventListener('click',onClick)
-  for(const buffer of [sphereBuffer,lineBuffers.grid,lineBuffers.coast,lineBuffers.coastLow,entityBuffer])gl.deleteBuffer(buffer)
+  canvas.removeEventListener('wheel',onWheel)
+  canvas.removeEventListener('dblclick',onDoubleClick)
+  for(const buffer of [sphereBuffer,lineBuffers.grid,lineBuffers.coast,lineBuffers.coastLow,entityBuffer,courseVectorBuffer,highlightBuffer])gl.deleteBuffer(buffer)
   gl.deleteTexture(landTexture)
   gl.deleteTexture(sphereTarget.texture)
   gl.deleteFramebuffer(sphereTarget.framebuffer)
@@ -567,5 +826,5 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
    gl.deleteProgram(item)
   }
  }
- return true
+ return api
 }

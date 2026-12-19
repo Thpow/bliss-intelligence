@@ -27,7 +27,15 @@
     "verify:atlas": "node tools/atlas-acceptance.mjs",
     "verify:restart": "node infra/restart-evidence.mjs",
     "verify:quota": "node tools/quota-evidence.mjs",
-    "verify:mindstream": "node tools/mindstream-evidence.mjs"
+    "verify:mindstream": "node tools/mindstream-evidence.mjs",
+    "verify:unification": "node tools/verify-unification-inventory.mjs",
+    "verify:wwv-reconciliation": "node tools/verify-wwv-unification-reconciliation.mjs",
+    "rehearse:unification-shadow": "node tools/rehearse-unification-shadow-restore.mjs",
+    "verify:unification-soak": "node tools/verify-unification-parallel-soak.mjs",
+    "verify:unification-cockpit": "node tools/verify-unification-cockpit.mjs",
+    "verify:control-plane-rehearsal": "node tools/verify-control-plane-rehearsal.mjs fixtures/control-plane-rehearsal/basic",
+    "rehearse:control-plane-shadow": "node tools/rehearse-control-plane-adapter.mjs fixtures/control-plane-rehearsal/basic runtime/control-plane-shadow-rehearsal",
+    "verify:unification-dashboard": "node tools/verify-unification-dashboard.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

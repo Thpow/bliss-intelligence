@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bliss.local/contracts/WwvExecutionOrders.schema.json",
+  "title": "WWV execution order ledger",
+  "type": "object",
+  "required": ["count", "orders"],
+  "additionalProperties": true,
+  "properties": {
+    "count": {"type": "integer", "minimum": 0},
+    "orders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "broker", "underlying", "optionType", "strategy", "quantity", "status", "mode"],
+        "additionalProperties": true,
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "refId": {"type": ["string", "null"]},
+          "signalId": {"type": ["string", "null"]},
+          "broker": {"type": "string", "enum": ["robinhood", "paper"]},
+          "underlying": {"type": "string", "pattern": "^[A-Z0-9.=-]{1,20}$"},
+          "optionType": {"type": "string", "enum": ["call", "put"]},
+          "strategy": {"type": "string", "minLength": 1},
+          "quantity": {"type": "integer", "minimum": 1},
+          "limitPrice": {"type": ["number", "null"], "minimum": 0},
+          "estimatedPremiumUsd": {"type": ["number", "null"]},
+          "processedPremiumUsd": {"type": ["number", "null"]},
+          "status": {"type": "string", "enum": ["working", "paper_accepted", "submitted", "open", "pending", "filled", "cancelled", "canceled", "rejected", "failed"]},
+          "mode": {"type": "string", "enum": ["robinhood", "paper"]},
+          "theoryId": {"type": ["string", "null"]},
+          "request": {"type": ["object", "null"]},
+          "response": {"type": ["object", "null"]}
+        }
+      }
+    }
+  }
+}

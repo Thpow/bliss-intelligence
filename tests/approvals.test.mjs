@@ -52,3 +52,27 @@ test('secret-looking payload fields are redacted before storage and audit',()=>f
  assert.equal(approval.payload.nested.token,'[redacted]')
  assert.equal(JSON.stringify(approval.payload).includes('should-not-persist'),false)
 }))
+
+test('migration cutover requests use the migration kind and exact action reference',()=>fixture((file,corpus)=>{
+ const approval=request(file,corpus,{kind:'migration-cutover',actionRef:'migration-cutover:limited-control-plane',title:'Limited control-plane promotion review',payload:{scope:'limited-control-plane',notPromotion:true}})
+ assert.equal(approval.kind,'migration-cutover')
+ assert.equal(approval.actionRef,'migration-cutover:limited-control-plane')
+ assert.throws(()=>requireApproval(file,{id:approval.id,kind:'migration-cutover',actionRef:'migration-cutover:execution-control-plane'}),/action reference mismatch|pending/)
+ assert.equal(verifyCorpus(corpus).ok,true)
+}))
+
+test('pending approval dedupe is sensitive to payload binding changes',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'bliss-approvals-'))
+ try{
+  const file=join(dir,'approvals.json')
+  const corpus=join(dir,'corpus')
+  const base={kind:'migration-cutover',actionRef:'migration-cutover:limited-control-plane',title:'Limited review',requestedBy:'test'}
+  const first=requestApproval(file,corpus,{...base,payload:{decisionPacketSha256:'a'.repeat(64)}}).approval
+  const deduped=requestApproval(file,corpus,{...base,payload:{decisionPacketSha256:'a'.repeat(64)}})
+  assert.equal(deduped.created,false)
+  assert.equal(deduped.approval.id,first.id)
+  const changed=requestApproval(file,corpus,{...base,payload:{decisionPacketSha256:'b'.repeat(64)}})
+  assert.equal(changed.created,true)
+  assert.notEqual(changed.approval.id,first.id)
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})

@@ -84,6 +84,27 @@ window.__updateEarthInspector=function updateEarthInspector(canvas,hit){
 }
 let earthLayer='all'
 try{earthLayer=earthLayerSpec.some(([key])=>key===localStorage.getItem('earth-layer'))?localStorage.getItem('earth-layer'):'all'}catch{}
+let wwvGeoKind='all'
+try{wwvGeoKind=localStorage.getItem('wwv-geo-kind')||'all'}catch{}
+let wwvGeoPlugin='all'
+try{wwvGeoPlugin=localStorage.getItem('wwv-geo-plugin')||'all'}catch{}
+let wwvGeoQuery=''
+try{wwvGeoQuery=localStorage.getItem('wwv-geo-query')||''}catch{}
+let wwvGeoAge='all'
+try{wwvGeoAge=localStorage.getItem('wwv-geo-age')||'all'}catch{}
+let wwvGeoRegion='global'
+try{wwvGeoRegion=localStorage.getItem('wwv-geo-region')||'global'}catch{}
+let wwvGeoPlayback=false
+let wwvGeoPlaybackOffset=0
+let wwvGeoFollowEntityId=''
+let wwvGeoUpstreamResults=[]
+let wwvGeoUpstreamState='idle'
+let wwvGeoUpstreamError=''
+let wwvGeoUpstreamQuery=''
+let wwvGeoLayerCounts=null
+let wwvGeoLayerCatalogState='idle'
+let wwvGeoLayerCatalogError=''
+let wwvGeoLayerCatalogNextAttempt=0
 function expandGeoPayload(desk){
   if(desk?.eventEncoding!=='wwv-geo-compact-v1')return desk
   if(geoExpansionCache.has(desk))return geoExpansionCache.get(desk)
@@ -108,10 +129,10 @@ function expandGeoPayload(desk){
   return expanded
 }
 const active=j=>['waiting','running','queued'].includes(j.status)
-const hashViews={memory:'Memory',atlas:'Atlas',earth:'Earth',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets',evidence:'Evidence'}
+const hashViews={memory:'Memory',atlas:'Atlas',earth:'Earth',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets',evidence:'Evidence',unified:'Unified'}
 const engineCenterFromHash=()=>location.hash.slice(1).match(/^engines-(pc[1-5])$/i)?.[1]?.toUpperCase()
 const viewForHash=()=>engineCenterFromHash()?'Engines':hashViews[location.hash.slice(1)]||'Overview'
-let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,trackRecordData,expectancyData,businessReviewData,approvalInbox,letterPreviewData,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,missionPlanData,quotaEvidenceData,workerIsolationData,planEvidenceData,selectedBrainId,brainRegion='all',workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
+let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,trackRecordData,expectancyData,businessReviewData,approvalInbox,letterPreviewData,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,missionPlanData,quotaEvidenceData,workerIsolationData,planEvidenceData,unificationData,unifiedDashboardData,selectedBrainId,brainRegion='all',workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
 function resetViewData(){
  if(view==='Brain')brain=null
  if(view==='Mindstream'){mindstreamData=null;mindstreamIngestData=null}
@@ -124,7 +145,8 @@ function resetViewData(){
  if(view==='Pnl'){pnlBoard=null;trackRecordData=null;expectancyData=null;businessReviewData=null}
  if(view==='Outlets')letterPreviewData=null
  if(view==='Approvals')approvalInbox=null
- if(view==='Evidence'){artifactMirrorData=null;shadowDataGateData=null;sasMirrorConnectorData=null}
+ if(view==='Evidence'){artifactMirrorData=null;shadowDataGateData=null;sasMirrorConnectorData=null;unificationData=null}
+ if(view==='Unified')unifiedDashboardData=null
 }
 const responseCache=new Map()
 async function api(path,data){
@@ -190,9 +212,18 @@ async function load(force=true){
     if(view==='Overview'||view==='Pnl')pnlBoard=await api('pnl')
     if(view==='Outlets')letterPreviewData=await api('letter/preview')
     if(view==='Approvals')[approvalInbox,missionPlanData]=await Promise.all([api('approvals'),api('plan-status')])
-    if(view==='Evidence')[artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,planEvidenceData]=await Promise.all([api('artifact-mirror'),api('sas-shadow-data-gate'),api('sas-mirror-connector'),api('plan-evidence')])
+    if(view==='Evidence')[artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,planEvidenceData,unificationData]=await Promise.all([api('artifact-mirror'),api('sas-shadow-data-gate'),api('sas-mirror-connector'),api('plan-evidence'),api('unification')])
+    if(view==='Unified'){
+      unifiedDashboardData=await api('unification-dashboard')
+      const geoIndex=unifiedDashboardData?.evidence?.geoEntityIndex
+      const cachedGeoIndex=window.__wwvGeoEntityIndexCache
+      if(geoIndex&&!geoIndex.entities&&cachedGeoIndex?.entities?.length&&Math.abs(Date.parse(cachedGeoIndex.generatedAtUtc)-Date.parse(geoIndex.generatedAtUtc))<10*60*1000){
+       geoIndex.entities=cachedGeoIndex.entities
+       geoIndex.indexGeneratedAtUtc=cachedGeoIndex.generatedAtUtc
+      }
+    }
     const fingerprintState=(view==='Atlas'||view==='Earth')?{desk:atlasFingerprint(next.desk),notes:next.notes,market:next.market}:next
-    const fingerprint=stableJson({view,state:fingerprintState,costs:(view==='Atlas'||view==='Earth')?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts,skipDiagnostics:atlasAlertData.ingest?.ingest?.skipped}:null,pipeline,budgetGate,pnlBoard,trackRecord:trackRecordData?{generatedAt:trackRecordData.generatedAt,summary:trackRecordData.attribution?.summary}:null,expectancy:expectancyData?.verdicts,businessReview:businessReviewData?{month:businessReviewData.month,recommendations:businessReviewData.recommendations}:null,letterPreview:letterPreviewData?{week:letterPreviewData.week,generatedAt:letterPreviewData.generatedAt,sources:letterPreviewData.sources}:null,approvalInbox,shadowDataGate:shadowDataGateData?{state:shadowDataGateData.state,data:shadowDataGateData.data}:null,sasMirrorConnector:sasMirrorConnectorData?{state:sasMirrorConnectorData.state,lastSuccess:sasMirrorConnectorData.lastSuccess,lastError:sasMirrorConnectorData.lastError,totals:sasMirrorConnectorData.totals}:null,missionPlan:missionPlanData?{completed:missionPlanData.completed,total:missionPlanData.total,tasks:missionPlanData.tasks?.map(task=>[task.id,task.status])}:null,artifactMirror:artifactMirrorData?{artifactCount:artifactMirrorData.artifactCount,unresolvedDivergences:artifactMirrorData.unresolvedDivergences,highWater:artifactMirrorData.highWater,recentArtifacts:artifactMirrorData.recentArtifacts?.length,recentEvents:artifactMirrorData.recentEvents?.length}:null,planEvidence:planEvidenceData?{count:planEvidenceData.count,artifacts:planEvidenceData.artifacts?.map(artifact=>[artifact.id,artifact.file,artifact.status,artifact.generatedAt,artifact.passed,artifact.total,artifact.highlights])}:null})
+    const fingerprint=stableJson({view,state:fingerprintState,costs:(view==='Atlas'||view==='Earth')?null:costs,brain:brain?{count:brain.count,head:brain.head}:null,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData:atlasAlertData?{count:atlasAlertData.count,labelStates:atlasAlertData.labelStates,precision:atlasAlertData.precision,alerts:atlasAlertData.alerts,skipDiagnostics:atlasAlertData.ingest?.ingest?.skipped}:null,pipeline,budgetGate,pnlBoard,trackRecord:trackRecordData?{generatedAt:trackRecordData.generatedAt,summary:trackRecordData.attribution?.summary}:null,expectancy:expectancyData?.verdicts,businessReview:businessReviewData?{month:businessReviewData.month,recommendations:businessReviewData.recommendations}:null,letterPreview:letterPreviewData?{week:letterPreviewData.week,generatedAt:letterPreviewData.generatedAt,sources:letterPreviewData.sources}:null,approvalInbox,shadowDataGate:shadowDataGateData?{state:shadowDataGateData.state,data:shadowDataGateData.data}:null,sasMirrorConnector:sasMirrorConnectorData?{state:sasMirrorConnectorData.state,lastSuccess:sasMirrorConnectorData.lastSuccess,lastError:sasMirrorConnectorData.lastError,totals:sasMirrorConnectorData.totals}:null,missionPlan:missionPlanData?{completed:missionPlanData.completed,total:missionPlanData.total,tasks:missionPlanData.tasks?.map(task=>[task.id,task.status])}:null,artifactMirror:artifactMirrorData?{artifactCount:artifactMirrorData.artifactCount,unresolvedDivergences:artifactMirrorData.unresolvedDivergences,highWater:artifactMirrorData.highWater,recentArtifacts:artifactMirrorData.recentArtifacts?.length,recentEvents:artifactMirrorData.recentEvents?.length}:null,planEvidence:planEvidenceData?{count:planEvidenceData.count,artifacts:planEvidenceData.artifacts?.map(artifact=>[artifact.id,artifact.file,artifact.status,artifact.generatedAt,artifact.passed,artifact.total,artifact.highlights])}:null,unification:unificationData?{inventoryState:unificationData.inventoryVerification?.migrationState,reconciliationPassed:unificationData.wwvReconciliation?.passed,reconciliationAt:unificationData.wwvReconciliation?.verifiedAt,errors:unificationData.wwvReconciliation?.errors,shadowRestorePassed:unificationData.shadowRestore?.passed,shadowRestoreAt:unificationData.shadowRestore?.verifiedAt,parallelSoakPassed:unificationData.parallelSoak?.passed,parallelSoakAt:unificationData.parallelSoak?.verifiedAt,watcherHealthPass:unificationData.watcherHealth?.pass,watcherHealthAt:unificationData.watcherHealth?.generatedAtUtc,cockpitVerificationPassed:unificationData.cockpitVerification?.passed,cockpitVerificationAt:unificationData.cockpitVerification?.verifiedAt}:null,unifiedDashboard:unifiedDashboardData?{generatedAt:unifiedDashboardData.generatedAt,manifest:unifiedDashboardData.evidence?.manifest?.generatedAtUtc,readiness:unifiedDashboardData.evidence?.armedTheoryReadiness?.generatedAtUtc,branchBatch:unifiedDashboardData.evidence?.branchEntryBatch?.generatedAtUtc,branchEntryLive:unifiedDashboardData.evidence?.branchEntryLive?.generatedAtUtc,openVerticalLiquidity:unifiedDashboardData.evidence?.openVerticalLiquidity?.generatedAtUtc,performanceReconcile:unifiedDashboardData.evidence?.performanceReconcile?.asOf,preopenEvidenceBrief:unifiedDashboardData.evidence?.preopenEvidenceBrief?.generatedAtUtc,lprReleaseDecision:unifiedDashboardData.evidence?.lprReleaseDecision?.generatedAtUtc,verticalLiquidity:unifiedDashboardData.evidence?.verticalLiquidityHistory?.generatedAtUtc,triggerMap:unifiedDashboardData.evidence?.triggerDistanceMap?.generatedAtUtc,quant:unifiedDashboardData.evidence?.quantEdgeStatus?.generatedAtUtc,localSync:unifiedDashboardData.localContinuity?.latestSync?.snapshot}:null})
     const changed=!renderFingerprint||fingerprint!==renderFingerprint
     renderFingerprint=fingerprint
     state=next
@@ -563,8 +594,11 @@ function paintStrata(canvas){
   return {...position,x:cx+Math.cos(angle)*maxR*.92,y:cy+Math.sin(angle)*maxR*.92,angle}
  })
  c.fillStyle='#04090f';c.fillRect(0,0,w,h)
+ for(const [ratio,color,inner] of [[.34,'#56f4b7',0],[.58,'#56c9ff',.34],[.82,'#ffbc61',.58],[1.05,'#ffbc61',.82]]){
+  c.fillStyle=color+'09';c.beginPath();c.arc(cx,cy,maxR*ratio,0,Math.PI*2);c.arc(cx,cy,maxR*inner,0,Math.PI*2,true);c.fill()
+ }
  for(const [label,ratio,color] of [['A',.34,'#56f4b7'],['B',.58,'#56c9ff'],['C',.82,'#ffbc61']]){
-  c.strokeStyle=color+'35';c.lineWidth=1;c.beginPath();c.arc(cx,cy,maxR*ratio,0,Math.PI*2);c.stroke()
+  c.strokeStyle=color+'55';c.lineWidth=1;c.beginPath();c.arc(cx,cy,maxR*ratio,0,Math.PI*2);c.stroke()
   c.fillStyle=color;c.fillText(label,cx+maxR*ratio+4,cy-4)
  }
  const byTheory=new Map()
@@ -724,6 +758,30 @@ function paintMindstream(canvas){
   for(let ring=0;ring<4;ring++){
    c.strokeStyle=`rgba(86,201,255,${.08+ring*.025})`;c.lineWidth=1;c.beginPath();c.arc(cx,cy,radius*(.35+ring*.2),0,Math.PI*2);c.stroke()
   }
+  const tickerEvents=report.events.slice(0,28)
+  if(tickerEvents.length){
+   const tickerRadius=radius*1.13
+   const tickerText=tickerEvents.map(event=>`${String(event.symbol||event.provider||'signal').toUpperCase().slice(0,10)} ${event.grade?.score!==null&&event.grade?.score!==undefined?event.grade.score+'/10':'·'}`).join('  ✦  ')+'  ✦  '
+   c.save()
+   c.translate(cx,cy)
+   c.rotate(reduced?0:drift*2.399963*.35)
+   c.font='10px Consolas,monospace'
+   let cursor=0
+   const step=(Math.PI*2)/Math.max(48,tickerText.length*1.15)
+   for(const char of tickerText.repeat(Math.ceil((Math.PI*2/step)/tickerText.length))){
+    if(cursor>=Math.PI*2)break
+    c.save()
+    c.rotate(cursor)
+    c.translate(0,-tickerRadius)
+    c.fillStyle='rgba(86,201,255,.55)'
+    if(char==='✦')c.fillStyle='rgba(86,244,183,.7)'
+    c.fillText(char,0,0)
+    c.restore()
+    cursor+=step*(char===' '?1.4:1)
+   }
+   c.restore()
+   c.font='11px Consolas,monospace'
+  }
   const events=report.events.map(event=>{
    const seed=[...String(event.id)].reduce((value,char)=>((value*33+char.charCodeAt(0))>>>0),5381)
    const angle=seed*2.399963+drift
@@ -768,6 +826,10 @@ function paintMindstream(canvas){
    }
    c.fillStyle=c.shadowColor=color;c.shadowBlur=14
    c.beginPath();c.arc(event.x,event.y,event.decision==='in-flight'?6:4.5,0,Math.PI*2);c.fill();c.shadowBlur=0
+   if(event.grade?.score!==null&&event.grade?.score!==undefined){
+    const frac=Math.max(0,Math.min(1,event.grade.score/10))
+    c.strokeStyle=color+'aa';c.lineWidth=1.6;c.beginPath();c.arc(event.x,event.y,8,-Math.PI/2,-Math.PI/2+frac*Math.PI*2);c.stroke();c.lineWidth=1
+   }
    const labelSide=Math.cos(event.angle)<0?-1:1
    const eventLabel=String(event.symbol||event.provider||'signal').toUpperCase().slice(0,8)
    const labelX=event.x+labelSide*8,labelWidth=Math.max(28,c.measureText(eventLabel).width+4),left=labelSide<0?labelX-labelWidth:labelX
@@ -841,9 +903,14 @@ function nebulaView(){
   const excludedCapacity=row.diagnostics.postLatencyCapacityExcluded??0
   return ` · 5s quote ${maintained}/${measured} held · worse ${worse} · depth-short ${capacity} · unmeasured ${missing} · excl miss${excludedMissing}/stale${excludedStale}/worse${excludedWorse}/depth${excludedCapacity}`
  }
+ const blind=report.edgeBlindVerdict||{}
+ const blindEvidence=blind.evidenceGate||{}
+ const blindProspective=blind.oosTrades===null||blind.oosTrades===undefined?'—':`${blind.oosTrades} trades · net ${blind.oosNet===null||blind.oosNet===undefined?'—':`${blind.oosNet>=0?'+':''}${blind.oosNet}${blind.oosNetUnit?` ${blind.oosNetUnit}`:''}`}`
+ const blindFormation=blind.formationTrades===null||blind.formationTrades===undefined?'—':`${blind.formationTrades} trades · net ${blind.formationNet===null||blind.formationNet===undefined?'—':`${blind.formationNet>=0?'+':''}${blind.formationNet}${blind.formationNetUnit?` ${blind.formationNetUnit}`:''}`}`
+ const blindStress=blind.formationStressCount===null||blind.formationStressCount===undefined?'':` · stress ${blind.formationStressCount-(blind.formationStressRuined||0)}/${blind.formationStressCount} survive`
  const takerIncumbent=taker.formationIncumbentNet===null||taker.formationIncumbentNet===undefined?'':` · vs YES ${taker.formationIncumbentNet>=0?'+':''}${taker.formationIncumbentNet}${taker.formationNetUnit?` ${taker.formationNetUnit}`:''}`
  const takerBlind=taker.diagnostics?.blindBandTrades?` · blind band ${taker.diagnostics.blindBandTrades}tr ${taker.diagnostics.blindBandNet>=0?'+':''}${Math.round(taker.diagnostics.blindBandNet*100)/100} win ${Math.round((taker.diagnostics.blindBandWinRate||0)*1000)/10}%`:''
- const edgePanel=`<div class="nebulaedge ${edgeTone}"><section><small>M3.2 REPLAY VERDICT</small><b>${esc(edge.verdict||'unobserved')}</b><span>${edge.maxVolatilityPerSecond?`low-vol ≤${Math.round(edge.maxVolatilityPerSecond*100000)/10}bp/s · NO≥${Math.round((edge.minNoPrice||0)*100)}¢ · tape≥${edge.minPreEntryTrades30||0}/30s · post-open≥${Math.max(0,900-(edge.maxSecondsToClose||900))/60}m`:'all-volatility candidate'} · ${edge.at?time(edge.at):'no sealed verdict'}</span></section><section><small>PROSPECTIVE OOS</small><b>${edge.oosTrades??'—'} trades · net ${edge.oosNet===null||edge.oosNet===undefined?'—':`${edge.oosNet}${edge.oosNetUnit?` ${edge.oosNetUnit}`:''}`}</b><span>acceptance-relevant · expectancy ${edge.expectancy??'—'}${edge.expectancyUnit?` ${edge.expectancyUnit}`:''} · win ${edge.winRate===null||edge.winRate===undefined?'—':Math.round(edge.winRate*1000)/10+'%'} · model overest ${edge.diagnostics?.calibrationGap===null||edge.diagnostics?.calibrationGap===undefined?'—':`${edge.diagnostics.calibrationGap>=0?'+':''}${Math.round(edge.diagnostics.calibrationGap*1000)/10}pp`} · 30s adverse ${edge.diagnostics?.postEntry30AdverseRatio===null||edge.diagnostics?.postEntry30AdverseRatio===undefined?'—':Math.round(edge.diagnostics.postEntry30AdverseRatio*1000)/10+'%'}${edge.diagnostics?.postEntry30MeanDeltaCents===null||edge.diagnostics?.postEntry30MeanDeltaCents===undefined?'':` (${edge.diagnostics.postEntry30MeanDeltaCents>=0?'+':''}${Math.round(edge.diagnostics.postEntry30MeanDeltaCents*10)/10}¢)`} · drawdown ${edge.drawdown??'—'}${edge.drawdownUnit?` ${edge.drawdownUnit}`:''}</span></section><section><small>FORMATION LEAD</small><b>${esc(formationTruth)}</b><span>diagnostic-motivated · low/high vol ${edge.formationLowVolatilityNet===null||edge.formationLowVolatilityNet===undefined?'—':`${edge.formationLowVolatilityNet>=0?'+':''}${edge.formationLowVolatilityNet}`}/${edge.formationHighVolatilityNet===null||edge.formationHighVolatilityNet===undefined?'—':`${edge.formationHighVolatilityNet>=0?'+':''}${edge.formationHighVolatilityNet}`}${edge.formationVolatilityNetUnit?` ${edge.formationVolatilityNetUnit}`:''} · ${edge.maxVolatilityPerSecond?'median split inside admitted low-vol sample':'in-sample median split'}${tapeTruth}${fillTruth(edge)}${formationStressTruth} · excluded from acceptance</span>${fillScenarioDetails(edge)}</section><section><small>EVIDENCE GATE</small><b>${esc(evidenceTruth)}</b><span>${evidence.status==='insufficient'?'insufficient evidence; positives cannot validate':'minimum evidence before positive validation'}</span></section><section><small>STRESS / INCUMBENT</small><b>${esc(stressTruth)}</b><span>prospective stress · no execution authority</span></section><section><small>BAND CANDIDATE</small><b>${esc(band.verdict||'first scan pending')}</b><span>NO ${bandPrices}¢ · prospective ${bandProspective} · formation ${bandFormation}${fillTruth(band)}${bandStress} · gate ${bandEvidence.trades??band.oosTrades??0}/${bandEvidence.minTrades??30} trades · ${bandEvidence.days??0}/${bandEvidence.minDays??10} days · research only</span></section><section><small>TAKER CANDIDATE</small><b>${esc(taker.verdict||'first scan pending')}</b><span>NO ask ${takerPrices}¢ · prospective ${takerProspective} · formation ${takerFormation}${takerStress}${latencyTruth(taker)}${takerIncumbent}${takerBlind} · gate ${takerEvidence.trades??taker.oosTrades??0}/${takerEvidence.minTrades??30} trades · ${takerEvidence.days??0}/${takerEvidence.minDays??10} days · snapshot liquidity not fill proof · research only</span></section></div>`
+ const edgePanel=`<div class="nebulaedge ${edgeTone}"><section><small>M3.2 REPLAY VERDICT</small><b>${esc(edge.verdict||'unobserved')}</b><span>${edge.maxVolatilityPerSecond?`low-vol ≤${Math.round(edge.maxVolatilityPerSecond*100000)/10}bp/s · NO≥${Math.round((edge.minNoPrice||0)*100)}¢ · tape≥${edge.minPreEntryTrades30||0}/30s · post-open≥${Math.max(0,900-(edge.maxSecondsToClose||900))/60}m`:'all-volatility candidate'} · ${edge.at?time(edge.at):'no sealed verdict'}</span></section><section><small>PROSPECTIVE OOS</small><b>${edge.oosTrades??'—'} trades · net ${edge.oosNet===null||edge.oosNet===undefined?'—':`${edge.oosNet}${edge.oosNetUnit?` ${edge.oosNetUnit}`:''}`}</b><span>acceptance-relevant · expectancy ${edge.expectancy??'—'}${edge.expectancyUnit?` ${edge.expectancyUnit}`:''} · win ${edge.winRate===null||edge.winRate===undefined?'—':Math.round(edge.winRate*1000)/10+'%'} · model overest ${edge.diagnostics?.calibrationGap===null||edge.diagnostics?.calibrationGap===undefined?'—':`${edge.diagnostics.calibrationGap>=0?'+':''}${Math.round(edge.diagnostics.calibrationGap*1000)/10}pp`} · 30s adverse ${edge.diagnostics?.postEntry30AdverseRatio===null||edge.diagnostics?.postEntry30AdverseRatio===undefined?'—':Math.round(edge.diagnostics.postEntry30AdverseRatio*1000)/10+'%'}${edge.diagnostics?.postEntry30MeanDeltaCents===null||edge.diagnostics?.postEntry30MeanDeltaCents===undefined?'':` (${edge.diagnostics.postEntry30MeanDeltaCents>=0?'+':''}${Math.round(edge.diagnostics.postEntry30MeanDeltaCents*10)/10}¢)`} · drawdown ${edge.drawdown??'—'}${edge.drawdownUnit?` ${edge.drawdownUnit}`:''}</span></section><section><small>FORMATION LEAD</small><b>${esc(formationTruth)}</b><span>diagnostic-motivated · low/high vol ${edge.formationLowVolatilityNet===null||edge.formationLowVolatilityNet===undefined?'—':`${edge.formationLowVolatilityNet>=0?'+':''}${edge.formationLowVolatilityNet}`}/${edge.formationHighVolatilityNet===null||edge.formationHighVolatilityNet===undefined?'—':`${edge.formationHighVolatilityNet>=0?'+':''}${edge.formationHighVolatilityNet}`}${edge.formationVolatilityNetUnit?` ${edge.formationVolatilityNetUnit}`:''} · ${edge.maxVolatilityPerSecond?'median split inside admitted low-vol sample':'in-sample median split'}${tapeTruth}${fillTruth(edge)}${formationStressTruth} · excluded from acceptance</span>${fillScenarioDetails(edge)}</section><section><small>EVIDENCE GATE</small><b>${esc(evidenceTruth)}</b><span>${evidence.status==='insufficient'?'insufficient evidence; positives cannot validate':'minimum evidence before positive validation'}</span></section><section><small>STRESS / INCUMBENT</small><b>${esc(stressTruth)}</b><span>prospective stress · no execution authority</span></section><section><small>BAND CANDIDATE</small><b>${esc(band.verdict||'first scan pending')}</b><span>NO ${bandPrices}¢ · prospective ${bandProspective} · formation ${bandFormation}${fillTruth(band)}${bandStress} · gate ${bandEvidence.trades??band.oosTrades??0}/${bandEvidence.minTrades??30} trades · ${bandEvidence.days??0}/${bandEvidence.minDays??10} days · research only</span></section><section><small>TAKER CANDIDATE</small><b>${esc(taker.verdict||'first scan pending')}</b><span>NO ask ${takerPrices}¢ · prospective ${takerProspective} · formation ${takerFormation}${takerStress}${latencyTruth(taker)}${takerIncumbent}${takerBlind} · gate ${takerEvidence.trades??taker.oosTrades??0}/${takerEvidence.minTrades??30} trades · ${takerEvidence.days??0}/${takerEvidence.minDays??10} days · snapshot liquidity not fill proof · research only</span></section><section><small>BLIND BASELINE</small><b>${esc(blind.verdict||'first scan pending')}</b><span>regime-only, no model edge · prospective ${blindProspective} · formation ${blindFormation}${blindStress}${latencyTruth(blind)} · gate ${blindEvidence.trades??blind.oosTrades??0}/${blindEvidence.minTrades??30} trades · ${blindEvidence.days??0}/${blindEvidence.minDays??10} days · frozen 02:15Z baseline lane · research only</span></section></div>`
  return `<article class="nebulaview"><div class="row"><h2>Nebula execution field</h2><small>15M CRYPTO TORUS + DAILY P&amp;L SPIRAL</small></div>
  <div class="nebulasummary"><section><small>FILLS</small><b>${report.summary.pointCount||0}</b></section><section><small>DAYS</small><b>${report.summary.dayCount||0}</b></section><section><small>GROSS NOTIONAL</small><b>${usd(report.summary.grossNotionalUsd||0)}</b></section><section><small>REALIZED P&amp;L</small><b class="${(report.summary.realizedPnlUsd||0)>=0?'up':'down'}">${usd(report.summary.realizedPnlUsd||0)}</b></section><section><small>RESEARCH POINTS</small><b>${report.summary.researchCount||0}</b></section><section><small>MODEL EDGE+</small><b>${report.summary.positiveResearchEdgeCount||0}</b></section></div>
  <div class="nebulatruth ${report.summary.pointCount?'execution':'research'}"><b>${report.summary.pointCount?'EXECUTION TRUTH FOREGROUNDED':'RESEARCH FIELD ONLY · NO BROKER FILLS'}</b><span>${report.summary.pointCount?'Mint/red fill trails are broker-linked execution; cyan/violet points remain replay research observations.':`${(report.summary.researchCount||0).toLocaleString()} public observations train and stress-test models; they are not orders, queue positions, broker fills, or live-trading authority.`}</span></div>
@@ -1388,6 +1455,843 @@ function planProofDetail(index){
  modal(`<h2>${esc(artifact.id)} machine evidence</h2><small>${esc(artifact.file)} · ${esc(artifact.schema||'unschemaed local evidence')}</small><div class="approvalmeta"><span class="status ${artifact.status==='passing'?'active':artifact.status==='failing'?'blocked':'pending'}">${esc(artifact.status)}</span>${artifact.passed!==undefined?`<span>${artifact.passed}/${artifact.total??'—'} checks</span>`:''}${artifact.generatedAt?`<span>generated ${esc(new Date(artifact.generatedAt).toLocaleString())}</span>`:''}${artifact.supersededBy?`<span>superseded by ${esc(artifact.supersededBy)}</span>`:''}</div><div class="tracechain">${(artifact.highlights||[]).map(fact=>`<div class="tracechainrow exactevidence"><b>${esc(fact)}</b><small>artifact summary fact</small><em>raw evidence remains local runtime state; this panel is a bounded read-only projection</em></div>`).join('')||'<div class="tracechainrow"><b>NO SUMMARY FACTS</b><small>artifact exists but exposes no standard summary fields</small><em>inspect the runtime artifact directly for detail</em></div>'}</div><p>${artifact.noteCount||0} notes and ${artifact.limitationCount||0} limitations are recorded in the underlying artifact. This vault proves local validation state only; it does not mark hosted CI passed or retire branch protections.</p>`)
 }
 
+function unificationPanel(){
+ const data=unificationData
+ if(!data)return ''
+ const inventory=data.inventory||{}
+ const verification=data.inventoryVerification||{}
+ const reconciliation=data.wwvReconciliation||{}
+ const checks=reconciliation.checks||{}
+ const migrationState=inventory.migrationState||verification.migrationState||'unknown'
+ const passed=reconciliation.passed===true
+ const tone=passed?'pass':'fail'
+ const stat=(label,value,note)=>`<div class="proofcard ${tone}"><small>${esc(label)}</small><b>${esc(String(value??'—'))}</b><span>${esc(note||'')}</span></div>`
+ const stats=[
+  stat('MIGRATION STATE',migrationState,'federated mega-project phase gate'),
+  stat('INVENTORY',verification.passed===true?'verified':verification.passed===false?'failing':'unknown',`${verification.mutationSurfaceCount??'—'} mutation surfaces prohibited`),
+  stat('WWV RECONCILIATION',passed?'passing':'failing',reconciliation.verifiedAt?`verified ${time(reconciliation.verifiedAt)}`:'no verification timestamp'),
+  stat('OPEN POSITIONS',checks.positionCounts?.reconstructedTotal,'reconstructed broker truth'),
+  stat('WORKING ORDERS',checks.workingOrderCounts?.positions,'status/positions/ledger cross-check'),
+  stat('ORDER LEDGER',checks.orderLedger?.rowCount,'contract-validated broker mutations'),
+  stat('ARMED THEORIES',checks.registry?.armedCount,'registry rows in bounded read'),
+  stat('SHADOW RESTORE',data.shadowRestore?.passed===true?'passing':data.shadowRestore?.passed===false?'failing':'not rehearsed',data.shadowRestore?.verifiedAt?`verified ${time(data.shadowRestore.verifiedAt)}`:'no scratch rehearsal yet'),
+  stat('PARALLEL SOAK',data.parallelSoak?.passed===true?'passing':data.parallelSoak?.passed===false?'failing':'not running',data.parallelSoak?.verifiedAt?`verified ${time(data.parallelSoak.verifiedAt)}`:'no soak evidence yet'),
+  stat('CONTROL REHEARSAL',data.controlPlaneRehearsal?.passed===true?'shadow passing':data.controlPlaneRehearsal?.passed===false?'failing':'not rehearsed',data.controlPlaneRehearsal?.generatedAt?`generated ${time(data.controlPlaneRehearsal.generatedAt)}`:'no fixture adapter evidence'),
+  stat('WATCHER HEALTH',data.watcherHealth?.pass===true?'passing':data.watcherHealth?.pass===false?'failing':'unknown',data.watcherHealth?.generatedAtUtc?`verified ${time(data.watcherHealth.generatedAtUtc)}`:'no watcher audit yet'),
+  stat('LATEST BACKUP',data.backup?.state==='present'?data.backup.snapshot:'missing',data.backup?.createdAtUtc?`captured ${time(data.backup.createdAtUtc)}`:'no backup evidence'),
+  stat('JOURNAL',data.journal?.state==='present'?data.journal.file:'missing',data.journal?.modifiedAt?`modified ${time(data.journal.modifiedAt)}`:'no journal evidence'),
+  stat('COCKPIT VERIFICATION',data.cockpitVerification?.passed===true?'passing':data.cockpitVerification?.passed===false?'failing':'unknown',data.cockpitVerification?.verifiedAt?`verified ${time(data.cockpitVerification.verifiedAt)}`:'no cockpit verification yet')
+ ].join('')
+ const errors=(reconciliation.errors||[]).map(errorText=>`<div class="line"><small class="negative">RECONCILIATION ERROR</small> ${esc(errorText)}</div>`).join('')
+ const warnings=(reconciliation.warnings||[]).map(warning=>`<div class="line"><small class="gold">WARNING</small> ${esc(warning)}</div>`).join('')
+ const parallelErrors=(data.parallelSoak?.errors||[]).map(errorText=>`<div class="line"><small class="negative">PARALLEL SOAK ERROR</small> ${esc(errorText)}</div>`).join('')
+ const parallelWarnings=(data.parallelSoak?.warnings||[]).map(warning=>`<div class="line"><small class="gold">PARALLEL SOAK WARNING</small> ${esc(warning)}</div>`).join('')
+ const shadowErrors=(data.shadowRestore?.errors||[]).map(errorText=>`<div class="line"><small class="negative">SHADOW RESTORE ERROR</small> ${esc(errorText)}</div>`).join('')
+ const shadowWarnings=(data.shadowRestore?.warnings||[]).map(warning=>`<div class="line"><small class="gold">SHADOW RESTORE WARNING</small> ${esc(warning)}</div>`).join('')
+ const evidence=reconciliation.evidence||{}
+ const fmtMoney=value=>value==null?'—':`$${Number(value).toFixed(Math.abs(Number(value))>=10?0:2)}`
+ const spreadRows=(evidence.spreads||[]).slice(0,5).map(row=>`<div class="line row"><div><b>${esc(row.symbol||'?')} ${esc(String(row.longStrike??'?'))}/${esc(String(row.shortStrike??'?'))} ${esc(row.optionType||'')} spread ×${esc(String(row.units??'?'))}</b><br><small>${esc(row.theoryId||'unattributed')} · cost ${fmtMoney(row.costBasisPerUnit)} · mark ${fmtMoney(row.valuePerUnit)} · pnl ${row.pnlPct==null?'—':`${Number(row.pnlPct).toFixed(1)}%`} · dte ${esc(String(row.dte??'—'))}</small></div></div>`).join('')
+ const theoryRows=(evidence.armedTheories||[]).filter(row=>row.state==='armed').slice(0,8).map(row=>`<div class="line row"><div><b>${esc(row.theoryId||'?')} ${esc(row.underlying||'')} ${esc(row.direction||'')}</b><br><small>v${esc(String(row.version??'?'))} · confidence ${row.confidence==null?'—':`${Math.round(Number(row.confidence)*100)}%`} · ${row.updatedAt?esc(time(row.updatedAt)):'no update timestamp'}</small></div></div>`).join('')
+ const orderRows=(evidence.recentOrders||[]).slice(0,6).map(row=>`<div class="line row"><div><b>${esc(row.underlying||'?')} ${esc(row.strategy||'order')} ×${esc(String(row.quantity??'?'))}</b><br><small>${esc(row.status||'unknown')} · ${esc(row.mode||'unknown')} · ${esc(row.theoryId||'no theory')} · premium ${fmtMoney(row.processedPremiumUsd??row.estimatedPremiumUsd)}</small></div></div>`).join('')
+ const brokerTruth=`<h3>Broker truth snapshot</h3><div class="evidencegrid"><section><h4>Open reconstructed positions</h4>${spreadRows||'<small>No open reconstructed positions.</small>'}</section><section><h4>Armed registry theories</h4>${theoryRows||'<small>No armed theories in bounded read.</small>'}</section><section><h4>Recent broker mutations</h4>${orderRows||'<small>No order ledger rows in bounded read.</small>'}</section></div>`
+ const watcherErrors=[...(data.watcherHealth?.processIssues?Object.keys(data.watcherHealth.processIssues).map(name=>`${name} process issue`):[]),...(data.watcherHealth?.freshnessIssues?Object.keys(data.watcherHealth.freshnessIssues).map(name=>`${name} freshness issue`):[])].map(errorText=>`<div class="line"><small class="negative">WATCHER HEALTH ERROR</small> ${esc(errorText)}</div>`).join('')
+ const cockpitErrors=(data.cockpitVerification?.errors||[]).map(errorText=>`<div class="line"><small class="negative">COCKPIT VERIFICATION ERROR</small> ${esc(errorText)}</div>`).join('')
+ const phases=(inventory.phases||[]).map(phase=>`<div class="line row"><div><b>${esc(phase.id)}</b> <span class="status ${phase.state==='passed'?'active':phase.state==='in-progress'?'pending':'blocked'}">${esc(phase.state)}</span><br><small>${esc(phase.name)} · rollback: ${esc(phase.rollback||'missing')}</small></div></div>`).join('')
+ return `<section class="proofvault unificationpanel"><div class="proofhead"><div><small>WWV + BLISS LIVE MIGRATION</small><b>${esc(migrationState)}</b><span>${esc(data.authorityBoundary||'authority boundary unavailable')}</span></div><div class="proofstats"><span class="${passed?'mint':'red'}">${passed?'reconciled':'not reconciled'}</span><span>${esc(data.migrationDoc||'migration runbook missing')}</span></div></div><div class="proofgrid">${stats}</div>${errors}${warnings}${shadowErrors}${shadowWarnings}${parallelErrors}${parallelWarnings}${watcherErrors}${cockpitErrors}${brokerTruth}<h3>Migration phases</h3>${phases||'<small>No phase inventory loaded.</small>'}</section>`
+}
+
+
+
+function researchCount(index,kind){return (index?.files||[]).filter(file=>file.kind===kind&&!file.state).length}
+function researchResultsHtml(rows){
+ return (rows||[]).map(row=>`<button class="researchhit" data-research-file="${esc(row.kind)}|${esc(row.path)}"><b>${esc(row.title||row.path)}</b><small>${esc(row.kind)} · ${esc(row.path)} · ${row.mtime?esc(new Date(row.mtime).toLocaleString()):'no timestamp'}</small>${row.snippet?`<em>${esc(row.snippet)}</em>`:row.preview?`<em>${esc(row.preview)}</em>`:''}</button>`).join('')||'<p class="payloadnote">No replicated research files match.</p>'
+}
+function researchBrowser(index){
+ const files=(index?.files||[]).filter(file=>file.path&&!file.state).sort((a,b)=>String(b.mtime||'').localeCompare(String(a.mtime||'')))
+ return `<section class="card wide researchpack"><h2>Research, journal &amp; theory parity</h2><small>${files.length||0} replicated markdown files · journal ${researchCount(index,'journal')} · theories ${researchCount(index,'theory')} · notes ${researchCount(index,'note')} · ${index?.generatedAtUtc?time(index.generatedAtUtc):'no replication timestamp'}</small><form id="researchsearch" class="researchsearch"><input name="q" data-focus-key="research-query" placeholder="Search XLE, LPR, crypto, sizing, migration…" maxlength="120"><button class="primary">Search replicated evidence</button></form><div id="researchout" data-preserve-scroll="researchout">${researchResultsHtml(files.slice(0,8))}</div><small class="payloadnote">Files are read-only public-repo markdown replicated by credentialed desk_sync; runtime databases, credentials, and token material are outside this boundary.</small></section>`
+}
+
+function migrationApprovalPanel(report={}){
+ const rows=(report.approvals||[]).slice(0,6).map(row=>{
+  const valid=row.status==='approved'&&Date.parse(row.expiresAt||'')>Date.now()
+  const decisionButtons=row.status==='pending'?`<div class="approvalactions"><button class="primary" data-approve="${esc(row.id)}">Approve after reading packet</button><button class="danger" data-reject="${esc(row.id)}">Reject</button></div>`:''
+  return `<div class="line row"><div><b>${esc(row.title||row.actionRef||row.id)}</b> <span class="status ${valid?'active':row.status==='pending'?'pending':'blocked'}">${esc(row.status||'unknown')}</span><br><small>${esc(row.actionRef||'no action ref')} · requested ${time(row.requestedAt)} · expires ${time(row.expiresAt)}${row.decision?` · ${esc(row.decision.decision)} by ${esc(row.decision.operator)}`:''}${row.decisionPacketSha256?` · packet ${esc(row.decisionPacketSha256.slice(0,12))}`:' · packet unbound'}</small></div>${decisionButtons}</div>`
+ }).join('')
+ const approved=(report.validApproved||[]).length
+ const limited=(report.validApproved||[]).find(row=>row.actionRef==='migration-cutover:limited-control-plane')
+ const executorAvailable=report.boundedProductionExecutor?.state==='available-approval-gated'
+ const scopeButton=(scope,label)=>`<button class="tag layer" data-migration-review="${esc(scope)}">${esc(label)}</button>`
+ const taskButtons=limited&&executorAvailable?`<button class="tag layer" data-control-task="research" data-approval-id="${esc(limited.id)}">Run approved research task</button><button class="tag layer" data-control-task="evidence" data-approval-id="${esc(limited.id)}">Run approved evidence check</button><button class="tag layer" data-control-task="backup" data-approval-id="${esc(limited.id)}">Run approved backup export</button><button class="tag layer" data-control-task="refresh" data-approval-id="${esc(limited.id)}">Run approved desk refresh</button><button class="tag layer" data-control-task="rotate" data-approval-id="${esc(limited.id)}">Rotate approved server log</button><button class="tag layer" data-control-task="restartwatch" data-approval-id="${esc(limited.id)}">Restart approved desk sync</button>`:'<small>No unexpired approved limited-control-plane decision is available, so bounded task execution is disabled.</small>'
+ return `<section class="card wide migrationapproval"><h2>Live-cutover operator approval gate</h2><small>${approved} unexpired approved migration decision${approved===1?'':'s'} · standing production control ${report.productionControlEnabled?'ENABLED':'disabled'} · execution migration ${report.executionMigrationPromoted?'PROMOTED':'not promoted'} · bounded mailbox/evidence executor ${executorAvailable?'approval-gated':'unavailable'}</small><div class="approvalchain"><span>FILE REVIEW</span><i></i><span>OPERATOR DECIDES</span><i></i><span>SEALED CORPUS</span><i></i><span>EXECUTOR CHECKS</span></div><p>No approval row currently promotes anything. Filing a review creates a 30-minute sealed decision request only; the approvals inbox must still approve or reject it. The bounded non-broker mailbox/evidence executor already refuses action without the exact matching unexpired limited-control-plane approval; broader production executors must enforce the same boundary before they exist.</p><div class="approvalactions">${scopeButton('limited-control-plane','File limited control-plane review')}${scopeButton('execution-control-plane','File execution migration review')}<a class="tag layer" href="#approvals">Open approval inbox</a></div><div class="approvalactions">${taskButtons}</div><div class="scroll">${rows||'<small>No migration-cutover approval requests have been filed.</small>'}</div><small class="payloadnote">Required understanding remains explicit: scanner/theory/quant outputs are evidence, exactly one broker writer is mandatory, truth failure freezes new risk rather than blind-liquidating, and automation enablement is a separate decision.</small></section>`
+}
+
+
+function wwvEntityColor(entity){
+ const palette=['#87efc0','#81bdf7','#f7ba7c','#df8c88','#ece5ad','#bba1ff','#56c9ff','#ff8ab7']
+ const key=String(entity?.kind||entity?.pluginId||'entity')
+ let hash=0
+ for(const char of key)hash=(hash*31+char.charCodeAt(0))>>>0
+ return palette[hash%palette.length]
+}
+const WWV_GEO_REGIONS={
+ global:{label:'Global',focus:null},
+ americas:{label:'Americas',lat:[-60,75],lon:[-170,-30],focus:{lat:18,lon:-92,zoom:1.25}},
+ europe:{label:'Europe',lat:[34,72],lon:[-25,45],focus:{lat:52,lon:12,zoom:1.45}},
+ mena:{label:'MENA',lat:[10,45],lon:[-20,65],focus:{lat:27,lon:32,zoom:1.45}},
+ asiaPacific:{label:'Asia',lat:[0,75],lon:[55,180],focus:{lat:34,lon:108,zoom:1.35}},
+ africa:{label:'Africa',lat:[-38,37],lon:[-20,55],focus:{lat:4,lon:20,zoom:1.35}},
+ oceania:{label:'Oceania',lat:[-50,5],lon:[105,180],focus:{lat:-25,lon:145,zoom:1.45}},
+ arctic:{label:'Arctic',lat:[60,90],lon:[-180,180],focus:{lat:72,lon:-35,zoom:1.12}},
+}
+function wwvGeoRegionMatch(entity,regionId='global'){
+ const spec=WWV_GEO_REGIONS[regionId]||WWV_GEO_REGIONS.global
+ if(!spec.lat)return true
+ const lat=Number(entity.latitude),lon=Number(entity.longitude)
+ return Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=spec.lat[0]&&lat<=spec.lat[1]&&lon>=spec.lon[0]&&lon<=spec.lon[1]
+}
+function wwvEntityDetail(entity){
+ const lat=Number(entity.latitude),lon=Number(entity.longitude)
+ return {
+  id:entity.entityId,
+  title:entity.label||entity.entityId||'unnamed WWV entity',
+  city:entity.pluginId||'WWV plugin',
+  source:entity.pluginId||'WWV',
+  severity:entity.severity,
+  theme:entity.kind||'entity',
+  coords:[lon,lat],
+  date:entity.timestamp,
+  entityId:entity.entityId,
+  kind:entity.kind,
+  facts:{...(entity.course!=null?{course:entity.course}:{}),...(entity.speed!=null?{speed:entity.speed}:{}),...(entity.facts||{})},
+  track:entity.track||null,
+  projection:entity.projection||'Native bounded WWV projection row'
+ }
+}
+function wwvUpstreamEntityDetail(row){
+ const lat=Number(row.latitude),lon=Number(row.longitude)
+ return {
+  id:row.id,
+  title:row.name||row.label||row.id||'unnamed WWV entity',
+  city:row.pluginId||'WWV upstream',
+  source:row.pluginId||'WWV',
+  severity:row.severity??row.properties?.severity,
+  theme:row.kind||row.properties?.theme||'entity',
+  coords:[lon,lat],
+  date:row.timestamp,
+  entityId:row.id,
+  kind:row.kind,
+  facts:row.properties||{},
+  projection:'Live upstream WWV read-only search result',
+ }
+}
+function wwvGeoReferenceTime(){
+ return Date.now()+Number(wwvGeoPlayback?wwvGeoPlaybackOffset:0)*3600e3
+}
+function wwvGeoKindSelection(){
+ if(wwvGeoKind==='all')return new Set()
+ return new Set(String(wwvGeoKind).split(',').map(kind=>kind.trim()).filter(Boolean))
+}
+function wwvGeoPluginSelection(){
+ if(wwvGeoPlugin==='all')return new Set()
+ return new Set(String(wwvGeoPlugin).split(',').map(plugin=>plugin.trim()).filter(Boolean))
+}
+function wwvGeoEnsureLayerCatalog(){
+ if(wwvGeoLayerCatalogState==='loading'||wwvGeoLayerCatalogState==='ready'||Date.now()<wwvGeoLayerCatalogNextAttempt)return
+ wwvGeoLayerCatalogState='loading'
+ fetch('/wwv/api/entities/summary').then(r=>r.ok?r.json():Promise.reject(Error(`WWV layer summary HTTP ${r.status}`))).then(result=>{
+  wwvGeoLayerCounts=result.layers||{}
+  wwvGeoLayerCatalogState='ready'
+  wwvGeoLayerCatalogError=''
+ }).catch(err=>{
+  wwvGeoLayerCatalogState='unavailable'
+  wwvGeoLayerCatalogNextAttempt=Date.now()+10*60*1000
+  wwvGeoLayerCatalogError=err.message||'layer catalog unavailable'
+ }).finally(()=>render())
+}
+function wwvGeoResolvePlugin(query){
+ const counts=wwvGeoLayerCounts||{}
+ const ids=Object.keys(counts)
+ const q=String(query||'').trim().toLowerCase()
+ if(!q)return ''
+ const exact=ids.find(id=>id.toLowerCase()===q)
+ if(exact)return exact
+ const starts=ids.filter(id=>id.toLowerCase().startsWith(q))
+ const includes=ids.filter(id=>id.toLowerCase().includes(q))
+ const ranked=(starts.length?starts:includes).sort((a,b)=>(Number(counts[b])||0)-(Number(counts[a])||0)||a.localeCompare(b))
+ return ranked[0]||''
+}
+function wwvGeoEnsureTrackHistory(){
+ const evidence=unifiedDashboardData?.evidence?.geoTrackHistory
+ if(!evidence?.generatedAtUtc)return
+ const cached=window.__wwvGeoTrackHistoryCache
+ const cacheFresh=cached?.generatedAtUtc&&Math.abs(Date.parse(cached.generatedAtUtc)-Date.parse(evidence.generatedAtUtc))<2*60*1000
+ if(cacheFresh||window.__wwvGeoTrackHistoryPromise)return
+ window.__wwvGeoTrackHistoryPromise=api('unification-geo-track-history').then(result=>{
+  window.__wwvGeoTrackHistoryCache=result
+ }).catch(err=>{window.__wwvGeoTrackHistoryError=err.message||'track history fetch failed'}).finally(()=>{
+  window.__wwvGeoTrackHistoryPromise=null
+  render()
+ })
+}
+function wwvGeoTrackRecord(entityId){
+ return window.__wwvGeoTrackHistoryCache?.entities?.[entityId]||null
+}
+function wwvGeoTrackPointAt(entityId,cutoff){
+ const points=(wwvGeoTrackRecord(entityId)?.points||[]).slice().sort((a,b)=>Date.parse(a.timestamp||0)-Date.parse(b.timestamp||0))
+ let chosen=null
+ for(const point of points){
+  const ts=Date.parse(point.timestamp||'')
+  if(!Number.isFinite(ts)||ts>cutoff)break
+  chosen={...point,ts}
+ }
+ return chosen
+}
+function wwvGeoTrackDistanceKm(points){
+ let total=0
+ for(let index=1;index<(points||[]).length;index++){
+  const a=points[index-1],b=points[index]
+  const lat1=Number(a.lat)*Math.PI/180,lat2=Number(b.lat)*Math.PI/180
+  const dlat=lat2-lat1,dlon=(Number(b.lon)-Number(a.lon))*Math.PI/180
+  const h=Math.sin(dlat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dlon/2)**2
+  total+=6371*2*Math.asin(Math.min(1,Math.sqrt(h)))
+ }
+ return total
+}
+function wwvGeoMovingTrackRows(limit=8){
+ const entities=window.__wwvGeoTrackHistoryCache?.entities||{}
+ return Object.entries(entities).map(([entityId,record])=>{
+  const points=record?.points||[]
+  return {entityId,record,points,distanceKm:wwvGeoTrackDistanceKm(points)}
+ }).filter(row=>row.points.length>1&&row.distanceKm>0.05).sort((a,b)=>b.distanceKm-a.distanceKm||b.points.length-a.points.length).slice(0,limit)
+}
+function wwvGeoTrackFallbackEntity(entityId){
+ const record=wwvGeoTrackRecord(entityId)
+ const latest=record?.points?.at(-1)
+ if(!record||!latest)return null
+ return wwvEntityDetail({
+  entityId,
+  label:record.label||entityId,
+  kind:record.kind||'entity',
+  pluginId:record.pluginId||'WWV',
+  latitude:latest.lat,
+  longitude:latest.lon,
+  timestamp:latest.timestamp,
+  facts:{nativeTrack:'bounded rolling replication track',...(latest.course!=null?{course:latest.course}:{}),...(latest.speed!=null?{speed:latest.speed}:{}),trackPointCount:record.points.length},
+  track:record,
+ })
+}
+function wwvGeoCameraFocus(){
+ const regionFocus=WWV_GEO_REGIONS[wwvGeoRegion]?.focus||null
+ if(!wwvGeoFollowEntityId)return regionFocus
+ const record=wwvGeoTrackRecord(wwvGeoFollowEntityId)
+ const latest=record?.points?.at(-1)
+ if(latest&&Number.isFinite(Number(latest.lat))&&Number.isFinite(Number(latest.lon))){
+  return {lat:Number(latest.lat),lon:Number(latest.lon),zoom:1.85,entityId:wwvGeoFollowEntityId,label:record.label||wwvGeoFollowEntityId,source:'native rolling track'}
+ }
+ const entity=wwvGeoEntityById(wwvGeoFollowEntityId)
+ const lat=Number(entity?.latitude),lon=Number(entity?.longitude)
+ if(Number.isFinite(lat)&&Number.isFinite(lon))return {lat,lon,zoom:1.85,entityId:wwvGeoFollowEntityId,label:entity.label||entity.entityId||wwvGeoFollowEntityId,source:'current replicated position'}
+ return regionFocus
+}
+function wwvGeoFollowEntity(entityId){
+ wwvGeoFollowEntityId=String(entityId||'')
+ const focus=wwvGeoCameraFocus()
+ if(wwvGeoFollowEntityId&&focus?.entityId===wwvGeoFollowEntityId)document.querySelector('#wwvminiearth')?.__earthGlApi?.focus?.(focus.lat,focus.lon,focus.zoom)
+ render()
+}
+function wwvGeoReleaseFollow(){
+ wwvGeoFollowEntityId=''
+ document.querySelector('#wwvminiearth')?.__earthGlApi?.reset?.()
+ render()
+}
+function wwvGeoEntityMatches(entity){
+ return wwvGeoRegionMatch(entity,wwvGeoRegion)&&(wwvGeoKind==='all'||wwvGeoKindSelection().has(entity.kind||'unknown'))&&(wwvGeoPlugin==='all'||wwvGeoPluginSelection().has(entity.pluginId||'unknown'))&&(!wwvGeoQuery||String(entity.label||entity.entityId||'').toLowerCase().includes(wwvGeoQuery.toLowerCase()))&&(()=>{
+  if(wwvGeoPlayback){
+   const cutoff=wwvGeoReferenceTime()
+   const trailingHours=wwvGeoAge==='all'?24:Number(wwvGeoAge)
+   const trackPoint=wwvGeoTrackPointAt(entity.entityId,cutoff)
+   if(trackPoint)return cutoff-trackPoint.ts<=trailingHours*3600e3
+   const ts=Date.parse(entity.timestamp||'')
+   if(!Number.isFinite(ts))return false
+   return ts<=cutoff&&cutoff-ts<=trailingHours*3600e3
+  }
+  if(wwvGeoAge==='all')return true
+  const ts=Date.parse(entity.timestamp||'')
+  if(!Number.isFinite(ts))return false
+  return ts<=Date.now()&&Date.now()-ts<=Number(wwvGeoAge)*3600e3
+ })()
+}
+function wwvGeoIndexEntities(){
+ const evidence=unifiedDashboardData?.evidence?.geoEntityIndex
+ if(!evidence)return []
+ if(Array.isArray(evidence.entities))return evidence.entities
+ const cached=window.__wwvGeoEntityIndexCache
+ const cacheAge=cached?.generatedAtUtc&&evidence.generatedAtUtc?Math.abs(Date.parse(cached.generatedAtUtc)-Date.parse(evidence.generatedAtUtc)):Number.POSITIVE_INFINITY
+ if(cached?.entities?.length&&cacheAge<10*60*1000){
+  evidence.entities=cached.entities
+  evidence.indexGeneratedAtUtc=cached.generatedAtUtc
+  return evidence.entities
+ }
+ if(!window.__wwvGeoEntityIndexPromise){
+  window.__wwvGeoEntityIndexPromise=api('unification-geo-entity-index').then(result=>{
+   window.__wwvGeoEntityIndexCache=result
+   const current=unifiedDashboardData?.evidence?.geoEntityIndex
+   if(current?.generatedAtUtc&&Math.abs(Date.parse(current.generatedAtUtc)-Date.parse(result.generatedAtUtc))<10*60*1000){
+    current.entities=result.entities||[]
+    current.indexGeneratedAtUtc=result.generatedAtUtc
+   }
+  }).catch(err=>{window.__wwvGeoEntityIndexError=err.message||'geo index fetch failed'}).finally(()=>{
+   window.__wwvGeoEntityIndexPromise=null
+   render()
+  })
+ }
+ if(cached?.entities?.length){
+  evidence.entities=cached.entities
+  evidence.indexGeneratedAtUtc=cached.generatedAtUtc
+  evidence.indexRefresh='refreshing'
+  return evidence.entities
+ }
+ return []
+}
+function wwvGeoFiltersActive(){
+ return wwvGeoPlayback||wwvGeoRegion!=='global'||wwvGeoKind!=='all'||wwvGeoPlugin!=='all'||wwvGeoAge!=='all'||Boolean(wwvGeoQuery)
+}
+function wwvGeoDrilldownRows(geoEntities={}){
+ const projected=geoEntities.entities||[]
+ if(!wwvGeoFiltersActive())return projected
+ const indexRows=wwvGeoIndexEntities()
+ if(!indexRows.length)return projected
+ return indexRows
+}
+function wwvGeoEntityById(entityId){
+ const projected=unifiedDashboardData?.evidence?.geoEntities?.entities||[]
+ const curated=projected.find(row=>row.entityId===entityId)
+ if(curated)return curated
+ return wwvGeoIndexEntities().find(row=>row.entityId===entityId)
+}
+function wwvGeoDensityRows(detailRows){
+ if(wwvGeoFiltersActive())return []
+ const indexRows=wwvGeoIndexEntities()
+ if(!indexRows.length)return []
+ const detailIds=new Set((detailRows||[]).map(row=>row.entity?.entityId).filter(Boolean))
+ const candidates=indexRows.filter(entity=>{
+  const lat=Number(entity.latitude),lon=Number(entity.longitude)
+  return entity.entityId&&!detailIds.has(entity.entityId)&&Number.isFinite(lat)&&Number.isFinite(lon)&&wwvGeoEntityMatches(entity)
+ })
+ if(!candidates.length)return []
+ let cellDeg=2
+ let groups=new Map()
+ for(const candidateDeg of [2,3,4,6,9]){
+  cellDeg=candidateDeg
+  groups=new Map()
+  for(const entity of candidates){
+   const lat=Number(entity.latitude),lon=Number(entity.longitude)
+   const key=`${Math.floor((lat+90)/cellDeg)}:${Math.floor((lon+180)/cellDeg)}`
+   if(!groups.has(key))groups.set(key,[])
+   groups.get(key).push(entity)
+  }
+  if(groups.size<=840)break
+ }
+ return Array.from(groups.entries()).map(([key,members],index)=>{
+  const lat=members.reduce((sum,entity)=>sum+Number(entity.latitude),0)/members.length
+  const lon=members.reduce((sum,entity)=>sum+Number(entity.longitude),0)/members.length
+  const kindCounts={}
+  for(const entity of members)kindCounts[entity.kind||'unknown']=(kindCounts[entity.kind||'unknown']||0)+1
+  const dominantKind=Object.entries(kindCounts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0]?.[0]||'entity'
+  const shownMembers=members.slice().sort((a,b)=>(Number(b.severity)||0)-(Number(a.severity)||0)||String(b.timestamp||'').localeCompare(String(a.timestamp||''))).slice(0,12).map(member=>wwvEntityDetail({...member,projection:'Lightweight service-index member of an aggregate density cell; live detail enrichment loads read-only on selection'}))
+  const entity=wwvEntityDetail({
+   entityId:`density-cell:${key}`,
+   label:`${members.length} lightweight entit${members.length===1?'y':'ies'} in one bounded density cell`,
+   kind:dominantKind,
+   pluginId:'multiple-sources',
+   latitude:lat,
+   longitude:lon,
+   timestamp:members.map(row=>row.timestamp).filter(Boolean).sort().at(-1),
+   facts:{densityCellEntities:members.length,cellDegrees:cellDeg,dominantKind,shownMembers:shownMembers.length,representation:'aggregate lightweight-index density cell'},
+   projection:'Aggregated bounded lightweight service-index density cell; every non-curated candidate is represented once, with up to 12 highest-severity member rows expandable for individual read-only drilldown'
+  })
+  entity.members=shownMembers
+  return {entity,index:-1-index,lat:lat*Math.PI/180,lon:lon*Math.PI/180,color:wwvEntityColor({kind:dominantKind,pluginId:'multiple-sources'}),densityOnly:true,densityCount:members.length}
+ })
+}
+
+function wwvGeoRenderRows(geoEntities={}){
+ const projected=geoEntities.entities||[]
+ const detailById=new Map(projected.map(entity=>[entity.entityId,entity]))
+ let rows=wwvGeoDrilldownRows(geoEntities).filter(entity=>wwvGeoEntityMatches(entity))
+ if(rows.length>600){
+  const query=(wwvGeoQuery||'').toLowerCase()
+  rows=rows.map(entity=>{
+   const ageHours=(wwvGeoReferenceTime()-Date.parse(entity.timestamp||0))/3600e3
+   const exact=query&&String(entity.label||'').toLowerCase().includes(query)?2:0
+   return [entity,(Number(entity.severity)||0)+exact-(Number.isFinite(ageHours)?Math.min(ageHours,168)/168:1)]
+  }).sort((a,b)=>b[1]-a[1]).slice(0,600).map(([entity])=>entity)
+ }
+ return rows.map((entity,index)=>{
+  const enriched=detailById.get(entity.entityId)
+  const track=wwvGeoTrackRecord(entity.entityId)
+  let merged={...entity,...(enriched?{facts:enriched.facts||entity.facts||{}}:{}),...(track?{track}:{})}
+  if(wwvGeoPlayback&&track){
+   const trackPoint=wwvGeoTrackPointAt(entity.entityId,wwvGeoReferenceTime())
+   if(trackPoint)merged={...merged,latitude:trackPoint.lat,longitude:trackPoint.lon,timestamp:trackPoint.timestamp,facts:{...(merged.facts||{}),...(trackPoint.course!=null?{course:trackPoint.course}:{}),...(trackPoint.speed!=null?{speed:trackPoint.speed}:{}),nativeTrackReplay:'observed rolling replication position'}}
+  }
+  const lat=Number(merged.latitude),lon=Number(merged.longitude)
+  if(!Number.isFinite(lat)||!Number.isFinite(lon))return null
+  return {entity:wwvEntityDetail(merged),index,lat:lat*Math.PI/180,lon:lon*Math.PI/180,color:wwvEntityColor(merged)}
+ }).filter(Boolean)
+}
+function wwvClusterRenderRows(rows){
+ if((rows||[]).length<=240)return rows||[]
+ const cellDeg=5
+ const groups=new Map()
+ const output=[]
+ for(const row of rows){
+  const speed=Number(row.entity?.facts?.speed)
+  const course=Number(row.entity?.facts?.course??row.entity?.facts?.hdg)
+  if((Number.isFinite(course)&&Number.isFinite(speed)&&speed>=2)||Number(row.entity?.severity)>=0.8){
+   output.push(row)
+   continue
+  }
+  const latDeg=row.lat*180/Math.PI,lonDeg=row.lon*180/Math.PI
+  const key=[Math.floor(latDeg/cellDeg),Math.floor(lonDeg/cellDeg),row.entity?.kind||'unknown'].join(':')
+  if(!groups.has(key))groups.set(key,[])
+  groups.get(key).push(row)
+ }
+ for(const [key,members] of groups){
+  if(members.length<3){
+   output.push(...members)
+   continue
+  }
+  const dominant=members.slice().sort((a,b)=>(Number(b.entity?.severity)||0)-(Number(a.entity?.severity)||0))[0]
+  const lat=members.reduce((sum,row)=>sum+row.lat,0)/members.length
+  const lon=members.reduce((sum,row)=>sum+row.lon,0)/members.length
+  const kind=dominant.entity?.kind||'entity'
+  output.push({
+   entity:{
+    ...dominant.entity,
+    id:'wwv-cluster:'+key,
+    entityId:'wwv-cluster:'+key,
+    title:`${members.length} clustered ${kind} entities`,
+    theme:kind,
+    severity:dominant.entity?.severity,
+    coords:[lon*180/Math.PI,lat*180/Math.PI],
+    facts:{
+     clusterSize:members.length,
+     expansion:'open this cluster to inspect individual replicated entities',
+     memberPreview:members.slice(0,12).map(row=>row.entity?.title).filter(Boolean).join(' · '),
+    },
+    members:members.map(row=>row.entity),
+    projection:'Native client-side cluster of bounded WWV rows; open the cluster for expansion. Clustering is visual aggregation, not a source event.'
+   },
+   index:'cluster-'+key,
+   lat,
+   lon,
+   color:dominant.color
+  })
+ }
+ return output
+}
+const WWV_FACT_PRIORITY=['eventType','newsCategory','publisher','shipName','direction','flowSignal','destination','flag','deadweightTonnage','vesselLengthMeters','gapHours','severity','probability','keyLevel','keyLevels','price','value','assetClass','theme']
+function wwvSortedFactEntries(facts){
+ const rank=key=>{
+  const exact=WWV_FACT_PRIORITY.indexOf(key)
+  if(exact>=0)return exact
+  const lower=String(key).toLowerCase()
+  if(/event|type|probability|severity|price|value|ship|vessel|direction|destination|flow|operator|issuer|rate|yield|mmsi|crossing/.test(lower))return WWV_FACT_PRIORITY.length+10
+  if(/correlation|analysisdomains|relatedlayers|anchorlabel/.test(lower))return WWV_FACT_PRIORITY.length+100
+  return WWV_FACT_PRIORITY.length+50
+ }
+ return Object.entries(facts||{}).sort((a,b)=>rank(a[0])-rank(b[0])||a[0].localeCompare(b[0]))
+}
+function wwvFactText(value){
+ if(value===null||value===undefined)return 'unavailable'
+ if(typeof value==='object'){
+  try{return JSON.stringify(value).slice(0,300)}catch{return String(value).slice(0,300)}
+ }
+ return String(value).slice(0,300)
+}
+function openWwvEntity(entity){
+ document.querySelector('#wwvminiearth')?.__earthGlApi?.focus?.(entity.coords?.[1],entity.coords?.[0],1.7)
+ const factRows=facts=>wwvSortedFactEntries(facts).slice(0,18).map(([key,value])=>`<div class="line row"><div><b>${esc(key)}</b><br><small>${esc(wwvFactText(value))}</small></div></div>`).join('')
+ const memberRows=(entity.members||[]).map((member,index)=>`<button class="researchhit" data-wwv-member="${index}"><b>${esc(member.title||member.entityId||'unnamed entity')}</b><small>${esc(member.kind||'entity')} · severity ${esc(member.severity??'—')} · ${member.date?esc(time(member.date)):'no timestamp'}</small></button>`).join('')
+ const trackPoints=entity.track?.points||[]
+ const trackTruth=trackPoints.length?`<p><b>Native track</b> ${trackPoints.length} replicated positions · ${esc(trackPoints[0]?.timestamp||'unknown')} → ${esc(trackPoints.at(-1)?.timestamp||'unknown')} · bounded rolling observation, not upstream historical replay</p>`:''
+ const cameraActions=entity.entityId?`<div class="approvalactions"><button class="tag layer" data-wwv-follow-modal="${esc(entity.entityId)}">follow native camera</button><button class="tag layer" data-wwv-release-follow="1">release follow</button></div>`:''
+ const html=(facts,note)=>`<h2>${esc(entity.title)}</h2><div class="approvalmeta"><span>${esc(entity.theme||'entity')}</span><span>${esc(entity.source||'WWV')}</span><span>severity ${esc(entity.severity??'—')}</span></div><p>${esc(entity.projection||'Native bounded WWV projection row')}. Observation-only migration evidence; not execution or control authority.</p><p><b>Coordinates</b> ${Number(entity.coords?.[1]).toFixed(3)}, ${Number(entity.coords?.[0]).toFixed(3)} · <b>timestamp</b> ${esc(entity.date||'unavailable')}</p>${cameraActions}${trackTruth}${note||''}${entity.members?.length?`<h3>Cluster expansion</h3><div class="researchresults">${memberRows}</div>`:''}${factRows(facts)||'<p>No additional structured facts replicated in the bounded projection.</p>'}`
+ const bindMembers=()=>document.querySelectorAll('[data-wwv-member]').forEach(button=>button.onclick=()=>{
+  const member=(entity.members||[])[Number(button.dataset.wwvMember)]
+  if(member)openWwvEntity(member)
+ })
+ const bindModalControls=()=>{
+  bindMembers()
+  document.querySelectorAll('[data-wwv-follow-modal]').forEach(button=>button.onclick=()=>wwvGeoFollowEntity(button.dataset.wwvFollowModal))
+  document.querySelectorAll('[data-wwv-release-follow]').forEach(button=>button.onclick=wwvGeoReleaseFollow)
+ }
+ modal(html(entity.facts,entity.members?.length?'<p><small>Visual cluster expanded locally; member rows remain bounded replicated evidence.</small></p>':'<p><small>Loading read-only WWV entity detail…</small></p>'))
+ bindModalControls()
+ if(entity.members?.length)return
+ const plugin=encodeURIComponent(entity.source||'')
+ const q=encodeURIComponent(entity.title||entity.entityId||'')
+ fetch(`/wwv/api/v1/entities/search?q=${q}&pluginId=${plugin}&details=1&limit=5`).then(r=>r.ok?r.json():Promise.reject(Error(`WWV detail HTTP ${r.status}`))).then(result=>{
+  const exact=(result.entities||[]).find(row=>row.id===entity.entityId)||(result.entities||[])[0]
+  if($('#modal').open){$('#detail').innerHTML=html(exact?.properties||entity.facts,exact?'<p><small>Read-only detail enriched through the embedded WWV proxy.</small></p>':'<p><small>No exact live detail match found; showing bounded replicated row.</small></p>');bindModalControls()}
+ }).catch(err=>{
+  if($('#modal').open){$('#detail').innerHTML=html(entity.facts,`<p><small>Live detail unavailable: ${esc(err.message)}; showing bounded replicated row.</small></p>`);bindModalControls()}
+ })
+}
+function wwvGeoUpstreamRenderRows(baseRows=[]){
+ const existing=new Set(baseRows.map(row=>row.entity?.entityId))
+ return (wwvGeoUpstreamResults||[]).map((row,index)=>{
+  const detail=wwvUpstreamEntityDetail(row)
+  const lat=Number(row.latitude),lon=Number(row.longitude)
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)||existing.has(detail.entityId))return null
+  return {entity:detail,index:`upstream-${index}`,lat:lat*Math.PI/180,lon:lon*Math.PI/180,color:'#ffd37a'}
+ }).filter(Boolean)
+}
+function paintWwvMiniEarth(canvas){
+ wwvGeoEnsureTrackHistory()
+ const geo=unifiedDashboardData?.evidence?.geoEntities||{}
+ const baseRows=wwvGeoRenderRows(geo)
+ const clusteredBaseRows=wwvClusterRenderRows(baseRows)
+ const rows=wwvGeoDensityRows(baseRows).concat(clusteredBaseRows,wwvGeoUpstreamRenderRows(baseRows))
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const probe=document.createElement('canvas').getContext('webgl')
+ if(probe&&paintEarthGl(canvas,{entities:rows,borders,reduced,onOpen:openWwvEntity,focus:wwvGeoCameraFocus()}))return
+ const {ctx:c,w,h}=surface(canvas)
+ c.fillStyle='#071018';c.fillRect(0,0,w,h)
+ c.fillStyle='#81bdf7';c.font='12px Consolas,monospace'
+ c.fillText(`${rows.length} bounded WWV entities replicated; WebGL unavailable`,14,24)
+}
+function unifiedDashboardView(){
+ const data=unifiedDashboardData||{}
+ const unification=data.unification||{}
+ const reconciliation=unification.wwvReconciliation||{}
+ const checks=reconciliation.checks||{}
+ const evidence=data.evidence||{}
+ const readiness=evidence.armedTheoryReadiness||{}
+ const triggerMap=evidence.triggerDistanceMap||{}
+ const quant=evidence.quantEdgeStatus||{}
+ const marketIntel=evidence.marketIntelligence||{}
+ const cryptoBroad=evidence.cryptoBroadDerivatives?.latest||{}
+ const cryptoBroadBySymbol=evidence.cryptoBroadDerivatives?.latestBySymbol||{}
+ const macroCalendar=evidence.macroCalendar||{}
+ const macroFuturesEvidence=evidence.macroFutures||{}
+ const macroFutures=macroFuturesEvidence.latest||{}
+ const reopeningPack=evidence.weekendReopeningPack||{}
+ const lprOfficial=evidence.lprOfficial?.latest||{}
+ const geoEntities=evidence.geoEntities||{}
+ const geoEntityIndex=evidence.geoEntityIndex||{}
+ const geoTrackHistory=evidence.geoTrackHistory||{}
+ const inventory=data.inventory||{}
+ const local=data.localContinuity||{}
+ const portfolio=data.portfolio||{}
+ const manifest=evidence.manifest||{}
+ const reconEvidence=reconciliation.evidence||{}
+ const pass=reconciliation.passed===true
+ const tone=pass?'pass':'fail'
+ const stat=(label,value,note,extra='')=>`<div class="proofcard ${extra||tone}"><small>${esc(label)}</small><b>${esc(String(value??'—'))}</b><span>${esc(note||'')}</span></div>`
+ const truthStats=[
+  stat('MIGRATION',unification.inventoryVerification?.migrationState||unification.inventory?.migrationState,'federated live cockpit migration'),
+  stat('BROKER TRUTH',pass?'reconciled':'failing',`${checks.positionCounts?.reconstructedTotal??'—'} positions · ${checks.workingOrderCounts?.positions??'—'} working`),
+  stat('ARMED THEORIES',checks.registry?.armedCount??readiness.armedCount,`${readiness.readyStaticCount??'—'} statically ready · ${readiness.issueCount??'—'} issues`),
+  stat('SHADOW GATE',unification.parallelSoak?.passed===true?'soak passing':'not ready','observation only · no execution authority'),
+  stat('WATCHERS',unification.watcherHealth?.pass===true?'passing':'attention',`${unification.watcherHealth?.processIssueCount??0} process issues`),
+  stat('BACKUP',unification.backup?.snapshot||'missing',unification.backup?.createdAtUtc?`captured ${time(unification.backup.createdAtUtc)}`:'no backup evidence'),
+  stat('LOCAL SYNC',local.latestSync?.snapshot||'offline/missing',local.monitorState?.healthy===true?'local link healthy':'local link not healthy',local.monitorState?.healthy===true?'pass':'observe'),
+  stat('CONTROL PLANE',unification.controlPlaneRehearsal?.passed===true&&unification.executionIntentRehearsal?.passed===true&&unification.processControlRehearsal?.passed===true?'shadow + intents + process passing':unification.controlPlaneRehearsal?.passed===true?'partial rehearsal passing':'not promoted','scratch/fixture only · zero live execution · production control blocked','observe'),
+ ].join('')
+ const openLiquidityRows=(evidence.openVerticalLiquidity?.rows||[])
+ const spreadRows=(reconEvidence.spreads||[]).map(row=>{
+  const units=Number(row.units)||1
+  const cost=Number(row.costBasisPerUnit)
+  const mark=Number(row.valuePerUnit)
+  const width=Math.abs(Number(row.shortStrike)-Number(row.longStrike))*100
+  const structural=Number.isFinite(cost)&&Number.isFinite(width)&&width>0?(()=>{
+   const maxLoss=cost*units
+   const maxProfit=Math.max(0,width-cost)*units
+   const payoff=maxLoss>0?maxProfit/maxLoss:null
+   const widthCapture=Number.isFinite(mark)?mark/width*100:null
+   const breakeven=Number.isFinite(Number(row.longStrike))?Number(row.longStrike)+(String(row.optionType).toLowerCase()==='put'?-1:1)*cost/100:null
+   const buyingPower=Number(evidence.executionStatus?.execution?.state?.buyingPower)
+   const maxLossPctBp=Number.isFinite(buyingPower)&&buyingPower>0?maxLoss/buyingPower*100:null
+   return ` · width $${width.toFixed(0)} · max loss $${maxLoss.toFixed(0)}${maxLossPctBp==null?'':' / '+maxLossPctBp.toFixed(1)+'% BP'} / max profit $${maxProfit.toFixed(0)} · payoff ${payoff==null?'—':payoff.toFixed(2)+':1'} · breakeven ${breakeven==null?'—':breakeven.toFixed(2)} · width value ${widthCapture==null?'—':widthCapture.toFixed(1)+'%'}`
+  })():''
+  const openLiq=openLiquidityRows.find(item=>(item.groupId&&item.groupId===row.groupId)||(item.theoryId&&item.theoryId===row.theoryId)||(item.symbol===row.symbol&&Number(item.longStrike)===Number(row.longStrike)&&Number(item.shortStrike)===Number(row.shortStrike)))||null
+  const liquidityTruth=openLiq?` · exact-leg liquidity ${esc(openLiq.liquidityState||'unknown')}${openLiq.lastProbe?.quality?.costUsd!=null?` · probe cost $${Number(openLiq.lastProbe.quality.costUsd).toFixed(2)}`:''}${openLiq.lastProbe?.atUtc?` · probe ${esc(openLiq.lastProbe.atUtc.slice(11,16))}`:''}`:''
+  return `<div class="line row"><div><b>${esc(row.symbol||'?')} ${esc(String(row.longStrike??'?'))}/${esc(String(row.shortStrike??'?'))} ${esc(row.optionType||'')} spread ×${esc(String(row.units??'?'))}</b><br><small>${esc(row.theoryId||'unattributed')} · cost $${esc(String(row.costBasisPerUnit??'—'))} · mark $${esc(String(row.valuePerUnit??'—'))} · pnl ${row.pnlPct==null?'—':Number(row.pnlPct).toFixed(1)+'%'} · dte ${esc(String(row.dte??'—'))}${structural}${liquidityTruth}</small></div><span class="status ${Number(row.pnlPct)>=0?'active':'blocked'}">${esc(row.decision?.action||'hold')}</span></div>`
+ }).join('')
+ const triggerRows=(triggerMap.rows||[]).map(row=>{
+  const distance=Number(row.closeVsTriggerPct)
+  const cls=row.quoteState==='stale-or-unknown'?'pending':Math.abs(distance)<1?'active':'pending'
+  const quoteAgeHours=Number.isFinite(Number(row.quoteAgeSeconds))?Number(row.quoteAgeSeconds)/3600:null
+  return `<div class="line row"><div><b>${esc(row.symbol)} ${esc(row.direction)} ${esc(String(row.trigger))}</b> <span class="status ${cls}">${esc(row.interpretation||'unknown')}</span><br><small>${esc(row.theoryId)} · last ${esc(String(row.last))} · distance ${Number.isFinite(distance)?distance.toFixed(2)+'%':'—'} · rebound reset ${row.requiresReboundReset?'required':'no'} · valid through ${esc(row.validThrough||'unknown')} · quote age ${quoteAgeHours==null?'unknown':quoteAgeHours.toFixed(1)+'h'} · ${esc(row.quoteState||'unknown')}</small></div></div>`
+ }).join('')
+ const branchBatch=evidence.branchEntryBatch||{}
+ const batchRows=branchBatch.rows||[]
+ const entryLiveRows=(evidence.branchEntryLive?.rows||[])
+ const liquidityRows=(evidence.verticalLiquidityHistory?.rows||[])
+ const batchAgeMin=branchBatch.generatedAtUtc?Math.max(0,(Date.now()-new Date(branchBatch.generatedAtUtc).getTime())/60000):null
+ const branchCommandRows=(readiness.rows||[]).map(row=>{
+  const trig=(triggerMap.rows||[]).find(item=>item.theoryId===row.theoryId)||{}
+  const batchRow=batchRows.find(item=>item.theoryId===row.theoryId)||null
+  const liquidityRow=liquidityRows.find(item=>item.theoryId===row.theoryId)||null
+  const liveRow=entryLiveRows.find(item=>item.theoryId===row.theoryId)||null
+  const issues=(row.issues||[])
+  const dist=Number(trig.closeVsTriggerPct)
+  const quoteAgeHours=Number.isFinite(Number(trig.quoteAgeSeconds))?Number(trig.quoteAgeSeconds)/3600:null
+  const batchTruth=batchRow?` · live triage ${batchRow.passCount??0}/${Object.keys(batchRow.checks||{}).length||0} pass · causal ${batchRow.causalPass===true?'pass':batchRow.causalPass===false?'blocked':'unknown'} · ${batchRow.allHardChecksPass?'all hard checks pass':'not executable'}${(batchRow.chainBlockers||[]).length?` · ${esc(batchRow.chainBlockers.join(','))}`:''}`:(batchRows.length?' · not in current triage selection':'')
+  const liquidityTruth=liquidityRow?` · exact-liq history ${esc(liquidityRow.liquidityHistoryState||'unknown')} ${liquidityRow.freshRegularExactRows??0} fresh rows${liquidityRow.maxLegSpreadStatsFresh?.median!=null?` med/max ${liquidityRow.maxLegSpreadStatsFresh.median}/${liquidityRow.maxLegSpreadStatsFresh.max}%`:''}`:''
+  const portfolioFacts=(liveRow?.portfolioFit&&Object.keys(liveRow.portfolioFit).length?liveRow.portfolioFit:batchRow?.portfolioFit)||null
+  const portfolioTruth=portfolioFacts?` · portfolio ${portfolioFacts.openPositionCount??0} open/${portfolioFacts.openSlotsRemaining??'?'} slots · ${(portfolioFacts.factorOverlapTags||[]).length?`factor overlap ${esc((portfolioFacts.factorOverlapTags||[]).join(','))} · `:''}${(portfolioFacts.mutuallyExclusiveOpenTheoryIds||[]).length?`explicit exclusion ${esc((portfolioFacts.mutuallyExclusiveOpenTheoryIds||[]).join(','))} · `:''}${(portfolioFacts.warnings||[]).length?`warnings ${esc((portfolioFacts.warnings||[]).join(','))}`:'no mechanical warnings'}`:''
+  const orderCandidate=(liveRow?.orderCandidate&&Object.keys(liveRow.orderCandidate).length?liveRow.orderCandidate:batchRow?.orderCandidate)||null
+  const orderCandidateTruth=orderCandidate?` · entry-prep ${orderCandidate.readyForAgentReview===true?'ready':'blocked'}${(orderCandidate.missingChecks||[]).length?` missing ${esc((orderCandidate.missingChecks||[]).slice(0,4).join(','))}`:''}`:''
+  const liveTruth=liveRow?` · trigger-eval ${Object.values(liveRow.checks||{}).filter(Boolean).length}/${Object.keys(liveRow.checks||{}).length||0} pass · ${liveRow.allHardChecksPass?'hard checks pass':'not executable'} · cost $${Number(liveRow.costUsd||0).toFixed(2)} RR ${Number(liveRow.rewardRisk||0).toFixed(2)}${liveRow.generatedAtUtc?` · ${esc(liveRow.generatedAtUtc.slice(11,16))}Z`:''}`:''
+  return `<div class="line row"><div><b>${esc(row.theoryId)} ${esc(row.underlying||trig.symbol||'?')} ${esc(row.direction||trig.direction||'')}</b> <span class="status ${issues.length?'blocked':liveRow?.allHardChecksPass||batchRow?.allHardChecksPass?'active':'pending'}">${issues.length?'blocked':liveRow?.allHardChecksPass||batchRow?.allHardChecksPass?'hard-checks-pass':'static-ready'}</span><br><small>${esc(trig.interpretation||'distance unknown')} · distance ${Number.isFinite(dist)?dist.toFixed(2)+'%':'—'} · worst cost $${Number(row.effectiveWorstCostUsd||0).toFixed(2)} / max loss ${Number(row.worstMaxLossPctBuyingPower||0).toFixed(2)}% BP · RR ${Number(row.effectiveRewardRiskAtWorstCost||0).toFixed(2)} · confidence ${Number(row.confidence||0).toFixed(2)} · valid ${esc(row.validThrough||trig.validThrough||'unknown')} · quote age ${quoteAgeHours==null?'unknown':quoteAgeHours.toFixed(1)+'h'}${liveTruth}${batchTruth}${portfolioTruth}${orderCandidateTruth}${liquidityTruth}${issues.length?` · ${esc(issues.join('; '))}`:''}</small></div></div>`
+ }).join('')
+ const branchBatchTruth=branchBatch.generatedAtUtc?`<div class="line row"><div><b>Parallel branch-entry triage</b> <span class="status ${branchBatch.passingCount?'active':'pending'}">${branchBatch.passingCount??0} passing</span><br><small>${branchBatch.evaluatedCount??0} evaluated · ${branchBatch.skippedCount??0} skipped · coverage ${esc(branchBatch.selection?.coverage||'unknown')} · generated ${time(branchBatch.generatedAtUtc)}${batchAgeMin==null?'':` · age ${batchAgeMin.toFixed(1)}m`} · evidence only, never order permission</small></div></div>`:''
+ const readinessRows=(readiness.rows||[]).map(row=>{
+  const cls=row.issues?.length?'blocked':'active'
+  const issue=row.issues?.length?row.issues.join('; '):`worst cost $${Number(row.effectiveWorstCostUsd||0).toFixed(2)} · max loss ${Number(row.worstMaxLossPctBuyingPower||0).toFixed(2)}% BP`
+  return `<div class="line row"><div><b>${esc(row.underlying)} ${esc(row.direction)}</b> <span class="status ${cls}">${row.issues?.length?'attention':'statically ready'}</span><br><small>${esc(row.theoryId)} v${esc(String(row.version??'?'))} · confidence ${Math.round(Number(row.confidence||0)*100)}% · RR ${Number(row.effectiveRewardRiskAtWorstCost||0).toFixed(2)} · ${esc(issue)}</small></div></div>`
+ }).join('')
+ const holiday=evidence.holidaySeasonality||{}
+ const holidayEquity=holiday.equityCohort?.discovery||{}
+ const holidayGld=(holiday.symbols||[]).find(row=>row.symbol==='GLD')||{}
+ const holidayGldPath=holidayGld.expiryMovementDiscovery?.closeAtExpiry||{}
+ const holidayRows=holiday.generatedAtUtc?`<div class="line row"><div><b>EXP-2026-014 holiday seasonality</b> <span class="status pending">measuring</span><br><small>pre-registered before 2026 window · equity discovery mean excess ${Number(holidayEquity.meanExcessPct||0).toFixed(2)}% / t ${Number(holidayEquity.tStatByYear||0).toFixed(2)} across ${holidayEquity.n||0} years · GLD expiry path mean ${Number(holidayGldPath.meanReturnPct||0).toFixed(2)}% / positive ${Math.round(Number(holidayGldPath.positiveRatio||0)*100)}% · executable reconstruction negative; no capital authorization</small></div></div>`:''
+ const turnOfMonth=evidence.turnOfMonthSeasonality||{}
+ const turnEquity=turnOfMonth.equityCohort?.discovery||{}
+ const turnRows=turnOfMonth.generatedAtUtc?`<div class="line row"><div><b>EXP-2026-015 turn-of-month seasonality</b> <span class="status pending">measuring</span><br><small>pre-registered before next window · equity discovery mean excess ${Number(turnEquity.meanExcessPct||0).toFixed(2)}% / t ${Number(turnEquity.tStatByMonth||0).toFixed(2)} / positive ${Math.round(Number(turnEquity.positiveRatio||0)*100)}% across ${turnEquity.n||0} months · insignificant discovery; no capital authorization</small></div></div>`:''
+ const barQuality=evidence.underlyingBarQuality||{}
+ const invalidRecent=(barQuality.invalidRecent||[]).map(row=>`${row.window.replace('last','')}: ${row.rows}`).join(' / ')||'unavailable'
+ const restateRecent=(barQuality.restatementRecent||[]).map(row=>`${row.window.replace('last','')}: ${row.rows}`).join(' / ')||'unavailable'
+ const barQualityRows=barQuality.generatedAtUtc?`<div class="line row"><div><b>Immutable underlying-bar quality</b> <span class="status ${barQuality.state==='ok'?'active':barQuality.state==='attention'?'pending':'blocked'}">${esc(barQuality.state)}</span><br><small>${barQuality.totals?.bars??0} bars · invalid audit ${barQuality.totals?.invalidAuditRows??0} (${invalidRecent}) · restatement audit ${barQuality.totals?.restatementAuditRows??0} (${restateRecent}) · issues ${(barQuality.issues||[]).join(', ')||'none'}</small></div></div>`:''
+ const quantRows=(quant.experiments||[]).map(row=>`<div class="line row"><div><b>${esc(row.experiment)}</b> <span class="status ${row.status==='research-validated'?'active':row.status==='rejected'?'blocked':'pending'}">${esc(row.status)}</span><br><small>${esc(row.forwardEvidence)} · minimum: ${esc(row.minimum)} · blocker: ${esc(row.blocker)}</small></div></div>`).join('')
+ const featureRows=(inventory.features||[]).map(feature=>`<div class="line row"><div><b>${esc(feature.name)}</b> <span class="status ${feature.state==='passing'?'active':feature.state==='blocked'?'blocked':'pending'}">${esc(feature.state)}</span><br><small>${esc(feature.criticality)} · ${esc(feature.mode)} · ${esc(feature.note)}</small></div></div>`).join('')
+ const gateRows=(inventory.acceptanceGates||[]).map(gate=>`<div class="line row"><div><b>${esc(gate.id)}</b> <span class="status ${gate.state==='passing'?'active':gate.state==='blocked'?'blocked':'pending'}">${esc(gate.state)}</span><br><small>${esc(gate.rule)}</small></div></div>`).join('')
+ const performanceReconcile=evidence.performanceReconcile||{}
+const holdStats=performanceReconcile.holdBucketStats||{}
+const executionQuality=performanceReconcile.executionQuality||{}
+const entryAttribution=performanceReconcile.entryExecutionAttribution||{}
+const entryAttributionTruth=entryAttribution.meaning?`<div class="line row"><div><b>Entry execution attribution</b> <span class="status ${entryAttribution.measuredCount?'active':'pending'}">${entryAttribution.measuredCount??0} measured · ${entryAttribution.unmatchedCount??0} unmatched</span><br><small>total improvement vs conservative $${Number(entryAttribution.totalImprovementVsConservativeUsd||0).toFixed(2)} · structure matches ${entryAttribution.structureMatchCount??0}/${entryAttribution.measuredCount??0} · artifacts ${entryAttribution.artifactCount??0}/${entryAttribution.artifactTheoryCount??0} theories · ${entryAttribution.unmatchedCount?`unmatched reason ${esc((entryAttribution.unmatched||[])[0]?.reason||'unknown')}`:'all opening fills matched'} · artifact-time market movement not separated</small></div></div>`:''
+const executionQualityTruth=executionQuality.filledLimitOrderCount?`<div class="line row"><div><b>Direct execution quality</b> <span class="status ${Number(executionQuality.adverseVsLimitCount||0)===0?'active':'blocked'}">${executionQuality.adverseVsLimitCount??0} adverse vs limit</span><br><small>${executionQuality.filledLimitOrderCount} filled limit rows · total directional improvement $${Number(executionQuality.totalDirectionalPriceImprovementUsd||0).toFixed(2)} · favorable/exact/adverse ${executionQuality.favorableFillCount??0}/${executionQuality.exactLimitFillCount??0}/${executionQuality.adverseVsLimitCount??0} · median first execution ${executionQuality.medianSubmitToFirstExecutionMs==null?'unknown':Number(executionQuality.medianSubmitToFirstExecutionMs).toFixed(0)+'ms'} · quote-relative slippage unavailable</small></div></div>`:''
+const performanceRows=performanceReconcile.asOf?`<div class="line row"><div><b>Direct broker cashflow reconciliation</b> <span class="status ${Number(performanceReconcile.roundTripNetPnl||0)>=0?'active':'blocked'}">${performanceReconcile.roundTripCount??0} round trips · net $${Number(performanceReconcile.roundTripNetPnl||0).toFixed(2)}</span><br><small>${performanceReconcile.filledOrderCount??0} filled order rows · net option cashflow $${Number(performanceReconcile.netOptionCashFlow||0).toFixed(2)} · residual open lots ${(performanceReconcile.residualOpenLots||[]).length} · refreshed ${time(performanceReconcile.asOf)} · ${esc(performanceReconcile.coverage?.pagination||'coverage unknown')}</small></div></div>${executionQualityTruth}${entryAttributionTruth}${Object.entries(holdStats).map(([name,row])=>`<div class="line row"><div><b>${esc(name)}</b> <span class="status ${Number(row.netPnl||0)>=0?'active':'blocked'}">${row.count??0} trips · net $${Number(row.netPnl||0).toFixed(2)}</span><br><small>win rate ${row.winRate==null?'—':(Number(row.winRate)*100).toFixed(0)+'%'} · expectancy $${row.expectancy==null?'—':Number(row.expectancy).toFixed(2)} · mean return ${row.meanReturnOnOpenCash==null?'—':(Number(row.meanReturnOnOpenCash)*100).toFixed(1)+'%'}</small></div></div>`).join('')}<small>Direct broker reconciliation is more authoritative than the legacy reconstructed ledger, but still measurement evidence only; strict Kelly/promotion remains zero.</small>`:''
+const expectancyRows=(portfolio.expectancy?.verdicts||[]).slice(0,5).map(row=>`<div class="line row"><div><b>${esc(row.strategy)}</b> <span class="status ${row.promotionRecommended?'active':row.verdict==='inconclusive'?'pending':'blocked'}">${esc(row.verdict)}</span><br><small>${row.tradeCount} round trips · net $${Number(row.netPnlUsd||0).toFixed(2)} · mean R ${Number(row.meanR||0).toFixed(3)} · 90% CI ${Number(row.ci90R?.[0]||0).toFixed(2)} to ${Number(row.ci90R?.[1]||0).toFixed(2)}</small></div></div>`).join('')
+ const attribution=portfolio.attributionSummary||{}
+ const tripRows=(portfolio.recentTrips||[]).slice(0,4).map(trip=>`<div class="line row"><div><b>${esc(trip.underlying||'?')} ${esc(trip.strategy||'')}</b> <span class="status ${Number(trip.netPnlUsd)>=0?'active':'blocked'}">${esc(trip.outcome||'unknown')}</span><br><small>${esc(trip.theoryId||'unattributed')} · net $${Number(trip.netPnlUsd||0).toFixed(2)} · ${Number(trip.r||0).toFixed(2)}R · broker verified ${trip.brokerVerified?'yes':'no'}</small></div></div>`).join('')
+ const orderRows=(reconEvidence.recentOrders||[]).slice(0,5).map(row=>`<div class="line row"><div><b>${esc(row.underlying||'?')} ${esc(row.strategy||'order')} ×${esc(String(row.quantity??'?'))}</b><br><small>${esc(row.status||'unknown')} · ${esc(row.mode||'unknown')} · ${esc(row.theoryId||'no theory')}</small></div></div>`).join('')
+ const prioritySymbols=['XLE','SPY','QQQ','IWM','SMH','TLT','GLD','SLV','USO','UUP','EEM','IBIT','NKE','NVO','NVDA','RGTI','BB','UUUU']
+ const quotes=(marketIntel.quotes||[]).slice().sort((a,b)=>(prioritySymbols.indexOf(a.symbol)===-1?99:prioritySymbols.indexOf(a.symbol))-(prioritySymbols.indexOf(b.symbol)===-1?99:prioritySymbols.indexOf(b.symbol))).slice(0,12).map(row=>{
+  const pct=Number(row.changePercent)
+  return `<div class="line row"><div><b>${esc(row.symbol)}</b> <span class="status ${pct>=0?'active':'blocked'}">${Number.isFinite(pct)?(pct>=0?'+':'')+pct.toFixed(2)+'%':'—'}</span><br><small>${esc(row.name||'')} · ${esc(row.sector||'')} · $${Number(row.price||0).toFixed(2)}</small></div></div>`
+ }).join('')
+ const macroFmt=value=>value===null||value===undefined?'—':String(value)
+ const seenMacro=new Set()
+ const macroRelevance=row=>{
+  const title=row.title||''
+  if(/Loan Prime Rate|CB Consumer Confidence|20-Year Bond Auction|Core PCE|PCE Price Index|Durable Orders|Personal Income|Personal Spending|New Home Sales/i.test(title))return 3
+  if(row.country==='US'&&/GDP Growth Rate|Real GDP/i.test(title))return 3
+  if(/API Crude Oil Stock|MBA Mortgage|Building Permits/i.test(title))return 2
+  return row.priority?1:0
+ }
+ const lprDecision=evidence.lprReleaseDecision||{}
+const lprDecisionRows=lprDecision.generatedAtUtc?`<div class="line row"><div><b>CN LPR release decision evidence</b> <span class="status ${lprDecision.releaseClass==='surprise-cut'?'active':lprDecision.releaseClass==='pending'?'pending':'blocked'}">${esc(lprDecision.releaseClass||'unknown')}</span><br><small>${esc(lprDecision.theoryImpact||'impact unavailable')} · generated ${time(lprDecision.generatedAtUtc)}</small></div></div>`:''
+const lprOfficialRows=lprOfficial.timestampUtc?`<div class="line row"><div><b>CN official LPR watcher</b> <span class="status ${lprOfficial.state==='ok'?'active':'blocked'}">${esc(lprOfficial.state||'unknown')}</span><br><small>latest official ${esc(lprOfficial.latestDateCn||'unknown')} · 1y ${esc(String(lprOfficial.oneYearLprPct??'—'))}% · 5y ${esc(String(lprOfficial.fiveYearLprPct??'—'))}% · expected release present ${lprOfficial.expectedReleasePresent===true?'yes':lprOfficial.expectedReleasePresent===false?'no':'unknown'} · checked ${time(lprOfficial.timestampUtc)}</small></div></div>`:''
+ const macroRows=(macroCalendar.rows||[]).map(row=>{
+  let title=row.title||'macro event'
+  if(title.includes('20-Year Bond Auction'))title='20-Year Bond Auction'
+  const key=`${row.date}|${row.country}|${title}`
+  if(seenMacro.has(key))return null
+  seenMacro.add(key)
+  return {...row,title,relevance:macroRelevance({...row,title})}
+ }).filter(Boolean).filter(row=>row.relevance>=2||Number(row.importance)>=1).sort((a,b)=>b.relevance-a.relevance||String(a.date||'').localeCompare(String(b.date||''))).slice(0,16).map(row=>{
+  const hot=row.priority?'active':'pending'
+  const eventTs=Date.parse(row.date||'')
+  const minutes=Number.isFinite(eventTs)?Math.round((eventTs-Date.now())/60000):null
+  const countdown=minutes==null?'time unknown':minutes>=0?`T-${minutes>=120?Math.round(minutes/60)+'h':minutes+'m'}`:`released/late ${Math.abs(minutes)>=120?Math.round(Math.abs(minutes)/60)+'h':Math.abs(minutes)+'m'} ago`
+  return `<div class="line row"><div><b>${esc(row.country||'?')} ${esc(row.title)}</b> <span class="status ${hot}">${row.priority?'desk catalyst':'calendar'}</span><br><small>${time(row.date)} · ${countdown} · forecast ${esc(macroFmt(row.forecast))} · previous ${esc(macroFmt(row.previous))} · actual ${esc(macroFmt(row.actual))} · ${esc(row.period||'')}</small></div></div>`
+ }).join('')
+ const macroFuturePriority=['NQ=F','ES=F','RTY=F','^TNX','^TYX','DX-Y.NYB','CL=F','BZG27.NYM','RB=F','HO=F','GC=F','BTC-USD','ETH-USD','JPY=X','^N225','000300.SS']
+ const macroFutureRows=macroFuturePriority.map(symbol=>(macroFutures.rows||[]).find(row=>row.symbol===symbol)).filter(Boolean).map(row=>{
+  const pct=Number(row.vsBaselinePct)
+  const active=row.newBarSinceBaseline===true
+  return `<div class="line row"><div><b>${esc(row.label||row.symbol)}</b> <span class="status ${active?(pct>=0?'active':'blocked'):'pending'}">${active?`${Number.isFinite(pct)?(pct>=0?'+':'')+pct.toFixed(2)+'%':'—'} vs Friday close`:'weekend closed/unchanged'}</span><br><small>${esc(row.symbol)} · ${Number(row.price||0).toFixed(row.symbol?.includes('^T')?3:2)} · baseline ${esc(row.baselineBarTimeUtc||'unknown')} · ${esc(row.baselineSource||'baseline unknown')}</small></div></div>`
+ }).join('')
+ const compactUsd=value=>{
+  const n=Number(value)
+  if(!Number.isFinite(n))return 'unknown'
+  const abs=Math.abs(n)
+  const sign=n<0?'-':''
+  if(abs>=1e9)return `${sign}$${(abs/1e9).toFixed(2)}b`
+  if(abs>=1e6)return `${sign}$${(abs/1e6).toFixed(1)}m`
+  return `${sign}$${abs.toFixed(0)}`
+ }
+ const cryptoAltRows=['ETH','SOL'].map(symbol=>{
+  const row=cryptoBroadBySymbol[symbol]
+  if(!row?.timestampUtc)return ''
+  const price=Number(row.priceUsd||0)
+  return `<div class="line row"><div><b>${symbol} broad perpetuals</b> <span class="status ${row.broadPositioningState==='crowded-long-rebuild'?'blocked':'active'}">${esc(row.broadPositioningState||row.state||'unknown')}</span><br><small>$${price>=100?price.toFixed(0):price.toFixed(2)} · ${Number(row.priceChange24hPct||0).toFixed(1)}% 24h · funding ${Number(row.fundingAnnualizedPct||0).toFixed(1)}% APR · ${Number(row.longAccountPct||0).toFixed(0)}% long · OI ${compactUsd(row.openInterestUsd)} (${Number(row.openInterestChange24hPct||0).toFixed(1)}%)</small></div></div>`
+ }).join('')
+ const reopeningRows=reopeningPack.generatedAtUtc?`<div class="line row"><div><b>Reopening synthesis</b> <span class="status active">${esc(reopeningPack.cryptoInterpretation||'unknown')}</span><br><small>generated ${time(reopeningPack.generatedAtUtc)} · macro replication ${time(reopeningPack.macroGeneratedAtUtc)} · ${reopeningPack.readinessRowCount??0} readiness rows · ${reopeningPack.staticReadyTheoryIds?.length??0} statically ready</small></div></div><div class="line row"><div><b>Official China LPR</b><br><small>state ${esc(reopeningPack.lpr?.state||'unknown')} · release present ${reopeningPack.lpr?.expectedReleasePresent===true?'yes':reopeningPack.lpr?.expectedReleasePresent===false?'no':'unknown'} · next official ${esc(reopeningPack.lpr?.nextOfficialEventUtc||'unknown')} · T-2026-098 activates only on an official cut</small></div></div>${reopeningPack.xleOverlay?.evidenceAtUtc?`<div class="line row"><div><b>Open XLE evidence overlay</b> <span class="status pending">${esc(reopeningPack.xleOverlay.broadSupplyShockLeg||'unknown')}</span><br><small>evidence ${time(reopeningPack.xleOverlay.evidenceAtUtc)} · review energy alpha required ${reopeningPack.xleOverlay.reviewEnergyAlphaRequired===true?'yes':'no'} · manual research overlay only, never exit/order authority</small></div></div>`:''}${(reopeningPack.nearestTriggerRows||[]).slice(0,4).map(row=>`<div class="line row"><div><b>${esc(row.symbol||'?')} ${esc(row.direction||'')} ${esc(String(row.trigger??'—'))}</b><br><small>${esc(row.theoryId||'unknown')} · stale-weekend distance ${row.closeVsTriggerPct??'—'}% · valid ${esc(row.validThrough||'unknown')} · preparation evidence only</small></div></div>`).join('')}<small>Full machine-readable pack is replicated through desk-sync; weekend/extended evidence never validates regular-hours triggers and never creates order authority.</small>`:''
+ const cryptoBroadRows=cryptoBroad.timestampUtc?`<div class="line row"><div><b>BTC broad perpetuals</b> <span class="status ${cryptoBroad.t089ContinuationEvidenceBlockedByCrowding?'blocked':'active'}">${esc(cryptoBroad.broadPositioningState||'unknown')}</span><br><small>$${Number(cryptoBroad.priceUsd||0).toFixed(0)} · ${Number(cryptoBroad.priceChange24hPct||0).toFixed(1)}% 24h · funding ${Number(cryptoBroad.fundingAnnualizedPct||0).toFixed(1)}% APR · ${Number(cryptoBroad.fundingYearPercentile||0)}th pct</small></div></div><div class="line row"><div><b>Positioning</b><br><small>${Number(cryptoBroad.longAccountPct||0).toFixed(0)}% accounts long · ${Number(cryptoBroad.longAccountsPerShort||0).toFixed(2)} long/short · OI ${compactUsd(cryptoBroad.openInterestUsd)} (${Number(cryptoBroad.openInterestChange24hPct||0).toFixed(1)}% 24h)${cryptoBroad.crowdedLongPersistenceMinutes!=null?` · crowded ${Number(cryptoBroad.crowdedLongPersistenceMinutes).toFixed(0)}m/${cryptoBroad.crowdedLongPersistenceSamples||0} samples`:''}</small></div></div><div class="line row"><div><b>Liquidations / ETF flow</b><br><small>24h liq ${compactUsd(cryptoBroad.liquidations24hUsd)} · shorts ${compactUsd(cryptoBroad.shortLiquidations24hUsd)} vs longs ${compactUsd(cryptoBroad.longLiquidations24hUsd)} · ETF latest ${compactUsd(cryptoBroad.spotEtfLatestNetFlowUsd)} / 5d ${compactUsd(cryptoBroad.spotEtfFiveDayNetFlowUsd)}</small></div></div>${cryptoAltRows}<small>${cryptoBroad.t089ContinuationEvidenceBlockedByCrowding?'T-2026-089 bullish continuation is evidence-blocked while this broad crowding persists; T-2026-097 still requires actual price rejection.':'Broad crowding gate is not currently blocking T-2026-089; this does not create entry permission.'} Source ${esc(cryptoBroad.source||'broad crypto evidence')} · replicated ${time(cryptoBroad.timestampUtc)}.</small>`:''
+ const newsRows=(marketIntel.news||[]).slice().sort((a,b)=>(Number(b.impactScore||0)-Number(a.impactScore||0))||String(b.publishedAt||'').localeCompare(String(a.publishedAt||''))).slice(0,8).map(row=>`<div class="line"><b>${esc(row.title)}</b><br><small>${esc(row.source||'unknown source')} · ${time(row.publishedAt)} · impact ${Number(row.impactScore||0).toFixed(1)} · assets ${esc((row.impactedAssets||[]).slice(0,5).join(', ')||'—')}</small><br><small>${esc(row.summary||'')}</small></div>`).join('')
+ const worldRows=(marketIntel.worldEvents||[]).slice().sort((a,b)=>String(b.timestamp||'').localeCompare(String(a.timestamp||''))).filter(row=>Number(row.severity||0)>=0.75).slice(0,10).map(row=>{
+  const facts=Object.entries(row.facts||{}).slice(0,4).map(([key,value])=>`${key}: ${value}`).join(' · ')
+  return `<div class="line"><b>${esc(row.label||row.entityId||'unnamed event')}</b> <span class="status ${row.kind==='maritime'?'active':'pending'}">${esc(row.kind||'unknown')}</span><br><small>${time(row.timestamp)} · severity ${Number(row.severity||0).toFixed(2)} · ${Number(row.latitude||0).toFixed(2)},${Number(row.longitude||0).toFixed(2)} · ${esc(facts)}</small></div>`
+ }).join('')
+ const geoCounts=Object.entries(geoEntities.kindCounts||{}).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([kind,count])=>`<span class="tag layer">${esc(kind)} ${count}</span>`).join('')
+ const geoPluginCounts=Object.entries(geoEntities.topPluginCounts||{}).slice(0,8).map(([plugin,count])=>`<div class="line row"><div><b>${esc(plugin)}</b><br><small>${count} entities in bounded projection input</small></div></div>`).join('')
+ const executionStatus=evidence.executionStatus||{}
+ const execConfig=executionStatus.execution?.config||{}
+ const execState=executionStatus.execution?.state||{}
+ const executionTruth=executionStatus.capturedAt?`<div class="line"><b>Broker execution boundary</b> <span class="status ${execState.connectionStatus==='connected'&&!execState.autonomyEnabled?'active':'blocked'}">${esc(execState.connectionStatus||'unknown')} · autonomy ${execState.autonomyEnabled?'ON':'off'}</span><br><small>captured ${time(executionStatus.capturedAt)} · mode ${esc(execState.mode||execConfig.mode||'unknown')} · positions ${execState.openPositions??'—'}/${execConfig.maxOpenPositions??'—'} · buying power ${execState.buyingPower==null?'unavailable':`$${Number(execState.buyingPower).toFixed(2)}`} · portfolio read ${execState.portfolioReadComplete===true?'complete':execState.portfolioReadComplete===false?'incomplete':'unknown'} · daily premium $${Number(execState.dailyPremiumUsd||0).toFixed(0)}/$${Number(execConfig.maxDailyPremiumUsd||0).toFixed(0)}</small><div class="factorchips"><span class="tag layer">order ≤$${Number(execConfig.maxPremiumUsd||0).toFixed(0)}</span><span class="tag layer">confidence ≥${Math.round(Number(execConfig.minConfidence||0)*100)}%</span><span class="tag layer">contracts ≤${execConfig.maxContractsPerSignal??'—'}</span><span class="tag layer">stop ${Number(execConfig.exitStopLossPct||0).toFixed(0)}%</span><span class="tag layer">take-profit gate ${Number(execConfig.exitTakeProfitPct||0).toFixed(0)}%</span><span class="tag layer">min exit DTE ${execConfig.exitMinDte??'—'}</span></div>${execState.lastError?`<small class="negative">last execution error: ${esc(execState.lastError)}</small>`:'<small>No current execution error. Autonomy remains off; agent-directed execution is delegated.</small>'}</div>`:'<small>Execution status evidence unavailable.</small>'
+ const spreadRiskTotals=(reconEvidence.spreads||[]).reduce((acc,row)=>{
+  const units=Number(row.units)||1
+  const cost=Number(row.costBasisPerUnit)
+  const mark=Number(row.valuePerUnit)
+  const width=Math.abs(Number(row.shortStrike)-Number(row.longStrike))*100
+  if(Number.isFinite(cost)&&Number.isFinite(width)&&width>0){
+   acc.maxLossUsd+=cost*units
+   acc.maxProfitUsd+=Math.max(0,width-cost)*units
+   acc.widthUsd+=width*units
+  }
+  if(Number.isFinite(mark))acc.markValueUsd+=mark*units
+  if(Number.isFinite(cost))acc.costUsd+=cost*units
+  return acc
+ },{maxLossUsd:0,maxProfitUsd:0,widthUsd:0,markValueUsd:0,costUsd:0})
+ const buyingPower=Number(execState.buyingPower)
+ const riskUtilization=executionStatus.capturedAt?`<div class="line"><b>Defined-risk portfolio utilization</b> <span class="status ${spreadRiskTotals.maxLossUsd>0&&Number.isFinite(buyingPower)&&spreadRiskTotals.maxLossUsd/buyingPower<=.05?'active':'pending'}">${(reconEvidence.spreads||[]).length} spread${(reconEvidence.spreads||[]).length===1?'':'es'} · max loss $${spreadRiskTotals.maxLossUsd.toFixed(0)}${Number.isFinite(buyingPower)&&buyingPower>0?` / ${(spreadRiskTotals.maxLossUsd/buyingPower*100).toFixed(1)}% BP`:''}</span><br><small>cost $${spreadRiskTotals.costUsd.toFixed(0)} · mark $${spreadRiskTotals.markValueUsd.toFixed(0)} · unrealized $${(spreadRiskTotals.markValueUsd-spreadRiskTotals.costUsd).toFixed(0)} · max profit $${spreadRiskTotals.maxProfitUsd.toFixed(0)} · width value ${spreadRiskTotals.widthUsd>0?(spreadRiskTotals.markValueUsd/spreadRiskTotals.widthUsd*100).toFixed(1)+'%':'—'} · working ${executionStatus.positions?.workingOrderCount??'—'} · unmanaged ${executionStatus.positions?.unmanagedCount??'—'}</small></div>`:''
+ const riskRows=(evidence.positionRiskMonitors?.monitors||[]).map(row=>{
+  const payload=row.payload||{}
+  const decision=row.exitDecision||{}
+  const reviews=Object.entries(row.reviewFlags||{}).filter(([,value])=>value===true).map(([key])=>key.replaceAll('_',' '))
+  const facts=[['underlying',payload.xleLatest],['spread value',payload.spreadValuePerUnit],['pnl %',payload.pnlPct==null?null:Number(payload.pnlPct).toFixed(1)],['Brent',payload.activeBrent],['Hormuz crossings',payload.hormuzCrossings24h],['UKMTO tanker attacks 24h',payload.ukmtoTankerAttacks24h]].filter(([,value])=>value!==null&&value!==undefined).map(([label,value])=>`<span class="tag layer">${esc(label)} ${esc(String(value))}</span>`).join('')
+  const cls=decision.action==='exit'||reviews.length?'blocked':decision.action==='skip'?'pending':'active'
+  return `<div class="line row"><div><b>${esc(row.id.toUpperCase())} risk monitor</b> <span class="status ${cls}">${esc(decision.action||row.state||'unknown')}</span><br><small>${esc(decision.reason||'no exit reason')} · observed ${time(row.observedAtUtc)} · age ${row.ageSeconds??'—'}s · ${esc(row.authority||'observation-only')}</small><div class="factorchips">${facts}</div>${reviews.length?`<small class="negative">active review: ${esc(reviews.join(', '))}</small>`:'<small>No active invalidation/review flags.</small>'}${payload.overlayPhysicalImpairment?`<br><small>${esc(payload.overlayPhysicalImpairment)}</small>`:''}</div></div>`
+ }).join('')
+ const quota=state?.quota||{}
+ const pulse=state?.pulse||{}
+ const activeJobs=(state?.jobs||[]).filter(active).length
+ const mailboxRows=(state?.mailbox||[]).slice(0,4).map(row=>`<div class="line row"><div><b>${esc(row.name)}</b><br><small>${esc((row.preview||'').slice(0,160))}</small></div><span class="status ${row.priority?'pending':'active'}">${row.priority?'priority':'queued'}</span></div>`).join('')
+ const memoryNotes=(state?.notes||[]).slice().sort((a,b)=>Number(b.time||0)-Number(a.time||0))
+ const memoryRows=memoryNotes.slice(0,3).map(note=>`<div class="line row"><div><b>${esc(note.name||'untitled note')}</b><br><small>${esc(note.kind||'note')} · ${note.time?time(new Date(Number(note.time)).toISOString()):'time unknown'} · ${Math.round(Number(note.size||0)/1024)} KiB · version ${esc(String(note.version||'').slice(0,10)||'unversioned')}</small></div></div>`).join('')
+ const outletGate=state?.revenue?.gate||{}
+ const outletRows=(state?.revenue?.outlets||[]).slice(0,4).map(row=>`<div class="line row"><div><b>${esc(row.name||row.id)}</b> <span class="status ${row.status==='holdout'?'pending':row.status==='armed'?'active':'blocked'}">${esc(row.status||'unknown')}</span><br><small>${esc(row.channel||'channel unknown')} · evidence ${esc(row.evidence||'none')} · gate ${esc(row.gate||'none')}</small></div></div>`).join('')
+ const providerRows=(state?.providers||[]).map(row=>`<span class="tag layer">${esc(row.label||row.id)} · ${esc(row.detail||'')}</span>`).join('')
+ const orchestrationTruth=`<div class="line"><b>Bliss orchestration boundary</b> <span class="status ${quota.alert?'pending':'active'}">quota ${quota.unitsUsed??'—'}/${quota.dailyUnitCap??'—'}</span><br><small>pulse ${pulse.lastRun?time(pulse.lastRun):'not run'} · active jobs ${activeJobs} · mailbox directives ${state?.mailbox?.length??0} · market-hours gate ${quota.marketHours?'open':'closed/unknown'}</small></div><div class="line"><b>Provider/native memory surfaces</b> <span class="status active">${state?.notes?.length??0} memory notes · ${(state?.revenue?.outlets||[]).length} outlets</span><br><small>Outlets gate: active ${outletGate.active??'—'}/${outletGate.cap??'—'} · queued ${outletGate.queued??'—'} · paper pnl $${Number(outletGate.paperPnl||0).toFixed(2)} · external spend $${Number(outletGate.externalSpend||0).toFixed(2)}. Memory vault, approvals, budget gates, artifact evidence, and Mind corpus remain native Bliss surfaces linked below; the unified panel does not duplicate or bypass their controls.</small><div class="factorchips">${providerRows||'<span class="tag layer">provider chain unavailable</span>'}</div></div><h4>Latest memory vault entries</h4>${memoryRows||'<small>No memory note summaries replicated.</small>'}<h4>Outbound/evidence outlets</h4>${outletRows||'<small>No outlet evidence replicated.</small>'}${mailboxRows||'<small>No mailbox directives visible.</small>'}`
+ const watcherHealth=unification.watcherHealth||{}
+ const watcherRows=(watcherHealth.freshness||[]).map(row=>`<div class="line row"><div><b>${esc(row.name)}</b><br><small>${esc(row.timestampUtc?time(row.timestampUtc):'timestamp unavailable')}</small></div><span class="status ${row.fresh?'active':'blocked'}">${row.fresh?'fresh':'stale'} · ${Number(row.ageMinutes??0).toFixed(1)}m</span></div>`).join('')
+ const evidenceAuditRows=(manifest.files||[]).map(file=>{
+  const ageMinutes=manifest.generatedAtUtc&&file.mtime?Math.max(0,(Date.parse(manifest.generatedAtUtc)-Date.parse(file.mtime))/60000):null
+  const state=file.state||'replicated'
+  const cls=file.error||state==='unavailable'?'blocked':state!=='replicated'?'pending':ageMinutes!=null&&ageMinutes>65?'pending':'active'
+  return {file,ageMinutes,state,cls,html:`<div class="line row"><div><b>${esc(file.output||file.source||'evidence artifact')}</b> <span class="status ${cls}">${esc(state)}</span><br><small>${esc(file.source||'generated artifact')} · age ${ageMinutes==null?'—':ageMinutes.toFixed(1)+'m'} · ${(Number(file.bytes||0)/1024).toFixed(1)} KiB${file.error?` · ${esc(String(file.error).slice(0,100))}`:''}</small></div></div>`}
+ }).sort((a,b)=>(a.cls==='blocked'?0:a.cls==='pending'?1:2)-(b.cls==='blocked'?0:b.cls==='pending'?1:2)||(b.ageMinutes??-1)-(a.ageMinutes??-1)).slice(0,12).map(row=>row.html).join('')
+ const artifactEvidence=evidence.artifactMirror||{}
+ const shadowEvidence=evidence.shadowDataGate||{}
+ const connectorEvidence=evidence.sasMirrorConnector||{}
+ const shadowGate=shadowEvidence.data?.rungOneDataGate||{}
+ const shadowMeasurement=shadowEvidence.data?.measurement||{}
+ const artifactTruth=`<div class="line"><b>Artifact/evidence truth</b> <span class="status ${artifactEvidence.unresolvedDivergences?'blocked':artifactEvidence.artifactCount?'active':'pending'}">${artifactEvidence.artifactCount??0} artifacts · ${artifactEvidence.unresolvedDivergences??'—'} unresolved divergences</span><br><small>mirror ${artifactEvidence.artifactCount?'populated':'truthfully empty/dormant'} · connector ${esc(connectorEvidence.state||'unknown')} · writer ${connectorEvidence.writerHealth?.enabled?'enabled':'disabled'} · replication is read-only evidence, never execution authority</small></div><div class="line"><b>Shadow data gate</b> <span class="status ${shadowGate.dataLayerReady?'active':'blocked'}">${shadowGate.dataLayerReady?'ready':'not ready'} · ${esc(shadowEvidence.state||'unavailable')}</span><br><small>input measured ${(Number(shadowMeasurement.inputMeasurementCoverageRatio||0)*100).toFixed(1)}% · captured ${(Number(shadowMeasurement.inputCapturedCoverageRatio||0)*100).toFixed(1)}% · hidden gate ${shadowGate.hiddenGateReady?'yes':'no'} · coverage sufficient ${shadowGate.inputCoverageSufficient?'yes':'no'}</small></div>`
+ const backupEvidence=unification.backup||{}
+ const backupFiles=backupEvidence.files||[]
+ const cloudBytes=backupFiles.reduce((sum,file)=>sum+Number(file.bytes||0),0)
+ const backupCounts=backupEvidence.databaseCounts||{}
+ const latestLocal=local.latestSync||{}
+ const localCounts=latestLocal.restoreCounts||{}
+ const offsiteBackup=evidence.offsiteBackup||{}
+ const offsiteUpload=offsiteBackup.lastUpload||{}
+ const backupRoot=backupEvidence.backupRoot||{}
+ const backupCapacity=backupRoot.bytes?` · root ${(backupRoot.bytes/1073741824).toFixed(2)} GiB/${backupRoot.snapshotCount??0} snapshots · free ${(Number(backupRoot.availableBytes||0)/1073741824).toFixed(1)} GiB · est ${Number(backupRoot.estimatedDaysCapacityAtCurrentRate||0).toFixed(1)}d at current rate`:''
+ const continuityTruth=`<p><b>Cloud backup continuity</b> ${esc(backupEvidence.snapshot||'missing')} · ${(cloudBytes/1048576).toFixed(1)} MiB protected payload${backupCapacity} · desk theories ${backupCounts.desk_theories??'—'} · theory events ${backupCounts.desk_theory_events??'—'} · broker orders ${backupCounts.broker_orders??'—'} · journal rows ${backupCounts.desk_journal??'—'}.</p><p><b>Local encrypted restore</b> ${esc(latestLocal.snapshot||'offline/missing')} · artifacts ${latestLocal.artifactMembers??'—'} · plaintext uploaded ${latestLocal.plaintextUploaded===false?'no':'unknown'} · private key transferred ${latestLocal.privateKeyTransferred===false?'no':'unknown'} · local link ${local.monitorState?.healthy===true?'healthy':'not healthy'} · local theories ${localCounts.desk_theories??'—'} / broker orders ${localCounts.broker_orders??'—'}.</p><p><b>Offsite ciphertext replication</b> ${esc(offsiteBackup.state||'unavailable')} · snapshot ${esc(offsiteBackup.snapshot||'—')} · plaintext uploaded ${offsiteBackup.plaintextUploaded===false?'no':'unknown'} · ciphertext only ${offsiteBackup.ciphertextOnly===true?'yes':'unknown'}${offsiteUpload.packBytes?` · pack ${(Number(offsiteUpload.packBytes)/1048576).toFixed(1)} MiB`:''}${offsiteBackup.detail?` · ${esc(String(offsiteBackup.detail).slice(0,220))}`:''}</p>`
+ const markdownPanel=(title,text,open=false)=>`<details class="unifiedmarkdown" ${open?'open':''}><summary>${esc(title)}</summary><div class="letterdraftwrap"><div class="letterdraft page">${markdown(text||'*Evidence unavailable.*')}</div></div></details>`
+ const geoCountRows=(geoEntityIndex.entities||[]).length?geoEntityIndex.entities:(geoEntities.entities||[])
+ const selectedKindCounts={}
+ for(const entity of geoCountRows)selectedKindCounts[entity.kind||'unknown']=(selectedKindCounts[entity.kind||'unknown']||0)+1
+ if(!Object.keys(selectedKindCounts).length)Object.assign(selectedKindCounts,geoEntities.selectedKindCounts||{})
+ const selectedKinds=wwvGeoKindSelection()
+ const wwvKindControls=['all',...Object.keys(selectedKindCounts)].map(kind=>`<button class="tag layer ${kind==='all'?(wwvGeoKind==='all'?'on':''):(selectedKinds.has(kind)?'on':'')}" data-wwv-geo-kind="${esc(kind)}" title="${kind==='all'?'Show all entity layers':'Toggle this entity layer independently'}">${esc(kind)}${kind==='all'?` ${geoCountRows.length} idx`:` ${selectedKindCounts[kind]} idx`}</button>`).join('')
+ const wwvRegionControls=Object.entries(WWV_GEO_REGIONS).map(([id,spec])=>`<button class="tag layer ${wwvGeoRegion===id?'on':''}" data-wwv-geo-region="${esc(id)}">${esc(spec.label)}</button>`).join('')
+ const alertCandidates=[]
+ const alertSeen=new Set()
+ for(const row of wwvGeoRenderRows(geoEntities)){
+  if(row.entity?.entityId&&!alertSeen.has(row.entity.entityId)){
+   alertSeen.add(row.entity.entityId)
+   alertCandidates.push(row.entity)
+  }
+ }
+ for(const entity of wwvGeoIndexEntities()){
+  if(entity.entityId&&!alertSeen.has(entity.entityId)&&wwvGeoEntityMatches(entity)){
+   alertSeen.add(entity.entityId)
+   alertCandidates.push(wwvEntityDetail(entity))
+  }
+ }
+ const catalystGate=evidence.catalystGate||{}
+ const catalystCrypto=catalystGate.crypto||{}
+ const catalystEnergy=catalystGate.energy||{}
+ const catalystRates=catalystGate.rates||{}
+ const catalystRel=catalystGate.equityRelative||{}
+ const catalystLpr=catalystGate.lpr||{}
+ const catalystPce=catalystGate.usPceInterpretation||{}
+ const gateLine=(label,value,detail)=>`<div class="line row"><div><b>${esc(label)}</b> <span class="status ${value===true?'active':value===false?'blocked':'pending'}">${value===true?'pass':value===false?'fail':'unknown'}</span><br><small>${esc(detail||'evidence unavailable')}</small></div></div>`
+ const broadCrowd=(catalystCrypto.broadCrowdedLongSymbols||[]).join('/')||'none'
+ const catalystGateRows=[
+  gateLine('crypto bullish capitulation recovery',catalystCrypto.positioningCapitulationRecovery,`broad crowded ${broadCrowd} · BTC +3% UTC ${catalystCrypto.bitcoinUtcDayPositive3Pct===true?'yes':catalystCrypto.bitcoinUtcDayPositive3Pct===false?'no':'unknown'} · VWAP ${catalystCrypto.positioning?.markAboveRolling24hTurnoverVwap===true?'above':catalystCrypto.positioning?.markAboveRolling24hTurnoverVwap===false?'below':'unknown'} · positioning evidence age ${catalystCrypto.broadPositioning?.ageMinutes??'—'}m`),
+  gateLine('crypto continuation quality',catalystCrypto.bitcoinContinuationQualityConfirmed,`BTC ${catalystCrypto.bitcoinLast??'—'} · ≥48k acceptance ${catalystCrypto.bitcoinTrendlineAcceptance48000===true?'yes':catalystCrypto.bitcoinTrendlineAcceptance48000===false?'no':'unknown'} · spot-demand overlay ${catalystCrypto.spotDemandEvidence?.materiallyImproved===true?'improved':catalystCrypto.spotDemandEvidence?.materiallyImproved===false?'not improved':'unknown'} · ${catalystCrypto.spotDemandEvidence?.summary||'no bounded interpretation replicated'}`),
+  gateLine('China official LPR cut',catalystLpr.officialCutConfirmed,`latest ${catalystLpr.latestDateCn||'—'} · 1y ${catalystLpr.oneYearLprPct??'—'}% · 5y ${catalystLpr.fiveYearLprPct??'—'}% · release present ${catalystLpr.expectedReleasePresent===true?'yes':catalystLpr.expectedReleasePresent===false?'no':'unknown'}`),
+  gateLine('Wednesday hot-PCE duration evidence',catalystPce.hotConfirmed,`manual post-release interpretation · ${catalystPce.summary||'not released/unknown'}`),
+  gateLine('Wednesday soft-PCE duration evidence',catalystPce.softConfirmed,`manual post-release interpretation · ${catalystPce.summary||'not released/unknown'}`),
+  gateLine('crypto bearish rejection',catalystCrypto.bitcoinBelow45000===true&&catalystCrypto.ethOrSolNegative===true?true:catalystCrypto.bitcoinBelow45000===null||catalystCrypto.ethOrSolNegative===null?null:false,`BTC below45k ${catalystCrypto.bitcoinBelow45000===true?'yes':catalystCrypto.bitcoinBelow45000===false?'no':'unknown'} · ETH/SOL negative ${catalystCrypto.ethOrSolNegative===true?'yes':catalystCrypto.ethOrSolNegative===false?'no':'unknown'}`),
+  gateLine('hawkish duration',catalystRates.hawkishDurationConfirmed,`30y ${catalystRates.thirtyYear?.last??'—'} · long-bond window ${catalystRates.longBondFuture?.windowChangePct??'—'}% · quote ages ${catalystRates.thirtyYear?.quoteAgeSeconds??'—'}s/${catalystRates.longBondFuture?.quoteAgeSeconds??'—'}s`),
+  gateLine('energy physical/alpha review',catalystEnergy.aboveRoughly88===true&&(Number(catalystEnergy.xleAlphaVsSpyPct)>=0.5||Number(catalystEnergy.xopAlphaVsSpyPct)>=0.5)?true:catalystEnergy.aboveRoughly88==null?null:false,`Brent ${catalystEnergy.activeBrent?.last??'—'} · XLE alpha ${catalystEnergy.xleAlphaVsSpyPct??'—'}pp · XOP alpha ${catalystEnergy.xopAlphaVsSpyPct??'—'}pp · refiners strong ${catalystEnergy.refinerOutperformCount??'—'}/${catalystEnergy.refinerEvidenceCount??'—'} · backwardated ${catalystEnergy.brentCurve?.backwardated===true?'yes':catalystEnergy.brentCurve?.backwardated===false?'no':'unknown'}`),
+  gateLine('idiosyncratic equity confirmations',null,`NKE ${catalystRel.nkeAlphaVsXrtPct??'—'}pp vs XRT · NVO ${catalystRel.nvoAlphaVsXlvPct??'—'}pp vs XLV · quantum weak peers ${catalystRel.quantumWeakPeerCount??'—'} · UUUU outperform rows ${catalystRel.uuuuOutperformCount??'—'} · BB rows ${catalystRel.bbOutperformCount??'—'} · NVDA ${catalystRel.nvdaAlphaVsQqqPct??'—'}pp · IWM ${catalystRel.iwmAlphaVsSpyPct??'—'}pp · EEM ${catalystRel.eemAlphaVsSpyPct??'—'}pp`),
+ ].join('')
+ const alertPluginCounts={}
+ const prioritizedAlerts=alertCandidates.filter(entity=>Number(entity.severity)>=.75).sort((a,b)=>(Number(b.severity)||0)-(Number(a.severity)||0)||String(b.date||'').localeCompare(String(a.date||''))).filter(entity=>{
+  const plugin=entity.city||entity.source||'unknown'
+  if((alertPluginCounts[plugin]||0)>=2)return false
+  alertPluginCounts[plugin]=(alertPluginCounts[plugin]||0)+1
+  return true
+ }).slice(0,8)
+ const wwvAlertRows=prioritizedAlerts.map(entity=>`<button class="tag layer" data-wwv-open-entity="${esc(entity.entityId)}" title="Open read-only entity detail">HIGH ${esc(entity.title).slice(0,64)} · ${esc(entity.theme)}</button>`).join('')
+ const wwvMovingTrackRows=wwvGeoMovingTrackRows(7).map(row=>`<button class="tag layer" data-wwv-open-entity="${esc(row.entityId)}" title="Open bounded rolling native track evidence">TRACK ${esc((row.record.label||row.entityId).slice(0,52))} · ${row.distanceKm.toFixed(row.distanceKm>=10?0:1)}km · ${row.points.length}pts</button><button class="tag layer ${wwvGeoFollowEntityId===row.entityId?'on':''}" data-wwv-follow-entity="${esc(row.entityId)}" title="Keep the native globe camera centered on this moving replicated entity">follow</button>`).join('')
+ const followFocus=wwvGeoCameraFocus()
+ const wwvCameraControl=wwvGeoFollowEntityId?`<button class="tag layer on" data-wwv-release-follow="1" title="Release native camera follow and return to region/global control">following ${esc((followFocus?.label||wwvGeoFollowEntityId).slice(0,52))} · release</button>`:'<small>No native camera follow selected; open a track/entity and choose follow.</small>'
+ const wwvUpstreamRows=wwvGeoUpstreamState==='loading'?'<small>Searching live upstream WWV entities…</small>':wwvGeoUpstreamError?`<small>Upstream WWV search unavailable: ${esc(wwvGeoUpstreamError)}</small>`:(wwvGeoUpstreamResults||[]).map((row,index)=>`<button class="tag layer" data-wwv-upstream-index="${index}" title="Open upstream read-only entity detail">${esc((row.name||row.label||row.id||'entity').slice(0,64))} · ${esc(row.pluginId||'WWV')}</button>`).join('')
+ const pluginCounts={}
+ for(const entity of geoCountRows)pluginCounts[entity.pluginId||'unknown']=(pluginCounts[entity.pluginId||'unknown']||0)+1
+ const catalogCounts=wwvGeoLayerCounts&&Object.keys(wwvGeoLayerCounts).length?wwvGeoLayerCounts:pluginCounts
+ wwvGeoEnsureLayerCatalog()
+ const selectedPlugins=wwvGeoPluginSelection()
+ const pluginOptions=Object.entries(catalogCounts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,24)
+ for(const plugin of selectedPlugins)if(!catalogCounts[plugin])pluginOptions.unshift([plugin,0])
+ const pluginChoices=pluginOptions.map(([plugin])=>plugin)
+ const pluginChipIds=['all',...new Set([...selectedPlugins,...pluginChoices.slice(0,8)])]
+ const wwvPluginChips=pluginChipIds.map(plugin=>{
+  const count=plugin==='all'?Object.keys(catalogCounts).length||geoCountRows.length:catalogCounts[plugin]??pluginCounts[plugin]??0
+  const on=plugin==='all'?wwvGeoPlugin==='all':selectedPlugins.has(plugin)
+  return `<button class="tag layer ${on?'on':''}" data-wwv-geo-plugin="${esc(plugin)}" title="${plugin==='all'?'Show all source layers':'Toggle this source layer independently'}">${esc(plugin==='all'?'all sources':plugin.replace(/^earth\./,''))} ${count}</button>`
+ }).join('')
+ const wwvPluginControl=`${wwvPluginChips}<input id="wwvgeopluginadd" list="wwvgeopluginchoices" placeholder="add source layer · ${Object.keys(catalogCounts).length||'catalog'} streaming…" maxlength="120" aria-label="Add native WWV source layer filter"><datalist id="wwvgeopluginchoices">${pluginOptions.slice(0,18).map(([plugin,count])=>`<option value="${esc(plugin)}">${count} entities</option>`).join('')}</datalist><select id="wwvgeoage" aria-label="Filter native WWV globe by time window"><option value="all" ${wwvGeoAge==='all'?'selected':''}>all time</option>${[['1','last 1h'],['6','last 6h'],['24','last 24h'],['48','last 48h'],['168','last 7d']].map(([value,label])=>`<option value="${value}" ${wwvGeoAge===value?'selected':''}>${label}</option>`).join('')}</select><input id="wwvgeosearch" data-focus-key="wwvgeosearch" value="${esc(wwvGeoQuery)}" placeholder="filter label · Enter searches upstream WWV…" maxlength="60" aria-label="Filter native WWV globe labels">`
+ const playbackWindow=wwvGeoAge==='all'?24:Number(wwvGeoAge)
+ const playbackLabel=wwvGeoPlaybackOffset===0?'now':`T${wwvGeoPlaybackOffset}h`
+ const wwvPlaybackControl=`<button class="tag layer ${wwvGeoPlayback?'on':''}" data-wwv-geo-replay="1" title="Toggle snapshot appearance replay">${wwvGeoPlayback?'replay on':'replay off'}</button><button class="tag layer" data-wwv-geo-play="1" title="Animate the last 72 hours of entity appearance">play 72h</button><input id="wwvgeoplayback" type="range" min="-72" max="0" step="1" value="${esc(String(wwvGeoPlaybackOffset))}" aria-label="Scrub native WWV appearance replay"><span class="tag layer">${esc(playbackLabel)} · trailing ${playbackWindow}h · snapshot replay</span>`
+ const generated=manifest.generatedAtUtc?time(manifest.generatedAtUtc):'not replicated'
+ return `<article class="evidenceview unifieddash"><div class="row"><div><h2>Unified live command</h2><small>WWV TRADING + GEOSPATIAL/RESEARCH/QUANT + BLISS EVIDENCE/ORCHESTRATION · OBSERVATION-ONLY PRE-CUTOVER</small></div><div class="evidencestats"><span><b>${esc(data.generatedAt?time(data.generatedAt):'—')}</b> dashboard generated</span><span><b>${esc(generated)}</b> WWV replication</span><span class="${pass?'mint':'red'}"><b>${pass?'PASS':'FAIL'}</b> reconciliation</span></div></div><section class="proofvault unificationpanel"><div class="proofhead"><div><small>NO-COMPROMISE MIGRATION TARGET</small><b>one operator dashboard</b><span>${esc(data.authorityBoundary||'authority boundary unavailable')}</span></div><div class="proofstats"><span class="${pass?'mint':'red'}">${pass?'truth reconciled':'truth failing'}</span><span>execution actions blocked pre-cutover</span></div></div><div class="proofgrid">${truthStats}</div></section>
+ <div class="evidencegrid"><section><h3>Live portfolio truth</h3>${executionTruth}${riskUtilization}${spreadRows||'<small>No open reconstructed positions.</small>'}<h4>Recent broker mutations</h4>${orderRows||'<small>No broker order rows.</small>'}<h4>Realized attribution</h4><div class="line"><b>${attribution.count??0} round trips · net $${Number(attribution.netPnlUsd||0).toFixed(2)} · mean ${Number(attribution.meanR||0).toFixed(2)}R</b><br><small>${attribution.wins??0} wins / ${attribution.losses??0} losses · broker verified ${attribution.brokerVerifiedCount??0} · unverified ${attribution.unverifiedCount??0}; strict promotion remains blocked</small></div>${tripRows}<h4>Direct broker performance truth</h4>${performanceRows}<h4>Legacy strategy expectancy</h4>${expectancyRows||'<small>No expectancy verdicts.</small>'}</section><section><h3>Trigger-distance map</h3><div class="scroll">${triggerRows||'<small>No armed trigger rows replicated.</small>'}</div></section><section><h3>Conditional branch command matrix</h3><small>merged trigger/readiness/sizing truth per armed theory · measurements only, never entry permission</small><div class="scroll">${branchBatchTruth}${branchCommandRows||'<small>No merged branch rows available.</small>'}</div></section><section><h3>Static branch readiness</h3><div class="scroll">${readinessRows||'<small>No readiness rows replicated.</small>'}</div></section><section><h3>Live position risk telemetry</h3><small>${esc(evidence.positionRiskMonitors?.generatedAtUtc?`replicated ${time(evidence.positionRiskMonitors.generatedAtUtc)}`:'risk monitor evidence unavailable')} · observation-only, never exit authority</small><div class="scroll">${riskRows||'<small>No position risk monitor rows replicated.</small>'}</div></section><section><h3>Artifact &amp; shadow evidence truth</h3><small>native Bliss mirror plus replicated sas measurement gate · passive capture only</small>${artifactTruth}<p><a href="#evidence">Open full artifact evidence</a></p></section><section><h3>Critical watcher freshness</h3><small>${watcherHealth.pass===true?'passing':'attention'} · ${watcherHealth.processIssueCount??0} process issues · ${watcherHealth.freshnessIssueCount??0} freshness issues · ${watcherHealth.toolDriftIssueCount??0} runtime-tool drift rows</small><div class="scroll">${(watcherHealth.toolDriftIssues||[]).map(row=>`<div class="line"><small class="negative">RUNTIME TOOL DRIFT</small> ${esc(row.file)} · ${esc(row.issue)}</div>`).join('')}${watcherRows||'<small>No watcher freshness rows replicated.</small>'}</div></section><section><h3>Evidence artifact audit</h3><small>manifest generated ${manifest.generatedAtUtc?time(manifest.generatedAtUtc):'unknown'} · age is source artifact mtime, not automatic staleness</small><div class="scroll">${evidenceAuditRows||'<small>No replication manifest rows available.</small>'}</div></section><section><h3>Bliss orchestration state</h3><small>native quota/pulse/mailbox/memory boundary · orchestration evidence only</small><div class="scroll">${orchestrationTruth}</div></section></div>
+ <section class="proofvault"><div class="proofhead"><div><small>QUANT EDGE OUTLETS</small><b>${esc(quant.strictestCurrentTruth||'strict Kelly zero')}</b><span>evidence factories only · never order authority</span></div></div><div class="scroll">${holidayRows}${turnRows}${barQualityRows}${quantRows||'<small>No quant status replicated.</small>'}</div></section>
+ ${markdownPanel('Weekend reopening evidence pack',evidence.weekendReopeningPackMarkdown,true)}
+ ${markdownPanel('Executable opportunity board',evidence.opportunityBoard,true)}
+ ${markdownPanel('Pre-open evidence brief',evidence.preopenEvidenceBriefMarkdown)}
+ ${markdownPanel('Sizing summary',evidence.sizingSummary)}
+ ${markdownPanel('Monday execution priority',evidence.mondayExecutionPriority)}${migrationApprovalPanel(data.migrationApproval)}${markdownPanel('Live-cutover decision packet',data.decisionPacket)}
+ <section class="proofvault wwvgeoembed"><div class="proofhead"><div><small>EMBEDDED WWV GEOSPATIAL INTELLIGENCE</small><b>live globe, layers, entities and intelligence panels</b><span>read-only embedded migration surface · websocket live · order/config mutations blocked by proxy</span></div><div class="proofstats"><span>embedded-then-native path</span><span class="mint">live</span></div></div><small>Full WWV cockpit activates near this section and is preserved across dashboard refreshes, so globe state and layer choices are not reset by evidence updates.</small><iframe id="wwvgeoiframe" data-src="/wwv/" title="Embedded WWV geospatial intelligence" loading="lazy"></iframe></section>
+ <section class="proofvault wwvnativelayer"><div class="proofhead"><div><small>NATIVE WWV GEOSPATIAL PROJECTION</small><b>${geoEntities.projectedEntities??0} curated + bounded density rows on Bliss-native globe</b><span>first native parity layer · full interactive WWV replacement remains pending · truncation ${geoEntities.truncated?'explicit':'no'}</span></div><div class="proofstats"><span>${geoEntities.totalEntities??0} total upstream entities</span><span>${geoEntities.detailEnrichment?.enriched??0} detail-enriched rows</span><span>${geoEntityIndex.returnedEntities??0} lightweight index rows</span><span>${geoTrackHistory.pointCount??0} native track points</span><span class="mint">native render</span></div></div><canvas id="wwvminiearth" aria-label="Native bounded WWV geospatial globe"></canvas><small>Click an entity for replicated facts; kind/source chips are independent layer toggles; filters/search drill into up to 600 ranked rows from the lightweight service index and the default globe aggregates every non-curated lightweight service-index row into bounded dim density cells; replay uses observed rolling track positions where accumulated and otherwise reconstructs appearance times from the current snapshot (mixed, explicitly not full historical state); point shapes discriminate operational kinds (maritime triangles, conflict diamonds, weather rings, earthquake crosses, energy/infrastructure squares, aviation inverted triangles); amber vessel vectors are 3h course projections; cyan track lines are bounded rolling positions accumulated natively since replication deployment, not upstream historical replay; terrain shading is a live UTC solar day/night terminator approximation; top-ranked rows carry bounded detail even if live enrichment is unavailable. Drag/touch-drag to rotate, wheel or pinch to zoom, arrow keys/+/−/0 provide keyboard control, double-click to reset; follow keeps the camera centered on a selected moving replicated entity as bounded track evidence refreshes. This consumes the same bounded observation-only geo evidence as the panel below; it does not replace the embedded full WWV cockpit yet.</small><div class="factorchips">${wwvRegionControls}</div><div class="factorchips">${wwvKindControls}</div><div class="factorchips">${wwvPluginControl}</div><div class="factorchips">${wwvPlaybackControl}</div><div class="factorchips">${wwvCameraControl}</div><div class="factorchips">${wwvAlertRows||'<small>No high-severity entities in the current region/filter selection; up to two per source are prioritized.</small>'}</div><div class="factorchips">${wwvMovingTrackRows||'<small>No multi-point moving native tracks yet; rolling observation is accumulating truthfully.</small>'}</div><div class="factorchips">${wwvUpstreamRows||'<small>Press Enter in the label filter to search all live upstream WWV entities through the read-only proxy.</small>'}</div></section>
+ <div class="evidencegrid"><section><h3>Causal gate truth</h3><small>continuous catalyst evidence · unknown/stale states explicit · never trigger validation or order authority</small><div class="scroll">${catalystGateRows||'<small>No causal gate evidence replicated.</small>'}</div></section><section><h3>Weekend reopening pack</h3><small>operator synthesis across futures, crypto positioning, LPR, and branch distance · evidence only</small><div class="scroll">${reopeningRows||'<small>No weekend reopening pack replicated.</small>'}</div></section><section><h3>Live market tape</h3><small>${esc(marketIntel.generatedAt?`generated ${time(marketIntel.generatedAt)}`:'market intelligence unavailable')} · ${marketIntel.quotes?.length||0} quotes</small><div class="scroll">${quotes||'<small>No market quotes replicated.</small>'}</div></section><section><h3>Macro catalyst calendar</h3><small>TradingView public calendar replicated through WWV · snapshot values resnapshot after releases · ${macroCalendar.returnedRows??0}/${macroCalendar.totalSourceRows??0} rows · truncation ${macroCalendar.truncated?'explicit':'no'}</small><div class="scroll">${lprDecisionRows}${lprOfficialRows}${macroRows||'<small>No macro calendar rows replicated.</small>'}</div></section><section><h3>Weekend futures reopen</h3><small>Yahoo futures/yield evidence replicated through desk-sync · Friday-close baseline · delayed directional evidence only, never order authority</small><div class="scroll">${macroFutureRows||'<small>No futures reopen rows replicated.</small>'}</div></section><section><h3>Broad crypto positioning gate</h3><small>f1ow cross-exchange perpetual evidence · continuous crypto gate · never order authority</small><div class="scroll">${cryptoBroadRows||'<small>No broad crypto positioning rows replicated.</small>'}</div></section><section><h3>High-impact intelligence</h3><div class="scroll">${newsRows||'<small>No news intelligence replicated.</small>'}</div></section><section><h3>Geospatial event layer</h3><small>${geoEntities.totalEntities??0} total entities · bounded projection ${geoEntities.projectedEntities??0} · truncation ${geoEntities.truncated?'explicit':'no'}</small><div class="factorchips">${geoCounts}</div><div class="scroll">${worldRows||geoPluginCounts||'<small>No geospatial entities replicated.</small>'}</div></section></div>
+ ${researchBrowser(evidence.researchIndex)}<div class="evidencegrid"><section><h3>No-compromise feature inventory</h3><div class="scroll">${featureRows||'<small>Inventory missing.</small>'}</div></section><section><h3>Migration acceptance gates</h3><div class="scroll">${gateRows||'<small>Acceptance gates missing.</small>'}</div></section><section><h3>Geospatial/intelligence continuity</h3>${continuityTruth}<p>Bliss native <a href="#earth">Earth</a> and <a href="#atlas">Atlas</a> remain live, and this dashboard now consumes WWV market/geospatial service evidence directly. Full interactive WWV globe parity remains <b>embedded-then-native / pending</b>; WWV cannot be retired until that gate passes.</p><p><b>Control-plane intent rehearsal</b> ${unification.executionIntentRehearsal?.passed===true?`passing · ${unification.executionIntentRehearsal.checks?.verifiedNotExecuted??0} signed valid fixture intents · ${unification.executionIntentRehearsal.checks?.rejected??0} hostile/expired/duplicate rows rejected · ${unification.executionIntentRehearsal.checks?.executedRows??0} executed`:'not promoted'} Ownership fencing, idempotent restart semantics, torn-artifact quarantine, uncertain-mutation no-blind-liquidation, kill-switch representation, and crash/restart control of a scratch worker are rehearsal evidence only.</p><p><a href="#evidence">Open artifact evidence</a> · <a href="#markets">Open market lab</a> · <a href="#pnl">Open P&amp;L</a> · <a href="#memory">Open memory vault</a></p></section></div>
+ </article>`
+}
+
 function evidenceView(){
  const report=artifactMirrorData
  if(!report)return '<article class="evidenceview"><h2>Artifact evidence</h2><p>Loading verified mirror state…</p></article>'
@@ -1397,7 +2301,7 @@ function evidenceView(){
  const reconciliations=events.filter(event=>event.type==='reconciliation')
  const empty=report.artifactCount===0
  const shadow=shadowDataGatePanel(shadowDataGateData,sasMirrorConnectorData,report.artifactCount)
- return `<article class="evidenceview"><div class="row"><div><h2>Artifact evidence</h2><small>VERIFIED sas v1 MIRROR · HASH CHAIN · REPLAY TRUTH</small></div><div class="evidencestats"><span><b>${report.artifactCount}</b> artifacts</span><span><b>${(report.highWater||[]).length}</b> generation heads</span><span class="${report.unresolvedDivergences?'red':'mint'}"><b>${report.unresolvedDivergences}</b> unresolved divergences</span></div></div>${planProofVault(planEvidenceData)}${shadow}
+ return `<article class="evidenceview"><div class="row"><div><h2>Artifact evidence</h2><small>VERIFIED sas v1 MIRROR · HASH CHAIN · REPLAY TRUTH</small></div><div class="evidencestats"><span><b>${report.artifactCount}</b> artifacts</span><span><b>${(report.highWater||[]).length}</b> generation heads</span><span class="${report.unresolvedDivergences?'red':'mint'}"><b>${report.unresolvedDivergences}</b> unresolved divergences</span></div></div>${unificationPanel()}${planProofVault(planEvidenceData)}${shadow}
  <div class="evidencehero"><canvas id="artifactchain" style="height:${Math.max(230,Math.min(380,140+(generations.length||1)*72))}px"></canvas><div id="artifactprobe">${empty?'GHOST SCAFFOLD · NO VERIFIED ARTIFACTS':'Hover or tap an artifact node to inspect verified hash lineage.'}</div></div>${artifactTypeMatrix(report)}${runtimeOwnershipPanel(report)}${operatorControlPanel(report)}${policyVersionPanel(report)}${marketEvidencePanel(report)}${decisionLineagePanel(report)}${executionOrderPanel(report)}${positionTruthPanel(report)}${reconciliationPanel(report)}${exitDecisionPanel(report)}
  <div class="evidencegrid"><section><h3>Generation heads</h3>${generations.length?generations.map(gen=>`<div class="generationcard"><div><b>${esc(gen.streamId)}</b><small>generation ${esc(gen.runtimeGeneration)} · sequence ${esc(gen.highSequence)}</small></div><div class="typechips">${Object.entries(gen.artifactTypes||{}).map(([type,count])=>`<span style="--typecolor:${artifactTypeColor(type)}">${esc(type.replaceAll('-',' '))} · ${count}</span>`).join('')}</div></div>`).join(''):`<div class="evidencezero"><b>NO VERIFIED ARTIFACTS</b><p>The artifact mirror is empty. This is truthful first-run state: no sas stream, broker fact, or synthetic execution evidence is being claimed. The luminous chain above is a ghost scaffold until a verified sequence-zero artifact arrives.</p></div>`}</section>
  <section><h3>Integrity journal</h3>${events.length?`<div class="eventledger">${events.slice(-9).reverse().map(event=>`<div class="eventrow ${event.type}"><b>${esc(event.type)}</b><span>${esc(event.reason||event.method||'chain event')}</span><small>${esc(event.streamId||'mirror')} · seq ${event.sequence??'—'} · ${time(event.at)}</small></div>`).join('')}</div>`:`<div class="evidencezero small"><b>NO INTEGRITY EVENTS</b><p>No divergence, reconciliation, or generation transition has been recorded.</p></div>`}<div class="integritycounts"><span>${divergences.length} divergences observed</span><span>${reconciliations.length} verified reconciliations</span></div></section></div>
@@ -1433,16 +2337,18 @@ function shadowRuntimeHealthPanel(health){
 }
 function shadowDataGatePanel(snapshot,connector,mirroredTotal=null){
  const state=snapshot?.state||'unavailable'
- const badge=state==='fixture'?'FIXTURE':state==='stale'?'STALE FIXTURE':'UNAVAILABLE'
+ const current=state==='current'
+ const badge=current?'LIVE-REPLICATED':state==='fixture'?'FIXTURE':state==='stale'?(snapshot?.source==='replicated-service-evidence'?'STALE LIVE EVIDENCE':'STALE FIXTURE'):'UNAVAILABLE'
+ const provenanceLabel=current?'LIVE-REPLICATED OBSERVATION ONLY':'FIXTURE ONLY'
  const data=snapshot?.data
  const connectorLine=connector?`${sasConnectorBridge(connector,mirroredTotal)}<small class="shadowconnector ${esc(connector.state||'unknown')}">sas connector ${esc(connector.state||'unknown')}${connector.lastSuccess?` · last sync ${time(connector.lastSuccess)}`:''}${connector.totals?` · ${connector.totals.appended||0} new in last sync${typeof mirroredTotal==='number'?` · ${mirroredTotal} mirrored total`:''}`:''}${connector.backlogTruncated?' · backlog capped, replication incomplete':''}${connector.streamsTruncated?' · stream discovery capped':''}${connector.lastError?` · ${esc(connector.lastError)}`:''} · read-only evidence replication, not execution authority</small>`:''
- if(!data)return `<section class="shadowgate ${state}"><div class="row"><div><h3>sas shadow data gate</h3><small>FIXTURE ONLY · NO LIVE BROKER READINESS CLAIM</small></div><b>${badge}</b></div><p>No valid shadow data gate fixture is available. This panel is not evidence of live broker readiness.</p>${connectorLine}</section>`
+ if(!data)return `<section class="shadowgate ${state}"><div class="row"><div><h3>sas shadow data gate</h3><small>${provenanceLabel} · NO LIVE BROKER READINESS CLAIM · NO EXECUTION AUTHORITY</small></div><b>${badge}</b></div><p>No valid shadow data gate evidence is available. This panel is not evidence of live broker readiness.</p>${connectorLine}</section>`
  const m=data.measurement,g=data.rungOneDataGate
  const ratioText=value=>typeof value==='number'&&Number.isFinite(value)?`${(value*100).toFixed(1)}%`:'unknown'
  const bit=value=>value?'YES':'NO'
  const rows=m.inputCoverage.slice(0,24).map(row=>`<div class="shadowrow ${row.measurementSufficient&&row.capturedSufficient?'ok':'insufficient'}"><span title="${esc(row.theoryId)}">${esc(row.theoryId)}</span><em>${esc(row.inputKind)}</em><i><b style="width:${Math.round(row.measurementCoverageRatio*100)}%"></b></i><small>${ratioText(row.measurementCoverageRatio)} measured · ${ratioText(row.capturedCoverageRatio)} captured</small></div>`).join('')
  const remaining=m.inputCoverage.length>24?`<small>${m.inputCoverage.length-24} additional input pairs withheld from this compact view</small>`:''
- return `<section class="shadowgate ${state}"><div class="row"><div><h3>sas shadow data gate</h3><small>FIXTURE ONLY · NO LIVE BROKER READINESS CLAIM</small></div><b>${badge}</b></div>${shadowRuntimeHealthPanel(data.runtimeHealth)}<div class="shadowmetrics"><span><small>Input measurement coverage</small><b>${ratioText(m.inputMeasurementCoverageRatio)}</b></span><span><small>Input captured coverage</small><b>${ratioText(m.inputCapturedCoverageRatio)}</b></span><span><small>Zero evaluable ratio</small><b>${ratioText(g.zeroEvaluableRatio)}</b></span></div><div class="shadowbits">${[['Hidden gate ready',g.hiddenGateReady],['Input coverage sufficient',g.inputCoverageSufficient],['Theory coverage sufficient',g.theoryCoverageSufficient],['Data layer ready',g.dataLayerReady]].map(([label,value])=>`<span>${label}<b>${bit(value)}</b></span>`).join('')}</div><div class="shadowdates"><span>Sparse: ${esc(m.sparseCoverageDates.join(', ')||'none reported')}</span><span>Unmeasured: ${esc(m.unmeasuredDates.join(', ')||'none reported')}</span></div><div class="shadowrows">${rows||'<p>No input coverage rows supplied.</p>'}${remaining}</div><small class="shadowage">Fixture age ${Math.max(0,Math.floor((snapshot.ageMs||0)/1000))}s · stale after five minutes · ${state==='stale'?'stale fixture values are historical evidence only':'fixture values describe shadow inputs only'}.</small>${connectorLine}</section>`
+ return `<section class="shadowgate ${state}"><div class="row"><div><h3>sas shadow data gate</h3><small>${provenanceLabel} · NO LIVE BROKER READINESS CLAIM · NO EXECUTION AUTHORITY</small></div><b>${badge}</b></div>${shadowRuntimeHealthPanel(data.runtimeHealth)}<div class="shadowmetrics"><span><small>Input measurement coverage</small><b>${ratioText(m.inputMeasurementCoverageRatio)}</b></span><span><small>Input captured coverage</small><b>${ratioText(m.inputCapturedCoverageRatio)}</b></span><span><small>Zero evaluable ratio</small><b>${ratioText(g.zeroEvaluableRatio)}</b></span></div><div class="shadowbits">${[['Hidden gate ready',g.hiddenGateReady],['Input coverage sufficient',g.inputCoverageSufficient],['Theory coverage sufficient',g.theoryCoverageSufficient],['Data layer ready',g.dataLayerReady]].map(([label,value])=>`<span>${label}<b>${bit(value)}</b></span>`).join('')}</div><div class="shadowdates"><span>Sparse: ${esc(m.sparseCoverageDates.join(', ')||'none reported')}</span><span>Unmeasured: ${esc(m.unmeasuredDates.join(', ')||'none reported')}</span></div><div class="shadowrows">${rows||'<p>No input coverage rows supplied.</p>'}${remaining}</div><small class="shadowage">${current?'Replicated evidence age':'Fixture age'} ${Math.max(0,Math.floor((snapshot.ageMs||0)/1000))}s · stale after five minutes · ${state==='stale'?'stale values are historical evidence only':current?'current replicated values describe shadow inputs only':'fixture values describe shadow inputs only'}.</small>${connectorLine}</section>`
 }
 function paintArtifactChain(canvas){
  const report=artifactMirrorData||{}
@@ -1895,8 +2801,8 @@ function approvalView(){
    ${operatorDecisionPanel()}
    ${gateZero}
    <div class="approvallist">${items.map(card).join('')}</div>
-   <form id="approvalrequest" class="approvalform"><h3>Request approval</h3><div><label>Kind<select name="kind"><option>live-order</option><option>publish</option><option>clamp-change</option></select></label><label>Action reference<input name="actionRef" maxlength="160" placeholder="order/publish/clamp id"></label></div><label>Title<input required maxlength="140" name="title" placeholder="Human approval required"></label><label>Detail<textarea name="detail" maxlength="2000" placeholder="Evidence, payload and exact protected action"></textarea></label><button class="primary">File request</button></form>
-   <small>Protected live-order, publish and clamp-change executors must call /approvals/check with the matching approval id before acting. Pending approvals older than 30 minutes cannot execute.</small></article>`
+   <form id="approvalrequest" class="approvalform"><h3>Request approval</h3><div><label>Kind<select name="kind"><option>live-order</option><option>publish</option><option>clamp-change</option><option>migration-cutover</option></select></label><label>Action reference<input name="actionRef" maxlength="160" placeholder="order/publish/clamp id"></label></div><label>Title<input required maxlength="140" name="title" placeholder="Human approval required"></label><label>Detail<textarea name="detail" maxlength="2000" placeholder="Evidence, payload and exact protected action"></textarea></label><button class="primary">File request</button></form>
+   <small>Protected live-order, publish, clamp-change and migration-cutover executors must call /approvals/check with the matching approval id before acting. Pending approvals older than 30 minutes cannot execute.</small></article>`
 }
 function pnlReactorCellId(row){
  return [row.centerId,row.mode,row.currency].map(encodeURIComponent).join(':')
@@ -3120,17 +4026,51 @@ function editNote(n){
     }catch(err){error(err)}
   }
 }
+function setEmbeddedWwvRenderLoop(frame,enabled){
+ try{
+  const viewer=frame?.contentWindow?.WwvCesiumBridge?.getViewer?.()
+  const widget=viewer?.cesiumWidget
+  if(widget&&widget.useDefaultRenderLoop!==enabled){
+   widget.useDefaultRenderLoop=enabled
+   if(enabled)viewer?.scene?.requestRender?.()
+  }
+ }catch(error){}
+}
+function mountEmbeddedWwvFrame(){
+ const frame=$('#wwvgeoiframe')
+ if(!frame)return
+ const activate=()=>{
+  if(frame.dataset.loaded!=='1'){
+   frame.dataset.loaded='1'
+   frame.src=frame.dataset.src||'/wwv/'
+  }
+  setEmbeddedWwvRenderLoop(frame,true)
+ }
+ window.__wwvFrameObserver?.disconnect?.()
+ if(!('IntersectionObserver' in window)){activate();return}
+ window.__wwvFrameObserver=new IntersectionObserver(entries=>{
+  const entry=entries.find(row=>row.target===frame)||entries[0]
+  if(entry?.isIntersecting)activate()
+  else if(frame.dataset.loaded==='1')setEmbeddedWwvRenderLoop(frame,false)
+ },{rootMargin:'500px'})
+ window.__wwvFrameObserver.observe(frame)
+}
 function render(){
   const scrollMemory={}
   document.querySelectorAll('[data-preserve-scroll]').forEach(el=>scrollMemory[el.dataset.preserveScroll]=el.scrollTop)
   const focusKey=document.activeElement?.dataset?.focusKey
-  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Earth:'Living earth',Mind:'Mind corpus',Mindstream:'Mindstream',Nebula:'Nebula',Engines:'Profit engines',Brain:'Living mind corpus',Workspace:'Obsidian workspace',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault',Evidence:'Artifact evidence',Strata:'Strata journal'})[view]
+  $('#title').textContent=({Overview:'Command desk',Atlas:'Catalyst atlas',Earth:'Living earth',Mind:'Mind corpus',Mindstream:'Mindstream',Nebula:'Nebula',Engines:'Profit engines',Brain:'Living mind corpus',Workspace:'Obsidian workspace',Pipeline:'Pipeline stations',Budget:'Budget gates',Pnl:'Center P&L',Approvals:'Approval inbox',Outlets:'Revenue outlets',Agents:'Agent fleet',Markets:'Market lab',Memory:'Memory vault',Evidence:'Artifact evidence',Unified:'Unified live command',Strata:'Strata journal'})[view]
   $('#stamp').textContent='BLISS  /  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view))
+  const priorWwvFrame=$('#wwvgeoiframe')
+  if(priorWwvFrame){window.__wwvEmbeddedFrame=priorWwvFrame;priorWwvFrame.remove()}
   $('#content').innerHTML=view==='Overview'?`${operatingLoop()}${flow()}<div class="grid">${performance()}${steer()}${costLedger()}${network()}</div>${jobs()}`:
     view==='Atlas'?atlasView():view==='Earth'?earthView():view==='Mind'?memoryContinuum('Mind')+mindView():view==='Brain'?memoryContinuum('Brain')+brainView(brain,brainRegion):view==='Workspace'?memoryContinuum('Workspace')+workspaceView():view==='Mindstream'?mindstreamView():view==='Nebula'?nebulaView():view==='Engines'?enginesView():view==='Strata'?strataView():view==='Pipeline'?pipelineView():view==='Budget'?budgetView():view==='Pnl'?pnlView():view==='Approvals'?approvalView():view==='Outlets'?outletsView():
-    view==='Agents'?jobs():view==='Markets'?markets():view==='Evidence'?evidenceView():
+    view==='Agents'?jobs():view==='Markets'?markets():view==='Unified'?unifiedDashboardView():view==='Evidence'?evidenceView():
     memoryContinuum('Memory')+notebook()
+  const freshWwvFrame=$('#wwvgeoiframe')
+  if(freshWwvFrame&&window.__wwvEmbeddedFrame)freshWwvFrame.replaceWith(window.__wwvEmbeddedFrame)
+  mountEmbeddedWwvFrame()
   Object.entries(scrollMemory).forEach(([key,top])=>{const el=document.querySelector(`[data-preserve-scroll="${key}"]`);if(el)el.scrollTop=top})
   const focusedElement=focusKey?document.querySelector(`[data-focus-key="${focusKey}"]`):null
   if(focusedElement)focusedElement.focus({preventScroll:true})
@@ -3190,6 +4130,129 @@ function render(){
     $('#symbol').onchange=$('#window').onchange=()=>change(false)
     $('#refresh').onclick=()=>{ $('#refresh').disabled=true;change(true) }
   }
+
+  if($('#researchsearch'))$('#researchsearch').onsubmit=async e=>{
+   e.preventDefault()
+   const q=e.target.q.value.trim()
+   try{
+    const result=await api(`unification-research?q=${encodeURIComponent(q)}`)
+    $('#researchout').innerHTML=researchResultsHtml(result.results)
+   }catch(err){error(err)}
+  }
+  document.querySelectorAll('[data-wwv-geo-region]').forEach(button=>button.onclick=()=>{
+   wwvGeoRegion=button.dataset.wwvGeoRegion||'global'
+   try{localStorage.setItem('wwv-geo-region',wwvGeoRegion)}catch{}
+   render()
+  })
+  document.querySelectorAll('[data-wwv-geo-kind]').forEach(button=>button.onclick=()=>{
+   const kind=button.dataset.wwvGeoKind||'all'
+   if(kind==='all')wwvGeoKind='all'
+   else{
+    const selected=wwvGeoKindSelection()
+    if(selected.has(kind))selected.delete(kind)
+    else selected.add(kind)
+    wwvGeoKind=selected.size?[...selected].join(','):'all'
+   }
+   try{localStorage.setItem('wwv-geo-kind',wwvGeoKind)}catch{}
+   render()
+  })
+  document.querySelectorAll('[data-wwv-follow-entity]').forEach(button=>button.onclick=()=>{
+   wwvGeoFollowEntity(button.dataset.wwvFollowEntity)
+  })
+  document.querySelectorAll('[data-wwv-release-follow]').forEach(button=>button.onclick=wwvGeoReleaseFollow)
+  document.querySelectorAll('[data-wwv-open-entity]').forEach(button=>button.onclick=()=>{
+   const entityId=button.dataset.wwvOpenEntity
+   const entity=wwvGeoEntityById(entityId)
+   if(entity){
+    const track=wwvGeoTrackRecord(entityId)
+    openWwvEntity(wwvEntityDetail(track?{...entity,track}:entity))
+   }else{
+    const fallback=wwvGeoTrackFallbackEntity(entityId)
+    if(fallback)openWwvEntity(fallback)
+   }
+  })
+  document.querySelectorAll('[data-wwv-geo-plugin]').forEach(button=>button.onclick=()=>{
+   const plugin=button.dataset.wwvGeoPlugin||'all'
+   if(plugin==='all')wwvGeoPlugin='all'
+   else{
+    const selected=wwvGeoPluginSelection()
+    if(selected.has(plugin))selected.delete(plugin)
+    else selected.add(plugin)
+    wwvGeoPlugin=selected.size?[...selected].join(','):'all'
+   }
+   try{localStorage.setItem('wwv-geo-plugin',wwvGeoPlugin)}catch{}
+   render()
+  })
+  const addWwvPlugin=raw=>{
+   const plugin=wwvGeoResolvePlugin(raw)||String(raw||'').trim()
+   if(!plugin)return
+   const selected=wwvGeoPluginSelection()
+   selected.add(plugin)
+   wwvGeoPlugin=[...selected].join(',')
+   try{localStorage.setItem('wwv-geo-plugin',wwvGeoPlugin)}catch{}
+   render()
+  }
+  if($('#wwvgeopluginadd')){
+   $('#wwvgeopluginadd').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addWwvPlugin(e.target.value)}}
+   $('#wwvgeopluginadd').onchange=e=>{if(e.target.value.trim())addWwvPlugin(e.target.value)}
+  }
+  if($('#wwvgeoage'))$('#wwvgeoage').onchange=e=>{
+   wwvGeoAge=e.target.value||'all'
+   try{localStorage.setItem('wwv-geo-age',wwvGeoAge)}catch{}
+   render()
+  }
+  document.querySelectorAll('[data-wwv-geo-replay]').forEach(button=>button.onclick=()=>{
+   wwvGeoPlayback=!wwvGeoPlayback
+   if(!wwvGeoPlayback)clearInterval(window.__wwvGeoPlaybackTimer)
+   render()
+  })
+  document.querySelectorAll('[data-wwv-geo-play]').forEach(button=>button.onclick=()=>{
+   clearInterval(window.__wwvGeoPlaybackTimer)
+   wwvGeoPlayback=true
+   if(wwvGeoPlaybackOffset===0)wwvGeoPlaybackOffset=-72
+   render()
+   window.__wwvGeoPlaybackTimer=setInterval(()=>{
+    wwvGeoPlaybackOffset+=2
+    if(wwvGeoPlaybackOffset>=0){
+     wwvGeoPlaybackOffset=0
+     clearInterval(window.__wwvGeoPlaybackTimer)
+    }
+    render()
+   },650)
+  })
+  if($('#wwvgeoplayback'))$('#wwvgeoplayback').oninput=e=>{
+   wwvGeoPlayback=true
+   wwvGeoPlaybackOffset=Math.max(-72,Math.min(0,Number(e.target.value)||0))
+   clearInterval(window.__wwvGeoPlaybackTimer)
+   clearTimeout(window.__wwvGeoPlaybackRenderTimer)
+   window.__wwvGeoPlaybackRenderTimer=setTimeout(render,120)
+  }
+  if($('#wwvgeosearch')){
+   $('#wwvgeosearch').oninput=e=>{
+    wwvGeoQuery=e.target.value.trim()
+    if(wwvGeoQuery!==wwvGeoUpstreamQuery){wwvGeoUpstreamResults=[];wwvGeoUpstreamState='idle';wwvGeoUpstreamError=''}
+    try{localStorage.setItem('wwv-geo-query',wwvGeoQuery)}catch{}
+    clearTimeout(window.__wwvGeoSearchTimer)
+    window.__wwvGeoSearchTimer=setTimeout(render,220)
+   }
+   $('#wwvgeosearch').onkeydown=async e=>{
+    if(e.key!=='Enter')return
+    e.preventDefault()
+    wwvGeoQuery=e.target.value.trim()
+    wwvGeoUpstreamState='loading';wwvGeoUpstreamError='';wwvGeoUpstreamResults=[];render()
+    try{
+     const result=await fetch(`/wwv/api/v1/entities/search?q=${encodeURIComponent(wwvGeoQuery)}&details=1&limit=12`).then(r=>r.ok?r.json():Promise.reject(Error(`HTTP ${r.status}`)))
+     wwvGeoUpstreamResults=result.entities||[]
+     wwvGeoUpstreamQuery=wwvGeoQuery
+     wwvGeoUpstreamState=wwvGeoUpstreamResults.length?'results':'empty'
+    }catch(err){wwvGeoUpstreamState='error';wwvGeoUpstreamError=err.message||'search failed'}
+    render()
+   }
+  }
+  document.querySelectorAll('[data-wwv-upstream-index]').forEach(button=>button.onclick=()=>{
+   const row=wwvGeoUpstreamResults[Number(button.dataset.wwvUpstreamIndex)]
+   if(row)openWwvEntity(wwvUpstreamEntityDetail(row))
+  })
   draw()
 }
 function surface(canvas,{maxDpr=Infinity,willReadFrequently=false}={}){
@@ -3267,6 +4330,7 @@ function draw(){
   if($('#network'))map($('#network'))
   if($('#unified'))unified($('#unified'))
   if($('#earthglobe'))paintEarth($('#earthglobe'))
+  if($('#wwvminiearth'))paintWwvMiniEarth($('#wwvminiearth'))
   if($('#sources'))loadSources(atlasSourceQuery)
   if($('#mindgraph'))mindgraph($('#mindgraph'))
   if($('#workspacebrain')){
@@ -3426,7 +4490,7 @@ document.querySelector('#commandpalette').onclick=e=>{
  }
 }
 document.onclick=e=>{
-  const b=e.target.closest('button,[data-job],[data-outlet],[data-allocation-outlet],[data-note],[data-review-cite],[data-mk],[data-stream-id],[data-pipe-station],[data-pnl-cell],[data-budget-cell],[data-view],[data-track-trip]')?.dataset
+  const b=e.target.closest('button,[data-job],[data-outlet],[data-allocation-outlet],[data-note],[data-review-cite],[data-mk],[data-stream-id],[data-pipe-station],[data-pnl-cell],[data-budget-cell],[data-view],[data-track-trip],[data-research-file]')?.dataset
   if(!b)return
   if(b.layer!=null){layers[b.layer]=!layers[b.layer];e.target.classList.toggle('on',layers[b.layer]);$('#unified')?.repaint?.();return}
   if(b.newMission!=null)mission()
@@ -3452,6 +4516,13 @@ document.onclick=e=>{
    modal(`<h2>${created?'Expectancy scale review filed':'Expectancy scale review deduped'}</h2><small>${requests.length} positive-expectancy candidate${requests.length===1?'':'s'} · approval-only clamp review boundary</small><p>${created} new approval request${created===1?'':'s'} created${deduped?`; ${deduped} existing pending request${deduped===1?'':'s'} deduped`:''}. No clamp, autonomy, sizing, order, or live-trading change occurred.</p><div class="approvalmeta">${requests.map(row=>`<span>${esc(row.approval?.actionRef||'unavailable')}</span>`).join('')||'<span>no candidates filed</span>'}</div><p class="payloadnote">Review the exact evidence in Approvals before any decision.</p>`)
    load(false)
   }).catch(error)
+
+  if(b.researchFile){
+   const sep=b.researchFile.indexOf('|'),kind=b.researchFile.slice(0,sep),path=b.researchFile.slice(sep+1)
+   api(`unification-research-file?kind=${encodeURIComponent(kind)}&path=${encodeURIComponent(path)}`).then(file=>{
+    modal(`<h2>${esc(file.path)}</h2><small>${esc(file.kind)} · ${esc(file.mtime||'no timestamp')} · replicated public markdown</small><pre>${esc(file.text||'No text replicated.')}</pre><p class="payloadnote">Read-only journal/theory/research evidence. This file does not authorize orders or mutate the live desk.</p>`)
+   }).catch(error)
+  }
   if(b.trackTrip){
    const trip=(trackRecordData?.attribution?.trips||[]).find(row=>row.id===b.trackTrip)
    if(trip){
@@ -3486,6 +4557,57 @@ document.onclick=e=>{
   if(b.pipeStation){const [desk,station]=b.pipeStation.split(':');pipelineStationDetail(desk,station);return}
   if(b.pnlCell){pnlReactorDetail(b.pnlCell);return}
   if(b.budgetCell){budgetModeDetail(b.budgetCell);return}
+  if(b.migrationReview){
+   const scope=b.migrationReview
+   const execution=scope==='execution-control-plane'
+   const actionRef=`migration-cutover:${scope}`
+   api('approvals/request',{
+    kind:'migration-cutover',
+    actionRef,
+    title:execution?'Execution control-plane migration review':'Limited control-plane promotion review',
+    detail:execution?'Review whether broker execution authority may migrate during a future market-closed rehearsed window. Approval is decision evidence only; it does not promote authority.':'Review whether non-broker observability, backup, cockpit, and process-control authority may be promoted in a future verified implementation. Approval is decision evidence only; broker mutation remains in WWV.',
+    payload:{scope,decisionPacket:'docs/unification-live-cutover-decision.md',notPromotion:true,evidenceOnly:true,productionControlEnabled:false,requiredStatements:['active-cash instructions do not waive sizing truth reconciliation or evidence gates','scanner theory and quant outputs are evidence not order authority','control-plane failure freezes new risk rather than blind-liquidating','exactly one broker writer is mandatory','automation enablement is separate from dashboard migration']},
+    requestedBy:'operator:web'
+   }).then(result=>{
+    const approval=result.approval
+    modal(`<h2>${result.created?'Migration review filed':'Migration review deduped'}</h2><small>${esc(approval?.title||'migration review')} · approval-inbox decision boundary</small><p>${result.created?'The migration decision request was filed.':'A pending non-expired request with this exact action reference and packet hash already exists.'} No control-plane, broker, autonomy, process, or execution authority changed. The request is bound to the current decision-packet content hash.</p><div class="approvalmeta"><span>status ${esc(approval?.status||'unknown')}</span><span>${esc(actionRef)}</span><span>expires ${time(approval?.expiresAt)}</span></div><p class="payloadnote">Open Approvals to approve or reject after reading the decision packet. Any future executor must require this exact unexpired approval.</p>`)
+    load(false)
+   }).catch(error)
+  }
+  if(b.controlTask){
+   const kind=b.controlTask==='evidence'?'evidence':b.controlTask==='backup'?'backup':b.controlTask==='refresh'?'refresh':b.controlTask==='rotate'?'rotate':b.controlTask==='restartwatch'?'restartwatch':'research'
+   const research=kind==='research'
+   const backup=kind==='backup'
+   const refresh=kind==='refresh'
+   const rotate=kind==='rotate'
+   const restartwatch=kind==='restartwatch'
+   const actionName=research?'create-research-task':backup?'export-backup':refresh?'refresh-desk-snapshot':rotate?'rotate-log':restartwatch?'restart-observational-watcher':'create-evidence-task'
+   const component=research?'mailbox-orchestration':backup?'backup-archive':refresh?'desk-sync':rotate?'log-continuity':restartwatch?'observational-watcher':'artifact-evidence'
+   const title=research?'Review unified migration evidence':'Verify unified dashboard evidence'
+   const brief=research?'Inspect current unified dashboard evidence, migration inventory, reconciliation, and backup continuity. Write a concise research note identifying missing safety gates and evidence conflicts.':'Verify current unified dashboard evidence endpoints, watcher freshness, reconciliation, backup continuity, and repository parity. Return explicit pass fail counts with stale or missing states named.'
+   const uid=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)).replace(/[^a-zA-Z0-9-]/g,'').slice(0,24)
+   const now=new Date()
+   const payload={
+    schemaVersion:1,
+    id:`req-${kind}-${uid}`,
+    at:now.toISOString(),
+    centerId:'bliss-unified-dashboard',
+    mode:'live',
+    source:'operator-web',
+    sourceRef:'unified-dashboard-control-task',
+    action:actionName,
+    actor:{kind:'operator',id:'operator:web'},
+    target:{system:(backup||refresh||rotate||restartwatch)?'wwv-observability':'bliss-cockpit',component},
+    idempotencyKey:`dashboard-${kind}-${uid}`,
+    approvalState:'approved',
+    expiresAt:new Date(now.getTime()+5*60000).toISOString(),
+    parameters:(backup||refresh||rotate||restartwatch)?{approvalId:b.approvalId}:{approvalId:b.approvalId,title,brief,deliverable:research?'research-note':'verification-artifact'}
+   }
+   api('control-plane/execute',payload).then(result=>{
+    modal(`<h2>Bounded control task ${esc(result.status||'unknown')}</h2><small>${esc(actionName)} · approval-gated non-broker execution</small><div class="approvalmeta"><span>${esc(result.id||'no result id')}</span><span>${esc(result.error||'no execution error')}</span></div><p>${result.status==='succeeded'?'The bounded action completed once and sealed into corpus evidence.':'No task was executed unless the result explicitly says succeeded; inspect the durable result row before retrying.'}</p><pre>${esc((result.evidenceRefs||[]).join('\n')||'No evidence refs returned.')}</pre><p class="payloadnote">This is bounded mailbox/evidence/backup/observability-refresh/log-maintenance/single-watcher-restart orchestration only. It does not promote broad process control, live trading, restore authority, or execution migration.</p>`)
+    load(false)
+   }).catch(error)
+  }
   if(b.approve)action('approvals/decide',{id:b.approve,decision:'approved',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
   if(b.reject)action('approvals/decide',{id:b.reject,decision:'rejected',operator:'operator:web'}).then(async()=>{approvalInbox=await api('approvals');render()})
   if(b.sourceInspect){

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["exitMode", "rules", "portfolioReadComplete", "positionOrderLineageIssues", "positions", "spreads", "unmanaged", "workingOrders"],
+  "properties": {
+    "exitMode": {"type": "string", "minLength": 1},
+    "rules": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["stopLossPct", "takeProfitPct", "minDte", "spreadCapturePct"],
+      "properties": {
+        "stopLossPct": {"type": "number"},
+        "takeProfitPct": {"type": "number"},
+        "minDte": {"type": "number"},
+        "spreadCapturePct": {"type": "number"}
+      }
+    },
+    "portfolioReadComplete": {"type": "boolean"},
+    "positionOrderLineageIssues": {"type": "array"},
+    "positions": {"type": "array"},
+    "spreads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["groupId", "symbol", "optionType", "expiration", "longStrike", "shortStrike", "units", "costBasisPerUnit"],
+        "properties": {
+          "groupId": {"type": "string", "minLength": 1},
+          "theoryId": {"type": ["string", "null"]},
+          "symbol": {"type": "string", "minLength": 1},
+          "optionType": {"enum": ["call", "put"]},
+          "expiration": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+          "longStrike": {"type": "number"},
+          "shortStrike": {"type": "number"},
+          "units": {"type": "number", "exclusiveMinimum": 0},
+          "costBasisPerUnit": {"type": "number"},
+          "valuePerUnit": {"type": ["number", "null"]},
+          "pnlPct": {"type": ["number", "null"]},
+          "dte": {"type": ["number", "null"]}
+        }
+      }
+    },
+    "unmanaged": {"type": "array"},
+    "workingOrders": {"type": "array"}
+  }
+}

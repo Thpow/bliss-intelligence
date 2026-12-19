@@ -1,0 +1,337 @@
+#!/usr/bin/env node
+import {writeFileSync,mkdirSync,readFileSync} from 'node:fs'
+import {dirname,join} from 'node:path'
+import {fileURLToPath} from 'node:url'
+
+const repoRoot=dirname(dirname(fileURLToPath(import.meta.url)))
+const readRepo=path=>readFileSync(join(repoRoot,path),'utf8')
+
+const secretKeyPattern=/secret|token|password|private[-_]?key|credential/i
+function containsSecretKey(value){
+ if(Array.isArray(value))return value.some(containsSecretKey)
+ if(value&&typeof value==='object')return Object.entries(value).some(([key,child])=>!['secretLikeEnvKeys','privateKeyTransferred','credentialLikeArtifactNames'].includes(key)&&secretKeyPattern.test(key)||containsSecretKey(child))
+ return false
+}
+function ageMinutes(iso,now){
+ const ms=Date.parse(iso||'')
+ if(!Number.isFinite(ms))return null
+ return Math.max(0,(now-ms)/60000)
+}
+export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
+ const errors=[]
+ const checks={}
+ if(payload?.format!=='bliss-unified-dashboard/v0')errors.push('unexpected dashboard format')
+ const features=payload?.inventory?.features||[]
+ const gates=payload?.inventory?.acceptanceGates||[]
+ checks.features=features.length
+ checks.gates=gates.length
+ if(features.length<10)errors.push('no-compromise feature inventory is missing or too small')
+ if(gates.length<4)errors.push('acceptance gates are missing or too small')
+ const execution=features.find(feature=>feature.id==='execution-actions')
+ if(execution?.state!=='blocked')errors.push('execution actions are not explicitly blocked pre-cutover')
+ const reconciliation=payload?.unification?.wwvReconciliation||{}
+ checks.reconciliationPassed=reconciliation.passed===true
+ if(reconciliation.passed!==true)errors.push('WWV reconciliation is not passing')
+ const evidence=payload?.evidence||{}
+ const manifestAge=ageMinutes(evidence.manifest?.generatedAtUtc,now)
+ checks.manifestAgeMinutes=manifestAge==null?null:Number(manifestAge.toFixed(2))
+ if(manifestAge==null||manifestAge>10)errors.push(`dashboard evidence manifest is stale or missing: ${manifestAge==null?'unknown':`${manifestAge.toFixed(1)}m`}`)
+ checks.triggerRows=(evidence.triggerDistanceMap?.rows||[]).length
+ checks.readinessRows=(evidence.armedTheoryReadiness?.rows||[]).length
+ checks.quantExperiments=(evidence.quantEdgeStatus?.experiments||[]).length
+ checks.positionRiskMonitors=(evidence.positionRiskMonitors?.monitors||[]).filter(row=>row.state==='present').length
+ checks.executionStatusCaptured=Boolean(evidence.executionStatus?.capturedAt)
+ checks.executionAutonomyOff=evidence.executionStatus?.execution?.state?.autonomyEnabled===false
+ checks.artifactMirrorExplicit=typeof evidence.artifactMirror?.artifactCount==='number'||evidence.artifactMirror?.state==='unavailable'
+ checks.shadowDataGateState=evidence.shadowDataGate?.state||null
+ checks.shadowDataLayerReady=evidence.shadowDataGate?.data?.rungOneDataGate?.dataLayerReady??null
+ checks.marketQuotes=(evidence.marketIntelligence?.quotes||[]).length
+ checks.cryptoBroadPositioning=Boolean(evidence.cryptoBroadDerivatives?.latest?.timestampUtc)
+ checks.cryptoBroadState=evidence.cryptoBroadDerivatives?.latest?.broadPositioningState||null
+ checks.cryptoBroadSymbols=(evidence.cryptoBroadDerivatives?.symbols||[]).length
+ checks.macroCalendarRows=(evidence.macroCalendar?.rows||[]).length
+ checks.macroCalendarPriorityRows=(evidence.macroCalendar?.rows||[]).filter(row=>row.priority).length
+ checks.lprOfficialEvidence=Boolean(evidence.lprOfficial?.latest?.timestampUtc)
+ checks.geoProjectedEntities=evidence.geoEntities?.projectedEntities||0
+ checks.geoEntityIndexRows=evidence.geoEntityIndex?.entityCount||0
+ checks.geoEntityIndexEndpoint=evidence.geoEntityIndex?.endpoint||null
+ checks.geoTrackHistoryPoints=evidence.geoTrackHistory?.pointCount??null
+ checks.geoTrackHistoryEndpoint=evidence.geoTrackHistory?.endpoint||null
+ checks.portfolioTrips=(payload?.portfolio?.recentTrips||[]).length
+ checks.expectancyVerdicts=(payload?.portfolio?.expectancy?.verdicts||[]).length
+ checks.researchFiles=(evidence.researchIndex?.files||[]).filter(file=>file.path&&!file.state).length
+ checks.researchJournals=(evidence.researchIndex?.files||[]).filter(file=>file.kind==='journal'&&!file.state).length
+ checks.researchTheories=(evidence.researchIndex?.files||[]).filter(file=>file.kind==='theory'&&!file.state).length
+ checks.researchNotes=(evidence.researchIndex?.files||[]).filter(file=>file.kind==='note'&&!file.state).length
+ checks.controlPlaneActions=(payload?.unification?.controlPlaneRehearsal?.actionIds||[]).length
+ checks.controlPlaneMailboxTasks=['req-research-task-1','req-evidence-task-1'].every(id=>(payload?.unification?.controlPlaneRehearsal?.actionIds||[]).includes(id))
+ checks.processControlRehearsal=payload?.unification?.processControlRehearsal?.passed===true
+ checks.executionIntentRehearsal=payload?.unification?.executionIntentRehearsal?.passed===true
+ checks.executionIntentExecutedRows=payload?.unification?.executionIntentRehearsal?.checks?.executedRows??null
+ if(!checks.triggerRows)errors.push('trigger-distance rows are missing')
+ if(!checks.readinessRows)errors.push('armed-theory readiness rows are missing')
+ if(!checks.quantExperiments)errors.push('quant edge experiment rows are missing')
+ if(!checks.positionRiskMonitors)errors.push('live position risk monitor rows are missing')
+ if(!checks.executionStatusCaptured)errors.push('execution status evidence is missing')
+ if(!checks.executionAutonomyOff)errors.push('execution autonomy is not explicitly off in replicated evidence')
+ if(!checks.artifactMirrorExplicit)errors.push('artifact mirror truth is not explicit in unified evidence')
+ if(!['current','fixture','stale','unavailable'].includes(checks.shadowDataGateState))errors.push('shadow data gate state is missing or malformed')
+ if(checks.shadowDataLayerReady===null)errors.push('shadow data gate readiness is missing')
+ if(!checks.marketQuotes)errors.push('market intelligence quote rows are missing')
+ if(!checks.cryptoBroadPositioning)errors.push('broad crypto positioning evidence is missing')
+ if((checks.cryptoBroadSymbols||0)<2)errors.push('broad crypto positioning evidence is not multi-symbol')
+ if(!checks.macroCalendarRows||!checks.macroCalendarPriorityRows)errors.push('macro catalyst calendar evidence is missing or has no desk-priority rows')
+ if(!checks.lprOfficialEvidence)errors.push('official LPR watcher evidence is missing')
+ if(!checks.geoProjectedEntities)errors.push('geospatial entity projection rows are missing')
+ if(checks.geoEntityIndexRows<1000||checks.geoEntityIndexEndpoint!=='/unification-geo-entity-index')errors.push('geospatial lightweight drilldown index metadata is missing or too small')
+ if(typeof checks.geoTrackHistoryPoints!=='number'||checks.geoTrackHistoryEndpoint!=='/unification-geo-track-history')errors.push('geo track history evidence is missing or malformed')
+ if(!checks.portfolioTrips)errors.push('portfolio attribution round-trip rows are missing')
+ if(!checks.expectancyVerdicts)errors.push('strategy expectancy verdict rows are missing')
+ if(checks.researchFiles<300)errors.push(`research markdown replication is incomplete: ${checks.researchFiles}`)
+ if(!checks.researchJournals||!checks.researchTheories||!checks.researchNotes)errors.push('research journal/theory/note replication categories are incomplete')
+ if(checks.controlPlaneActions<4||checks.controlPlaneMailboxTasks!==true)errors.push('control-plane mailbox/orchestration research/evidence task rehearsal evidence is incomplete')
+ if(checks.processControlRehearsal!==true)errors.push('real scratch process-control rehearsal is not passing')
+ if(checks.executionIntentRehearsal!==true)errors.push('signed execution-intent control-plane rehearsal is not passing')
+ if(checks.executionIntentExecutedRows!==0)errors.push('execution-intent rehearsal unexpectedly executed commands')
+ if(!/Monday conditional priority/.test(evidence.opportunityBoard||''))errors.push('opportunity board content is missing or malformed')
+ if(!/T-2026-/.test(evidence.sizingSummary||''))errors.push('sizing summary content is missing or malformed')
+ if(!/not signed, not approved, not promoted/.test(payload?.decisionPacket||''))errors.push('live-cutover decision packet is missing or falsely promoted')
+ const migrationApproval=payload?.migrationApproval||{}
+ checks.migrationApprovalFormat=migrationApproval.format||null
+ checks.migrationApprovalRequests=(migrationApproval.approvals||[]).length
+ checks.migrationApprovalValidApproved=(migrationApproval.validApproved||[]).length
+ checks.migrationApprovalScopes=(migrationApproval.actionScopes||[]).length
+checks.wwvNativeProjection=readRepo('app.js','utf8').includes('wwvminiearth')
+checks.wwvNativeLazyDetail=readRepo('app.js','utf8').includes('/wwv/api/v1/entities/search')
+checks.wwvNativeSourceFilters=readRepo('app.js','utf8').includes('wwvgeoplugin')
+checks.wwvNativeTimeFilter=readRepo('app.js','utf8').includes('wwvgeoage')
+checks.wwvNativeZoom=readRepo('globe/earthgl.js','utf8').includes('onWheel')
+checks.wwvNativeRegionFocus=readRepo('app.js','utf8').includes('WWV_GEO_REGIONS')&&readRepo('globe/earthgl.js','utf8').includes('focus?.lon')
+checks.wwvNativeSeverityAlerts=readRepo('app.js','utf8').includes('data-wwv-open-entity')&&readRepo('app.js','utf8').includes('wwvAlertRows')
+checks.wwvNativeTimeWindowParity=readRepo('app.js','utf8').includes('last 48h')&&readRepo('app.js','utf8').includes('last 7d')
+checks.wwvNativeDetailEnrichment=readRepo('app.js','utf8').includes('detailEnrichment?.enriched')&&readRepo('app.js','utf8').includes('top-ranked rows carry bounded detail')
+checks.wwvNativeMultiLayerToggles=readRepo('app.js','utf8').includes('wwvGeoKindSelection')&&readRepo('app.js','utf8').includes('wwvGeoPluginSelection')&&readRepo('app.js','utf8').includes('wwvGeoResolvePlugin')&&readRepo('app.js','utf8').includes('Toggle this entity layer independently')&&readRepo('app.js','utf8').includes('Toggle this source layer independently')
+checks.wwvNativeClusterExpansion=readRepo('app.js','utf8').includes('wwvClusterRenderRows')&&readRepo('app.js','utf8').includes('Cluster expansion')&&readRepo('globe/earthgl.js','utf8').includes('clusterCount')
+checks.wwvNativeCourseVectors=readRepo('globe/earthgl.js','utf8').includes('courseVectorCoordinates')&&readRepo('globe/earthgl.js','utf8').includes('courseVectorCount')&&readRepo('app.js','utf8').includes('3h course projections')
+checks.wwvNativeTrackAccumulation=readRepo('globe/earthgl.js','utf8').includes('trackCoordinates')&&readRepo('globe/earthgl.js','utf8').includes('trackVectorCount')&&readRepo('app.js','utf8').includes('wwvGeoEnsureTrackHistory')&&readRepo('app.js','utf8').includes('wwvGeoTrackPointAt')&&readRepo('server.mjs','utf8').includes('geoTrackHistoryEvidence')
+checks.wwvNativeMovingTrackBrowser=readRepo('app.js','utf8').includes('wwvGeoMovingTrackRows')&&readRepo('app.js','utf8').includes('wwvGeoTrackFallbackEntity')&&readRepo('app.js','utf8').includes('TRACK ')
+checks.wwvNativeTimelineReplay=readRepo('app.js','utf8').includes('wwvgeoplayback')&&readRepo('app.js','utf8').includes('snapshot replay')&&readRepo('app.js','utf8').includes('not full historical state')
+checks.wwvNativeIndexDrilldown=readRepo('app.js','utf8').includes('geoEntityIndex')&&readRepo('app.js','utf8').includes('wwvGeoDrilldownRows')&&readRepo('app.js','utf8').includes('unification-geo-entity-index')&&readRepo('server.mjs','utf8').includes('geoEntityIndexEvidence')
+checks.wwvNativeFactPrioritization=readRepo('app.js','utf8').includes('WWV_FACT_PRIORITY')&&readRepo('app.js','utf8').includes('wwvSortedFactEntries')
+checks.wwvNativeEntityFocus=readRepo('globe/earthgl.js','utf8').includes('__earthGlApi')&&readRepo('globe/earthgl.js','utf8').includes('selectedPoint')&&readRepo('app.js','utf8').includes('__earthGlApi?.focus')
+checks.wwvNativeCameraFollow=readRepo('app.js','utf8').includes('wwvGeoFollowEntity')&&readRepo('app.js','utf8').includes('wwvGeoCameraFocus')&&readRepo('app.js','utf8').includes('data-wwv-follow-entity')&&readRepo('app.js','utf8').includes('follow native camera')
+checks.wwvNativeSolarTerminator=readRepo('globe/earthgl.js','utf8').includes('solarPosition')&&readRepo('globe/earthgl.js','utf8').includes('uSun')&&readRepo('app.js','utf8').includes('solar day/night terminator')
+checks.wwvNativeKindShapes=readRepo('globe/earthgl.js','utf8').includes('geoShapeCode')&&readRepo('globe/earthgl.js','utf8').includes('shapedEntityCount')&&readRepo('app.js','utf8').includes('maritime triangles')&&readRepo('app.js','utf8').includes('aviation inverted triangles')
+checks.wwvNativeTouchKeyboardControls=readRepo('globe/earthgl.js','utf8').includes('touchPinchSupported')&&readRepo('globe/earthgl.js','utf8').includes('keyboardControlSupported')&&readRepo('globe/earthgl.js','utf8').includes('touchAction')&&readRepo('app.js','utf8').includes('pinch to zoom')
+checks.mobileResponsiveOperatorSurface=readRepo('style.css','utf8').includes('@media(max-width:560px){.proofstats')&&readRepo('style.css','utf8').includes('flex-wrap:wrap')
+checks.wwvNativeDensityLayer=readRepo('app.js','utf8').includes('wwvGeoDensityRows')&&readRepo('app.js','utf8').includes('bounded dim density cells')&&readRepo('app.js','utf8').includes('shownMembers')&&readRepo('globe/earthgl.js','utf8').includes('densityOnly')
+checks.wwvNativeAlertIndexCoverage=readRepo('app.js','utf8').includes('prioritizedAlerts')&&readRepo('app.js','utf8').includes('alertPluginCounts')&&readRepo('app.js','utf8').includes(' idx`')
+checks.wwvMacroFuturesPanel=Boolean(payload?.evidence?.macroFutures?.latest?.rows?.length)&&readRepo('app.js','utf8').includes('Weekend futures reopen')&&readRepo('app.js','utf8').includes('macroFutureRows')
+checks.macroCountdown=readRepo('app.js','utf8').includes('released/late')&&readRepo('app.js','utf8').includes('T-${minutes')
+checks.energyProductFutures=Boolean(payload?.evidence?.macroFutures?.latest?.rows?.some(row=>row.symbol==='RB=F'))&&Boolean(payload?.evidence?.macroFutures?.latest?.rows?.some(row=>row.symbol==='HO=F'))&&readRepo('app.js','utf8').includes("'RB=F'")&&readRepo('app.js','utf8').includes("'HO=F'")
+checks.weekendReopeningPack=Boolean(payload?.evidence?.weekendReopeningPack?.generatedAtUtc)&&(payload?.evidence?.weekendReopeningPack?.futures||[]).length>=10&&readRepo('app.js','utf8').includes('Weekend reopening pack')&&readRepo('app.js','utf8').includes('reopeningRows')
+checks.weekendPackXleOverlay=Boolean(payload?.evidence?.weekendReopeningPack?.xleOverlay?.evidenceAtUtc)&&readRepo('app.js','utf8').includes('Open XLE evidence overlay')
+checks.causalGateTruth=Boolean(payload?.evidence?.catalystGate?.crypto)&&payload?.evidence?.catalystGate?.crypto?.positioningCapitulationRecovery!==undefined&&readRepo('app.js','utf8').includes('Causal gate truth')&&readRepo('app.js','utf8').includes('catalystGateRows')
+checks.causalManualOverlayTruth=payload?.evidence?.catalystGate?.crypto?.bitcoinContinuationQualityConfirmed!==undefined&&payload?.evidence?.catalystGate?.lpr?.officialCutConfirmed!==undefined&&payload?.evidence?.catalystGate?.usPceInterpretation?.hotConfirmed!==undefined&&payload?.evidence?.catalystGate?.usPceInterpretation?.softConfirmed!==undefined&&readRepo('app.js','utf8').includes('crypto continuation quality')&&readRepo('app.js','utf8').includes('Wednesday soft-PCE duration evidence')
+checks.runtimeToolDriftTruth=typeof payload?.unification?.watcherHealth?.toolDriftIssueCount==='number'&&readRepo('app.js','utf8').includes('runtime-tool drift rows')
+checks.underlyingBarQuality=Boolean(payload?.evidence?.underlyingBarQuality?.generatedAtUtc)&&typeof payload?.evidence?.underlyingBarQuality?.totals?.bars==='number'&&readRepo('app.js','utf8').includes('Immutable underlying-bar quality')
+checks.holidaySeasonalityTruth=Boolean(payload?.evidence?.holidaySeasonality?.generatedAtUtc)&&(payload?.evidence?.holidaySeasonality?.equityCohort?.discovery?.n||0)>=20&&readRepo('app.js','utf8').includes('EXP-2026-014 holiday seasonality')
+checks.turnOfMonthSeasonalityTruth=Boolean(payload?.evidence?.turnOfMonthSeasonality?.generatedAtUtc)&&(payload?.evidence?.turnOfMonthSeasonality?.equityCohort?.discovery?.n||0)>=200&&readRepo('app.js','utf8').includes('EXP-2026-015 turn-of-month seasonality')
+checks.backupCapacityTruth=typeof payload?.unification?.backup?.backupRoot?.bytes==='number'&&typeof payload?.unification?.backup?.backupRoot?.availableBytes==='number'&&readRepo('app.js','utf8').includes('at current rate')
+checks.weekendPackFullMarkdown=Boolean(payload?.evidence?.weekendReopeningPackMarkdown)&&readRepo('app.js','utf8').includes("markdownPanel('Weekend reopening evidence pack'")
+checks.branchCommandMatrix=(payload?.evidence?.armedTheoryReadiness?.rows||[]).length>=10&&(payload?.evidence?.triggerDistanceMap?.rows||[]).length>=10&&readRepo('app.js','utf8').includes('Conditional branch command matrix')&&readRepo('app.js','utf8').includes('branchCommandRows')
+checks.branchEntryTriageTruth=Boolean(payload?.evidence?.branchEntryBatch?.generatedAtUtc)&&(payload?.evidence?.branchEntryBatch?.rows||[]).length>0&&readRepo('app.js','utf8').includes('Parallel branch-entry triage')&&readRepo('app.js','utf8').includes('branchBatchTruth')
+checks.verticalLiquidityTruth=Boolean(payload?.evidence?.verticalLiquidityHistory?.generatedAtUtc)&&(payload?.evidence?.verticalLiquidityHistory?.rows||[]).length>=10&&readRepo('app.js','utf8').includes('exact-liq history')
+checks.triggerEvaluatedTruthSupport=readRepo('app.js','utf8').includes('trigger-eval')&&readRepo('server.mjs','utf8').includes('branchEntryLive')
+checks.openVerticalLiquidityTruth=Boolean(payload?.evidence?.openVerticalLiquidity?.generatedAtUtc)&&readRepo('app.js','utf8').includes('exact-leg liquidity')&&readRepo('server.mjs','utf8').includes('openVerticalLiquidity')
+checks.directPerformanceTruth=Boolean(payload?.evidence?.performanceReconcile?.asOf)&&(payload?.evidence?.performanceReconcile?.roundTripCount||0)>0&&readRepo('app.js','utf8').includes('Direct broker performance truth')
+checks.preopenEvidenceBrief=Boolean(payload?.evidence?.preopenEvidenceBrief?.generatedAtUtc)&&readRepo('app.js','utf8').includes('Pre-open evidence brief')
+checks.lprReleaseDecisionTruth=Boolean(payload?.evidence?.lprReleaseDecision?.generatedAtUtc)&&Boolean(payload?.evidence?.lprReleaseDecision?.releaseClass)&&readRepo('app.js','utf8').includes('CN LPR release decision evidence')
+checks.branchPortfolioTruth=readRepo('app.js','utf8').includes('portfolioTruth')&&readRepo('app.js','utf8').includes('no mechanical warnings')&&readRepo('app.js','utf8').includes('explicit exclusion')
+checks.branchEntryPrepTruth=readRepo('app.js','utf8').includes('orderCandidateTruth')&&readRepo('app.js','utf8').includes('entry-prep')
+checks.executionQualityTruth=readRepo('app.js','utf8').includes('executionQualityTruth')&&readRepo('app.js','utf8').includes('quote-relative slippage unavailable')
+checks.entryAttributionTruth=readRepo('app.js','utf8').includes('entryAttributionTruth')&&readRepo('app.js','utf8').includes('artifact-time market movement not separated')
+checks.wwvUpstreamSearch=readRepo('app.js','utf8').includes('/wwv/api/v1/entities/search')&&readRepo('app.js','utf8').includes('Live upstream WWV read-only search result')&&readRepo('app.js','utf8').includes('wwvGeoUpstreamRenderRows')
+checks.wwvEmbeddedFramePreserved=readRepo('app.js','utf8').includes('__wwvEmbeddedFrame')&&readRepo('app.js','utf8').includes('wwvgeoiframe')
+checks.migrationInlineDecision=readRepo('app.js','utf8').includes('Approve after reading packet')
+checks.positionRiskTelemetry=readRepo('app.js','utf8').includes('Live position risk telemetry')
+checks.evidenceArtifactAudit=readRepo('app.js','utf8').includes('Evidence artifact audit')&&readRepo('app.js','utf8').includes('evidenceAuditRows')&&readRepo('app.js','utf8').includes('not automatic staleness')
+checks.blissNativeMemoryOutlets=readRepo('app.js','utf8').includes('Latest memory vault entries')&&readRepo('app.js','utf8').includes('Outbound/evidence outlets')&&readRepo('app.js','utf8').includes('provider chain')
+checks.triggerValidityTruth=readRepo('app.js','utf8').includes('valid through')&&readRepo('app.js','utf8').includes('quote age')
+checks.positionStructuralRisk=readRepo('app.js','utf8').includes('max loss')&&readRepo('app.js','utf8').includes('width value')&&readRepo('app.js','utf8').includes('breakeven')&&readRepo('app.js','utf8').includes('% BP')&&readRepo('app.js','utf8').includes('buying power')&&readRepo('app.js','utf8').includes('Defined-risk portfolio utilization')
+checks.cryptoBroadPanel=readRepo('app.js','utf8').includes('Broad crypto positioning gate')&&readRepo('app.js','utf8').includes('cryptoBroadRows')&&readRepo('app.js','utf8').includes('cryptoAltRows')&&readRepo('app.js','utf8').includes('crowdedLongPersistenceMinutes')&&readRepo('server.mjs','utf8').includes('cryptoBroadDerivatives')
+checks.macroCalendarPanel=readRepo('app.js','utf8').includes('Macro catalyst calendar')&&readRepo('app.js','utf8').includes('macroRows')&&readRepo('server.mjs','utf8').includes('macroCalendar')&&readRepo('app.js','utf8').includes('lprOfficialRows')&&readRepo('server.mjs','utf8').includes('lprOfficial')
+checks.executionBoundary=readRepo('app.js','utf8').includes('Broker execution boundary')
+checks.artifactShadowTruth=readRepo('app.js','utf8').includes('Artifact &amp; shadow evidence truth')
+checks.backupContinuityDetail=readRepo('app.js','utf8').includes('Cloud backup continuity')&&readRepo('app.js','utf8').includes('Local encrypted restore')&&readRepo('app.js','utf8').includes('Offsite ciphertext replication')
+checks.watcherFreshnessPanel=readRepo('app.js','utf8').includes('Critical watcher freshness')&&readRepo('app.js','utf8').includes('watcherRows')
+checks.blissOrchestrationPanel=readRepo('app.js','utf8').includes('Bliss orchestration state')&&readRepo('app.js','utf8').includes('orchestrationTruth')
+if(!checks.wwvNativeProjection)errors.push('native WWV bounded geospatial projection is missing from dashboard client')
+if(!checks.wwvNativeLazyDetail)errors.push('native WWV lazy read-only entity detail path is missing from dashboard client')
+if(!checks.wwvNativeSourceFilters)errors.push('native WWV source/label filters are missing from dashboard client')
+if(!checks.wwvNativeTimeFilter)errors.push('native WWV time-window filter is missing from dashboard client')
+if(!checks.wwvNativeZoom)errors.push('native WWV globe zoom interaction is missing')
+if(!checks.wwvNativeRegionFocus)errors.push('native WWV globe region filtering/focus is missing')
+if(!checks.wwvNativeSeverityAlerts)errors.push('native WWV severity alert rows are missing')
+if(!checks.wwvNativeTimeWindowParity)errors.push('native WWV trailing time-window parity is missing')
+if(!checks.wwvNativeTimelineReplay)errors.push('native WWV snapshot timeline replay is missing')
+if(!checks.wwvNativeCourseVectors)errors.push('native WWV vessel course-vector projection is missing')
+if(!checks.wwvNativeTrackAccumulation)errors.push('native WWV rolling track accumulation is missing')
+if(!checks.wwvNativeMovingTrackBrowser)errors.push('native WWV moving-track browser is missing')
+if(!checks.wwvNativeClusterExpansion)errors.push('native WWV cluster expansion is missing')
+if(!checks.wwvNativeMultiLayerToggles)errors.push('native WWV independent layer toggles are missing')
+if(!checks.wwvNativeEntityFocus)errors.push('native WWV entity focus/highlight/reset interaction is missing')
+if(!checks.wwvNativeCameraFollow)errors.push('native WWV camera follow interaction is missing')
+if(!checks.wwvNativeSolarTerminator)errors.push('native WWV live solar terminator is missing')
+if(!checks.wwvNativeDensityLayer)errors.push('native WWV bounded density layer is missing')
+if(!checks.wwvNativeKindShapes)errors.push('native geospatial kind-shaped entity rendering is missing')
+if(!checks.wwvNativeTouchKeyboardControls)errors.push('native geospatial touch/keyboard controls are missing')
+if(!checks.mobileResponsiveOperatorSurface)errors.push('mobile responsive operator surface evidence-stat wrapping is missing')
+if(!checks.wwvNativeAlertIndexCoverage)errors.push('native high-severity alerts do not cover the lightweight entity index or counts remain ambiguous')
+if(!checks.wwvMacroFuturesPanel)errors.push('weekend macro futures replication/panel is missing')
+if(!checks.macroCountdown)errors.push('macro catalyst countdown truth is missing')
+if(!checks.energyProductFutures)errors.push('refined-product futures coverage is missing')
+if(!checks.weekendReopeningPack)errors.push('weekend reopening evidence pack is missing')
+if(!checks.weekendPackXleOverlay)errors.push('weekend reopening pack does not expose the open XLE evidence overlay')
+if(!checks.causalGateTruth)errors.push('continuous causal gate truth panel is missing')
+if(!checks.runtimeToolDriftTruth)errors.push('runtime tool drift truth is missing from watcher health panel')
+if(!checks.underlyingBarQuality)errors.push('immutable underlying-bar quality truth is missing')
+if(!checks.holidaySeasonalityTruth)errors.push('holiday seasonality quant truth is missing')
+if(!checks.turnOfMonthSeasonalityTruth)errors.push('turn-of-month seasonality quant truth is missing')
+if(!checks.backupCapacityTruth)errors.push('cloud backup capacity truth is missing')
+if(!checks.weekendPackFullMarkdown)errors.push('full weekend reopening markdown panel is missing')
+if(!checks.branchCommandMatrix)errors.push('conditional branch command matrix is missing')
+if(!checks.branchEntryTriageTruth)errors.push('parallel branch-entry triage truth is missing')
+if(!checks.verticalLiquidityTruth)errors.push('exact vertical liquidity history truth is missing')
+if(!checks.triggerEvaluatedTruthSupport)errors.push('trigger-evaluated branch truth support is missing')
+if(!checks.openVerticalLiquidityTruth)errors.push('open vertical liquidity truth is missing')
+if(!checks.directPerformanceTruth)errors.push('direct broker performance truth is missing')
+if(!checks.preopenEvidenceBrief)errors.push('pre-open evidence brief is missing')
+if(!checks.lprReleaseDecisionTruth)errors.push('LPR release decision truth is missing')
+if(!checks.branchPortfolioTruth)errors.push('branch portfolio-fit truth rendering is missing')
+if(!checks.branchEntryPrepTruth)errors.push('branch entry preparation truth rendering is missing')
+if(!checks.executionQualityTruth)errors.push('direct execution-quality truth rendering is missing')
+if(!checks.entryAttributionTruth)errors.push('entry execution-attribution truth rendering is missing')
+if(!checks.wwvUpstreamSearch)errors.push('native upstream WWV entity search is missing')
+if(!checks.cryptoBroadPanel)errors.push('broad crypto positioning dashboard panel is missing')
+if(!checks.macroCalendarPanel)errors.push('macro catalyst calendar dashboard panel is missing')
+if(!checks.wwvEmbeddedFramePreserved)errors.push('embedded WWV frame is not preserved across dashboard refreshes')
+if(!checks.migrationInlineDecision)errors.push('migration approval rows are missing inline operator decision controls')
+if(!checks.positionRiskTelemetry)errors.push('live position risk telemetry panel is missing from dashboard client')
+if(!checks.positionStructuralRisk)errors.push('open spread structural max-loss/payoff/breakeven truth is missing')
+if(!checks.triggerValidityTruth)errors.push('trigger validity/quote-age truth is missing')
+if(!checks.blissNativeMemoryOutlets)errors.push('native Bliss memory/provider/outlet truth is missing from unified orchestration panel')
+if(!checks.evidenceArtifactAudit)errors.push('evidence artifact manifest audit panel is missing')
+if(!checks.executionBoundary)errors.push('broker execution boundary panel is missing from dashboard client')
+if(!checks.artifactShadowTruth)errors.push('artifact and shadow evidence truth panel is missing from dashboard client')
+if(!checks.backupContinuityDetail)errors.push('backup/local continuity detail is missing from dashboard client')
+if(!checks.watcherFreshnessPanel)errors.push('critical watcher freshness panel is missing from dashboard client')
+if(!checks.blissOrchestrationPanel)errors.push('Bliss orchestration state panel is missing from dashboard client')
+checks.migrationBoundedExecutor=migrationApproval.boundedProductionExecutor?.state||null
+ checks.migrationProductionControl=migrationApproval.productionControlEnabled===true
+ checks.executionMigrationPromoted=migrationApproval.executionMigrationPromoted===true
+ if(migrationApproval.format!=='migration-cutover-approval/v0')errors.push('migration-cutover approval state is missing or malformed')
+ if(checks.migrationApprovalScopes<2)errors.push('migration-cutover approval scopes are incomplete')
+ if(checks.migrationProductionControl)errors.push('production control is unexpectedly enabled')
+ if(checks.executionMigrationPromoted)errors.push('execution migration is unexpectedly marked promoted')
+if(migrationApproval.boundedProductionExecutor?.promoted!==false)errors.push('bounded production executor is unexpectedly marked promoted')
+if(migrationApproval.boundedProductionExecutor?.requiredApprovalActionRef!=='migration-cutover:limited-control-plane')errors.push('bounded production executor approval boundary is missing or wrong')
+if(!(migrationApproval.boundedProductionExecutor?.actions||[]).includes('export-backup'))errors.push('bounded production executor backup action is missing')
+if(!(migrationApproval.boundedProductionExecutor?.actions||[]).includes('refresh-desk-snapshot'))errors.push('bounded production executor desk-refresh action is missing')
+if(!(migrationApproval.boundedProductionExecutor?.actions||[]).includes('rotate-log'))errors.push('bounded production executor log-rotation action is missing')
+if(!(migrationApproval.boundedProductionExecutor?.actions||[]).includes('restart-observational-watcher'))errors.push('bounded production executor observational-watcher restart action is missing')
+ const local=payload?.localContinuity||{}
+ checks.localMonitorState=local.monitorState?.healthy===true?'healthy':local.monitorState?.healthy===false?'unhealthy':'unknown'
+ checks.latestLocalSnapshot=local.latestSync?.snapshot||null
+ if(!local.monitorState||typeof local.monitorState!=='object'||typeof local.monitorState.healthy!=='boolean')errors.push('local backup monitor state is not explicit')
+ if(!['present','missing','unavailable'].includes(local.latestSync?.state))errors.push('latest local backup sync state is not explicit')
+ if(containsSecretKey(payload))errors.push('secret-like object keys present in unified dashboard payload')
+ return {passed:errors.length===0,errors,checks,verifiedAt:new Date(now).toISOString()}
+}
+async function fetchJson(url){
+ const response=await fetch(url,{headers:{'X-Meridian':'desk'},signal:AbortSignal.timeout(10000)})
+ if(!response.ok)throw Error(`dashboard fetch failed ${response.status}`)
+ return response.json()
+}
+async function proxyBoundaryChecks(baseUrl){
+ const errors=[]
+ const health=await fetch(`${baseUrl}/api/health`,{signal:AbortSignal.timeout(10000)})
+ if(health.status!==200)errors.push(`embedded WWV health proxy returned ${health.status}`)
+ const mutation=await fetch(`${baseUrl}/api/ai/execution/status`,{method:'POST',signal:AbortSignal.timeout(10000)})
+ if(mutation.status!==405)errors.push(`embedded WWV POST boundary returned ${mutation.status}, expected 405`)
+ const forbidden=await fetch(`${baseUrl}/api/ai/execution/enter`,{signal:AbortSignal.timeout(10000)})
+ if(forbidden.status!==403)errors.push(`embedded WWV mutation endpoint returned ${forbidden.status}, expected 403`)
+ const asset=await fetch(`${baseUrl}/wwv/wasm/wwv-web.js`,{method:'HEAD',signal:AbortSignal.timeout(10000)})
+ if(asset.status!==200)errors.push(`embedded WWV wasm asset returned ${asset.status}`)
+ const login=await fetch(`${baseUrl}/wwv/login`,{signal:AbortSignal.timeout(10000)})
+ const loginText=login.ok?await login.text():''
+ if(!loginText.includes('READ-ONLY MIGRATION SURFACE'))errors.push('embedded WWV visible read-only migration banner is missing')
+ const icon=await fetch(`${baseUrl}/wwv/icons/semantic/aviation.png`,{method:'HEAD',signal:AbortSignal.timeout(10000)})
+ if(icon.status!==200||!(icon.headers.get('content-type')||'').includes('image/png'))errors.push(`embedded WWV semantic icon returned ${icon.status}/${icon.headers.get('content-type')||'unknown'}`)
+ const bridge=await fetch(`${baseUrl}/wwv/cesium-bridge.js`,{signal:AbortSignal.timeout(10000)})
+ const bridgeText=bridge.ok?await bridge.text():''
+ if(!bridgeText.includes('resolveEmbeddedAssetUrl'))errors.push('embedded WWV bridge does not resolve root-relative dynamic icon assets under the migration prefix')
+ const directHealth=await fetch('http://127.0.0.1:8080/api/health',{signal:AbortSignal.timeout(10000)}).catch(error=>({status:0,error:error.message}))
+ const directRoot=await fetch('http://127.0.0.1:8080/',{signal:AbortSignal.timeout(10000)}).catch(error=>({status:0,ok:false,text:async()=>'',error:error.message}))
+ const directRootText=directRoot.ok?await directRoot.text():''
+ if(directHealth.status!==200)errors.push(`direct WWV rollback health returned ${directHealth.status}`)
+ if(!directRootText.includes('<html'))errors.push('direct WWV rollback operator surface is not serving HTML')
+ return {passed:errors.length===0,errors,checks:{wwvHealthStatus:health.status,wwvPostStatus:mutation.status,wwvMutationGetStatus:forbidden.status,wwvWasmStatus:asset.status,wwvReadOnlyBanner:loginText.includes('READ-ONLY MIGRATION SURFACE'),wwvIconStatus:icon.status,wwvIconType:icon.headers.get('content-type')||null,wwvEmbeddedAssetResolver:bridgeText.includes('resolveEmbeddedAssetUrl'),wwvDirectRollbackHealth:directHealth.status,wwvDirectRollbackHtml:directRootText.includes('<html')}}
+}
+async function researchEndpointChecks(baseUrl){
+ const errors=[]
+ const searchResponse=await fetch(`${baseUrl}/unification-research?q=${encodeURIComponent('XLE LPR')}`,{headers:{'X-Meridian':'desk'},signal:AbortSignal.timeout(10000)})
+ const fileResponse=await fetch(`${baseUrl}/unification-research-file?kind=journal&path=${encodeURIComponent('2026-12-19.md')}`,{headers:{'X-Meridian':'desk'},signal:AbortSignal.timeout(10000)})
+ const traversalResponse=await fetch(`${baseUrl}/unification-research-file?kind=journal&path=${encodeURIComponent('../2026-12-19.md')}`,{headers:{'X-Meridian':'desk'},signal:AbortSignal.timeout(10000)})
+ if(!searchResponse.ok)errors.push(`research search endpoint returned ${searchResponse.status}`)
+ if(!fileResponse.ok)errors.push(`research file endpoint returned ${fileResponse.status}`)
+ if(traversalResponse.ok)errors.push('research traversal path unexpectedly succeeded')
+ const search=searchResponse.ok?await searchResponse.json():{}
+ const file=fileResponse.ok?await fileResponse.json():{}
+ if(!(search.results||[]).length)errors.push('research search returned no results for live desk terms')
+ if(!/Unified cockpit-cutover advanced materially/.test(file.text||''))errors.push('current journal evidence is not searchable/readable through cockpit endpoint')
+ return {passed:errors.length===0,errors,checks:{searchStatus:searchResponse.status,fileStatus:fileResponse.status,traversalStatus:traversalResponse.status,searchResults:(search.results||[]).length,journalBytes:file.bytes||0}}
+}
+
+async function geoIndexEndpointChecks(baseUrl){
+ const errors=[]
+ const response=await fetch(`${baseUrl}/unification-geo-entity-index`,{headers:{'X-Meridian':'desk'},signal:AbortSignal.timeout(10000)})
+ if(!response.ok)errors.push(`geo entity index endpoint returned ${response.status}`)
+ const payload=response.ok?await response.json():{}
+ const rows=payload.entities||[]
+ if(rows.length<1000)errors.push(`geo entity index endpoint returned too few rows: ${rows.length}`)
+ if(payload.truncated!==true)errors.push('geo entity index does not explicitly mark upstream truncation')
+ const row=rows.find(item=>item?.latitude!=null&&item?.longitude!=null)||{}
+ if(!row.entityId||!row.pluginId||typeof row.latitude!=='number'||typeof row.longitude!=='number')errors.push('geo entity index rows are malformed')
+ if(Object.keys(row).some(key=>/secret|token|password|credential|private[-_]?key/i.test(key)))errors.push('geo entity index row exposes secret-like keys')
+ return {passed:errors.length===0,errors,checks:{status:response.status,rows:rows.length,truncated:payload.truncated===true,generatedAtUtc:payload.generatedAtUtc||null}}
+}
+
+if(import.meta.url===`file://${process.argv[1]}`){
+ const baseUrl=process.argv[2]||'http://127.0.0.1:4317'
+ const out=process.argv[3]||'runtime/unification-dashboard-verification.json'
+ try{
+  const payload=await fetchJson(`${baseUrl.replace(/\/$/,'')}/unification-dashboard`)
+  const result=evaluateUnifiedDashboard(payload)
+  const proxy=await proxyBoundaryChecks(baseUrl.replace(/\/$/,''))
+  result.errors.push(...proxy.errors)
+  result.checks.embeddedWwv=proxy.checks
+  const research=await researchEndpointChecks(baseUrl.replace(/\/$/,''))
+  result.errors.push(...research.errors)
+  result.checks.researchEndpoints=research.checks
+  const geoIndex=await geoIndexEndpointChecks(baseUrl.replace(/\/$/,''))
+  result.errors.push(...geoIndex.errors)
+  result.checks.geoIndexEndpoint=geoIndex.checks
+  result.passed=result.errors.length===0
+  mkdirSync('runtime',{recursive:true})
+  writeFileSync(out,JSON.stringify(result,null,2)+'\n')
+  console.log(JSON.stringify(result,null,2))
+  if(!result.passed)process.exit(1)
+ }catch(error){
+  const result={passed:false,errors:[error.message],checks:{},verifiedAt:new Date().toISOString()}
+  mkdirSync('runtime',{recursive:true})
+  writeFileSync(out,JSON.stringify(result,null,2)+'\n')
+  console.log(JSON.stringify(result,null,2))
+  process.exit(1)
+ }
+}

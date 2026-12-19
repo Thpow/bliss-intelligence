@@ -1,8 +1,10 @@
 import {createServer} from 'node:http'
 import {createHash,randomUUID} from 'node:crypto'
 import {execFile,execFileSync} from 'node:child_process'
+import {connect as connectTcp} from 'node:net'
+import {Readable} from 'node:stream'
 import {DatabaseSync} from 'node:sqlite'
-import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,readdirSync,statSync} from 'node:fs'
+import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,readdirSync,statSync,statfsSync} from 'node:fs'
 import {dirname,join,resolve} from 'node:path'
 import {atlas,desk,deskFromIntelligence,history,replay,symbols} from './market.mjs'
 import {fetchEntitySnapshot,fetchWwvHealth,fetchWwvService} from './wwv-service.mjs'
@@ -26,6 +28,7 @@ import {pipelineStatus,readHeartbeats} from './pipeline/status.mjs'
 import {budgetStatus,loadBudgets} from './ledger/budgets.mjs'
 import {centerPnl} from './ledger/pnl.mjs'
 import {decideApproval,refreshApprovals,requestApproval,requireApproval} from './approvals.mjs'
+import {executeControlPlaneAction} from './control-plane-executor.mjs'
 import {gradeJobOutput} from './grader.mjs'
 import {appendEntry,readEntries} from './corpus/sealed.mjs'
 import {workspaceAnswer} from './workspace.mjs'
@@ -717,6 +720,21 @@ function sweepOutlets({manual=false}={}){
   }catch(e){sweepInfo.error=e.message}
   return sweepInfo
 }
+function bindMigrationDecisionPacket(data){
+ if(data?.kind!=='migration-cutover')return data
+ const packet=data?.payload?.decisionPacket
+ if(packet!=='docs/unification-live-cutover-decision.md')throw Error('migration-cutover approval payload must reference docs/unification-live-cutover-decision.md')
+ const bytes=readFileSync(packet)
+ return {
+  ...data,
+  payload:{
+   ...(data.payload||{}),
+   decisionPacket:packet,
+   decisionPacketSha256:createHash('sha256').update(bytes).digest('hex'),
+   decisionPacketBytes:bytes.length
+  }
+ }
+}
 const approvalStore='runtime/approvals.json'
 const approvalCorpus='runtime/corpus'
 function mailbox(){
@@ -1024,6 +1042,7 @@ function nebulaData(){
   report.edgeVerdict=latestEdgeLabVerdict('kalshi-maker')
   report.edgeBandVerdict=latestEdgeLabVerdict('kalshi-maker-band')
   report.edgeTakerVerdict=latestEdgeLabVerdict('kalshi-taker-band')
+  report.edgeBlindVerdict=latestEdgeLabVerdict('kalshi-taker-blind')
   return report
  }finally{db.close()}
 }
@@ -1067,6 +1086,13 @@ function readSasDeskSnapshot(){
 function readJsonIfExists(file){
  try{return existsSync(file)?JSON.parse(readFileSync(file,'utf8')):{}}
  catch{return {}}
+}
+
+function readTextIfExists(file,maxBytes=1024*1024){
+ try{
+  if(!existsSync(file)||statSync(file).size>maxBytes)return ''
+  return readFileSync(file,'utf8')
+ }catch{return ''}
 }
 
 function readJsonCachedIfExists(file){
@@ -1238,7 +1264,7 @@ async function action(path,data){
     if(typeof data.q!=='string'||!data.q.trim()||data.q.length>300)throw Error('Query must be 1-300 characters')
     return {notes:search(data.q),graph:related(data.q).graph}
   }
-  if(path==='/approvals/request')return requestApproval(approvalStore,approvalCorpus,data)
+  if(path==='/approvals/request')return requestApproval(approvalStore,approvalCorpus,bindMigrationDecisionPacket(data))
   if(path==='/atlas-alerts/label')return appendAlertLabel('runtime/atlas-alerts',{alertId:data.alertId,label:data.label,operator:data.operator||'operator:web'})
   if(path==='/atlas-alerts/publish'){
    const alert=readAlertEvents('runtime/atlas-alerts').find(item=>item.id===data.alertId)
@@ -1256,6 +1282,7 @@ async function action(path,data){
   if(path==='/coach/run')return runCoachCycle({force:true})
   if(path==='/approvals/decide')return decideApproval(approvalStore,approvalCorpus,{...data,operator:data.operator||'operator:web'})
   if(path==='/approvals/check')return {approval:requireApproval(approvalStore,data)}
+  if(path==='/control-plane/execute')return executeControlPlaneAction(data,{root:process.cwd(),approvalFile:approvalStore,corpusDir:approvalCorpus,resultsFile:'runtime/control-plane-production/results.jsonl'})
   if(path==='/letter/file')return fileVigilLetter(approvalStore,approvalCorpus,vigilDraft(),{force:data.force===true})
   if(path==='/expectancy/file-recommendations'){
    const report=expectancyReport()
@@ -1335,6 +1362,400 @@ function importSecret(req,res,nonce){
     child.stdin.end(token)
   })
 }
+function latestBackupEvidence(dir='/home/ubuntu/backups'){
+ try{
+  const snapshots=readdirSync(dir).filter(name=>/^\d{8}T\d{6}Z$/.test(name)).sort()
+  const snapshot=snapshots.at(-1)
+  if(!snapshot)return {state:'missing'}
+  const manifestPath=resolve(dir,snapshot,`manifest-${snapshot}.json`)
+  const manifest=readJsonIfExists(manifestPath)
+  let backupRootBytes=0,backupRootFiles=0,snapshotCount=0
+  for(const snap of snapshots){
+   try{
+    const files=readdirSync(resolve(dir,snap)).filter(name=>statSync(resolve(dir,snap,name)).isFile())
+    if(files.length){snapshotCount+=1}
+    for(const name of files){backupRootBytes+=statSync(resolve(dir,snap,name)).size;backupRootFiles+=1}
+   }catch{}
+  }
+  let filesystem={}
+  try{
+   const stats=statfsSync(dir)
+   const availableBytes=Number(stats.bavail)*Number(stats.bsize)
+   const meanSnapshotBytes=snapshotCount?backupRootBytes/snapshotCount:null
+   const estimatedDailyGrowthBytes=meanSnapshotBytes?meanSnapshotBytes*24:null
+   filesystem={availableBytes,totalBytes:Number(stats.blocks)*Number(stats.bsize),estimatedDailyGrowthBytes,estimatedDaysCapacityAtCurrentRate:estimatedDailyGrowthBytes?availableBytes/estimatedDailyGrowthBytes:null}
+  }catch{}
+  return {
+   state:'present',snapshot,createdAtUtc:manifest.createdAtUtc||null,database:manifest.database||null,
+   databaseCounts:manifest.databaseCounts||{},
+   files:(manifest.files||[]).map(file=>({name:file.name,bytes:file.bytes,sha256:file.sha256})),
+   backupRoot:{path:dir,snapshotCount,fileCount:backupRootFiles,bytes:backupRootBytes,meanSnapshotBytes:snapshotCount?backupRootBytes/snapshotCount:null,...filesystem,retentionPolicy:'no automatic deletion; capacity measurement is observability only'}
+  }
+ }catch(error){return {state:'unavailable',error:error.message}}
+}
+function latestJournalEvidence(dir='/home/ubuntu/repos/sas-main-journal/trading-desk/journal'){
+ try{
+  const file=readdirSync(dir).filter(name=>/^\d{4}-\d{2}-\d{2}\.md$/.test(name)).sort().at(-1)
+  if(!file)return {state:'missing'}
+  const path=resolve(dir,file)
+  return {state:'present',file,modifiedAt:statSync(path).mtime.toISOString(),bytes:statSync(path).size}
+ }catch(error){return {state:'unavailable',error:error.message}}
+}
+
+
+function latestLocalBackupSync(dir='/home/ubuntu/.desk'){
+ try{
+  const file=readdirSync(dir).filter(name=>/^local-backup-sync-.*\.json$/.test(name)).sort((a,b)=>statSync(resolve(dir,a)).mtimeMs-statSync(resolve(dir,b)).mtimeMs).at(-1)
+  if(!file)return {state:'missing'}
+  const path=resolve(dir,file)
+  return {state:'present',file,modifiedAt:statSync(path).mtime.toISOString(),...readJsonIfExists(path)}
+ }catch(error){return {state:'unavailable',error:error.message}}
+}
+function dashboardEvidenceFile(name,{json=true}={}){
+ const path=resolve('runtime/sas-desk-output/dashboard',name)
+ return json?readJsonIfExists(path):readTextIfExists(path)
+}
+
+function unifiedPortfolioEvidence(){
+ const db=openLedger('runtime/ledger.sqlite')
+ try{
+  const rows=db.prepare("select raw_json from orders where center_id='PC3' order by placed_at").all()
+  const orders=rows.map(row=>JSON.parse(row.raw_json))
+  const attributed=attributeRoundTrips(orders,{theoryAudit:true})
+  return {
+   pnl:centerPnl(db),
+   expectancy:expectancyReport(),
+   attributionSummary:attributed.summary,
+   recentTrips:(attributed.trips||[]).slice(-6).reverse().map(trip=>({
+    theoryId:trip.theoryId,underlying:trip.underlying,strategy:trip.strategy,openedAt:trip.openedAt,closedAt:trip.closedAt,
+    netPnlUsd:trip.netPnlUsd,r:trip.r,outcome:trip.outcome,brokerVerified:trip.brokerVerified,exitReason:trip.exitReason,
+    attribution:trip.attribution,
+   })),
+  }
+ }finally{db.close()}
+}
+
+
+function unifiedResearchIndex(){
+ return readJsonIfExists('runtime/sas-desk-output/dashboard/research-index.json')
+}
+function researchPackFile(kind,path){
+ if(!['journal','theory','note'].includes(kind))throw Error('invalid research kind')
+ if(!path||path.length>180||path.includes('\0')||path.split('/').some(part=>!part||part==='..'||part==='.'))throw Error('invalid research path')
+ const root=resolve('runtime/sas-desk-output/dashboard/research-pack',kind)
+ const file=resolve(root,path)
+ if(!file.startsWith(root+'/'))throw Error('research path escapes pack')
+ if(!existsSync(file)||statSync(file).size>512*1024)throw Error('research file unavailable')
+ return {kind,path,text:readTextIfExists(file,512*1024),mtime:statSync(file).mtime.toISOString(),bytes:statSync(file).size}
+}
+function unifiedResearchSearch(query){
+ const index=unifiedResearchIndex()
+ const files=(index.files||[]).filter(file=>file.path&&!file.state)
+ const q=String(query||'').trim().toLowerCase()
+ if(!q)return {generatedAt:new Date().toISOString(),query:'',resultCount:Math.min(12,files.length),results:files.sort((a,b)=>String(b.mtime||'').localeCompare(String(a.mtime||''))).slice(0,12),totalFiles:files.length}
+ const terms=q.split(/\s+/).filter(Boolean)
+ const results=[]
+ for(const file of files){
+  let text=''
+  try{text=researchPackFile(file.kind,file.path).text.toLowerCase()}catch{continue}
+  const hay=`${file.kind} ${file.path} ${file.title||''}`.toLowerCase()
+  if(!terms.every(term=>hay.includes(term)||text.includes(term)))continue
+  let score=0
+  for(const term of terms){
+   if(hay.includes(term))score+=10
+   score+=Math.min(8,(text.split(term).length-1))
+  }
+  const first=terms.map(term=>text.indexOf(term)).filter(pos=>pos>=0).sort((a,b)=>a-b)[0]||0
+  const snippet=text.slice(Math.max(0,first-90),first+220).replace(/\s+/g,' ').trim()
+  results.push({kind:file.kind,path:file.path,title:file.title,mtime:file.mtime,score,snippet})
+ }
+ results.sort((a,b)=>b.score-a.score||String(b.mtime||'').localeCompare(String(a.mtime||'')))
+ return {generatedAt:new Date().toISOString(),query:q,resultCount:results.length,results:results.slice(0,20),totalFiles:files.length}
+}
+
+function migrationCutoverApprovalState(){
+ const scopes=['limited-control-plane','execution-control-plane']
+ const rows=refreshApprovals(approvalStore)
+  .filter(row=>row.kind==='migration-cutover')
+  .sort((a,b)=>String(b.requestedAt||'').localeCompare(String(a.requestedAt||'')))
+ const compact=rows.map(row=>({
+  id:row.id,
+  kind:row.kind,
+  actionRef:row.actionRef,
+  title:row.title,
+  detail:row.detail,
+  decisionPacket:row.payload?.decisionPacket||null,
+  decisionPacketSha256:row.payload?.decisionPacketSha256||null,
+  decisionPacketBytes:row.payload?.decisionPacketBytes||null,
+  requestedBy:row.requestedBy,
+  requestedAt:row.requestedAt,
+  expiresAt:row.expiresAt,
+  status:row.status,
+  decision:row.decision?{decision:row.decision.decision,operator:row.decision.operator,note:row.decision.note,at:row.decision.at,corpusEntryId:row.decision.corpusEntryId}:null
+ }))
+ const now=Date.now()
+ const validApproved=compact.filter(row=>row.status==='approved'&&Date.parse(row.expiresAt||'')>now)
+ return {
+  format:'migration-cutover-approval/v0',
+  generatedAt:new Date(now).toISOString(),
+  actionScopes:scopes,
+  approvals:compact,
+  validApproved,
+  approvedScopes:Object.fromEntries(scopes.map(scope=>[scope,validApproved.some(row=>row.actionRef===`migration-cutover:${scope}`)])),
+  productionControlEnabled:false,
+  executionMigrationPromoted:false,
+  boundedProductionExecutor:{
+   state:'available-approval-gated',
+   actions:['create-research-task','create-evidence-task','export-backup','refresh-desk-snapshot','rotate-log','restart-observational-watcher'],
+   requiredApprovalKind:'migration-cutover',
+   requiredApprovalActionRef:'migration-cutover:limited-control-plane',
+   promoted:false,
+   boundary:'bounded mailbox/evidence orchestration plus fixed-path backup export, non-broker desk snapshot/log maintenance, and one exact observability-watcher restart; no broker mutation, live order authority, broad production process control, cockpit restart authority, autonomy, or restore authority'
+  },
+  note:'Approval rows are sealed decision evidence only. Filing or approving a review does not by itself promote authority. productionControlEnabled remains false because there is no standing promoted control authority; the bounded production executor is available only when a request carries the exact matching unexpired limited-control-plane approval.'
+ }
+}
+
+function unifiedArtifactMirrorEvidence(){
+ try{return mirrorSnapshot('runtime/artifact-mirror')}
+ catch(error){return {ok:false,state:'unavailable',error:error.reason||'artifact-mirror-unavailable',message:String(error.message||error).slice(0,180)}}
+}
+
+function geoEntityIndexEvidence({includeRows=false}={}){
+ const data=dashboardEvidenceFile('geo-entity-index.json')
+ if(includeRows||!data||typeof data!=='object')return data
+ const rows=data.entities||[]
+ return {
+  generatedAtUtc:data.generatedAtUtc,
+  selectionMethod:data.selectionMethod,
+  totalEntities:data.totalEntities,
+  returnedEntities:data.returnedEntities,
+  truncated:data.truncated,
+  entityCount:rows.length,
+  endpoint:'/unification-geo-entity-index',
+ }
+}
+
+function geoTrackHistoryEvidence({includeEntities=false}={}){
+ const data=dashboardEvidenceFile('geo-track-history.json')
+ if(includeEntities||!data||typeof data!=='object')return data
+ const entities=data.entities&&typeof data.entities==='object'?data.entities:{}
+ const entityRows=Object.values(entities)
+ return {
+  format:data.format,
+  generatedAtUtc:data.generatedAtUtc,
+  meaning:data.meaning,
+  retentionHours:data.retentionHours,
+  maxEntities:data.maxEntities,
+  maxPointsPerEntity:data.maxPointsPerEntity,
+  candidateEntitiesThisSnapshot:data.candidateEntitiesThisSnapshot,
+  entityCount:Object.keys(entities).length,
+  pointCount:entityRows.reduce((sum,row)=>sum+(row.points||[]).length,0),
+  multiPointTrackCount:entityRows.filter(row=>(row.points||[]).length>1).length,
+  endpoint:'/unification-geo-track-history',
+ }
+}
+
+function unifiedDashboardReport(){
+ return {
+  format:'bliss-unified-dashboard/v0',
+  generatedAt:new Date().toISOString(),
+  authorityBoundary:'observation-only unified dashboard; WWV remains sole live broker mutation authority until rehearsed live-cutover',
+  migrationDoc:'docs/unification-live-migration.md',
+  decisionPacket:readTextIfExists('docs/unification-live-cutover-decision.md'),
+  migrationApproval:migrationCutoverApprovalState(),
+  inventory:readJsonIfExists('unification/dashboard-inventory.v0.json'),
+  inventoryVerification:readJsonIfExists('runtime/unification-dashboard-verification.json'),
+  unification:unificationReport(),
+  evidence:{
+   manifest:dashboardEvidenceFile('manifest.json'),
+   armedTriggerStatus:dashboardEvidenceFile('armed-trigger-status.json'),
+   armedTheoryReadiness:dashboardEvidenceFile('armed-theory-readiness.json'),
+   branchEntryBatch:dashboardEvidenceFile('branch-entry-batch.json'),
+   branchEntryLive:dashboardEvidenceFile('branch-entry-live.json'),
+   verticalLiquidityHistory:dashboardEvidenceFile('vertical-liquidity-history.json'),
+   openVerticalLiquidity:dashboardEvidenceFile('open-vertical-liquidity.json'),
+   performanceReconcile:dashboardEvidenceFile('performance-reconcile.json'),
+   preopenEvidenceBrief:dashboardEvidenceFile('preopen-evidence-brief.json'),
+   preopenEvidenceBriefMarkdown:dashboardEvidenceFile('preopen-evidence-brief.md',{json:false}),
+   lprReleaseDecision:dashboardEvidenceFile('lpr-release-decision.json'),
+   lprReleaseDecisionMarkdown:dashboardEvidenceFile('lpr-release-decision.md',{json:false}),
+   triggerDistanceMap:dashboardEvidenceFile('trigger-distance-map.json'),
+   quantEdgeStatus:dashboardEvidenceFile('quant-edge-status.json'),
+   marketIntelligence:dashboardEvidenceFile('market-intelligence.json'),
+   geoEntities:dashboardEvidenceFile('geo-entities.json'),
+   geoEntityIndex:geoEntityIndexEvidence(),
+   geoTrackHistory:geoTrackHistoryEvidence(),
+   positionRiskMonitors:dashboardEvidenceFile('position-risk-monitors.json'),
+  cryptoBroadDerivatives:dashboardEvidenceFile('crypto-broad-derivatives.json'),
+  macroCalendar:dashboardEvidenceFile('macro-calendar.json'),
+  lprOfficial:dashboardEvidenceFile('lpr-official.json'),
+  macroFutures:dashboardEvidenceFile('macro-futures.json'),
+   weekendReopeningPack:dashboardEvidenceFile('weekend-reopening-pack.json'),
+   weekendReopeningPackMarkdown:dashboardEvidenceFile('weekend-reopening-pack.md',{json:false}),
+   offsiteBackup:dashboardEvidenceFile('offsite-backup-status.json'),
+   catalystGate:dashboardEvidenceFile('catalyst-gate-status.json'),
+   underlyingBarQuality:dashboardEvidenceFile('underlying-bar-quality.json'),
+   holidaySeasonality:dashboardEvidenceFile('holiday-seasonality.json'),
+   turnOfMonthSeasonality:dashboardEvidenceFile('turn-of-month-seasonality.json'),
+   executionStatus:readJsonIfExists('runtime/sas-desk-output/intelligence/cloud-status.json'),
+   artifactMirror:unifiedArtifactMirrorEvidence(),
+   shadowDataGate:shadowDataGateSnapshot(process.env.SAS_SHADOW_DATA_GATE_FIXTURE||'runtime/sas-shadow-data-gate.json',{provenance:process.env.SAS_SHADOW_DATA_GATE_PROVENANCE||'fixture'}),
+   sasMirrorConnector:sasMirrorConnectorStatus(),
+   researchIndex:unifiedResearchIndex(),
+   opportunityBoard:dashboardEvidenceFile('opportunity-board.md',{json:false}),
+   sizingSummary:dashboardEvidenceFile('sizing-summary.md',{json:false}),
+   mondayExecutionPriority:dashboardEvidenceFile('monday-execution-priority.md',{json:false}),
+   mondayTriggerDistanceMap:dashboardEvidenceFile('monday-trigger-distance-map.md',{json:false}),
+  },
+  portfolio:unifiedPortfolioEvidence(),
+  localContinuity:{
+   monitorState:readJsonIfExists('/home/ubuntu/.desk/local_backup_monitor_state.json'),
+   latestSync:latestLocalBackupSync(),
+  },
+ }
+}
+
+function unificationReport(){
+ return {
+  format:'bliss-unification-cockpit/v0',
+  generatedAt:new Date().toISOString(),
+  authorityBoundary:'observation-only reconciliation; WWV remains sole live broker mutation authority',
+  migrationDoc:'docs/unification-live-migration.md',
+  inventory:readJsonIfExists('unification/inventory.v0.json'),
+  inventoryVerification:readJsonIfExists('runtime/unification-inventory-verification.json'),
+  wwvReconciliation:readJsonIfExists('runtime/wwv-unification-reconciliation.json'),
+  shadowRestore:readJsonIfExists('runtime/unification-shadow-restore.json'),
+  parallelSoak:readJsonIfExists('runtime/unification-parallel-soak.json'),
+  controlPlaneRehearsal:readJsonIfExists('runtime/control-plane-shadow-rehearsal/verification.json'),
+  executionIntentRehearsal:readJsonIfExists('runtime/control-plane-execution-intent-rehearsal/verification.json'),
+  processControlRehearsal:readJsonIfExists('runtime/control-plane-process-rehearsal/verification.json'),
+  watcherHealth:readJsonIfExists('runtime/wwv-watcher-health.json'),
+  backup:latestBackupEvidence(),
+  journal:latestJournalEvidence(),
+  cockpitVerification:readJsonIfExists('runtime/unification-cockpit-verification.json')
+ }
+}
+
+
+const wwvUpstream=String(process.env.WWV_UPSTREAM||'http://127.0.0.1:8080').replace(/\/$/,'')
+const wwvStaticAssetPattern=/^\/(?:vendor|wasm|logo|icons)\/|\/(?:styles\.css|app\.js|borders\.geojson|cesium-bridge\.js)$/
+const wwvReadOnlyApiPrefixes=[
+ '/api/health','/api/build','/api/public-config.js','/api/auth/ticket','/api/auth/setup-status',
+ '/api/ba/get-session','/api/ba/ok','/api/ba/jwks','/api/plugins/manifests','/api/plugins/osm-search',
+ '/api/layers','/api/globe/state','/api/entities/summary','/api/earthquake','/api/iss','/api/places/search','/api/places/details',
+ '/api/ai/market-intelligence','/api/ai/options-signals','/api/ai/execution/status','/api/ai/execution/positions','/api/ai/execution/orders',
+ '/api/ai/execution/config','/api/ai/execution/theories','/api/ai/execution/market-context','/api/ai/execution/journal','/api/ai/execution/audit',
+ '/api/alerts','/api/data-sources/catalog','/api/camera/list','/api/service/entities','/api/service/market-intelligence',
+ '/api/api-keys','/api/user/favorites','/api/marketplace/status','/api/marketplace/disabled-builtins','/api/marketplace/load',
+ '/api/globe/commands/stream','/api/v1/entities/search','/api/v1/entities/region','/api/ai/execution/scanner',
+]
+const wwvForbiddenApiPattern=/\/api\/(?:brokers|api-keys|mcp|provision|billing)|\/api\/ai\/execution\/(?:enter|exit|cancel|autonomy|run|broker-probe)|registry\/[^/]+\/(?:arm|invalidate|veto|record-agentic-entry)|data-sources\/[^/]+\/activate|marketplace\/(?:enable|disable|install|uninstall|connect|grant-token)/i
+function wwvReadOnlyApi(pathname){
+ if(wwvForbiddenApiPattern.test(pathname))return false
+ return wwvReadOnlyApiPrefixes.some(prefix=>pathname===prefix||pathname.startsWith(prefix+'/')||pathname.startsWith(prefix+'?'))
+}
+function rewriteWwvAssetUrls(text,type){
+ let out=text
+ if(type.includes('text/html')){
+  out=out.replace(/(href|src)=("|')\/(?!\/|wwv\/)/g,'$1=$2/wwv/')
+  const banner='<div style="position:fixed;z-index:2147483647;left:0;right:0;bottom:0;padding:7px 12px;background:#25140d;color:#ffd7a8;border-top:1px solid #a5642f;font:12px system-ui,sans-serif;letter-spacing:.04em">READ-ONLY MIGRATION SURFACE · embedded WWV controls are visual-only pre-cutover · broker/config mutations are blocked by the Bliss proxy</div>'
+  if(!out.includes('READ-ONLY MIGRATION SURFACE'))out=out.replace(/<body([^>]*)>/i,`<body$1>${banner}`)
+ }
+ if(type.includes('javascript')||type.includes('text/css')||type.includes('html')){
+  out=out.replace(/(["'`])\/(vendor|wasm|logo|icons)\//g,'$1/wwv/$2/')
+  out=out.replace(/(["'`])\/(styles\.css|app\.js|borders\.geojson|cesium-bridge\.js)/g,'$1/wwv/$2')
+ }
+ return out
+}
+async function proxyWwv(req,res,pathname,search){
+ if(!['GET','HEAD'].includes(req.method)){
+  res.writeHead(405).end(JSON.stringify({error:'WWV embedded surface is read-only pre-cutover'}));return true
+ }
+ const upstreamPath=pathname==='/wwv'?'/':pathname.startsWith('/wwv/')?pathname.slice(4):pathname
+ if(pathname.startsWith('/wwv/')&&!wwvStaticAssetPattern.test(upstreamPath)&&!['/','/login'].includes(upstreamPath)&&!wwvReadOnlyApi(upstreamPath)){
+  res.writeHead(404).end(JSON.stringify({error:'WWV embedded asset not allowlisted'}));return true
+ }
+ if(pathname.startsWith('/api/')&&!wwvReadOnlyApi(pathname)){
+  res.writeHead(403).end(JSON.stringify({error:'WWV API path is outside the observation-only embedded allowlist'}));return true
+ }
+ try{
+  const upstreamUrl=wwvUpstream+upstreamPath+(search||'')
+  const response=await fetch(upstreamUrl,{method:req.method,redirect:'manual',headers:{cookie:String(req.headers.cookie||''),'user-agent':String(req.headers['user-agent']||'meridian-embedded-wwv')}})
+  const headers={}
+  response.headers.forEach((value,key)=>{
+   if(!['content-length','content-encoding','x-frame-options','content-security-policy','content-security-policy-report-only','connection','transfer-encoding'].includes(key.toLowerCase()))headers[key]=value
+  })
+  if(headers.location){
+   headers.location=headers.location.replace(/^\/(?!\/)/,'/wwv/').replace(/^https?:\/\/127\.0\.0\.1:8080/,'/wwv')
+  }
+  const type=String(response.headers.get('content-type')||'')
+  headers['content-type']=type||'application/octet-stream'
+  headers['content-security-policy']="default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' ws: wss: http: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self' http: https:; object-src 'none'; base-uri 'self'"
+  headers['x-wwv-embedded']='read-only'
+  if(type.includes('text/event-stream')&&response.body){
+   res.writeHead(response.status,headers)
+   Readable.fromWeb(response.body).pipe(res)
+   return true
+  }
+  const buffer=Buffer.from(await response.arrayBuffer())
+  let body=buffer
+  if(/text\/html|javascript|text\/css/.test(type)){
+   body=Buffer.from(rewriteWwvAssetUrls(buffer.toString('utf8'),type))
+  }
+  res.writeHead(response.status,headers)
+  if(req.method==='HEAD')return res.end(),true
+  res.end(body)
+ }catch(error){
+  res.writeHead(502).end(JSON.stringify({error:'WWV embedded upstream unavailable',message:error.message}))
+ }
+ return true
+}
+
+
+function proxyWwvWebsocket(req,socket,head){
+ const upstreamUrl=new URL(wwvUpstream)
+ const upstream=connectTcp(Number(upstreamUrl.port||80),upstreamUrl.hostname)
+ let handshakeBuffer=Buffer.alloc(0)
+ let established=false
+ const closeBoth=()=>{socket.destroy();upstream.destroy()}
+ upstream.on('connect',()=>{
+  const headers=[]
+  for(let index=0;index<req.rawHeaders.length;index+=2){
+   const name=req.rawHeaders[index]
+   const value=req.rawHeaders[index+1]
+   if(['host','origin','referer','connection','upgrade'].includes(name.toLowerCase()))continue
+   headers.push(`${name}: ${value}`)
+  }
+  headers.unshift(`Host: ${upstreamUrl.host}`)
+  headers.push('Connection: Upgrade','Upgrade: websocket')
+  upstream.write(`GET ${req.url} HTTP/1.1\r\n${headers.join('\r\n')}\r\n\r\n`)
+ })
+ upstream.on('data',chunk=>{
+  if(established)return
+  handshakeBuffer=Buffer.concat([handshakeBuffer,chunk])
+  const boundary=handshakeBuffer.indexOf('\r\n\r\n')
+  if(boundary===-1)return
+  const handshake=handshakeBuffer.slice(0,boundary+4).toString('latin1')
+  const rest=handshakeBuffer.slice(boundary+4)
+  const status=Number(handshake.match(/^HTTP\/\d(?:\.\d)?\s+(\d+)/)?.[1]||0)
+  socket.write(handshakeBuffer.slice(0,boundary+4))
+  if(status===101){
+   established=true
+   if(rest.length)socket.write(rest)
+   upstream.pipe(socket)
+   socket.pipe(upstream)
+  }else{
+   if(rest.length)socket.write(rest)
+   socket.end()
+   upstream.end()
+  }
+ })
+ upstream.on('error',closeBoth)
+ socket.on('error',()=>upstream.destroy())
+ socket.on('close',()=>upstream.destroy())
+}
+
 const port=Number(process.env.PORT||4317)
 const bindHost=process.env.BIND_HOST||'127.0.0.1'
 if(!['127.0.0.1','0.0.0.0'].includes(bindHost))throw Error('Invalid bind host')
@@ -1363,7 +1784,7 @@ function sourceDiscoveryRank(source,{query='',activeIds=[]}={}){
  return score
 }
 
-createServer(async(req,res)=>{
+const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
   res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
   res.setHeader('Content-Type','application/json; charset=utf-8')
@@ -1386,7 +1807,7 @@ createServer(async(req,res)=>{
   if(isRemote)expectedOrigins.add(`https://${host}`)
   if(isRemote&&req.method!=='GET'){
     const readOnlyPost=['/ask','/workspace-chat','/corpus-recall','/mindstream-trace','/theory-note','/approvals/check']
-    const approvalPost=['/approvals/request','/approvals/decide']
+    const approvalPost=['/approvals/request','/approvals/decide','/control-plane/execute']
     const allowed=readOnlyPost.includes(path)||(remoteOperators.has(access.email)&&approvalPost.includes(path))
     if(!allowed){
       res.writeHead(403).end(JSON.stringify({error:'remote access is read-only'}));return
@@ -1397,6 +1818,7 @@ createServer(async(req,res)=>{
     res.writeHead(403).end();return
   }
   try{
+    if(path==='/wwv'||path.startsWith('/wwv/'))if(await proxyWwv(req,res,path,url.search))return
     if(req.method==='GET'&&Object.hasOwn(assets,path)){
       const [file,type]=assets[path]
       res.setHeader('Content-Type',type+'; charset=utf-8')
@@ -1418,6 +1840,7 @@ createServer(async(req,res)=>{
       }
       return res.end(JSON.stringify(atlasAlertsReport('runtime/atlas-alerts')))
     }
+    if(path.startsWith('/api/')&&path!=='/api/atlas-alerts')if(await proxyWwv(req,res,path,url.search))return
     const atlasOperatorRoute=(req.method==='GET'&&path==='/atlas-alerts')||(req.method==='POST'&&['/atlas-alerts/publish','/atlas-alerts/deliver'].includes(path))
     if(atlasOperatorRoute){
       const auth=authorizeOperatorToken({providedToken:req.headers['x-atlas-operator']})
@@ -1467,6 +1890,13 @@ createServer(async(req,res)=>{
     if(req.method==='GET'&&path==='/graph') return res.end(JSON.stringify({nodes,links}))
     if(req.method==='GET'&&path==='/brain')return res.end(JSON.stringify(brainPayload('runtime/corpus')))
     if(req.method==='GET'&&path==='/brain-summary')return res.end(JSON.stringify(brainSummary('runtime/corpus')))
+    if(req.method==='GET'&&path==='/unification')return res.end(JSON.stringify(unificationReport()))
+    if(req.method==='GET'&&path==='/unification-dashboard')return res.end(JSON.stringify(unifiedDashboardReport()))
+    if(req.method==='GET'&&path==='/unification-geo-entity-index')return res.end(JSON.stringify(geoEntityIndexEvidence({includeRows:true})))
+    if(req.method==='GET'&&path==='/unification-geo-track-history')return res.end(JSON.stringify(geoTrackHistoryEvidence({includeEntities:true})))
+    if(req.method==='GET'&&path==='/unification-promotion-approval')return res.end(JSON.stringify(migrationCutoverApprovalState()))
+    if(req.method==='GET'&&path==='/unification-research')return res.end(JSON.stringify(unifiedResearchSearch(url.searchParams.get('q')||'')))
+    if(req.method==='GET'&&path==='/unification-research-file')return res.end(JSON.stringify(researchPackFile(url.searchParams.get('kind')||'',url.searchParams.get('path')||'')))
     if(req.method==='GET'&&path==='/artifact-mirror'){
       try{
         return res.end(JSON.stringify(mirrorSnapshot('runtime/artifact-mirror')))
@@ -1475,7 +1905,7 @@ createServer(async(req,res)=>{
         return res.end(JSON.stringify({ok:false,error:error.reason||'artifact-mirror-unavailable',message:error.message}))
       }
     }
-    if(req.method==='GET'&&path==='/sas-shadow-data-gate')return res.end(JSON.stringify(shadowDataGateSnapshot(process.env.SAS_SHADOW_DATA_GATE_FIXTURE||'runtime/sas-shadow-data-gate.json')))
+    if(req.method==='GET'&&path==='/sas-shadow-data-gate')return res.end(JSON.stringify(shadowDataGateSnapshot(process.env.SAS_SHADOW_DATA_GATE_FIXTURE||'runtime/sas-shadow-data-gate.json',{provenance:process.env.SAS_SHADOW_DATA_GATE_PROVENANCE||'fixture'})))
     if(req.method==='GET'&&path==='/sas-mirror-connector')return res.end(JSON.stringify(sasMirrorConnectorStatus()))
     if(req.method==='GET'&&path==='/costs'){
       const db=openLedger('runtime/ledger.sqlite')
@@ -1568,7 +1998,15 @@ createServer(async(req,res)=>{
     const result=await action(path,payload)
     res.end(JSON.stringify(result??{}))
   }catch(e){res.writeHead(400).end(JSON.stringify({error:e.message}))}
-}).listen(port,bindHost,()=>console.log(`Meridian http://127.0.0.1:${port}`))
+})
+server.on('upgrade',(req,socket,head)=>{
+ try{
+  const upgradePath=new URL(req.url,'http://localhost').pathname
+  if(upgradePath==='/api/stream')return proxyWwvWebsocket(req,socket,head)
+ }catch{}
+ socket.destroy()
+})
+server.listen(port,bindHost,()=>console.log(`Meridian http://127.0.0.1:${port}`))
 const pulseMs=Math.max(120000,+process.env.PULSE_MS||1800000)
 setTimeout(runPulse,90000)
 setInterval(runPulse,pulseMs).unref()

@@ -1,0 +1,226 @@
+{
+  "format": "bliss-unification-inventory/v0",
+  "generatedAt": "2026-12-19T07:32:00Z",
+  "sourceDocuments": [
+    "docs/unification-live-migration.md",
+    "docs/runtime-stack.md",
+    "https://github.com/Thpow/sas-geo-intelligence/blob/main/trading-desk/collaboration/2026-12-19-wwv-unification-inputs.md"
+  ],
+  "migrationState": "control-plane-rehearsal",
+  "phases": [
+    {
+      "id": "inventory",
+      "name": "Freeze authority and inventory truth",
+      "state": "passed",
+      "rollback": "Read-only inventory; no runtime rollback required.",
+      "verificationGates": [
+        "ownership matrix complete",
+        "mutation surfaces classified",
+        "exactly one current broker mutation authority declared"
+      ]
+    },
+    {
+      "id": "contracts",
+      "name": "Contract compatibility and hostile fixtures",
+      "state": "passed",
+      "rollback": "Delete or ignore fixtures; no production impact.",
+      "verificationGates": [
+        "execution status/positions/orders/registry fixtures pass",
+        "malformed, duplicate, stale, torn, and unknown-state rows fail closed"
+      ]
+    },
+    {
+      "id": "shadow-restore",
+      "name": "Backup and scratch restore rehearsal",
+      "state": "passed",
+      "rollback": "Destroy scratch resources only.",
+      "verificationGates": [
+        "database-aware backup captured",
+        "scratch restore hash/count/manifest comparison passes",
+        "restored evidence is not treated as live authority"
+      ]
+    },
+    {
+      "id": "parallel-soak",
+      "name": "Parallel unified stack, observation-only",
+      "state": "passed",
+      "rollback": "Stop unified stack; existing live WWV remains untouched.",
+      "verificationGates": [
+        "no Bliss broker write capability",
+        "reconciliation report matches WWV truth",
+        "unknown, stale, missing states remain explicit"
+      ]
+    },
+    {
+      "id": "cockpit-cutover",
+      "name": "Operator cockpit becomes primary inspection surface",
+      "state": "passed",
+      "rollback": "Use existing WWV interface directly; no execution impact.",
+      "verificationGates": [
+        "positions, armed theories, order mutations, journal, evidence, earth layers, risk state, backups, and process health display truthfully",
+        "filled historical orders are not labeled open exposure"
+      ],
+      "verificationEvidence": "runtime/cockpit-cutover-verification.json"
+    },
+    {
+      "id": "control-plane-rehearsal",
+      "name": "Unified mailbox/approval/orchestration rehearsal",
+      "state": "in-progress",
+      "rollback": "Disable unified control plane; existing WWV desk continues.",
+      "verificationGates": [
+        "kill switch and ownership fencing rehearsed",
+        "crash/restart/fault-injection evidence passes",
+        "operator signs written promotion decision"
+      ]
+    },
+    {
+      "id": "live-cutover",
+      "name": "Market-closed live migration window",
+      "state": "not-started",
+      "rollback": "Freeze new control-plane mutations, keep or restore prior WWV runtime as sole writer, preserve unified evidence diagnostically, and never blind liquidate positions due to control-plane truth failure.",
+      "verificationGates": [
+        "exactly one broker writer",
+        "broker connected and portfolio read complete",
+        "autonomy state unchanged",
+        "positions, working orders, registry state, and exit heartbeats reconcile exactly"
+      ]
+    }
+  ],
+  "owners": [
+    {
+      "id": "wwv-live-runtime",
+      "kind": "process",
+      "name": "cloud WWV server and embedded broker/exit runtime",
+      "runtimeOwner": "wwv",
+      "blissAccess": "read-only-adapters",
+      "brokerMutationAuthority": true,
+      "current": true,
+      "notes": "Only live Robinhood runtime. Owns broker authentication/session state, portfolio reconstruction, order mutation, exit engine, and production operational state."
+    },
+    {
+      "id": "bliss-meridian",
+      "kind": "process",
+      "name": "Bliss/Meridian cockpit, vault, evidence, orchestration",
+      "runtimeOwner": "bliss",
+      "blissAccess": "owner",
+      "brokerMutationAuthority": false,
+      "current": true,
+      "notes": "Analytical mirror/evidence/replay/orchestration unless deliberate promotion gates change ownership."
+    },
+    {
+      "id": "desk-sync",
+      "kind": "process",
+      "name": "sas desk snapshot producer",
+      "runtimeOwner": "wwv",
+      "blissAccess": "read-generated-artifacts",
+      "brokerMutationAuthority": false,
+      "current": true,
+      "notes": "Produces desk intelligence/performance artifacts without copying broker credentials or granting Bliss write access."
+    }
+  ],
+  "mutationSurfaces": [
+    {
+      "id": "broker-order-mutations",
+      "surface": "broker order create/cancel/replace endpoints",
+      "classification": "broker mutation",
+      "owner": "wwv-live-runtime",
+      "blissAccess": "prohibited",
+      "reason": "Bliss must not create a second live broker writer."
+    },
+    {
+      "id": "exit-control",
+      "surface": "exit execution and exit-rule mutation endpoints",
+      "classification": "broker mutation",
+      "owner": "wwv-live-runtime",
+      "blissAccess": "prohibited",
+      "reason": "Exit authority remains in WWV during migration."
+    },
+    {
+      "id": "oauth-token-state",
+      "surface": "OAuth connect/token/session endpoints and credential state",
+      "classification": "credential mutation",
+      "owner": "wwv-live-runtime",
+      "blissAccess": "prohibited",
+      "reason": "Credential copying or mutation is outside unification scope."
+    },
+    {
+      "id": "production-postgres-writes",
+      "surface": "production operational Postgres direct writes",
+      "classification": "runtime-state mutation",
+      "owner": "wwv-live-runtime",
+      "blissAccess": "prohibited",
+      "reason": "Direct DB writes bypass registry/policy and broker reconstruction protections."
+    },
+    {
+      "id": "registry-entry-mutations",
+      "surface": "registry-backed entry preparation/review/submission mutations",
+      "classification": "runtime-state mutation",
+      "owner": "wwv-live-runtime",
+      "blissAccess": "prohibited-until-promoted",
+      "reason": "Requires explicit fenced control-plane promotion, idempotency, and ownership generation."
+    }
+  ],
+  "readSurfaces": [
+    {
+      "id": "wwv-health",
+      "surface": "GET /api/health",
+      "owner": "wwv-live-runtime",
+      "truthUse": "process/source health only",
+      "contractState": "provisional-v0"
+    },
+    {
+      "id": "wwv-execution-status",
+      "surface": "GET /api/ai/execution/status",
+      "owner": "wwv-live-runtime",
+      "truthUse": "operational execution/control-plane truth",
+      "contractState": "provisional-v0"
+    },
+    {
+      "id": "wwv-execution-positions",
+      "surface": "GET /api/ai/execution/positions",
+      "owner": "wwv-live-runtime",
+      "truthUse": "broker reconstruction and risk truth",
+      "contractState": "provisional-v0"
+    },
+    {
+      "id": "wwv-theory-registry",
+      "surface": "GET /api/ai/execution/theories/registry",
+      "owner": "wwv-live-runtime",
+      "truthUse": "authoritative theory registry",
+      "contractState": "provisional-v0"
+    },
+    {
+      "id": "wwv-service-market-intelligence",
+      "surface": "GET /api/service/market-intelligence",
+      "owner": "wwv-live-runtime",
+      "truthUse": "signed read-only market/entity service surface",
+      "contractState": "compose-existing"
+    }
+  ],
+  "dataStores": [
+    {
+      "id": "wwv-production-postgres",
+      "kind": "database",
+      "owner": "wwv-live-runtime",
+      "classification": "runtime operational truth",
+      "backupMethod": "logical database dump through approved backup tooling",
+      "restoreAuthority": "scratch restore does not become live authority"
+    },
+    {
+      "id": "wwv-chain-timeseries",
+      "kind": "sqlite evidence database",
+      "owner": "wwv-live-runtime",
+      "classification": "evidence append/runtime evidence",
+      "backupMethod": "SQLite online backup API",
+      "restoreAuthority": "scratch restore does not become live authority"
+    },
+    {
+      "id": "bliss-vault-runtime",
+      "kind": "files/volumes",
+      "owner": "bliss-meridian",
+      "classification": "vault/evidence/orchestration state",
+      "backupMethod": "named volume/export backup",
+      "restoreAuthority": "must be rehearsed before cockpit cutover"
+    }
+  ]
+}

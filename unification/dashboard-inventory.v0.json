@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-19T12:16:07Z",
+  "objective": "one live unified operator dashboard with no compromise between WWV and Bliss capabilities",
+  "authorityBoundary": "observation-only until separately rehearsed live-cutover; WWV sole broker mutation authority",
+  "integrationModes": [
+    "native",
+    "replicated",
+    "native-plus-replicated",
+    "embedded-then-native",
+    "prohibited-until-cutover"
+  ],
+  "states": [
+    "passing",
+    "partial",
+    "pending",
+    "blocked",
+    "failing"
+  ],
+  "features": [
+    {
+      "id": "broker-truth",
+      "name": "Live broker/account execution truth",
+      "criticality": "critical",
+      "mode": "replicated",
+      "state": "passing",
+      "note": "status/positions/orders reconciliation live in cockpit; WWV sole mutation authority; broker execution mode/autonomy/clamps are displayed as bounded replicated truth"
+    },
+    {
+      "id": "portfolio-ledger",
+      "name": "Open positions, order ledger, P&L attribution",
+      "criticality": "critical",
+      "mode": "replicated",
+      "state": "passing",
+      "note": "positions/order mutations plus buying-power/utilization, structural max-loss/payoff/breakeven/width-capture truth, realized round-trip attribution, expectancy verdicts and strict promotion truth are visible in unified dashboard; live position-risk monitor telemetry is replicated as observation-only evidence"
+    },
+    {
+      "id": "theory-registry",
+      "name": "Armed theories, registry lifecycle, causal readiness",
+      "criticality": "critical",
+      "mode": "replicated",
+      "state": "passing",
+      "note": "armed theories, trigger distances, rebound-reset state, static readiness, continuous causal gate truth plus a merged conditional branch command matrix combining trigger/readiness/sizing truth are visible; full causal evaluator detail remains evidence-linked"
+    },
+    {
+      "id": "opportunity-board",
+      "name": "Executable opportunity board and play preparation",
+      "criticality": "critical",
+      "mode": "replicated",
+      "state": "passing",
+      "note": "ranked branches, trigger/no-chase levels, sizing and invalidations replicated into unified dashboard"
+    },
+    {
+      "id": "market-intelligence",
+      "name": "Quotes, macro/news/world-event tape and divergence evidence",
+      "criticality": "critical",
+      "mode": "replicated",
+      "state": "passing",
+      "note": "structured quote tape, high-impact news and geospatial event intelligence replicated into unified dashboard; broad crypto positioning, official LPR evidence, Friday-close weekend macro-futures reopen telemetry, refined-product coverage, and the continuous weekend reopening synthesis pack are replicated as observation-only evidence."
+    },
+    {
+      "id": "geospatial-intelligence",
+      "name": "WWV geospatial globe, entity/event/map layers",
+      "criticality": "critical",
+      "mode": "embedded-then-native",
+      "state": "passing",
+      "note": "full interactive WWV globe is embedded live through a state-preserving manually deferred iframe whose Cesium render loop pauses while offscreen in unified dashboard through read-only asset/API/websocket proxy; Bliss-native bounded globe projection with kind/source/label/trailing-time-window filters and lazy read-only entity-detail enrichment plus upstream live entity search, bounded offline-capable detail enrichment for top-ranked rows, click-through native entity focus/highlight/reset with operationally prioritized fact details plus bounded native camera-follow for moving replicated entities, a live UTC solar day/night terminator approximation, and bounded aggregate lightweight-index density cells with expandable member drilldown, lazily loaded lightweight service-index drilldown plus truthful snapshot appearance replay and 3h vessel course projections and client-side cluster expansion and independent kind/source layer toggles backed by the live streaming-layer catalog, bounded rolling native position-track accumulation plus a clickable moving-track operator browser with distance/point-count drilldowns plus mixed observed-track/appearance replay explicitly labeled as non-upstream-historical, and region focus/filtering, source-diverse high-severity alerts covering the lightweight index with click-through detail, plus drag/wheel-zoom interaction is also live as the first native parity layer; full interactive native replacement remains required before WWV UI retirement"
+    },
+    {
+      "id": "quant-edge-lab",
+      "name": "Quant outlets, evidence gates, promotion ledger",
+      "criticality": "critical",
+      "mode": "native-plus-replicated",
+      "state": "passing",
+      "note": "experiment maturity, minimums, blockers and strict negative-edge truth are visible in unified dashboard Immutable underlying-bar quality is continuously audited and visible so invalid/restated history is explicit."
+    },
+    {
+      "id": "artifact-evidence",
+      "name": "sas artifact mirror, hash chain, replay truth",
+      "criticality": "critical",
+      "mode": "native",
+      "state": "passing",
+      "note": "artifact mirror/replay surface is integrated and its empty/unpromoted state is explicitly visible; current pinned mutation/acceptance baseline is green, but production persisted-capture soak remains unsigned/unrun"
+    },
+    {
+      "id": "shadow-data-gate",
+      "name": "Passive capture/data coverage/automation readiness",
+      "criticality": "critical",
+      "mode": "replicated",
+      "state": "passing",
+      "note": "explicit non-readiness visible; inception-corrected denominators are live, continuous capture remains unpromoted, and the exact shadow/artifact promotion decision packet is prepared but unsigned"
+    },
+    {
+      "id": "backup-continuity",
+      "name": "Cloud backup, local restore, disaster recovery continuity",
+      "criticality": "critical",
+      "mode": "replicated",
+      "state": "passing",
+      "note": "latest cloud backup, local-link health and last encrypted restore are explicit; offline state is visible rather than hidden"
+    },
+    {
+      "id": "watcher-health",
+      "name": "Runtime watcher/process/file freshness health",
+      "criticality": "critical",
+      "mode": "replicated",
+      "state": "passing",
+      "note": "critical watcher process/freshness health plus per-artifact replication manifest age/error audit are visible; unavailable/stale/missing states are explicit rather than silently zeroed"
+    },
+    {
+      "id": "migration-control-plane",
+      "name": "Migration phase, control rehearsal, rollback readiness",
+      "criticality": "critical",
+      "mode": "native",
+      "state": "passing",
+      "note": "migration inventory, phases, fixture/shadow control rehearsal and production-control block are visible; continuous verification also checks the direct independent WWV operator surface as the rollback path; production control authority remains intentionally absent pre-cutover"
+    },
+    {
+      "id": "research-journal",
+      "name": "Daily journal, research notes, theory documents",
+      "criticality": "important",
+      "mode": "replicated",
+      "state": "passing",
+      "note": "full replicated markdown journal/theory/research-note browser is searchable in unified dashboard; read-only public-repo evidence, no credentials/runtime databases copied"
+    },
+    {
+      "id": "bliss-vault-memory",
+      "name": "Bliss vault, Mind corpus, memory recall",
+      "criticality": "important",
+      "mode": "native",
+      "state": "passing",
+      "note": "native Bliss memory vault summaries, provider chain, budget/quota gates, and Mind/artifact links are visible in unified dashboard; native memory controls remain in Bliss rather than duplicated or bypassed"
+    },
+    {
+      "id": "agent-orchestration",
+      "name": "Bliss agents/jobs/outlets/approvals",
+      "criticality": "important",
+      "mode": "native",
+      "state": "passing",
+      "note": "Bliss jobs, pulse, mailbox directives, provider chain, outbound/evidence outlet gates, paper-PnL/spend caps, and approval surfaces are visible as orchestration evidence only; no broker mutation authority"
+    },
+    {
+      "id": "local-cloud-sync",
+      "name": "Local Windows backup/link inspection state",
+      "criticality": "important",
+      "mode": "replicated",
+      "state": "partial",
+      "note": "local-link health and last successful encrypted restore are explicit; ciphertext-only offsite replication tooling is implemented and dashboard-visible but remains deliberately blocked until a verified Windows/operator public key is available, so continuity is passing in dashboard-truth sense but operationally offline until key/reconnect activation"
+    },
+    {
+      "id": "operator-promotion-approval",
+      "name": "Live-cutover operator approval flow",
+      "criticality": "critical",
+      "mode": "native",
+      "state": "passing",
+      "note": "migration-cutover approval kind, exact action references, sealed corpus decisions, expiry, dashboard filing surface, payload-hash-bound approval-gated dashboard execution buttons, and a bounded production executor for the exact non-broker mailbox/evidence, backup, snapshot-refresh, log-rotation, and single desk-sync-watcher-restart actions are live; cockpit self-restart is deliberately excluded; approval alone does not promote authority and standing production control remains disabled"
+    },
+    {
+      "id": "execution-actions",
+      "name": "Order/cancel/exit/autonomy controls",
+      "criticality": "critical",
+      "mode": "prohibited-until-cutover",
+      "state": "blocked",
+      "note": "must remain absent until live-cutover; no hidden mutation proxy"
+    }
+  ],
+  "acceptanceGates": [
+    {
+      "id": "truth-critical-complete",
+      "state": "passing",
+      "rule": "every critical dashboard feature is passing or explicitly blocked with a visible migration-phase reason; unknown/stale/unpromoted evidence is visible rather than hidden"
+    },
+    {
+      "id": "zero-secret-cockpit",
+      "state": "passing",
+      "rule": "Bliss server process must not contain credential/token/secret/password-like env keys"
+    },
+    {
+      "id": "single-mutation-authority",
+      "state": "passing",
+      "rule": "exactly one current broker mutation authority remains wwv-live-runtime"
+    },
+    {
+      "id": "no-hidden-mutation-proxy",
+      "state": "passing",
+      "rule": "embedded WWV proxy is GET/HEAD/read-only-stream only; POSTs return 405 and broker mutation paths return 403"
+    },
+    {
+      "id": "geospatial-parity-path",
+      "state": "passing",
+      "rule": "interactive WWV geospatial surface is embedded live before any retirement; Bliss-native bounded globe projection now includes kind/source/label/time-window filters, lazy read-only detail enrichment, drag/wheel-zoom interaction, moving-track drilldown evidence, rolling track accumulation, camera follow, live solar terminator, bounded density aggregation, high-severity index alerts, upstream search, and kind-discriminating shape rendering plus browser-verified touch pinch and keyboard controls as parity evidence; full interactive native parity is still required before WWV UI retirement"
+    },
+    {
+      "id": "operator-research-parity",
+      "state": "passing",
+      "rule": "journal, theory, opportunity, sizing and quant evidence must be searchable/readable from unified dashboard with read-only boundaries verified; markdown replication currently exposes 344 public-repo files and blocks path traversal"
+    },
+    {
+      "id": "operator-promotion-decision-flow",
+      "state": "passing",
+      "rule": "future promotion executors must require a matching unexpired migration-cutover approval bound to the exact decision-packet SHA-256; the bounded non-broker executor implements this boundary for the exact mailbox/evidence, backup, snapshot-refresh, log-rotation, and single desk-sync-watcher-restart actions while cockpit self-restart remains deliberately excluded and current standing production-control/execution-promotion state remains false"
+    },
+    {
+      "id": "continuous-verification",
+      "state": "passing",
+      "rule": "continuous verifier fails if replicated dashboard evidence is stale, secret-bearing, falsely successful, or missing critical rows"
+    }
+  ]
+}

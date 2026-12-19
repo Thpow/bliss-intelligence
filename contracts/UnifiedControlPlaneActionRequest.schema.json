@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "id",
+    "at",
+    "centerId",
+    "mode",
+    "source",
+    "sourceRef",
+    "action",
+    "actor",
+    "target",
+    "idempotencyKey",
+    "approvalState",
+    "expiresAt"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "centerId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "shadow",
+        "paper",
+        "robinhood",
+        "live"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sourceRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "refresh-desk-snapshot",
+        "export-backup",
+        "restart-observational-watcher",
+        "restart-cockpit",
+        "rotate-log",
+        "create-research-task",
+        "create-evidence-task"
+      ]
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "operator",
+            "agent",
+            "automation",
+            "test"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "system",
+        "component"
+      ],
+      "properties": {
+        "system": {
+          "type": "string",
+          "enum": [
+            "wwv-observability",
+            "bliss-cockpit",
+            "backup-service"
+          ]
+        },
+        "component": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "minLength": 8
+    },
+    "approvalState": {
+      "type": "string",
+      "enum": [
+        "required",
+        "approved",
+        "rejected",
+        "not-required"
+      ]
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}

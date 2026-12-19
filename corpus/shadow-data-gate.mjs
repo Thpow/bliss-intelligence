@@ -102,24 +102,24 @@ export function projectShadowDataGate(raw){
  }
 }
 
-export function shadowDataGateSnapshot(file='runtime/sas-shadow-data-gate.json',{now=Date.now(),maxAgeMs=MAX_AGE_MS}={}){
- if(!existsSync(file))return {state:'unavailable',source:'fixture',ageMs:null,data:null}
+export function shadowDataGateSnapshot(file='runtime/sas-shadow-data-gate.json',{now=Date.now(),maxAgeMs=MAX_AGE_MS,provenance='fixture'}={}){
+ if(!existsSync(file))return {state:'unavailable',source:provenance,ageMs:null,data:null}
  try{
   const stat=statSync(file)
-  if(stat.size>MAX_BYTES)return {state:'unavailable',source:'fixture',ageMs:null,data:null}
+  if(stat.size>MAX_BYTES)return {state:'unavailable',source:provenance,ageMs:null,data:null}
   const rawAgeMs=now-stat.mtimeMs
-  if(rawAgeMs<-30000)return {state:'unavailable',source:'fixture',ageMs:null,data:null}
+  if(rawAgeMs<-30000)return {state:'unavailable',source:provenance,ageMs:null,data:null}
   const ageMs=Math.max(0,rawAgeMs)
   const raw=JSON.parse(readFileSync(file,'utf8'))
   const data=projectShadowDataGate(raw)
-  if(!data)return {state:'unavailable',source:'fixture',ageMs,data:null}
+  if(!data)return {state:'unavailable',source:provenance,ageMs,data:null}
   return {
-   state:ageMs>maxAgeMs?'stale':'fixture',
-   source:'fixture',
+   state:ageMs>maxAgeMs?'stale':provenance==='replicated-service-evidence'?'current':'fixture',
+   source:provenance,
    ageMs,
    data,
   }
  }catch{
-  return {state:'unavailable',source:'fixture',ageMs:null,data:null}
+  return {state:'unavailable',source:provenance,ageMs:null,data:null}
  }
 }

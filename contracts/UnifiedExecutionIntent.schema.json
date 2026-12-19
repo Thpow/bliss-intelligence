@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "id",
+    "at",
+    "mode",
+    "ownerId",
+    "ownershipGeneration",
+    "commandType",
+    "command",
+    "commandPayloadHash",
+    "idempotencyKey",
+    "expiresAt",
+    "approvalRef",
+    "signatureAlgorithm",
+    "signatureKeyId",
+    "signature"
+  ],
+  "properties": {
+    "schemaVersion": {"type":"integer","const":1},
+    "id": {"type":"string","minLength":1},
+    "at": {"type":"string","format":"date-time"},
+    "mode": {"type":"string","enum":["shadow","paper","robinhood"]},
+    "ownerId": {"type":"string","minLength":1},
+    "ownershipGeneration": {"type":"integer","minimum":0},
+    "commandType": {"type":"string","enum":["enter-spread","exit-position","cancel-order","set-autonomy"]},
+    "command": {"type":"object","additionalProperties":true},
+    "commandPayloadHash": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "idempotencyKey": {"type":"string","minLength":8},
+    "expiresAt": {"type":"string","format":"date-time"},
+    "approvalRef": {"type":"string","minLength":1},
+    "signatureAlgorithm": {"type":"string","const":"ed25519"},
+    "signatureKeyId": {"type":"string","minLength":8},
+    "signature": {"type":"string","minLength":16}
+  }
+}
