@@ -1457,10 +1457,13 @@ function unifiedPortfolioEvidence(){
   const ledgerOrders=rows.map(row=>JSON.parse(row.raw_json))
   const orders=canonicalMergedOrderRows(ledgerOrders,readSasLiveDeskEvidence())
   const attributed=attributeRoundTrips(orders,{theoryAudit:true})
+  const allAttributed=attributeRoundTrips(orders)
   return {
    pnl:centerPnl(db),
    expectancy:expectancyReport(),
    attributionSummary:attributed.summary,
+   allAttributionSummary:allAttributed.summary,
+   attributionMethodology:allAttributed.methodology,
    recentTrips:(attributed.trips||[]).slice(-6).reverse().map(trip=>({
     theoryId:trip.theoryId,underlying:trip.underlying,strategy:trip.strategy,openedAt:trip.openedAt,closedAt:trip.closedAt,
     netPnlUsd:trip.netPnlUsd,r:trip.r,outcome:trip.outcome,brokerVerified:trip.brokerVerified,exitReason:trip.exitReason,
