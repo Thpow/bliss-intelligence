@@ -1554,6 +1554,7 @@ function unifiedDashboardReport(){
    offsiteBackup:dashboardEvidenceFile('offsite-backup-status.json'),
    catalystGate:dashboardEvidenceFile('catalyst-gate-status.json'),
    underlyingBarQuality:dashboardEvidenceFile('underlying-bar-quality.json'),
+   holidaySeasonality:dashboardEvidenceFile('holiday-seasonality.json'),
    executionStatus:readJsonIfExists('runtime/sas-desk-output/intelligence/cloud-status.json'),
    artifactMirror:unifiedArtifactMirrorEvidence(),
    shadowDataGate:shadowDataGateSnapshot(process.env.SAS_SHADOW_DATA_GATE_FIXTURE||'runtime/sas-shadow-data-gate.json',{provenance:process.env.SAS_SHADOW_DATA_GATE_PROVENANCE||'fixture'}),
