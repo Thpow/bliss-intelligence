@@ -40,7 +40,7 @@
       "criticality": "critical",
       "mode": "replicated",
       "state": "passing",
-      "note": "armed theories, trigger distances, rebound-reset state, static readiness, and a merged conditional branch command matrix combining trigger/readiness/sizing truth are visible; full causal evaluator detail remains evidence-linked"
+      "note": "armed theories, trigger distances, rebound-reset state, static readiness, continuous causal gate truth plus a merged conditional branch command matrix combining trigger/readiness/sizing truth are visible; full causal evaluator detail remains evidence-linked"
     },
     {
       "id": "opportunity-board",
