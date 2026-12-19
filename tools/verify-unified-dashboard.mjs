@@ -216,7 +216,12 @@ async function proxyBoundaryChecks(baseUrl){
  const bridge=await fetch(`${baseUrl}/wwv/cesium-bridge.js`,{signal:AbortSignal.timeout(10000)})
  const bridgeText=bridge.ok?await bridge.text():''
  if(!bridgeText.includes('resolveEmbeddedAssetUrl'))errors.push('embedded WWV bridge does not resolve root-relative dynamic icon assets under the migration prefix')
- return {passed:errors.length===0,errors,checks:{wwvHealthStatus:health.status,wwvPostStatus:mutation.status,wwvMutationGetStatus:forbidden.status,wwvWasmStatus:asset.status,wwvReadOnlyBanner:loginText.includes('READ-ONLY MIGRATION SURFACE'),wwvIconStatus:icon.status,wwvIconType:icon.headers.get('content-type')||null,wwvEmbeddedAssetResolver:bridgeText.includes('resolveEmbeddedAssetUrl')}}
+ const directHealth=await fetch('http://127.0.0.1:8080/api/health',{signal:AbortSignal.timeout(10000)}).catch(error=>({status:0,error:error.message}))
+ const directRoot=await fetch('http://127.0.0.1:8080/',{signal:AbortSignal.timeout(10000)}).catch(error=>({status:0,ok:false,text:async()=>'',error:error.message}))
+ const directRootText=directRoot.ok?await directRoot.text():''
+ if(directHealth.status!==200)errors.push(`direct WWV rollback health returned ${directHealth.status}`)
+ if(!directRootText.includes('<html'))errors.push('direct WWV rollback operator surface is not serving HTML')
+ return {passed:errors.length===0,errors,checks:{wwvHealthStatus:health.status,wwvPostStatus:mutation.status,wwvMutationGetStatus:forbidden.status,wwvWasmStatus:asset.status,wwvReadOnlyBanner:loginText.includes('READ-ONLY MIGRATION SURFACE'),wwvIconStatus:icon.status,wwvIconType:icon.headers.get('content-type')||null,wwvEmbeddedAssetResolver:bridgeText.includes('resolveEmbeddedAssetUrl'),wwvDirectRollbackHealth:directHealth.status,wwvDirectRollbackHtml:directRootText.includes('<html')}}
 }
 async function researchEndpointChecks(baseUrl){
  const errors=[]

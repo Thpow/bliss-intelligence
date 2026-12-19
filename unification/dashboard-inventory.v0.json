@@ -112,7 +112,7 @@
       "criticality": "critical",
       "mode": "native",
       "state": "passing",
-      "note": "migration inventory, phases, fixture/shadow control rehearsal and production-control block are visible; production control authority remains intentionally absent pre-cutover"
+      "note": "migration inventory, phases, fixture/shadow control rehearsal and production-control block are visible; continuous verification also checks the direct independent WWV operator surface as the rollback path; production control authority remains intentionally absent pre-cutover"
     },
     {
       "id": "research-journal",
