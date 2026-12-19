@@ -64,7 +64,7 @@
       "criticality": "critical",
       "mode": "embedded-then-native",
       "state": "passing",
-      "note": "full interactive WWV globe is embedded live in unified dashboard through read-only asset/API/websocket proxy; Bliss-native bounded globe projection with kind/source/label/time-window filters and lazy read-only entity-detail enrichment is also live as the first native parity layer; full interactive native replacement remains required before WWV UI retirement"
+      "note": "full interactive WWV globe is embedded live in unified dashboard through read-only asset/API/websocket proxy; Bliss-native bounded globe projection with kind/source/label/time-window filters and lazy read-only entity-detail enrichment and drag/wheel-zoom interaction is also live as the first native parity layer; full interactive native replacement remains required before WWV UI retirement"
     },
     {
       "id": "quant-edge-lab",
@@ -187,7 +187,7 @@
     {
       "id": "geospatial-parity-path",
       "state": "passing",
-      "rule": "interactive WWV geospatial surface is embedded live before any retirement; Bliss-native bounded globe projection with kind/source/label/time-window filters and lazy read-only entity-detail enrichment is live as first parity evidence; full interactive native parity is required before WWV UI retirement"
+      "rule": "interactive WWV geospatial surface is embedded live before any retirement; Bliss-native bounded globe projection with kind/source/label/time-window filters and lazy read-only entity-detail enrichment and drag/wheel-zoom interaction is live as first parity evidence; full interactive native parity is required before WWV UI retirement"
     },
     {
       "id": "operator-research-parity",
