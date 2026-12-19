@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {buildGlobeLineCoordinates,entityAttributeData,hexColor,projectLatLon} from '../globe/earthgl.js'
+import {buildGlobeLineCoordinates,entityAttributeData,hexColor,projectLatLon,solarPosition} from '../globe/earthgl.js'
 
 test('webgl globe projection keeps front-center entities visible',()=>{
  const p=projectLatLon(0,0,0,0,100,100,50)
@@ -38,4 +38,16 @@ test('webgl globe prepacks coastlines as rotation-independent segment vertices',
  const denseLow=buildGlobeLineCoordinates({borders:denseBorders,detail:'low'})
  assert.ok(denseLow.coast.length<denseHigh.coast.length)
  assert.ok(denseLow.coast.length%12===0)
+})
+
+
+test('solar position is time-aware around the December solstice',()=>{
+ const noon=solarPosition(new Date('2026-12-21T12:00:00Z'))
+ assert.ok(noon.declination<-0.405&&noon.declination>-0.412)
+ assert.ok(Math.abs(noon.subsolarLonDeg)<3)
+ assert.ok(noon.vector[1]<-0.397)
+ assert.ok(Math.abs(noon.vector[2])>0.91)
+ const midnight=solarPosition(new Date('2026-12-21T00:00:00Z'))
+ assert.ok(Math.abs(midnight.subsolarLonDeg)>176)
+ assert.ok(midnight.vector[2]<-0.91)
 })

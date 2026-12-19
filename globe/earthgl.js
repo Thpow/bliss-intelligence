@@ -20,6 +20,18 @@ function cartesianLatLon(lat,lon){
  return [cosLat*Math.sin(lon),Math.sin(lat),cosLat*Math.cos(lon)]
 }
 
+export function solarPosition(date=new Date()){
+ const start=Date.UTC(date.getUTCFullYear(),0,0)
+ const dayOfYear=Math.floor((date.getTime()-start)/86400000)
+ const utcMinutes=date.getUTCHours()*60+date.getUTCMinutes()+date.getUTCSeconds()/60
+ const gamma=2*Math.PI/365*(dayOfYear-1+utcMinutes/1440)
+ const equationMinutes=229.18*(0.000075+0.001868*Math.cos(gamma)-0.032077*Math.sin(gamma)-0.014615*Math.cos(2*gamma)-0.040849*Math.sin(2*gamma))
+ const declination=0.006918-0.399912*Math.cos(gamma)+0.070257*Math.sin(gamma)-0.006758*Math.cos(2*gamma)+0.000907*Math.sin(2*gamma)-0.002697*Math.cos(3*gamma)+0.00148*Math.sin(3*gamma)
+ const subsolarLon=(720-utcMinutes-equationMinutes)/4
+ const wrappedLon=((subsolarLon+540)%360)-180
+ return {declination,subsolarLonDeg:wrappedLon,vector:cartesianLatLon(declination,wrappedLon*Math.PI/180)}
+}
+
 export function entityAttributeData(rows){
  const data=new Float32Array(rows.length*7)
  rows.forEach((row,index)=>{
@@ -180,6 +192,7 @@ uniform float uRadius;
 uniform float uRotation;
 uniform float uTiltCos;
 uniform float uTiltSin;
+uniform vec3 uSun;
 uniform sampler2D uLand;
 void main(){
  vec2 uv=(gl_FragCoord.xy-uCenter)/uRadius;
@@ -197,13 +210,20 @@ void main(){
   float lon=orientedLon-uRotation;
   vec2 mapUv=vec2(fract((lon+3.14159265)/6.2831853),0.5-lat/3.14159265);
   float land=smoothstep(0.18,0.72,texture2D(uLand,mapUv).r);
-  float lit=0.48+0.52*max(0.0,uv.x*-0.4435138+uv.y*0.6652707+shade*0.6005916);
+  vec3 normal=vec3(uv.x,tiltedY,tiltedZ);
+  float sunDot=dot(normal,normalize(uSun));
+  float daylight=smoothstep(-0.10,0.32,sunDot);
+  float lit=0.36+0.64*max(0.0,sunDot);
   vec3 deep=vec3(0.010,0.075,0.125);
   vec3 shallow=vec3(0.055,0.245,0.335);
-  vec3 ocean=mix(deep,shallow,lit)*(0.58+0.42*shade);
+  vec3 nightOcean=vec3(0.004,0.022,0.058);
+  vec3 dayOcean=mix(deep,shallow,lit);
+  vec3 ocean=mix(nightOcean,dayOcean,0.22+0.78*daylight)*(0.58+0.42*shade);
   vec3 landLow=vec3(0.025,0.145,0.120);
   vec3 landHigh=vec3(0.185,0.430,0.305);
-  vec3 terrain=mix(landLow,landHigh,lit)*(0.68+0.32*shade);
+  vec3 nightTerrain=vec3(0.010,0.050,0.050);
+  vec3 dayTerrain=mix(landLow,landHigh,lit);
+  vec3 terrain=mix(nightTerrain,dayTerrain,0.20+0.80*daylight)*(0.68+0.32*shade);
   vec3 surface=mix(ocean,terrain,land);
   float rim=smoothstep(0.965,1.0,d);
   surface+=vec3(0.30,0.82,1.0)*rim*0.24;
@@ -328,7 +348,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  const pointProgram=program(gl,pointVertex,pointFragment)
  for(const item of [sphereProgram,copyProgram]){
   item.locations={}
-  for(const name of item===sphereProgram?['uResolution','uCenter','uRadius','uRotation','uTiltCos','uTiltSin','uLand']:['uScene','uCenter','uRadius'])item.locations[name]=gl.getUniformLocation(item,name)
+  for(const name of item===sphereProgram?['uResolution','uCenter','uRadius','uRotation','uTiltCos','uTiltSin','uSun','uLand']:['uScene','uCenter','uRadius'])item.locations[name]=gl.getUniformLocation(item,name)
   item.aClip=gl.getAttribLocation(item,'aClip')
  }
  lineProgram.locations=Object.fromEntries(['uRotCos','uRotSin','uTiltCos','uTiltSin','uCenter','uRadius','uResolution'].map(name=>[name,gl.getUniformLocation(lineProgram,name)]))
@@ -428,6 +448,8 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   gl.uniform1f(sphereProgram.locations.uRotation,rotation)
   gl.uniform1f(sphereProgram.locations.uTiltCos,Math.cos(tilt))
   gl.uniform1f(sphereProgram.locations.uTiltSin,Math.sin(tilt))
+  const sun=solarPosition().vector
+  gl.uniform3f(sphereProgram.locations.uSun,sun[0],sun[1],sun[2])
   gl.activeTexture(gl.TEXTURE0)
   gl.bindTexture(gl.TEXTURE_2D,landTexture)
   gl.uniform1i(sphereProgram.locations.uLand,0)
