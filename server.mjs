@@ -4,7 +4,7 @@ import {execFile} from 'node:child_process'
 import {connect as connectTcp} from 'node:net'
 import {Readable} from 'node:stream'
 import {DatabaseSync} from 'node:sqlite'
-import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,readdirSync,statSync} from 'node:fs'
+import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,readdirSync,statSync,statfsSync} from 'node:fs'
 import {dirname,resolve} from 'node:path'
 import {atlas,desk,deskFromIntelligence,history,replay,symbols} from './market.mjs'
 import {fetchEntitySnapshot,fetchWwvHealth,fetchWwvService} from './wwv-service.mjs'
@@ -1331,14 +1331,32 @@ function importSecret(req,res,nonce){
 }
 function latestBackupEvidence(dir='/home/ubuntu/backups'){
  try{
-  const snapshot=readdirSync(dir).filter(name=>/^\d{8}T\d{6}Z$/.test(name)).sort().at(-1)
+  const snapshots=readdirSync(dir).filter(name=>/^\d{8}T\d{6}Z$/.test(name)).sort()
+  const snapshot=snapshots.at(-1)
   if(!snapshot)return {state:'missing'}
   const manifestPath=resolve(dir,snapshot,`manifest-${snapshot}.json`)
   const manifest=readJsonIfExists(manifestPath)
+  let backupRootBytes=0,backupRootFiles=0,snapshotCount=0
+  for(const snap of snapshots){
+   try{
+    const files=readdirSync(resolve(dir,snap)).filter(name=>statSync(resolve(dir,snap,name)).isFile())
+    if(files.length){snapshotCount+=1}
+    for(const name of files){backupRootBytes+=statSync(resolve(dir,snap,name)).size;backupRootFiles+=1}
+   }catch{}
+  }
+  let filesystem={}
+  try{
+   const stats=statfsSync(dir)
+   const availableBytes=Number(stats.bavail)*Number(stats.bsize)
+   const meanSnapshotBytes=snapshotCount?backupRootBytes/snapshotCount:null
+   const estimatedDailyGrowthBytes=meanSnapshotBytes?meanSnapshotBytes*24:null
+   filesystem={availableBytes,totalBytes:Number(stats.blocks)*Number(stats.bsize),estimatedDailyGrowthBytes,estimatedDaysCapacityAtCurrentRate:estimatedDailyGrowthBytes?availableBytes/estimatedDailyGrowthBytes:null}
+  }catch{}
   return {
    state:'present',snapshot,createdAtUtc:manifest.createdAtUtc||null,database:manifest.database||null,
    databaseCounts:manifest.databaseCounts||{},
-   files:(manifest.files||[]).map(file=>({name:file.name,bytes:file.bytes,sha256:file.sha256}))
+   files:(manifest.files||[]).map(file=>({name:file.name,bytes:file.bytes,sha256:file.sha256})),
+   backupRoot:{path:dir,snapshotCount,fileCount:backupRootFiles,bytes:backupRootBytes,meanSnapshotBytes:snapshotCount?backupRootBytes/snapshotCount:null,...filesystem,retentionPolicy:'no automatic deletion; capacity measurement is observability only'}
   }
  }catch(error){return {state:'unavailable',error:error.message}}
 }
