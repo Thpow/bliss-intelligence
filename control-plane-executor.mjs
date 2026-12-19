@@ -1,6 +1,6 @@
-import {execFile} from 'node:child_process'
+import {execFile,spawn} from 'node:child_process'
 import {createHash} from 'node:crypto'
-import {appendFileSync,createReadStream,createWriteStream,existsSync,mkdirSync,readFileSync,renameSync,rmSync,statSync,truncateSync,writeFileSync} from 'node:fs'
+import {appendFileSync,createReadStream,createWriteStream,closeSync,existsSync,mkdirSync,openSync,readFileSync,readdirSync,renameSync,rmSync,statSync,truncateSync,writeFileSync} from 'node:fs'
 import {createGzip} from 'node:zlib'
 import {pipeline} from 'node:stream/promises'
 import {dirname,join} from 'node:path'
@@ -11,17 +11,19 @@ import {requireApproval} from './approvals.mjs'
 
 const execFileAsync=promisify(execFile)
 const forbiddenMutationPattern=/order|broker|position|enter|exit|cancel|autonomy|credential|secret|token|password/i
-const productionActions=new Set(['create-research-task','create-evidence-task','export-backup','refresh-desk-snapshot','rotate-log'])
+const productionActions=new Set(['create-research-task','create-evidence-task','export-backup','refresh-desk-snapshot','rotate-log','restart-observational-watcher'])
 const allowedTargets={
  'create-research-task':{system:'bliss-cockpit',component:'mailbox-orchestration'},
  'create-evidence-task':{system:'bliss-cockpit',component:'artifact-evidence'},
  'export-backup':{system:'wwv-observability',component:'backup-archive'},
  'refresh-desk-snapshot':{system:'wwv-observability',component:'desk-sync'},
- 'rotate-log':{system:'wwv-observability',component:'log-continuity'}
+ 'rotate-log':{system:'wwv-observability',component:'log-continuity'},
+ 'restart-observational-watcher':{system:'wwv-observability',component:'observational-watcher'}
 }
 const backupRateLimitMs=3600e3
 const refreshRateLimitMs=60e3
 const logRotateRateLimitMs=6*3600e3
+const watcherRestartRateLimitMs=5*60e3
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const iso=value=>new Date(value).toISOString()
 function canonical(value){
@@ -190,6 +192,206 @@ function atomicWriteJson(file,value){
  writeFileSync(tmp,JSON.stringify(value)+'\n','utf8')
  renameSync(tmp,file)
 }
+function atomicWriteText(file,value){
+ mkdirSync(dirname(file),{recursive:true})
+ const tmp=`${file}.${process.pid}.tmp`
+ writeFileSync(tmp,value,'utf8')
+ renameSync(tmp,file)
+}
+function defaultWatcherRestartSpec(){
+ return {
+  watcherName:'unification-desk-sync',
+  pidFile:'/tmp/unification_desk_sync.pid',
+  processRoot:'/proc',
+  command:'python3',
+  args:['/home/ubuntu/repos/sas-geo-intelligence/trading-desk/tools/desk_sync.py','--loop','1','--force'],
+  cwd:'/home/ubuntu/repos/sas-geo-intelligence',
+  env:{
+   DESK_SYNC_OUTPUT_ROOT:'/home/ubuntu/repos/bliss-intelligence/runtime/sas-desk-output',
+   WWV_CHAIN_TIMESERIES:'0',
+   WWV_INTRADAY_SCAN:'0',
+   WWV_SWING_SCAN:'0'
+  },
+  logFile:'/home/ubuntu/.desk/unification-desk-sync.log',
+  manifestFile:'/home/ubuntu/repos/bliss-intelligence/runtime/sas-desk-output/dashboard/manifest.json',
+  verificationTimeoutMs:90000,
+  verificationPollMs:2000
+ }
+}
+function readProcArgv(pid,processRoot='/proc'){
+ try{
+  return readFileSync(join(processRoot,String(pid),'cmdline'),'utf8').split('\0').filter(Boolean)
+ }catch{return null}
+}
+function exactArgv(argv,spec){
+ return !!argv&&argv.length===1+spec.args.length&&argv[0]===spec.command&&spec.args.every((arg,index)=>argv[index+1]===arg)
+}
+function matchingWatcherPids(spec){
+ const matches=[]
+ let names=[]
+ try{names=readdirSync(spec.processRoot||'/proc')}catch{return matches}
+ for(const name of names){
+  if(!/^\d+$/.test(name))continue
+  const pid=Number(name)
+  if(pid===process.pid)continue
+  const argv=readProcArgv(pid,spec.processRoot||'/proc')
+  if(exactArgv(argv,spec))matches.push(pid)
+ }
+ return matches.sort((a,b)=>a-b)
+}
+function procAlive(pid,processRoot='/proc'){
+ return existsSync(join(processRoot,String(pid),'cmdline'))
+}
+function readPidFile(file){
+ try{
+  const value=Number(readFileSync(file,'utf8').trim())
+  return Number.isInteger(value)&&value>0?value:null
+ }catch{return null}
+}
+async function waitForExit(pid,processRoot,timeoutMs){
+ const deadline=Date.now()+timeoutMs
+ while(Date.now()<deadline){
+  if(!procAlive(pid,processRoot))return true
+  await sleep(100)
+ }
+ return !procAlive(pid,processRoot)
+}
+async function executeWatcherRestart(request,{corpusDir,resultsFile,started,row,approvalId,results,now,watcherRestartSpec}){
+ const spec=watcherRestartSpec||defaultWatcherRestartSpec()
+ const processRoot=spec.processRoot||'/proc'
+ const watcherName=String(request.parameters?.watcherName||spec.watcherName||'unification-desk-sync')
+ row.evidenceRefs=['control-plane-production:watcher-restart']
+ if(watcherName!==spec.watcherName){
+  row.status='rejected'
+  row.finishedAt=iso(Date.now())
+  row.error=`watcherName must be exactly ${spec.watcherName}`
+  appendResult(resultsFile,row)
+  return row
+ }
+ const recent=results
+  .filter(item=>item.actionType==='restart-observational-watcher'&&item.status==='succeeded'&&Date.parse(item.finishedAt||item.at||'')>now-watcherRestartRateLimitMs)
+  .sort((a,b)=>String(b.finishedAt||b.at).localeCompare(String(a.finishedAt||a.at)))[0]
+ if(recent){
+  row.status='rejected'
+  row.finishedAt=iso(Date.now())
+  row.error=`watcher restart rate limited; prior successful restart finished at ${recent.finishedAt||recent.at}`
+  row.evidenceRefs=recent.evidenceRefs||[]
+  appendResult(resultsFile,row)
+  return row
+ }
+ const pidFile=spec.pidFile
+ const priorPid=readPidFile(pidFile)
+ row.evidenceRefs.push(pidFile,spec.logFile)
+ const priorArgv=priorPid?readProcArgv(priorPid,processRoot):null
+ if(priorPid&&procAlive(priorPid,processRoot)&&!exactArgv(priorArgv,spec)){
+  row.status='rejected'
+  row.finishedAt=iso(Date.now())
+  row.error='pidfile process does not exactly match the bounded watcher argv; refusing to kill an unowned process'
+  row.evidenceRefs.push('control-plane-production:watcher-ownership-mismatch')
+  appendResult(resultsFile,row)
+  return row
+ }
+ const duplicates=matchingWatcherPids(spec).filter(pid=>pid!==priorPid)
+ if(duplicates.length){
+  row.status='rejected'
+  row.finishedAt=iso(Date.now())
+  row.error=`duplicate exact watcher processes exist outside pidfile ownership: ${duplicates.join(',')}; refusing ambiguous restart`
+  row.evidenceRefs.push('control-plane-production:watcher-duplicate-fence')
+  appendResult(resultsFile,row)
+  return row
+ }
+ let terminated=false
+ if(priorPid&&procAlive(priorPid,processRoot)){
+  try{process.kill(priorPid,'SIGTERM')}catch(error){
+   row.status='rejected'
+   row.finishedAt=iso(Date.now())
+   row.error=`failed to signal owned watcher before mutation: ${error.message}`
+   appendResult(resultsFile,row)
+   return row
+  }
+  terminated=await waitForExit(priorPid,processRoot,10000)
+  if(!terminated){
+   row.status='unknown'
+   row.finishedAt=iso(Date.now())
+   row.error='owned watcher did not exit within ten seconds after SIGTERM; no replacement was spawned'
+   row.rollback={action:'inspect watcher process before retrying',pidFile,priorPid}
+   appendResult(resultsFile,row)
+   return row
+  }
+ }
+ let child=null
+ try{
+  mkdirSync(dirname(spec.logFile),{recursive:true})
+  const fd=openSync(spec.logFile,'a')
+  child=spawn(spec.command,spec.args,{cwd:spec.cwd,env:{PATH:process.env.PATH,HOME:process.env.HOME,...spec.env},detached:true,stdio:['ignore',fd,fd]})
+  child.unref()
+  closeSync(fd)
+  atomicWriteText(pidFile,`${child.pid}\n`)
+ }catch(error){
+  row.status='unknown'
+  row.finishedAt=iso(Date.now())
+  row.error=`prior watcher termination state=${terminated?'terminated':'none'} but replacement spawn/pidfile write failed or is uncertain: ${error.message}`
+  row.rollback={action:'inspect process table and pidfile before retrying',pidFile,priorPid}
+  appendResult(resultsFile,row)
+  return row
+ }
+ row.evidenceRefs.push(`pid:${child.pid}`)
+ await sleep(500)
+ const newArgv=readProcArgv(child.pid,processRoot)
+ if(!exactArgv(newArgv,spec)){
+  row.status='unknown'
+  row.finishedAt=iso(Date.now())
+  row.error='replacement watcher was spawned but exact argv ownership could not be verified; it may have exited or failed startup'
+  row.rollback={action:'inspect watcher log/process before retrying',pidFile,newPid:child.pid,logFile:spec.logFile}
+  appendResult(resultsFile,row)
+  return row
+ }
+ let observed=null
+ if(spec.manifestFile){
+  const before=readManifestSnapshot(spec.manifestFile)
+  const beforeMs=Date.parse(before?.generatedAtUtc||'')||0
+  const deadline=Date.now()+(spec.verificationTimeoutMs||90000)
+  while(Date.now()<deadline){
+   observed=readManifestSnapshot(spec.manifestFile)
+   const generatedMs=Date.parse(observed?.generatedAtUtc||'')||0
+   if(generatedMs>Math.max(started,beforeMs))break
+   if(!procAlive(child.pid,processRoot))break
+   await sleep(spec.verificationPollMs||2000)
+  }
+  const generatedMs=Date.parse(observed?.generatedAtUtc||'')||0
+  if(!(generatedMs>Math.max(started,beforeMs))){
+   row.status='unknown'
+   row.finishedAt=iso(Date.now())
+   row.error='replacement watcher process ownership verified, but no newer observability manifest was observed before timeout'
+   row.rollback={action:'inspect replacement watcher log before retrying',pidFile,newPid:child.pid,logFile:spec.logFile,manifestFile:spec.manifestFile}
+   appendResult(resultsFile,row)
+   return row
+  }
+  row.evidenceRefs.push(spec.manifestFile)
+ }
+ try{
+  const entry=appendEntry(corpusDir,{
+   body:auditBody(request,approvalId,[`watcher: ${spec.watcherName}`,`prior pid: ${priorPid||'none'}`,`new pid: ${child.pid}`,`pidfile: ${pidFile}`,`manifest: ${spec.manifestFile||'not configured'}`],'Bounded restart of one exact non-broker observability watcher only. This does not promote broad process control, execution, restore, or broker authority.'),
+   provenance:'machine',
+   sourceRefs:[`control-plane-action:${request.id}`,`approval:${approvalId}`,'observational-watcher-restart'],
+   at:iso(started)
+  })
+  row.evidenceRefs.push(`corpus:${entry.id}`)
+ }catch(error){
+  row.status='unknown'
+  row.finishedAt=iso(Date.now())
+  row.error=`watcher restart completed but sealed audit failed: ${error.message}`
+  row.rollback={action:'inspect watcher state before retrying',pidFile,newPid:child.pid}
+  appendResult(resultsFile,row)
+  return row
+ }
+ row.status='succeeded'
+ row.finishedAt=iso(Date.now())
+ row.restart={watcherName:spec.watcherName,priorPid:priorPid||null,newPid:child.pid,manifestGeneratedAtUtc:observed?.generatedAtUtc||null}
+ appendResult(resultsFile,row)
+ return row
+}
+
 function defaultLogRotationPaths(){
  return {
   'server-log':'/home/ubuntu/.desk/server.log',
@@ -414,7 +616,7 @@ async function executeBackupExport(request,{corpusDir,resultsFile,started,row,ap
  appendResult(resultsFile,row)
  return row
 }
-export async function executeControlPlaneAction(request,{root='.',approvalFile='runtime/approvals.json',corpusDir='runtime/corpus',resultsFile='runtime/control-plane-production/results.jsonl',now=new Date(),backupCommand,commandRunner,refreshRequestFile,refreshManifestFile,refreshTimeoutMs,refreshPollMs,logRotationPaths,logArchiveDir}={}){
+export async function executeControlPlaneAction(request,{root='.',approvalFile='runtime/approvals.json',corpusDir='runtime/corpus',resultsFile='runtime/control-plane-production/results.jsonl',now=new Date(),backupCommand,commandRunner,refreshRequestFile,refreshManifestFile,refreshTimeoutMs,refreshPollMs,logRotationPaths,logArchiveDir,watcherRestartSpec}={}){
  const contract=validateContract('UnifiedControlPlaneActionRequest',request)
  if(!contract.valid)throw Error(`invalid control-plane action request: ${contract.errors.join('; ')}`)
  const results=readResults(resultsFile)
@@ -444,5 +646,6 @@ export async function executeControlPlaneAction(request,{root='.',approvalFile='
  if(request.action==='export-backup')return executeBackupExport(request,{corpusDir,resultsFile,started,row,approvalId,results,now:+now,backupCommand,commandRunner})
  if(request.action==='refresh-desk-snapshot')return executeSnapshotRefresh(request,{corpusDir,resultsFile,started,row,approvalId,results,now:+now,refreshRequestFile,refreshManifestFile,refreshTimeoutMs,refreshPollMs})
  if(request.action==='rotate-log')return executeLogRotation(request,{corpusDir,resultsFile,started,row,approvalId,results,now:+now,logRotationPaths,logArchiveDir})
+ if(request.action==='restart-observational-watcher')return executeWatcherRestart(request,{corpusDir,resultsFile,started,row,approvalId,results,now:+now,watcherRestartSpec})
  return executeMailboxTask(request,{root,corpusDir,resultsFile,started,row,approvalId})
 }

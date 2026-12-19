@@ -1,7 +1,8 @@
+import {spawn} from 'node:child_process'
 import {gunzipSync} from 'node:zlib'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdirSync,closeSync,mkdtempSync,openSync,readdirSync,readFileSync,rmSync,statSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {decideApproval,requestApproval} from '../approvals.mjs'
@@ -225,4 +226,62 @@ test('log rotation rejects an operator-controlled non-whitelisted log before mut
  assert.equal(result.status,'rejected')
  assert.match(result.error,/logName must be one of/)
  assert.equal(readFileSync(source,'utf8'),'must remain\n')
+}))
+
+test('approved observational watcher restart replaces exact process and verifies fresh manifest',()=>fixture(async dir=>{
+ const {approval:a,req}=request(dir,{
+  id:'req-live-watch-restart-1',
+  action:'restart-observational-watcher',
+  target:{system:'wwv-observability',component:'observational-watcher'},
+  idempotencyKey:'live-watch-restart-0001',
+  parameters:{approvalId:null}
+ })
+ req.parameters={approvalId:a.id,watcherName:'unification-desk-sync'}
+ const script=join(dir,'fake_watcher.py')
+ const manifestFile=join(dir,'manifest.json')
+ const pidFile=join(dir,'watcher.pid')
+ const logFile=join(dir,'watcher.log')
+ writeFileSync(script,`import datetime,json,pathlib,sys,time\nout=pathlib.Path(sys.argv[1])\nwhile True:\n    out.write_text(json.dumps({'generatedAtUtc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'files':[]}))\n    time.sleep(.1)\n`,'utf8')
+ const fd=openSync(logFile,'a')
+ const initial=spawn('python3',[script,manifestFile],{cwd:dir,detached:true,stdio:['ignore',fd,fd]})
+ closeSync(fd)
+ initial.unref()
+ writeFileSync(pidFile,String(initial.pid)+'\n','utf8')
+ const spec={
+  watcherName:'unification-desk-sync',pidFile,processRoot:'/proc',command:'python3',args:[script,manifestFile],cwd:dir,env:{},logFile,manifestFile,verificationTimeoutMs:2000,verificationPollMs:20
+ }
+ let result=null
+ try{
+  for(let i=0;i<50&&!existsSync(manifestFile);i++)await new Promise(resolve=>setTimeout(resolve,20))
+  result=await executeControlPlaneAction(req,{...options(dir,a),watcherRestartSpec:spec})
+  assert.equal(result.status,'succeeded')
+  assert.equal(result.restart.priorPid,initial.pid)
+  assert.notEqual(result.restart.newPid,initial.pid)
+  assert.equal(readFileSync(pidFile,'utf8').trim(),String(result.restart.newPid))
+  assert.equal(validateContract('UnifiedControlPlaneActionResult',result).valid,true)
+  assert.equal(verifyCorpus(a.corpus).ok,true)
+ }finally{
+  try{process.kill(initial.pid,'SIGTERM')}catch{}
+  if(result?.restart?.newPid)try{process.kill(result.restart.newPid,'SIGTERM')}catch{}
+ }
+}))
+
+test('watcher restart refuses to kill a pidfile process with mismatched argv',()=>fixture(async dir=>{
+ const {approval:a,req}=request(dir,{
+  id:'req-live-watch-restart-bad',
+  action:'restart-observational-watcher',
+  target:{system:'wwv-observability',component:'observational-watcher'},
+  idempotencyKey:'live-watch-restart-bad',
+  parameters:{approvalId:null}
+ })
+ req.parameters={approvalId:a.id,watcherName:'unification-desk-sync'}
+ const pidFile=join(dir,'watcher.pid')
+ writeFileSync(pidFile,String(process.pid)+'\n','utf8')
+ const script=join(dir,'fake_watcher.py')
+ writeFileSync(script,'print(1)\n','utf8')
+ const spec={watcherName:'unification-desk-sync',pidFile,processRoot:'/proc',command:'python3',args:[script],cwd:dir,env:{},logFile:join(dir,'watcher.log'),verificationTimeoutMs:100,verificationPollMs:10}
+ const result=await executeControlPlaneAction(req,{...options(dir,a),watcherRestartSpec:spec})
+ assert.equal(result.status,'rejected')
+ assert.match(result.error,/refusing to kill an unowned process/)
+ assert.equal(readFileSync(pidFile,'utf8').trim(),String(process.pid))
 }))

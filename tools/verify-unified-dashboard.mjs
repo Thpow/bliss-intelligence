@@ -82,6 +82,7 @@ if(migrationApproval.boundedProductionExecutor?.requiredApprovalActionRef!=='mig
 if(!(migrationApproval.boundedProductionExecutor?.actions||[]).includes('export-backup'))errors.push('bounded production executor backup action is missing')
 if(!(migrationApproval.boundedProductionExecutor?.actions||[]).includes('refresh-desk-snapshot'))errors.push('bounded production executor desk-refresh action is missing')
 if(!(migrationApproval.boundedProductionExecutor?.actions||[]).includes('rotate-log'))errors.push('bounded production executor log-rotation action is missing')
+if(!(migrationApproval.boundedProductionExecutor?.actions||[]).includes('restart-observational-watcher'))errors.push('bounded production executor observational-watcher restart action is missing')
  const local=payload?.localContinuity||{}
  checks.localMonitorState=local.monitorState?.healthy===true?'healthy':local.monitorState?.healthy===false?'unhealthy':'unknown'
  checks.latestLocalSnapshot=local.latestSync?.snapshot||null
