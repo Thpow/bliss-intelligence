@@ -7,11 +7,11 @@ import {validateContract} from '../contracts/index.mjs'
 const root=join(dirname(fileURLToPath(import.meta.url)),'..')
 const workingStatuses=new Set(['working','paper_accepted','submitted','open','pending'])
 
-export function reconcileWwvTruth({status,positions,registry}){
+export function reconcileWwvTruth({status,positions,registry,orders}){
  const errors=[]
  const warnings=[]
  const contractResults={}
- for(const [name,payload] of [['WwvExecutionStatus',status],['WwvExecutionPositions',positions],['WwvTheoryRegistry',registry]]){
+ for(const [name,payload] of [['WwvExecutionStatus',status],['WwvExecutionPositions',positions],['WwvTheoryRegistry',registry],['WwvExecutionOrders',orders]]){
   const result=validateContract(name,payload)
   contractResults[name]={valid:result.valid,errors:result.errors}
   if(!result.valid)errors.push(`${name}: ${result.errors.join('; ')}`)
@@ -38,8 +38,18 @@ export function reconcileWwvTruth({status,positions,registry}){
 
  const statusWorking=(status.state?.orders||[]).filter(order=>workingStatuses.has(order?.status)).length
  const positionWorking=(positions.workingOrders||[]).length
- checks.workingOrderCounts={status:statusWorking,positions:positionWorking}
+ const ledgerRows=orders.orders||[]
+ const ledgerWorking=ledgerRows.filter(order=>workingStatuses.has(order?.status)).length
+ checks.workingOrderCounts={status:statusWorking,positions:positionWorking,ledger:ledgerWorking}
  if(statusWorking!==positionWorking)errors.push(`working order count mismatch: status=${statusWorking} positions=${positionWorking}`)
+ if(ledgerWorking!==positionWorking)errors.push(`working order count mismatch: ledger=${ledgerWorking} positions=${positionWorking}`)
+ checks.orderLedger={reportedCount:orders.count,rowCount:ledgerRows.length}
+ if(orders.count!==ledgerRows.length)errors.push(`order ledger count mismatch: count=${orders.count} rows=${ledgerRows.length}`)
+ const orderIds=new Set()
+ for(const order of ledgerRows){
+  if(orderIds.has(order.id))errors.push(`duplicate order id ${order.id}`)
+  orderIds.add(order.id)
+ }
 
  checks.blockingRows={
   positionOrderLineageIssues:(positions.positionOrderLineageIssues||[]).length,
@@ -71,7 +81,24 @@ function optionValue(name){
  return index>=0?process.argv[index+1]:null
 }
 
+function loadEnvFile(file){
+ try{
+  const text=readFileSync(file,'utf8')
+  for(const line of text.split(/\r?\n/)){
+   const match=line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/)
+   if(!match)continue
+   const [,key,raw]=match
+   if(process.env[key]!==undefined)continue
+   let value=raw.trim()
+   if((value.startsWith('\"')&&value.endsWith('\"'))||(value.startsWith("'")&&value.endsWith("'")))value=value.slice(1,-1)
+   process.env[key]=value
+  }
+ }catch{}
+}
+
 async function loginCookie(baseUrl){
+ loadEnvFile('/home/ubuntu/repos/sas-geo-intelligence/.env')
+ loadEnvFile(`${process.env.HOME}/.desk/secrets.env`)
  const email=process.env.WWV_EMAIL||process.env.WWV_ADMIN_EMAIL
  const password=process.env.WWV_PASSWORD||process.env.WWV_ADMIN_PASSWORD
  if(!email||!password)throw Error('WWV auth env unavailable')
@@ -111,13 +138,14 @@ if(import.meta.url===`file://${process.argv[1]}`){
  const outPath=optionValue('--out')||join(root,'runtime','wwv-unification-reconciliation.json')
  const baseUrl=optionValue('--base-url')||'http://127.0.0.1:8080'
  try{
-  const needsHttp=!optionValue('--status-file')||!optionValue('--positions-file')||!optionValue('--registry-file')
+  const needsHttp=!optionValue('--status-file')||!optionValue('--positions-file')||!optionValue('--registry-file')||!optionValue('--orders-file')
   const cookie=needsHttp?await loginCookie(baseUrl):null
   const auth={cookie,baseUrl}
   const status=optionValue('--status-file')?JSON.parse(readFileSync(optionValue('--status-file'),'utf8')):await fetchJson(`${baseUrl}/api/ai/execution/status`,auth)
   const positions=optionValue('--positions-file')?JSON.parse(readFileSync(optionValue('--positions-file'),'utf8')):await fetchJson(`${baseUrl}/api/ai/execution/positions`,auth)
   const registry=optionValue('--registry-file')?JSON.parse(readFileSync(optionValue('--registry-file'),'utf8')):await fetchJson(`${baseUrl}/api/ai/execution/theories/registry?state=armed&limit=100`,auth)
-  const reconciliation=reconcileWwvTruth({status,positions,registry})
+  const orders=optionValue('--orders-file')?JSON.parse(readFileSync(optionValue('--orders-file'),'utf8')):await fetchJson(`${baseUrl}/api/ai/execution/orders`,auth)
+  const reconciliation=reconcileWwvTruth({status,positions,registry,orders})
   const report={
    format:'wwv-unification-reconciliation/v0',
    verifiedAt:new Date().toISOString(),
@@ -130,7 +158,7 @@ if(import.meta.url===`file://${process.argv[1]}`){
    console.error(`wwv unification reconciliation failed: ${reconciliation.errors.join('; ')}`)
    process.exit(1)
   }
-  console.log(`wwv unification reconciliation ok: positions=${reconciliation.checks.positionCounts.reconstructedTotal} workingOrders=${reconciliation.checks.workingOrderCounts.positions} armed=${reconciliation.checks.registry.armedCount}`)
+  console.log(`wwv unification reconciliation ok: positions=${reconciliation.checks.positionCounts.reconstructedTotal} workingOrders=${reconciliation.checks.workingOrderCounts.positions} ledger=${reconciliation.checks.orderLedger.rowCount} armed=${reconciliation.checks.registry.armedCount}`)
  }catch(error){
   const report={format:'wwv-unification-reconciliation/v0',verifiedAt:new Date().toISOString(),source:optionValue('--status-file')?'files':baseUrl,observationOnly:true,passed:false,errors:[`input unavailable: ${error.message}`],warnings:[],checks:{}}
   atomicWrite(outPath,report)

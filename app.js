@@ -1440,7 +1440,8 @@ function unificationPanel(){
   stat('INVENTORY',verification.passed===true?'verified':verification.passed===false?'failing':'unknown',`${verification.mutationSurfaceCount??'—'} mutation surfaces prohibited`),
   stat('WWV RECONCILIATION',passed?'passing':'failing',reconciliation.verifiedAt?`verified ${time(reconciliation.verifiedAt)}`:'no verification timestamp'),
   stat('OPEN POSITIONS',checks.positionCounts?.reconstructedTotal,'reconstructed broker truth'),
-  stat('WORKING ORDERS',checks.workingOrderCounts?.positions,'status/positions cross-check'),
+  stat('WORKING ORDERS',checks.workingOrderCounts?.positions,'status/positions/ledger cross-check'),
+  stat('ORDER LEDGER',checks.orderLedger?.rowCount,'contract-validated broker mutations'),
   stat('ARMED THEORIES',checks.registry?.armedCount,'registry rows in bounded read'),
   stat('SHADOW RESTORE',data.shadowRestore?.passed===true?'passing':data.shadowRestore?.passed===false?'failing':'not rehearsed',data.shadowRestore?.verifiedAt?`verified ${time(data.shadowRestore.verifiedAt)}`:'no scratch rehearsal yet'),
   stat('PARALLEL SOAK',data.parallelSoak?.passed===true?'passing':data.parallelSoak?.passed===false?'failing':'not running',data.parallelSoak?.verifiedAt?`verified ${time(data.parallelSoak.verifiedAt)}`:'no soak evidence yet')
