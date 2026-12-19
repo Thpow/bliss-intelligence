@@ -1539,6 +1539,7 @@ function unifiedDashboardReport(){
    armedTriggerStatus:dashboardEvidenceFile('armed-trigger-status.json'),
    armedTheoryReadiness:dashboardEvidenceFile('armed-theory-readiness.json'),
    branchEntryBatch:dashboardEvidenceFile('branch-entry-batch.json'),
+   verticalLiquidityHistory:dashboardEvidenceFile('vertical-liquidity-history.json'),
    triggerDistanceMap:dashboardEvidenceFile('trigger-distance-map.json'),
    quantEdgeStatus:dashboardEvidenceFile('quant-edge-status.json'),
    marketIntelligence:dashboardEvidenceFile('market-intelligence.json'),
