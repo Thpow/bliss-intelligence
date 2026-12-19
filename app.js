@@ -1530,6 +1530,22 @@ function wwvGeoRegionMatch(entity,regionId='global'){
  const lat=Number(entity.latitude),lon=Number(entity.longitude)
  return Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=spec.lat[0]&&lat<=spec.lat[1]&&lon>=spec.lon[0]&&lon<=spec.lon[1]
 }
+function wwvEntityDetail(entity){
+ const lat=Number(entity.latitude),lon=Number(entity.longitude)
+ return {
+  id:entity.entityId,
+  title:entity.label||entity.entityId||'unnamed WWV entity',
+  city:entity.pluginId||'WWV plugin',
+  source:entity.pluginId||'WWV',
+  severity:entity.severity,
+  theme:entity.kind||'entity',
+  coords:[lon,lat],
+  date:entity.timestamp,
+  entityId:entity.entityId,
+  kind:entity.kind,
+  facts:entity.facts||{}
+ }
+}
 function wwvGeoRenderRows(geoEntities={}){
  return (geoEntities.entities||[]).filter(entity=>wwvGeoRegionMatch(entity,wwvGeoRegion)).filter(entity=>wwvGeoKind==='all'||(entity.kind||'unknown')===wwvGeoKind).filter(entity=>wwvGeoPlugin==='all'||(entity.pluginId||'unknown')===wwvGeoPlugin).filter(entity=>!wwvGeoQuery||String(entity.label||entity.entityId||'').toLowerCase().includes(wwvGeoQuery.toLowerCase())).filter(entity=>{
   if(wwvGeoAge==='all')return true
@@ -1539,20 +1555,7 @@ function wwvGeoRenderRows(geoEntities={}){
  }).map((entity,index)=>{
   const lat=Number(entity.latitude),lon=Number(entity.longitude)
   if(!Number.isFinite(lat)||!Number.isFinite(lon))return null
-  const detail={
-   id:entity.entityId,
-   title:entity.label||entity.entityId||'unnamed WWV entity',
-   city:entity.pluginId||'WWV plugin',
-   source:entity.pluginId||'WWV',
-   severity:entity.severity,
-   theme:entity.kind||'entity',
-   coords:[lon,lat],
-   date:entity.timestamp,
-   entityId:entity.entityId,
-   kind:entity.kind,
-   facts:entity.facts||{}
-  }
-  return {entity:detail,index,lat:lat*Math.PI/180,lon:lon*Math.PI/180,color:wwvEntityColor(entity)}
+  return {entity:wwvEntityDetail(entity),index,lat:lat*Math.PI/180,lon:lon*Math.PI/180,color:wwvEntityColor(entity)}
  }).filter(Boolean)
 }
 function wwvFactText(value){
@@ -1667,6 +1670,7 @@ function unifiedDashboardView(){
  const selectedKindCounts=geoEntities.selectedKindCounts||{}
  const wwvKindControls=['all',...Object.keys(selectedKindCounts)].map(kind=>`<button class="tag layer ${wwvGeoKind===kind?'on':''}" data-wwv-geo-kind="${esc(kind)}">${esc(kind)}${kind==='all'?` ${geoEntities.projectedEntities??0}`:` ${selectedKindCounts[kind]}`}</button>`).join('')
  const wwvRegionControls=Object.entries(WWV_GEO_REGIONS).map(([id,spec])=>`<button class="tag layer ${wwvGeoRegion===id?'on':''}" data-wwv-geo-region="${esc(id)}">${esc(spec.label)}</button>`).join('')
+ const wwvAlertRows=wwvGeoRenderRows(geoEntities).filter(row=>Number(row.entity.severity)>=.75).sort((a,b)=>(Number(b.entity.severity)||0)-(Number(a.entity.severity)||0)||String(b.entity.date||'').localeCompare(String(a.entity.date||''))).slice(0,8).map(row=>`<button class="tag layer" data-wwv-open-entity="${esc(row.entity.entityId)}" title="Open read-only entity detail">HIGH ${esc(row.entity.title).slice(0,64)} · ${esc(row.entity.theme)}</button>`).join('')
  const pluginCounts={}
  for(const entity of geoEntities.entities||[])pluginCounts[entity.pluginId||'unknown']=(pluginCounts[entity.pluginId||'unknown']||0)+1
  const pluginOptions=Object.entries(pluginCounts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,24)
@@ -1680,7 +1684,7 @@ function unifiedDashboardView(){
  ${markdownPanel('Executable opportunity board',evidence.opportunityBoard,true)}
  ${markdownPanel('Sizing summary',evidence.sizingSummary)}
  ${markdownPanel('Monday execution priority',evidence.mondayExecutionPriority)}${migrationApprovalPanel(data.migrationApproval)}${markdownPanel('Live-cutover decision packet',data.decisionPacket)}
- <section class="proofvault wwvnativelayer"><div class="proofhead"><div><small>NATIVE WWV GEOSPATIAL PROJECTION</small><b>${geoEntities.projectedEntities??0} bounded entities on Bliss-native globe</b><span>first native parity layer · full interactive WWV replacement remains pending · truncation ${geoEntities.truncated?'explicit':'no'}</span></div><div class="proofstats"><span>${geoEntities.totalEntities??0} total upstream entities</span><span class="mint">native render</span></div></div><canvas id="wwvminiearth" aria-label="Native bounded WWV geospatial globe"></canvas><small>Click an entity for replicated facts. Drag to rotate, wheel to zoom, double-click to reset. This consumes the same bounded observation-only geo evidence as the panel below; it does not replace the embedded full WWV cockpit yet.</small><div class="factorchips">${wwvRegionControls}</div><div class="factorchips">${wwvKindControls}</div><div class="factorchips">${wwvPluginControl}</div></section>
+ <section class="proofvault wwvnativelayer"><div class="proofhead"><div><small>NATIVE WWV GEOSPATIAL PROJECTION</small><b>${geoEntities.projectedEntities??0} bounded entities on Bliss-native globe</b><span>first native parity layer · full interactive WWV replacement remains pending · truncation ${geoEntities.truncated?'explicit':'no'}</span></div><div class="proofstats"><span>${geoEntities.totalEntities??0} total upstream entities</span><span class="mint">native render</span></div></div><canvas id="wwvminiearth" aria-label="Native bounded WWV geospatial globe"></canvas><small>Click an entity for replicated facts. Drag to rotate, wheel to zoom, double-click to reset. This consumes the same bounded observation-only geo evidence as the panel below; it does not replace the embedded full WWV cockpit yet.</small><div class="factorchips">${wwvRegionControls}</div><div class="factorchips">${wwvKindControls}</div><div class="factorchips">${wwvPluginControl}</div><div class="factorchips">${wwvAlertRows||'<small>No high-severity entities in the current region/filter selection.</small>'}</div></section>
  <div class="evidencegrid"><section><h3>Live market tape</h3><small>${esc(marketIntel.generatedAt?`generated ${time(marketIntel.generatedAt)}`:'market intelligence unavailable')} · ${marketIntel.quotes?.length||0} quotes</small><div class="scroll">${quotes||'<small>No market quotes replicated.</small>'}</div></section><section><h3>High-impact intelligence</h3><div class="scroll">${newsRows||'<small>No news intelligence replicated.</small>'}</div></section><section><h3>Geospatial event layer</h3><small>${geoEntities.totalEntities??0} total entities · bounded projection ${geoEntities.projectedEntities??0} · truncation ${geoEntities.truncated?'explicit':'no'}</small><div class="factorchips">${geoCounts}</div><div class="scroll">${worldRows||geoPluginCounts||'<small>No geospatial entities replicated.</small>'}</div></section></div>
  ${researchBrowser(evidence.researchIndex)}<div class="evidencegrid"><section><h3>No-compromise feature inventory</h3><div class="scroll">${featureRows||'<small>Inventory missing.</small>'}</div></section><section><h3>Migration acceptance gates</h3><div class="scroll">${gateRows||'<small>Acceptance gates missing.</small>'}</div></section><section><h3>Geospatial/intelligence continuity</h3><p>Bliss native <a href="#earth">Earth</a> and <a href="#atlas">Atlas</a> remain live, and this dashboard now consumes WWV market/geospatial service evidence directly. Full interactive WWV globe parity remains <b>embedded-then-native / pending</b>; WWV cannot be retired until that gate passes.</p><p><b>Control-plane intent rehearsal</b> ${unification.executionIntentRehearsal?.passed===true?`passing · ${unification.executionIntentRehearsal.checks?.verifiedNotExecuted??0} signed valid fixture intents · ${unification.executionIntentRehearsal.checks?.rejected??0} hostile/expired/duplicate rows rejected · ${unification.executionIntentRehearsal.checks?.executedRows??0} executed`:'not promoted'} Ownership fencing, idempotent restart semantics, torn-artifact quarantine, uncertain-mutation no-blind-liquidation, kill-switch representation, and crash/restart control of a scratch worker are rehearsal evidence only.</p><p><a href="#evidence">Open artifact evidence</a> · <a href="#markets">Open market lab</a> · <a href="#pnl">Open P&amp;L</a> · <a href="#memory">Open memory vault</a></p></section></div>
  </article>`
@@ -3508,6 +3512,10 @@ function render(){
    wwvGeoKind=button.dataset.wwvGeoKind||'all'
    try{localStorage.setItem('wwv-geo-kind',wwvGeoKind)}catch{}
    render()
+  })
+  document.querySelectorAll('[data-wwv-open-entity]').forEach(button=>button.onclick=()=>{
+   const entity=(unifiedDashboardData?.evidence?.geoEntities?.entities||[]).find(row=>row.entityId===button.dataset.wwvOpenEntity)
+   if(entity)openWwvEntity(wwvEntityDetail(entity))
   })
   if($('#wwvgeoplugin'))$('#wwvgeoplugin').onchange=e=>{
    wwvGeoPlugin=e.target.value||'all'
