@@ -29,12 +29,14 @@ function staticBoundaryEvidence(){
  const service=readFileSync(resolve(root,'wwv-service.mjs'),'utf8')
  const app=readFileSync(resolve(root,'app.js'),'utf8')
  const earthgl=readFileSync(resolve(root,'globe/earthgl.js'),'utf8')
+ const server=readFileSync(resolve(root,'server.mjs'),'utf8')
  return {
   consumesSignedServiceBoundary:service.includes("fetchWwvService('/api/service/market-intelligence'")&&service.includes('/api/service/entities'),
   fallsBackToPublicApi:service.includes('/api/ai/market-intelligence'),
   webglGlobeImplemented:earthgl.includes('createShader')&&earthgl.includes('paintEarthGl')&&app.includes('paintEarthGl'),
   clickEvidenceImplemented:app.includes('onOpen:openAtlasEntity')&&app.includes("api('atlas-entity/evidence'"),
   noVendoredIngestImports:!app.includes('wwv-ingest')&&!earthgl.includes('wwv-ingest')&&!service.includes('wwv-ingest'),
+  replicatedSignedServiceFallbackImplemented:server.includes('function replicatedWwvDesk()')&&server.includes("dashboardEvidenceFile('geo-entity-index.json')")&&server.includes('wwv:replicated-service-entity-index')&&server.includes('replicationProvenance'),
  }
 }
 
@@ -97,6 +99,7 @@ export async function collectAtlasAcceptance({baseUrl='http://127.0.0.1:4317',mi
   webglGlobeImplemented:staticEvidence.webglGlobeImplemented,
   clickInteractionImplemented:staticEvidence.clickEvidenceImplemented,
   noVendoredIngestImports:staticEvidence.noVendoredIngestImports,
+  replicatedSignedServiceFallbackImplemented:staticEvidence.replicatedSignedServiceFallbackImplemented,
  }
  return {
   schema:'bliss.m4-2-atlas-acceptance/v1',

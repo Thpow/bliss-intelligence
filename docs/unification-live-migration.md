@@ -260,3 +260,9 @@ The embedded WWV surface is live and read-only. A Bliss-native bounded globe pro
 Current broker-truth parity includes replicated buying power, portfolio-read completeness, aggregate defined-risk utilization, per-spread structural max loss/payoff/breakeven/width-capture, working/unmanaged counts, realized attribution, and strict promotion truth. This is inspection evidence only; WWV remains the sole mutation authority.
 
 Native high-severity geospatial alerts now cover the lightweight service index as well as curated detail rows, capped to two per source for operator diversity. Kind toggle counts are explicitly labeled as index counts (`idx`) so upstream coverage is not confused with individual rendered points.
+
+## 2026-12-19 zero-key Atlas service-boundary amendment
+
+A real boundary defect was found and corrected: the cloud cockpit launcher had been inheriting the cross-service HMAC key merely because it copied the shell environment. The launcher now explicitly drops that key before starting Bliss, and continuous verification inspects the running cockpit process as keyless. Signed service authentication remains only in the separate sas `desk_sync` evidence producer. That producer performs the signed `/api/service/entities` read, writes bounded observation-only replication files with explicit provenance, and the keyless cockpit consumes those files.
+
+This is the intended federation boundary, not a hidden credential proxy and not vendored ingestion. Native Atlas acceptance now passes on the replicated service sample: 10,000 rendered events, 12,000 bounded signed-service rows, 115k upstream total entity truth, 2,233 layers, and sealed/exactly recallable click evidence. The pass is explicitly bounded: it proves scale and evidence interaction through the service API boundary without cockpit credentials; it does not prove ownership of the full upstream firehose, complete historical replay, or full interactive WWV/Cesium parity.

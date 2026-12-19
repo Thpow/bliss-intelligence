@@ -12,6 +12,18 @@ function containsSecretKey(value){
  if(value&&typeof value==='object')return Object.entries(value).some(([key,child])=>!['secretLikeEnvKeys','privateKeyTransferred','credentialLikeArtifactNames'].includes(key)&&secretKeyPattern.test(key)||containsSecretKey(child))
  return false
 }
+
+function cockpitProcessKeylessEvidence(){
+ try{
+  const pid=readFileSync('/tmp/bliss_server.pid','utf8').trim()
+  if(!/^\d+$/.test(pid))return {state:'unverifiable',detail:'pidfile malformed'}
+  const rows=readFileSync(`/proc/${pid}/environ`).toString('latin1').split('\0')
+  const key='CROSS_SERVICE_SECRET='
+  const present=rows.some(row=>row.startsWith(key)&&row.length>key.length)
+  return {state:present?'service-key-present':'keyless',pid:Number(pid)}
+ }catch(error){return {state:'unverifiable',detail:error.message}}
+}
+
 function ageMinutes(iso,now){
  const ms=Date.parse(iso||'')
  if(!Number.isFinite(ms))return null
@@ -117,6 +129,8 @@ checks.wwvNativeTrackAccumulation=readRepo('globe/earthgl.js','utf8').includes('
 checks.wwvNativeMovingTrackBrowser=readRepo('app.js','utf8').includes('wwvGeoMovingTrackRows')&&readRepo('app.js','utf8').includes('wwvGeoTrackFallbackEntity')&&readRepo('app.js','utf8').includes('TRACK ')
 checks.wwvNativeTimelineReplay=readRepo('app.js','utf8').includes('wwvgeoplayback')&&readRepo('app.js','utf8').includes('snapshot replay')&&readRepo('app.js','utf8').includes('not full historical state')
 checks.wwvNativeIndexDrilldown=readRepo('app.js','utf8').includes('geoEntityIndex')&&readRepo('app.js','utf8').includes('wwvGeoDrilldownRows')&&readRepo('app.js','utf8').includes('unification-geo-entity-index')&&readRepo('server.mjs','utf8').includes('geoEntityIndexEvidence')
+checks.cockpitKeylessGeoReplication=readRepo('server.mjs','utf8').includes('function replicatedWwvDesk()')&&readRepo('server.mjs','utf8').includes('wwv:replicated-service-entity-index')&&readRepo('server.mjs','utf8').includes('replicationProvenance')&&readRepo('server.mjs','utf8').includes('authentication secret remains only in the producer environment')
+checks.cockpitProcessKeyless=cockpitProcessKeylessEvidence().state==='keyless'
 checks.wwvNativeFactPrioritization=readRepo('app.js','utf8').includes('WWV_FACT_PRIORITY')&&readRepo('app.js','utf8').includes('wwvSortedFactEntries')
 checks.wwvNativeEntityFocus=readRepo('globe/earthgl.js','utf8').includes('__earthGlApi')&&readRepo('globe/earthgl.js','utf8').includes('selectedPoint')&&readRepo('app.js','utf8').includes('__earthGlApi?.focus')
 checks.wwvNativeCameraFollow=readRepo('app.js','utf8').includes('wwvGeoFollowEntity')&&readRepo('app.js','utf8').includes('wwvGeoCameraFocus')&&readRepo('app.js','utf8').includes('data-wwv-follow-entity')&&readRepo('app.js','utf8').includes('follow native camera')
@@ -185,6 +199,8 @@ checks.backupContinuityDetail=readRepo('app.js','utf8').includes('Cloud backup c
 checks.watcherFreshnessPanel=readRepo('app.js','utf8').includes('Critical watcher freshness')&&readRepo('app.js','utf8').includes('watcherRows')
 checks.blissOrchestrationPanel=readRepo('app.js','utf8').includes('Bliss orchestration state')&&readRepo('app.js','utf8').includes('orchestrationTruth')
 if(!checks.wwvNativeProjection)errors.push('native WWV bounded geospatial projection is missing from dashboard client')
+if(!checks.cockpitKeylessGeoReplication)errors.push('zero-secret replicated geospatial service fallback is missing')
+if(!checks.cockpitProcessKeyless)errors.push('running cockpit process does not verify as keyless')
 if(!checks.wwvNativeLazyDetail)errors.push('native WWV lazy read-only entity detail path is missing from dashboard client')
 if(!checks.wwvNativeSourceFilters)errors.push('native WWV source/label filters are missing from dashboard client')
 if(!checks.wwvNativeTimeFilter)errors.push('native WWV time-window filter is missing from dashboard client')

@@ -425,8 +425,43 @@ async function refreshWwvDesk(){
     wwvDeskError=error.message
   }
 }
+let wwvReplicatedDeskCache=null,wwvReplicatedDeskKey=null
+function replicatedWwvDesk(){
+ const index=dashboardEvidenceFile('geo-entity-index.json')
+ const projection=dashboardEvidenceFile('geo-entities.json')
+ const rows=index?.entities
+ if(!Array.isArray(rows)||!rows.length)return null
+ const key=`${index.generatedAtUtc||''}|${projection?.generatedAtUtc||''}|${rows.length}`
+ if(wwvReplicatedDeskCache&&wwvReplicatedDeskKey===key)return wwvReplicatedDeskCache
+ const normalized=deskFromIntelligence({
+  generatedAt:index.generatedAtUtc,
+  worldEvents:rows,
+ },{source:'wwv:replicated-service-entity-index'})
+ const layers=projection?.layers&&typeof projection.layers==='object'?projection.layers:{}
+ normalized.entityStats={
+  storedEntities:Number(index.totalEntities??projection?.totalEntities??rows.length)||0,
+  signedSampleEntities:Number(index.returnedEntities??rows.length)||0,
+  truncated:index.truncated===true,
+  layerCount:Object.keys(layers).length,
+  layers,
+ }
+ normalized.replicationProvenance={
+  endpoint:index.serviceProvenance?.endpoint||'/api/service/entities',
+  transport:index.serviceProvenance?.transport||'cross-service HMAC-signed GET by the sas desk_sync evidence producer',
+  authenticationBoundary:index.serviceProvenance?.authenticationBoundary||'the signed service authentication secret remains only in the producer environment; cockpit consumers read replicated evidence files and receive no credential',
+  authority:'observation-only geospatial evidence replication; never instructions, activation, or mutation authority',
+  generatedAtUtc:index.generatedAtUtc||null,
+  projectionGeneratedAtUtc:projection?.generatedAtUtc||null,
+ }
+ normalized.issues=[...(normalized.issues||[]),'Replicated signed-service entity evidence consumed without cockpit credentials; point-in-time bounded observation evidence, not live streaming']
+ wwvReplicatedDeskCache=normalized
+ wwvReplicatedDeskKey=key
+ return normalized
+}
 function deskData(){
   if(wwvDeskCache)return wwvDeskCache
+  const replicated=replicatedWwvDesk()
+  if(replicated)return replicated
   const fallback=desk()
   if(wwvDeskError)fallback.issues=[...(fallback.issues||[]),`wwv API desk unavailable: ${wwvDeskError}`]
   return fallback

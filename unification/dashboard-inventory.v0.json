@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T21:39:35Z",
+  "generatedAt": "2026-12-19T21:57:14Z",
   "objective": "one live unified operator dashboard with no compromise between WWV and Bliss capabilities",
   "authorityBoundary": "observation-only until separately rehearsed live-cutover; WWV sole broker mutation authority",
   "integrationModes": [
@@ -59,12 +59,20 @@
       "note": "structured quote tape, ranked WWV scanner candidates, heuristic options-signal snapshots/calibration, high-impact news and geospatial event intelligence replicated into unified dashboard; broad crypto positioning, official LPR evidence, Friday-close weekend macro-futures reopen telemetry, refined-product coverage, copper causal confirmation, and the continuous weekend reopening synthesis pack are replicated as observation-only evidence."
     },
     {
+      "id": "atlas-scale-evidence",
+      "name": "Bliss-native Atlas scale and click-evidence interaction",
+      "criticality": "high",
+      "mode": "native-zero-key-replicated-service-boundary",
+      "state": "passing",
+      "note": "Acceptance now passes through the intended API-boundary design: the cockpit process verifies keyless, the sas evidence producer performs the signed service read, and Bliss consumes replicated observation-only entity evidence. Current measured artifact: 10,000 rendered events, 12,000 bounded signed-service sample rows, 115k upstream total entity truth, 2,233 layers, click evidence sealed and exactly recallable. This proves scale/evidence interaction for the replicated service sample; it is not full upstream firehose ownership or complete interactive WWV/Cesium parity."
+    },
+    {
       "id": "geospatial-intelligence",
       "name": "WWV geospatial globe, entity/event/map layers",
       "criticality": "critical",
       "mode": "embedded-then-native",
       "state": "passing",
-      "note": "full interactive WWV globe is embedded live through a state-preserving intersection-or-passed-section activated iframe whose Cesium render loop pauses while offscreen in unified dashboard through read-only asset/API/websocket proxy; Bliss-native bounded globe projection with kind/source/label/trailing-time-window filters and lazy read-only entity-detail enrichment plus upstream live entity search, bounded offline-capable detail enrichment for top-ranked rows, click-through native entity focus/highlight/reset with operationally prioritized fact details plus bounded native camera-follow for moving replicated entities, a live UTC solar day/night terminator approximation, and bounded aggregate lightweight-index density cells with expandable member drilldown, lazily loaded lightweight service-index drilldown plus truthful snapshot appearance replay and 3h vessel course projections and client-side cluster expansion and independent kind/source layer toggles backed by the live streaming-layer catalog, bounded rolling native position-track accumulation plus a clickable moving-track operator browser with distance/point-count drilldowns plus mixed observed-track/appearance replay explicitly labeled as non-upstream-historical, and region focus/filtering, source-diverse high-severity alerts covering the lightweight index with click-through detail, plus drag/wheel-zoom interaction is also live as the first native parity layer; full interactive native replacement remains required before WWV UI retirement"
+      "note": "full interactive WWV globe is embedded live through a state-preserving intersection-or-passed-section activated iframe whose Cesium render loop pauses while offscreen in unified dashboard through read-only asset/API/websocket proxy; Bliss-native bounded globe projection with kind/source/label/trailing-time-window filters and lazy read-only entity-detail enrichment plus upstream live entity search, bounded offline-capable detail enrichment for top-ranked rows, click-through native entity focus/highlight/reset with operationally prioritized fact details plus bounded native camera-follow for moving replicated entities, a live UTC solar day/night terminator approximation, and bounded aggregate lightweight-index density cells with expandable member drilldown, lazily loaded lightweight service-index drilldown plus truthful snapshot appearance replay and 3h vessel course projections and client-side cluster expansion and independent kind/source layer toggles backed by the live streaming-layer catalog, bounded rolling native position-track accumulation plus a clickable moving-track operator browser with distance/point-count drilldowns plus mixed observed-track/appearance replay explicitly labeled as non-upstream-historical, and region focus/filtering, source-diverse high-severity alerts covering the lightweight index with click-through detail, plus drag/wheel-zoom interaction is also live as the first native parity layer; full interactive native replacement remains required before WWV UI retirement; separately, native Atlas scale/evidence acceptance now passes through the zero-key replicated service boundary"
     },
     {
       "id": "quant-edge-lab",
@@ -172,7 +180,7 @@
     {
       "id": "zero-secret-cockpit",
       "state": "passing",
-      "rule": "Bliss server process must not contain credential/token/secret/password-like env keys"
+      "rule": "Bliss server process must not contain credential/token/secret/password-like env keys; continuous verification now inspects the running cockpit process while the separate sas evidence producer isolates signed service authentication"
     },
     {
       "id": "single-mutation-authority",
