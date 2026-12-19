@@ -20,7 +20,7 @@ function sanitizedTruthEvidence({positions,registry,orders}){
  return {spreads:spreadRows,armedTheories:theoryRows,recentOrders:orderRows}
 }
 
-export function reconcileWwvTruth({status,positions,registry,orders}){
+export function reconcileWwvTruth({status,positions,registry,orders,now=null}){
  const errors=[]
  const warnings=[]
  const contractResults={}
@@ -32,6 +32,14 @@ export function reconcileWwvTruth({status,positions,registry,orders}){
  if(errors.length)return {passed:false,errors,warnings,contractResults,checks:{}}
 
  const checks={}
+ const referenceMs=now?Date.parse(now):Date.now()
+ const statusUpdatedMs=Date.parse(status.state?.updatedAt||'')
+ if(!Number.isFinite(statusUpdatedMs))errors.push('status updatedAt is missing or malformed')
+ else{
+  checks.statusFreshnessSeconds=Math.max(0,Math.round((referenceMs-statusUpdatedMs)/1000))
+  if(checks.statusFreshnessSeconds>600)errors.push(`status snapshot is stale: ${checks.statusFreshnessSeconds}s old`)
+ }
+
  const statusAutonomy=status.config?.autonomyEnabled
  checks.autonomyEnabled=statusAutonomy
  if(statusAutonomy!==false)errors.push('autonomyEnabled is not false; migration rehearsal requires autonomy off under current policy')
@@ -70,6 +78,13 @@ export function reconcileWwvTruth({status,positions,registry,orders}){
  }
  if(checks.blockingRows.positionOrderLineageIssues!==0)errors.push('position/order lineage issues are present')
  if(checks.blockingRows.unmanaged!==0)errors.push('unmanaged positions are present')
+
+ const spreadIds=new Set()
+ for(const spread of positions.spreads||[]){
+  if(spreadIds.has(spread.groupId))errors.push(`duplicate reconstructed spread groupId ${spread.groupId}`)
+  spreadIds.add(spread.groupId)
+  if(spread.longStrike===spread.shortStrike)errors.push(`${spread.symbol||'unknown'} spread has torn/zero-width strikes ${spread.longStrike}/${spread.shortStrike}`)
+ }
 
  checks.registry={reportedCount:registry.count,rowCount:registry.theories.length,armedCount:registry.theories.filter(theory=>theory.state==='armed').length}
  if(registry.count!==registry.theories.length)errors.push(`registry count mismatch: count=${registry.count} rows=${registry.theories.length}`)

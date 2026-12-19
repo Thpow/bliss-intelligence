@@ -1,12 +1,12 @@
 {
   "format": "bliss-unification-inventory/v0",
-  "generatedAt": "2026-12-19T06:29:16Z",
+  "generatedAt": "2026-12-19T06:30:24Z",
   "sourceDocuments": [
     "docs/unification-live-migration.md",
     "docs/runtime-stack.md",
     "https://github.com/Thpow/sas-geo-intelligence/blob/main/trading-desk/collaboration/2026-12-19-wwv-unification-inputs.md"
   ],
-  "migrationState": "contracts",
+  "migrationState": "parallel-soak",
   "phases": [
     {
       "id": "inventory",
@@ -22,7 +22,7 @@
     {
       "id": "contracts",
       "name": "Contract compatibility and hostile fixtures",
-      "state": "in-progress",
+      "state": "passed",
       "rollback": "Delete or ignore fixtures; no production impact.",
       "verificationGates": [
         "execution status/positions/orders/registry fixtures pass",
