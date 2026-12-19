@@ -1489,6 +1489,7 @@ function unifiedDashboardReport(){
    quantEdgeStatus:dashboardEvidenceFile('quant-edge-status.json'),
    marketIntelligence:dashboardEvidenceFile('market-intelligence.json'),
    geoEntities:dashboardEvidenceFile('geo-entities.json'),
+   geoEntityIndex:dashboardEvidenceFile('geo-entity-index.json'),
    positionRiskMonitors:dashboardEvidenceFile('position-risk-monitors.json'),
    executionStatus:readJsonIfExists('runtime/sas-desk-output/intelligence/cloud-status.json'),
    artifactMirror:unifiedArtifactMirrorEvidence(),
