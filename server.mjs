@@ -1628,6 +1628,7 @@ function unifiedDashboardReport(){
    triggerDistanceMap:dashboardEvidenceFile('trigger-distance-map.json'),
    quantEdgeStatus:dashboardEvidenceFile('quant-edge-status.json'),
    marketIntelligence:dashboardEvidenceFile('market-intelligence.json'),
+  intradayScan:dashboardEvidenceFile('intraday-scan.json'),
    geoEntities:dashboardEvidenceFile('geo-entities.json'),
    geoEntityIndex:geoEntityIndexEvidence(),
    geoTrackHistory:geoTrackHistoryEvidence(),
