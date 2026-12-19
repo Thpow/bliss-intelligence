@@ -1798,17 +1798,19 @@ function wwvGeoDensityRows(detailRows){
   const kindCounts={}
   for(const entity of members)kindCounts[entity.kind||'unknown']=(kindCounts[entity.kind||'unknown']||0)+1
   const dominantKind=Object.entries(kindCounts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0]?.[0]||'entity'
+  const shownMembers=members.slice().sort((a,b)=>(Number(b.severity)||0)-(Number(a.severity)||0)||String(b.timestamp||'').localeCompare(String(a.timestamp||''))).slice(0,12).map(member=>wwvEntityDetail({...member,projection:'Lightweight service-index member of an aggregate density cell; live detail enrichment loads read-only on selection'}))
   const entity=wwvEntityDetail({
    entityId:`density-cell:${key}`,
-   label:`${members.length} lightweight entities in one bounded density cell`,
+   label:`${members.length} lightweight entit${members.length===1?'y':'ies'} in one bounded density cell`,
    kind:dominantKind,
    pluginId:'multiple-sources',
    latitude:lat,
    longitude:lon,
    timestamp:members.map(row=>row.timestamp).filter(Boolean).sort().at(-1),
-   facts:{densityCellEntities:members.length,cellDegrees:cellDeg,dominantKind,representation:'aggregate lightweight-index density cell'},
-   projection:'Aggregated bounded lightweight service-index density cell; every non-curated candidate is represented once, but individual positions/facts require filter/search drilldown'
+   facts:{densityCellEntities:members.length,cellDegrees:cellDeg,dominantKind,shownMembers:shownMembers.length,representation:'aggregate lightweight-index density cell'},
+   projection:'Aggregated bounded lightweight service-index density cell; every non-curated candidate is represented once, with up to 12 highest-severity member rows expandable for individual read-only drilldown'
   })
+  entity.members=shownMembers
   return {entity,index:-1-index,lat:lat*Math.PI/180,lon:lon*Math.PI/180,color:wwvEntityColor({kind:dominantKind,pluginId:'multiple-sources'}),densityOnly:true,densityCount:members.length}
  })
 }
