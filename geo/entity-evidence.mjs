@@ -25,7 +25,7 @@ export function normalizeGeoEntity(input={}){
  if(!input||typeof input!=='object'||Array.isArray(input))throw Error('entity must be an object')
  return {
   title:text(input.title,'title',{required:true,max:240}),
-  source:text(input.source,'source',{required:true,max:180,pattern:/^[A-Za-z0-9._:-]+$/}),
+  source:text(input.source,'source',{required:true,max:180,pattern:/^[A-Za-z0-9._: -]+$/}),
   city:text(input.city,'city',{max:120}),
   theme:text(input.theme,'theme',{max:120}),
   ticker:text(input.ticker,'ticker',{max:32,pattern:/^[A-Za-z0-9.^:-]+$/}),

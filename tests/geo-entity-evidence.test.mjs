@@ -18,6 +18,7 @@ test('geo entity evidence identity is stable and drops unexpected nested payload
 test('geo entity evidence validation fails closed',()=>{
  assert.throws(()=>normalizeGeoEntity({source:'earth.test'}),/title is required/)
  assert.throws(()=>normalizeGeoEntity({title:'x',source:'bad source!'}),/source is invalid/)
+assert.equal(normalizeGeoEntity({title:'x',source:'World events'}).source,'World events')
  assert.throws(()=>normalizeGeoEntity({title:'x',source:'earth.test',lat:91}),/lat is invalid/)
 })
 
