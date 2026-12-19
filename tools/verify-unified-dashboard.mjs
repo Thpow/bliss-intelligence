@@ -92,6 +92,7 @@ checks.migrationInlineDecision=readFileSync('app.js','utf8').includes('Approve a
 checks.positionRiskTelemetry=readFileSync('app.js','utf8').includes('Live position risk telemetry')
 checks.executionBoundary=readFileSync('app.js','utf8').includes('Broker execution boundary')
 checks.artifactShadowTruth=readFileSync('app.js','utf8').includes('Artifact &amp; shadow evidence truth')
+checks.backupContinuityDetail=readFileSync('app.js','utf8').includes('Cloud backup continuity')&&readFileSync('app.js','utf8').includes('Local encrypted restore')
 if(!checks.wwvNativeProjection)errors.push('native WWV bounded geospatial projection is missing from dashboard client')
 if(!checks.wwvNativeLazyDetail)errors.push('native WWV lazy read-only entity detail path is missing from dashboard client')
 if(!checks.wwvNativeSourceFilters)errors.push('native WWV source/label filters are missing from dashboard client')
@@ -104,6 +105,7 @@ if(!checks.migrationInlineDecision)errors.push('migration approval rows are miss
 if(!checks.positionRiskTelemetry)errors.push('live position risk telemetry panel is missing from dashboard client')
 if(!checks.executionBoundary)errors.push('broker execution boundary panel is missing from dashboard client')
 if(!checks.artifactShadowTruth)errors.push('artifact and shadow evidence truth panel is missing from dashboard client')
+if(!checks.backupContinuityDetail)errors.push('backup/local continuity detail is missing from dashboard client')
 checks.migrationBoundedExecutor=migrationApproval.boundedProductionExecutor?.state||null
  checks.migrationProductionControl=migrationApproval.productionControlEnabled===true
  checks.executionMigrationPromoted=migrationApproval.executionMigrationPromoted===true
