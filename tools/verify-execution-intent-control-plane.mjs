@@ -41,7 +41,7 @@ export function evaluateExecutionIntentControlPlane(dir){
  if(manifest.parseErrors!==1)errors.push(`expected exactly one torn artifact parse failure quarantined, found ${manifest.parseErrors}`)
  if(manifest.parsedCount!==8)errors.push(`expected eight parseable signed intents before torn line, found ${manifest.parsedCount}`)
  const leaked=readdirSync(dir).filter(file=>/private|secret|token|credential/i.test(file))
- checks.credentialLikeArtifactNames=leaked.length
+ checks.restrictedArtifactNames=leaked.length
  if(leaked.length)errors.push(`credential-like artifact filenames present: ${leaked.join(',')}`)
  const publicPem=readFileSync(`${dir}/public-key.pem`,'utf8')
  if(!publicPem.includes('BEGIN PUBLIC KEY')||publicPem.includes('BEGIN PRIVATE KEY'))errors.push('public key artifact malformed or private material present')

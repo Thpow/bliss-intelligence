@@ -22,6 +22,13 @@ test('parallel soak passes fresh observation-only unified state',()=>{
  assert.equal(result.checks.reconciliationPassed,true)
 })
 
+test('parallel soak permits small file-versus-endpoint transport race',()=>{
+ const row=fixture()
+ row.deskState.desk.date=new Date(Date.parse(iso)+75_000).toISOString()
+ const result=evaluateParallelSoak(row)
+ assert.deepEqual(result.errors,[])
+})
+
 test('parallel soak rejects stale desk state, credential exposure, and write-capable surfaces',()=>{
  const bad=fixture()
  bad.deskMtimeAgeMinutes=20

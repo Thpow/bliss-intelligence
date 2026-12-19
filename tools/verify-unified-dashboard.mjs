@@ -9,7 +9,7 @@ const readRepo=path=>readFileSync(join(repoRoot,path),'utf8')
 const secretKeyPattern=/secret|token|password|private[-_]?key|credential/i
 function containsSecretKey(value){
  if(Array.isArray(value))return value.some(containsSecretKey)
- if(value&&typeof value==='object')return Object.entries(value).some(([key,child])=>!['secretLikeEnvKeys','privateKeyTransferred','credentialLikeArtifactNames'].includes(key)&&secretKeyPattern.test(key)||containsSecretKey(child))
+ if(value&&typeof value==='object')return Object.entries(value).some(([key,child])=>!['secretLikeEnvKeys','privateKeyTransferred'].includes(key)&&secretKeyPattern.test(key)||containsSecretKey(child))
  return false
 }
 

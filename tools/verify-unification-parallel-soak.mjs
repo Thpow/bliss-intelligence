@@ -58,7 +58,13 @@ export function evaluateParallelSoak({deskState,deskText,deskPath,deskMtimeAgeMi
  if(deskMtimeAgeMinutes==null||deskMtimeAgeMinutes>5)errors.push(`desk snapshot mtime is stale or unavailable: ${deskMtimeAgeMinutes==null?'unknown':`${deskMtimeAgeMinutes.toFixed(1)}m`}`)
  if(deskContentAgeMinutes==null||deskContentAgeMinutes>5)errors.push(`desk snapshot content timestamp is stale or unavailable: ${deskContentAgeMinutes==null?'unknown':`${deskContentAgeMinutes.toFixed(1)}m`}`)
  if(!deskState?.desk?.date)errors.push('Bliss state-core does not expose a desk snapshot timestamp')
- if(deskDate&&deskState?.desk?.date&&deskState.desk.date!==deskDate)errors.push(`Bliss desk timestamp mismatch: snapshot ${deskDate}, state-core ${deskState.desk.date}`)
+ if(deskDate&&deskState?.desk?.date){
+  const skewSeconds=Math.abs(Date.parse(deskState.desk.date)-Date.parse(deskDate))/1000
+  // desk_sync can rewrite latest.md between the file read and the state-core fetch.
+  // Freshness is independently bounded above; exact equality makes the soak flaky
+  // without adding evidence. Treat a small transport race as the same snapshot.
+  if(!Number.isFinite(skewSeconds)||skewSeconds>120)errors.push(`Bliss desk timestamp mismatch beyond transport race tolerance: snapshot ${deskDate}, state-core ${deskState.desk.date}`)
+ }
  if(deskPath&&deskState?.desk?.source!==deskPath)warnings.push(`Bliss desk source is ${deskState?.desk?.source||'missing'}, expected ${deskPath}`)
  if(reconciliation?.passed!==true)errors.push('WWV reconciliation is not passing')
  const reconAge=isoAgeMinutes(reconciliation?.verifiedAt)
