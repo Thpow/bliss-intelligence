@@ -32,7 +32,7 @@
       "criticality": "critical",
       "mode": "replicated",
       "state": "passing",
-      "note": "positions/order mutations plus realized round-trip attribution, expectancy verdicts and strict promotion truth are visible in unified dashboard; live position-risk monitor telemetry is replicated as observation-only evidence"
+      "note": "positions/order mutations plus structural max-loss/payoff/breakeven/width-capture truth, realized round-trip attribution, expectancy verdicts and strict promotion truth are visible in unified dashboard; live position-risk monitor telemetry is replicated as observation-only evidence"
     },
     {
       "id": "theory-registry",

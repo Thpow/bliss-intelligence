@@ -1999,7 +1999,21 @@ function unifiedDashboardView(){
   stat('LOCAL SYNC',local.latestSync?.snapshot||'offline/missing',local.monitorState?.healthy===true?'local link healthy':'local link not healthy',local.monitorState?.healthy===true?'pass':'observe'),
   stat('CONTROL PLANE',unification.controlPlaneRehearsal?.passed===true&&unification.executionIntentRehearsal?.passed===true&&unification.processControlRehearsal?.passed===true?'shadow + intents + process passing':unification.controlPlaneRehearsal?.passed===true?'partial rehearsal passing':'not promoted','scratch/fixture only · zero live execution · production control blocked','observe'),
  ].join('')
- const spreadRows=(reconEvidence.spreads||[]).map(row=>`<div class="line row"><div><b>${esc(row.symbol||'?')} ${esc(String(row.longStrike??'?'))}/${esc(String(row.shortStrike??'?'))} ${esc(row.optionType||'')} spread ×${esc(String(row.units??'?'))}</b><br><small>${esc(row.theoryId||'unattributed')} · cost $${esc(String(row.costBasisPerUnit??'—'))} · mark $${esc(String(row.valuePerUnit??'—'))} · pnl ${row.pnlPct==null?'—':Number(row.pnlPct).toFixed(1)+'%'} · dte ${esc(String(row.dte??'—'))}</small></div><span class="status ${Number(row.pnlPct)>=0?'active':'blocked'}">${esc(row.decision?.action||'hold')}</span></div>`).join('')
+ const spreadRows=(reconEvidence.spreads||[]).map(row=>{
+  const units=Number(row.units)||1
+  const cost=Number(row.costBasisPerUnit)
+  const mark=Number(row.valuePerUnit)
+  const width=Math.abs(Number(row.shortStrike)-Number(row.longStrike))*100
+  const structural=Number.isFinite(cost)&&Number.isFinite(width)&&width>0?(()=>{
+   const maxLoss=cost*units
+   const maxProfit=Math.max(0,width-cost)*units
+   const payoff=maxLoss>0?maxProfit/maxLoss:null
+   const widthCapture=Number.isFinite(mark)?mark/width*100:null
+   const breakeven=Number.isFinite(Number(row.longStrike))?Number(row.longStrike)+(String(row.optionType).toLowerCase()==='put'?-1:1)*cost/100:null
+   return ` · width $${width.toFixed(0)} · max loss $${maxLoss.toFixed(0)} / max profit $${maxProfit.toFixed(0)} · payoff ${payoff==null?'—':payoff.toFixed(2)+':1'} · breakeven ${breakeven==null?'—':breakeven.toFixed(2)} · width value ${widthCapture==null?'—':widthCapture.toFixed(1)+'%'}`
+  })():''
+  return `<div class="line row"><div><b>${esc(row.symbol||'?')} ${esc(String(row.longStrike??'?'))}/${esc(String(row.shortStrike??'?'))} ${esc(row.optionType||'')} spread ×${esc(String(row.units??'?'))}</b><br><small>${esc(row.theoryId||'unattributed')} · cost $${esc(String(row.costBasisPerUnit??'—'))} · mark $${esc(String(row.valuePerUnit??'—'))} · pnl ${row.pnlPct==null?'—':Number(row.pnlPct).toFixed(1)+'%'} · dte ${esc(String(row.dte??'—'))}${structural}</small></div><span class="status ${Number(row.pnlPct)>=0?'active':'blocked'}">${esc(row.decision?.action||'hold')}</span></div>`
+ }).join('')
  const triggerRows=(triggerMap.rows||[]).map(row=>{
   const distance=Number(row.closeVsTriggerPct)
   const cls=row.quoteState==='stale-or-unknown'?'pending':Math.abs(distance)<1?'active':'pending'
