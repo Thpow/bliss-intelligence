@@ -74,7 +74,7 @@ export function evaluateControlPlaneRehearsal({requests,results}){
  const resultActionCounts=new Map()
  for(const result of results)if(result?.actionId)resultActionCounts.set(result.actionId,(resultActionCounts.get(result.actionId)||0)+1)
  for(const [actionId,count] of resultActionCounts)if(count>1)errors.push(`action ${actionId}: multiple result rows violate single-result rehearsal semantics`)
- return {passed:errors.length===0,errors,checks:{requests:requests.length,results:results.length,actions:requestById.size}}
+ return {passed:errors.length===0,errors,actionIds:[...requestById.keys()],checks:{requests:requests.length,results:results.length,actions:requestById.size}}
 }
 
 if(import.meta.url===`file://${process.argv[1]}`){

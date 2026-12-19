@@ -164,6 +164,8 @@ Required outputs:
 
 Rollback: disable unified control plane; existing WWV desk continues.
 
+Current rehearsal evidence, still fixture-only and non-promoting: the shadow adapter now rehearses refresh/backup plus mailbox/orchestration creation of research/evidence tasks without broker mutation; signed execution-intent fixtures cover ownership fencing, stale generations, idempotent restart semantics, expiry, tampered signatures/commands, torn-artifact quarantine, uncertain mutation outcomes with no-blind-liquidation, and a valid autonomy-off kill-switch intent. Zero fixture commands execute. Missing before promotion: real operator approval flow, real process-control adapter rehearsal, and written operator signoff.
+
 ### Phase 6 — live cutover window
 
 Use a market-closed maintenance window. Do not cut over during open options hours unless an emergency requires it.

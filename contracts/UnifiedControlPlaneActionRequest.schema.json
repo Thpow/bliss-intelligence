@@ -57,7 +57,9 @@
         "export-backup",
         "restart-observational-watcher",
         "restart-cockpit",
-        "rotate-log"
+        "rotate-log",
+        "create-research-task",
+        "create-evidence-task"
       ]
     },
     "actor": {
