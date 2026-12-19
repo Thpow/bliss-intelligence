@@ -32,10 +32,21 @@ export function solarPosition(date=new Date()){
  return {declination,subsolarLonDeg:wrappedLon,vector:cartesianLatLon(declination,wrappedLon*Math.PI/180)}
 }
 
+export function geoShapeCode(kind,pluginId=''){
+ const text=`${kind||''} ${pluginId||''}`.toLowerCase()
+ if(/maritime|ship|vessel|ais|tanker|port|hormuz|shipping/.test(text))return 1
+ if(/conflict|war|attack|strike|military|security|terror|explosion|missile/.test(text))return 2
+ if(/weather|storm|cyclone|hurricane|typhoon|flood|rain|wind/.test(text))return 3
+ if(/earthquake|seismic|tsunami/.test(text))return 4
+ if(/energy|power|refinery|pipeline|infrastructure|utility|grid|oil|gas/.test(text))return 5
+ if(/aviation|flight|aircraft|airport/.test(text))return 6
+ return 0
+}
+
 export function entityAttributeData(rows){
- const data=new Float32Array(rows.length*7)
+ const data=new Float32Array(rows.length*8)
  rows.forEach((row,index)=>{
-  const base=index*7,[r,g,b]=hexColor(row.color),position=cartesianLatLon(row.lat,row.lon)
+  const base=index*8,[r,g,b]=hexColor(row.color),position=cartesianLatLon(row.lat,row.lon)
   data[base]=position[0]
   data[base+1]=position[1]
   data[base+2]=position[2]
@@ -45,6 +56,7 @@ export function entityAttributeData(rows){
   data[base+4]=g*densityScale
   data[base+5]=b*densityScale
   data[base+6]=row.densityOnly?Math.min(1.15,.42+Math.log2(densityCount+1)*.11):row.entity?.severity>=.8?1.45:1
+  data[base+7]=row.densityOnly?0:geoShapeCode(row.entity?.kind,row.entity?.pluginId)
  })
  return data
 }
@@ -287,6 +299,7 @@ const pointVertex=`
 attribute vec3 aPosition;
 attribute vec3 aColor;
 attribute float aSize;
+attribute float aShape;
 uniform float uRotCos;
 uniform float uRotSin;
 uniform float uTiltCos;
@@ -298,6 +311,7 @@ uniform float uDpr;
 varying vec3 vColor;
 varying float vVisible;
 varying float vDepth;
+varying float vShape;
 void main(){
  float x0=aPosition.x*uRotCos+aPosition.z*uRotSin;
  float z0=aPosition.z*uRotCos-aPosition.x*uRotSin;
@@ -309,6 +323,7 @@ void main(){
  vVisible=step(0.0,z);
  vDepth=z;
  vColor=aColor;
+ vShape=aShape;
  gl_PointSize=(3.3*aSize+1.8*z)*uDpr*vVisible;
 }
 `
@@ -317,11 +332,27 @@ precision mediump float;
 varying vec3 vColor;
 varying float vVisible;
 varying float vDepth;
+varying float vShape;
 void main(){
  if(vVisible<0.5)discard;
  vec2 p=gl_PointCoord*2.0-1.0;
  float d=length(p);
  if(d>1.0)discard;
+ float circle=step(d,0.86);
+ float triangle=step(abs(p.x),(0.88-p.y)*0.72)*step(-0.72,p.y);
+ float diamond=step(abs(p.x)+abs(p.y),0.92);
+ float ring=step(0.34,d)*step(d,0.88);
+ float crossShape=clamp(step(abs(p.x),0.24)+step(abs(p.y),0.24),0.0,1.0);
+ float square=step(max(abs(p.x),abs(p.y)),0.72);
+ float invertedTriangle=step(abs(p.x),(0.88+p.y)*0.72)*step(p.y,0.72);
+ float shape=circle;
+ shape=mix(shape,triangle,step(0.5,vShape)*step(vShape,1.5));
+ shape=mix(shape,diamond,step(1.5,vShape)*step(vShape,2.5));
+ shape=mix(shape,ring,step(2.5,vShape)*step(vShape,3.5));
+ shape=mix(shape,crossShape,step(3.5,vShape)*step(vShape,4.5));
+ shape=mix(shape,square,step(4.5,vShape)*step(vShape,5.5));
+ shape=mix(shape,invertedTriangle,step(5.5,vShape));
+ if(shape<0.5)discard;
  float core=smoothstep(0.48,0.0,d);
  float glow=smoothstep(1.0,0.0,d)*0.34;
  float energy=(core*1.18+glow*1.25);
@@ -360,6 +391,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  pointProgram.aPosition=gl.getAttribLocation(pointProgram,'aPosition')
  pointProgram.aColor=gl.getAttribLocation(pointProgram,'aColor')
  pointProgram.aSize=gl.getAttribLocation(pointProgram,'aSize')
+ pointProgram.aShape=gl.getAttribLocation(pointProgram,'aShape')
  const sphereBuffer=gl.createBuffer()
  gl.bindBuffer(gl.ARRAY_BUFFER,sphereBuffer)
  gl.bufferData(gl.ARRAY_BUFFER,FULLSCREEN_TRIANGLE,gl.STATIC_DRAW)
@@ -539,12 +571,13 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  function drawEntities(){
   if(!entities.length)return
   gl.useProgram(pointProgram)
-  const stride=28
+  const stride=32
   gl.bindBuffer(gl.ARRAY_BUFFER,entityBuffer)
-  enableOnlyAttributes(gl,[pointProgram.aPosition,pointProgram.aColor,pointProgram.aSize])
+  enableOnlyAttributes(gl,[pointProgram.aPosition,pointProgram.aColor,pointProgram.aSize,pointProgram.aShape])
   gl.vertexAttribPointer(pointProgram.aPosition,3,gl.FLOAT,false,stride,0)
   gl.vertexAttribPointer(pointProgram.aColor,3,gl.FLOAT,false,stride,12)
   gl.vertexAttribPointer(pointProgram.aSize,1,gl.FLOAT,false,stride,24)
+  gl.vertexAttribPointer(pointProgram.aShape,1,gl.FLOAT,false,stride,28)
   gl.uniform1f(pointProgram.locations.uRotCos,Math.cos(rotation))
   gl.uniform1f(pointProgram.locations.uRotSin,Math.sin(rotation))
   gl.uniform1f(pointProgram.locations.uTiltCos,Math.cos(tilt))
@@ -557,10 +590,11 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   gl.drawArrays(gl.POINTS,0,entities.length)
   if(selectedPoint){
    gl.bindBuffer(gl.ARRAY_BUFFER,highlightBuffer)
-   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([...selectedPoint,1,.78,.35,2.4]),gl.DYNAMIC_DRAW)
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([...selectedPoint,1,.78,.35,2.4,0]),gl.DYNAMIC_DRAW)
    gl.vertexAttribPointer(pointProgram.aPosition,3,gl.FLOAT,false,stride,0)
    gl.vertexAttribPointer(pointProgram.aColor,3,gl.FLOAT,false,stride,12)
    gl.vertexAttribPointer(pointProgram.aSize,1,gl.FLOAT,false,stride,24)
+   gl.vertexAttribPointer(pointProgram.aShape,1,gl.FLOAT,false,stride,28)
    gl.drawArrays(gl.POINTS,0,1)
   }
  }
@@ -678,6 +712,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  if(!reduced)ambientTimer=setTimeout(ambientTick,80)
  const api={
   entityCount:entities.length,
+  shapedEntityCount:entities.filter(row=>geoShapeCode(row.entity?.kind,row.entity?.pluginId)>0).length,
   clusterCount:entities.filter(row=>row.entity?.members?.length).length,
   courseVectorCount:courseVectors.length/6,
   trackVectorCount:trackVectorCoordinates.length/6,
