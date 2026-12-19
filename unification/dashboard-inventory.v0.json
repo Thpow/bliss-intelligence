@@ -64,7 +64,7 @@
       "criticality": "high",
       "mode": "native-zero-key-replicated-service-boundary",
       "state": "passing",
-      "note": "Acceptance now passes through the intended API-boundary design: the cockpit process verifies keyless, the sas evidence producer performs the signed service read, and Bliss consumes replicated observation-only entity evidence. Current measured artifact: 10,000 rendered events, 12,000 bounded signed-service sample rows, 115k upstream total entity truth, 2,233 layers, click evidence sealed and exactly recallable. This proves scale/evidence interaction for the replicated service sample; it is not full upstream firehose ownership or complete interactive WWV/Cesium parity."
+      "note": "Acceptance now passes through the intended API-boundary design: the cockpit process verifies keyless, the sas evidence producer performs the signed service read, and Bliss consumes replicated observation-only entity evidence. Current measured artifact: 10,000 rendered events, 12,000 bounded signed-service sample rows, 115k upstream total entity truth, 2,233 layers, click evidence sealed and exactly recallable. This proves scale/evidence interaction for the replicated service sample; acceptance evidence is continuously refreshed by the supervised read-only Atlas watcher and the unified verifier rejects artifacts older than twenty minutes. It is not full upstream firehose ownership or complete interactive WWV/Cesium parity."
     },
     {
       "id": "geospatial-intelligence",
