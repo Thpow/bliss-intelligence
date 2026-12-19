@@ -1338,7 +1338,8 @@ function unificationReport(){
   parallelSoak:readJsonIfExists('runtime/unification-parallel-soak.json'),
   watcherHealth:readJsonIfExists('runtime/wwv-watcher-health.json'),
   backup:latestBackupEvidence(),
-  journal:latestJournalEvidence()
+  journal:latestJournalEvidence(),
+  cockpitVerification:readJsonIfExists('runtime/unification-cockpit-verification.json')
  }
 }
 
