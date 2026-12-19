@@ -35,6 +35,27 @@ export function entityAttributeData(rows){
  return data
 }
 
+function destinationLatLon(latDeg,lonDeg,courseDeg,distanceNm){
+ const distance=Number(distanceNm)/(180*60)*Math.PI
+ const bearing=Number(courseDeg)*Math.PI/180
+ const lat=Number(latDeg)*Math.PI/180,lon=Number(lonDeg)*Math.PI/180
+ const nextLat=Math.asin(Math.sin(lat)*Math.cos(distance)+Math.cos(lat)*Math.sin(distance)*Math.cos(bearing))
+ const nextLon=lon+Math.atan2(Math.sin(bearing)*Math.sin(distance)*Math.cos(lat),Math.cos(distance)-Math.sin(lat)*Math.sin(nextLat))
+ return [nextLat*180/Math.PI,nextLon*180/Math.PI]
+}
+function courseVectorCoordinates(rows,hours=3){
+ const target=[]
+ for(const row of rows||[]){
+  const facts=row.entity?.facts||{}
+  const course=Number(facts.course??facts.hdg)
+  const speed=Number(facts.speed)
+  if(!Number.isFinite(course)||!Number.isFinite(speed)||speed<2)continue
+  const lat=row.lat*180/Math.PI,lon=row.lon*180/Math.PI
+  const end=destinationLatLon(lat,lon,course,speed*hours)
+  appendCoordinateSegment(target,[lat,lon],end)
+ }
+ return new Float32Array(target)
+}
 function appendCoordinateSegment(target,first,second){
  const lonDelta=Math.abs(first[1]-second[1])
  if(lonDelta>30)return
@@ -329,6 +350,10 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  const entityBuffer=gl.createBuffer()
  gl.bindBuffer(gl.ARRAY_BUFFER,entityBuffer)
  gl.bufferData(gl.ARRAY_BUFFER,entityAttributeData(entities),gl.STATIC_DRAW)
+ const courseVectors=courseVectorCoordinates(entities)
+ const courseVectorBuffer=gl.createBuffer()
+ gl.bindBuffer(gl.ARRAY_BUFFER,courseVectorBuffer)
+ gl.bufferData(gl.ARRAY_BUFFER,courseVectors,gl.STATIC_DRAW)
  const highlightBuffer=gl.createBuffer()
  const focusLat=Number.isFinite(Number(focus?.lat))?Number(focus.lat)*Math.PI/180:null
  const focusLon=Number.isFinite(Number(focus?.lon))?Number(focus.lon)*Math.PI/180:null
@@ -437,6 +462,24 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   gl.uniform4f(gl.getUniformLocation(lineProgram,'uColor'),...color)
   gl.drawArrays(gl.LINES,0,count)
  }
+ function drawCourseVectors(){
+  const count=courseVectors.length/6
+  if(!count)return
+  gl.useProgram(lineProgram)
+  gl.bindBuffer(gl.ARRAY_BUFFER,courseVectorBuffer)
+  enableOnlyAttributes(gl,[lineProgram.aPoint,lineProgram.aOther])
+  gl.vertexAttribPointer(lineProgram.aPoint,3,gl.FLOAT,false,24,0)
+  gl.vertexAttribPointer(lineProgram.aOther,3,gl.FLOAT,false,24,12)
+  gl.uniform1f(lineProgram.locations.uRotCos,Math.cos(rotation))
+  gl.uniform1f(lineProgram.locations.uRotSin,Math.sin(rotation))
+  gl.uniform1f(lineProgram.locations.uTiltCos,Math.cos(tilt))
+  gl.uniform1f(lineProgram.locations.uTiltSin,Math.sin(tilt))
+  gl.uniform2f(lineProgram.locations.uCenter,cx,cy)
+  gl.uniform1f(lineProgram.locations.uRadius,viewRadius())
+  gl.uniform2f(lineProgram.locations.uResolution,w,h)
+  gl.uniform4f(gl.getUniformLocation(lineProgram,'uColor'),.95,.72,.32,.72)
+  gl.drawArrays(gl.LINES,0,count)
+ }
  function drawEntities(){
   if(!entities.length)return
   gl.useProgram(pointProgram)
@@ -491,6 +534,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
   drawLines('grid',[0.20,0.62,0.90,0.075])
   drawLines(drag?'coastLow':'coast',[0.54,0.92,1.0,0.52])
+  drawCourseVectors()
   drawEntities()
  }
  function requestRender(){
@@ -576,6 +620,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  }
  if(!reduced)ambientTimer=setTimeout(ambientTick,80)
  const api={
+  courseVectorCount:courseVectors.length/6,
   focus(lat,lon,zoomLevel=1.7){
    const nextLat=Number(lat),nextLon=Number(lon)
    if(!Number.isFinite(nextLat)||!Number.isFinite(nextLon))return false
@@ -619,7 +664,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   canvas.removeEventListener('click',onClick)
   canvas.removeEventListener('wheel',onWheel)
   canvas.removeEventListener('dblclick',onDoubleClick)
-  for(const buffer of [sphereBuffer,lineBuffers.grid,lineBuffers.coast,lineBuffers.coastLow,entityBuffer,highlightBuffer])gl.deleteBuffer(buffer)
+  for(const buffer of [sphereBuffer,lineBuffers.grid,lineBuffers.coast,lineBuffers.coastLow,entityBuffer,courseVectorBuffer,highlightBuffer])gl.deleteBuffer(buffer)
   gl.deleteTexture(landTexture)
   gl.deleteTexture(sphereTarget.texture)
   gl.deleteFramebuffer(sphereTarget.framebuffer)
