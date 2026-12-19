@@ -37,6 +37,9 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  checks.positionRiskMonitors=(evidence.positionRiskMonitors?.monitors||[]).filter(row=>row.state==='present').length
  checks.executionStatusCaptured=Boolean(evidence.executionStatus?.capturedAt)
  checks.executionAutonomyOff=evidence.executionStatus?.execution?.state?.autonomyEnabled===false
+ checks.artifactMirrorExplicit=typeof evidence.artifactMirror?.artifactCount==='number'||evidence.artifactMirror?.state==='unavailable'
+ checks.shadowDataGateState=evidence.shadowDataGate?.state||null
+ checks.shadowDataLayerReady=evidence.shadowDataGate?.data?.rungOneDataGate?.dataLayerReady??null
  checks.marketQuotes=(evidence.marketIntelligence?.quotes||[]).length
  checks.geoProjectedEntities=evidence.geoEntities?.projectedEntities||0
  checks.portfolioTrips=(payload?.portfolio?.recentTrips||[]).length
@@ -56,6 +59,9 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  if(!checks.positionRiskMonitors)errors.push('live position risk monitor rows are missing')
  if(!checks.executionStatusCaptured)errors.push('execution status evidence is missing')
  if(!checks.executionAutonomyOff)errors.push('execution autonomy is not explicitly off in replicated evidence')
+ if(!checks.artifactMirrorExplicit)errors.push('artifact mirror truth is not explicit in unified evidence')
+ if(!['current','fixture','stale','unavailable'].includes(checks.shadowDataGateState))errors.push('shadow data gate state is missing or malformed')
+ if(checks.shadowDataLayerReady===null)errors.push('shadow data gate readiness is missing')
  if(!checks.marketQuotes)errors.push('market intelligence quote rows are missing')
  if(!checks.geoProjectedEntities)errors.push('geospatial entity projection rows are missing')
  if(!checks.portfolioTrips)errors.push('portfolio attribution round-trip rows are missing')
@@ -82,6 +88,7 @@ checks.wwvNativeZoom=readFileSync('globe/earthgl.js','utf8').includes('onWheel')
 checks.migrationInlineDecision=readFileSync('app.js','utf8').includes('Approve after reading packet')
 checks.positionRiskTelemetry=readFileSync('app.js','utf8').includes('Live position risk telemetry')
 checks.executionBoundary=readFileSync('app.js','utf8').includes('Broker execution boundary')
+checks.artifactShadowTruth=readFileSync('app.js','utf8').includes('Artifact &amp; shadow evidence truth')
 if(!checks.wwvNativeProjection)errors.push('native WWV bounded geospatial projection is missing from dashboard client')
 if(!checks.wwvNativeLazyDetail)errors.push('native WWV lazy read-only entity detail path is missing from dashboard client')
 if(!checks.wwvNativeSourceFilters)errors.push('native WWV source/label filters are missing from dashboard client')
@@ -90,6 +97,7 @@ if(!checks.wwvNativeZoom)errors.push('native WWV globe zoom interaction is missi
 if(!checks.migrationInlineDecision)errors.push('migration approval rows are missing inline operator decision controls')
 if(!checks.positionRiskTelemetry)errors.push('live position risk telemetry panel is missing from dashboard client')
 if(!checks.executionBoundary)errors.push('broker execution boundary panel is missing from dashboard client')
+if(!checks.artifactShadowTruth)errors.push('artifact and shadow evidence truth panel is missing from dashboard client')
 checks.migrationBoundedExecutor=migrationApproval.boundedProductionExecutor?.state||null
  checks.migrationProductionControl=migrationApproval.productionControlEnabled===true
  checks.executionMigrationPromoted=migrationApproval.executionMigrationPromoted===true

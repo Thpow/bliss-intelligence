@@ -1465,6 +1465,11 @@ function migrationCutoverApprovalState(){
  }
 }
 
+function unifiedArtifactMirrorEvidence(){
+ try{return mirrorSnapshot('runtime/artifact-mirror')}
+ catch(error){return {ok:false,state:'unavailable',error:error.reason||'artifact-mirror-unavailable',message:String(error.message||error).slice(0,180)}}
+}
+
 function unifiedDashboardReport(){
  return {
   format:'bliss-unified-dashboard/v0',
@@ -1486,6 +1491,9 @@ function unifiedDashboardReport(){
    geoEntities:dashboardEvidenceFile('geo-entities.json'),
    positionRiskMonitors:dashboardEvidenceFile('position-risk-monitors.json'),
    executionStatus:readJsonIfExists('runtime/sas-desk-output/intelligence/cloud-status.json'),
+   artifactMirror:unifiedArtifactMirrorEvidence(),
+   shadowDataGate:shadowDataGateSnapshot(process.env.SAS_SHADOW_DATA_GATE_FIXTURE||'runtime/sas-shadow-data-gate.json',{provenance:process.env.SAS_SHADOW_DATA_GATE_PROVENANCE||'fixture'}),
+   sasMirrorConnector:sasMirrorConnectorStatus(),
    researchIndex:unifiedResearchIndex(),
    opportunityBoard:dashboardEvidenceFile('opportunity-board.md',{json:false}),
    sizingSummary:dashboardEvidenceFile('sizing-summary.md',{json:false}),
@@ -1787,7 +1795,7 @@ const server=createServer(async(req,res)=>{
         return res.end(JSON.stringify({ok:false,error:error.reason||'artifact-mirror-unavailable',message:error.message}))
       }
     }
-    if(req.method==='GET'&&path==='/sas-shadow-data-gate')return res.end(JSON.stringify(shadowDataGateSnapshot(process.env.SAS_SHADOW_DATA_GATE_FIXTURE||'runtime/sas-shadow-data-gate.json')))
+    if(req.method==='GET'&&path==='/sas-shadow-data-gate')return res.end(JSON.stringify(shadowDataGateSnapshot(process.env.SAS_SHADOW_DATA_GATE_FIXTURE||'runtime/sas-shadow-data-gate.json',{provenance:process.env.SAS_SHADOW_DATA_GATE_PROVENANCE||'fixture'})))
     if(req.method==='GET'&&path==='/sas-mirror-connector')return res.end(JSON.stringify(sasMirrorConnectorStatus()))
     if(req.method==='GET'&&path==='/costs'){
       const db=openLedger('runtime/ledger.sqlite')

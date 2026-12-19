@@ -24,6 +24,15 @@ test('shadow data gate fixture is projected, bounded, and explicitly fixture onl
  assert.equal(shadowDataGateSnapshot(file,{now}).state,'unavailable')
 })
 
+test('replicated service evidence is labeled current observation evidence, not a fake fixture',t=>{
+ const file=temp(t),now=Date.now()
+ writeFileSync(file,JSON.stringify(fixture));utimesSync(file,now/1000,now/1000)
+ const result=shadowDataGateSnapshot(file,{now,provenance:'replicated-service-evidence'})
+ assert.equal(result.state,'current')
+ assert.equal(result.source,'replicated-service-evidence')
+ assert.equal(result.data.rungOneDataGate.dataLayerReady,false)
+})
+
 test('null zero-evaluable ratio is truthful unknown, not malformed readiness',t=>{
  const file=temp(t),now=Date.now()
  writeFileSync(file,JSON.stringify({...fixture,rungOneDataGate:{...fixture.rungOneDataGate,zeroEvaluableRatio:null}}))
@@ -67,6 +76,6 @@ test('oversize fixture input is unavailable rather than read into the cockpit',t
 test('evidence cockpit renders fixture-only shadow gate truth with unavailable and stale labels',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
- for(const needle of ['shadowDataGatePanel','inputMeasurementCoverageRatio','inputCapturedCoverageRatio','sparseCoverageDates','unmeasuredDates','inputCoverage','hiddenGateReady','inputCoverageSufficient','theoryCoverageSufficient','dataLayerReady','zeroEvaluableRatio','FIXTURE ONLY','UNAVAILABLE','STALE FIXTURE','NO LIVE BROKER READINESS CLAIM','sasConnectorBridge','connectorbridge','hash-chain replication','read-only projection','shadowRuntimeHealthPanel','runtimehealth','loud queue drops','coverage loss observed','current-runtime counters'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['shadowDataGatePanel','inputMeasurementCoverageRatio','inputCapturedCoverageRatio','sparseCoverageDates','unmeasuredDates','inputCoverage','hiddenGateReady','inputCoverageSufficient','theoryCoverageSufficient','dataLayerReady','zeroEvaluableRatio','FIXTURE ONLY','UNAVAILABLE','STALE FIXTURE','LIVE-REPLICATED','NO LIVE BROKER READINESS CLAIM','NO EXECUTION AUTHORITY','sasConnectorBridge','connectorbridge','hash-chain replication','read-only projection','shadowRuntimeHealthPanel','runtimehealth','loud queue drops','coverage loss observed','current-runtime counters'])assert.ok(app.includes(needle),needle)
  assert.ok(server.includes("path==='/sas-shadow-data-gate'"))
 })
