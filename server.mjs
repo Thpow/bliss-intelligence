@@ -1543,6 +1543,8 @@ function unifiedDashboardReport(){
    verticalLiquidityHistory:dashboardEvidenceFile('vertical-liquidity-history.json'),
    openVerticalLiquidity:dashboardEvidenceFile('open-vertical-liquidity.json'),
    performanceReconcile:dashboardEvidenceFile('performance-reconcile.json'),
+   preopenEvidenceBrief:dashboardEvidenceFile('preopen-evidence-brief.json'),
+   preopenEvidenceBriefMarkdown:dashboardEvidenceFile('preopen-evidence-brief.md',{json:false}),
    triggerDistanceMap:dashboardEvidenceFile('trigger-distance-map.json'),
    quantEdgeStatus:dashboardEvidenceFile('quant-edge-status.json'),
    marketIntelligence:dashboardEvidenceFile('market-intelligence.json'),
