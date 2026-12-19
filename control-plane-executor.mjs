@@ -1,6 +1,6 @@
 import {execFile} from 'node:child_process'
 import {createHash} from 'node:crypto'
-import {appendFileSync,existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
+import {appendFileSync,existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
 import {dirname,join} from 'node:path'
 import {promisify} from 'node:util'
 import {appendEntry} from './corpus/sealed.mjs'
@@ -9,13 +9,16 @@ import {requireApproval} from './approvals.mjs'
 
 const execFileAsync=promisify(execFile)
 const forbiddenMutationPattern=/order|broker|position|enter|exit|cancel|autonomy|credential|secret|token|password/i
-const productionActions=new Set(['create-research-task','create-evidence-task','export-backup'])
+const productionActions=new Set(['create-research-task','create-evidence-task','export-backup','refresh-desk-snapshot'])
 const allowedTargets={
  'create-research-task':{system:'bliss-cockpit',component:'mailbox-orchestration'},
  'create-evidence-task':{system:'bliss-cockpit',component:'artifact-evidence'},
- 'export-backup':{system:'wwv-observability',component:'backup-archive'}
+ 'export-backup':{system:'wwv-observability',component:'backup-archive'},
+ 'refresh-desk-snapshot':{system:'wwv-observability',component:'desk-sync'}
 }
 const backupRateLimitMs=3600e3
+const refreshRateLimitMs=60e3
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const iso=value=>new Date(value).toISOString()
 function canonical(value){
  if(Array.isArray(value))return `[${value.map(canonical).join(',')}]`
@@ -169,6 +172,85 @@ function recentSuccessfulBackup(results,now){
   .filter(row=>row.actionType==='export-backup'&&row.status==='succeeded'&&Date.parse(row.finishedAt||row.at||'')>now-backupRateLimitMs)
   .sort((a,b)=>String(b.finishedAt||b.at).localeCompare(String(a.finishedAt||a.at)))[0]
 }
+function recentSuccessfulRefresh(results,now){
+ return results
+  .filter(row=>row.actionType==='refresh-desk-snapshot'&&row.status==='succeeded'&&Date.parse(row.finishedAt||row.at||'')>now-refreshRateLimitMs)
+  .sort((a,b)=>String(b.finishedAt||b.at).localeCompare(String(a.finishedAt||a.at)))[0]
+}
+function readManifestSnapshot(file){
+ try{return JSON.parse(readFileSync(file,'utf8'))}catch{return null}
+}
+function atomicWriteJson(file,value){
+ mkdirSync(dirname(file),{recursive:true})
+ const tmp=`${file}.${process.pid}.tmp`
+ writeFileSync(tmp,JSON.stringify(value)+'\n','utf8')
+ renameSync(tmp,file)
+}
+async function executeSnapshotRefresh(request,{corpusDir,resultsFile,started,row,approvalId,results,now,refreshRequestFile,refreshManifestFile,refreshTimeoutMs=90000,refreshPollMs=2000}){
+ const recent=recentSuccessfulRefresh(results,now)
+ if(recent){
+  row.status='rejected'
+  row.finishedAt=iso(Date.now())
+  row.error=`desk snapshot refresh rate limited; prior successful refresh finished at ${recent.finishedAt||recent.at}`
+  row.evidenceRefs=recent.evidenceRefs||[]
+  appendResult(resultsFile,row)
+  return row
+ }
+ const requestFile=refreshRequestFile||'/tmp/wwv-desk-sync-refresh-request.json'
+ const manifestFile=refreshManifestFile||'/home/ubuntu/repos/bliss-intelligence/runtime/sas-desk-output/dashboard/manifest.json'
+ const before=readManifestSnapshot(manifestFile)
+ const beforeMs=Date.parse(before?.generatedAtUtc||'')||0
+ try{
+  atomicWriteJson(requestFile,{requestedAt:iso(started),actionId:request.id,idempotencyKey:request.idempotencyKey,boundary:'nonbroker observability snapshot refresh only'})
+ }catch(error){
+  row.status='failed'
+  row.finishedAt=iso(Date.now())
+  row.error=`refresh request write failed before mutation: ${error.message}`
+  row.evidenceRefs=['control-plane-production:desk-sync-refresh-request']
+  appendResult(resultsFile,row)
+  return row
+ }
+ row.evidenceRefs=[requestFile,'control-plane-production:desk-sync-refresh-request']
+ const deadline=Date.now()+refreshTimeoutMs
+ let observed=null
+ while(Date.now()<deadline){
+  observed=readManifestSnapshot(manifestFile)
+  const generatedMs=Date.parse(observed?.generatedAtUtc||'')||0
+  if(generatedMs>Math.max(started,beforeMs))break
+  await sleep(refreshPollMs)
+ }
+ const generatedMs=Date.parse(observed?.generatedAtUtc||'')||0
+ if(!(generatedMs>Math.max(started,beforeMs))){
+  row.status='unknown'
+  row.finishedAt=iso(Date.now())
+  row.error='refresh request was written but no newer desk snapshot manifest was observed before timeout; the refresh may still complete later'
+  row.rollback={action:'inspect desk-sync process/log before retrying',requestFile,manifestFile}
+  appendResult(resultsFile,row)
+  return row
+ }
+ row.evidenceRefs.push(manifestFile,'control-plane-production:desk-sync-refresh-observed')
+ try{
+  const entry=appendEntry(corpusDir,{
+   body:auditBody(request,approvalId,[`refresh request: ${requestFile}`,`refreshed manifest: ${manifestFile}`,`generatedAtUtc: ${observed.generatedAtUtc}`],'Bounded non-broker observability refresh orchestration only. This does not promote execution, process control, or broker authority.'),
+   provenance:'machine',
+   sourceRefs:[`control-plane-action:${request.id}`,`approval:${approvalId}`,'desk-sync-refresh'],
+   at:iso(started)
+  })
+  row.evidenceRefs.push(`corpus:${entry.id}`)
+ }catch(error){
+  row.status='unknown'
+  row.finishedAt=iso(Date.now())
+  row.error=`desk snapshot refreshed but sealed audit failed: ${error.message}`
+  row.rollback={action:'inspect refreshed manifest before retrying',manifestFile}
+  appendResult(resultsFile,row)
+  return row
+ }
+ row.status='succeeded'
+ row.finishedAt=iso(Date.now())
+ row.refresh={manifestFile,generatedAtUtc:observed.generatedAtUtc,fileCount:(observed.files||[]).length}
+ appendResult(resultsFile,row)
+ return row
+}
 async function executeBackupExport(request,{corpusDir,resultsFile,started,row,approvalId,results,now,backupCommand,commandRunner}){
  const recent=recentSuccessfulBackup(results,now)
  if(recent){
@@ -231,7 +313,7 @@ async function executeBackupExport(request,{corpusDir,resultsFile,started,row,ap
  appendResult(resultsFile,row)
  return row
 }
-export async function executeControlPlaneAction(request,{root='.',approvalFile='runtime/approvals.json',corpusDir='runtime/corpus',resultsFile='runtime/control-plane-production/results.jsonl',now=new Date(),backupCommand,commandRunner}={}){
+export async function executeControlPlaneAction(request,{root='.',approvalFile='runtime/approvals.json',corpusDir='runtime/corpus',resultsFile='runtime/control-plane-production/results.jsonl',now=new Date(),backupCommand,commandRunner,refreshRequestFile,refreshManifestFile,refreshTimeoutMs,refreshPollMs}={}){
  const contract=validateContract('UnifiedControlPlaneActionRequest',request)
  if(!contract.valid)throw Error(`invalid control-plane action request: ${contract.errors.join('; ')}`)
  const results=readResults(resultsFile)
@@ -259,5 +341,6 @@ export async function executeControlPlaneAction(request,{root='.',approvalFile='
  const row=baseResult(request,started,'executing')
  row.startedAt=iso(started)
  if(request.action==='export-backup')return executeBackupExport(request,{corpusDir,resultsFile,started,row,approvalId,results,now:+now,backupCommand,commandRunner})
+ if(request.action==='refresh-desk-snapshot')return executeSnapshotRefresh(request,{corpusDir,resultsFile,started,row,approvalId,results,now:+now,refreshRequestFile,refreshManifestFile,refreshTimeoutMs,refreshPollMs})
  return executeMailboxTask(request,{root,corpusDir,resultsFile,started,row,approvalId})
 }

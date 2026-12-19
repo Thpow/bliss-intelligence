@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {existsSync,mkdtempSync,readdirSync,readFileSync,rmSync} from 'node:fs'
+import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {decideApproval,requestApproval} from '../approvals.mjs'
@@ -80,7 +80,7 @@ test('forbidden live-trading instruction text is rejected',()=>fixture(async dir
 }))
 
 test('unsupported production actions are explicitly rejected',()=>fixture(async dir=>{
- const {approval:a,req}=request(dir,{action:'refresh-desk-snapshot',target:{system:'wwv-observability',component:'desk-sync'}})
+ const {approval:a,req}=request(dir,{action:'rotate-log',target:{system:'bliss-cockpit',component:'log-continuity'}})
  const result=await executeControlPlaneAction(req,options(dir,a))
  assert.equal(result.status,'rejected')
  assert.match(result.error,/outside bounded production executor boundary/)
@@ -136,4 +136,48 @@ test('backup command timeout is uncertain rather than silently successful',()=>f
  assert.equal(result.status,'unknown')
  assert.match(result.error,/timed out/)
  assert.equal(result.rollback.action,'inspect backup output and process state before retrying because partial artifacts may exist')
+}))
+
+test('approved desk snapshot refresh writes fixed trigger and observes newer manifest',()=>fixture(async dir=>{
+ const {approval:a,req}=request(dir,{
+  id:'req-live-refresh-1',
+  action:'refresh-desk-snapshot',
+  target:{system:'wwv-observability',component:'desk-sync'},
+  idempotencyKey:'live-refresh-0001',
+  parameters:{approvalId:null}
+ })
+ req.parameters={approvalId:a.id}
+ const requestFile=join(dir,'refresh-request.json')
+ const manifestFile=join(dir,'desk','manifest.json')
+ mkdirSync(join(dir,'desk'),{recursive:true})
+ writeFileSync(manifestFile,JSON.stringify({generatedAtUtc:'2026-12-19T08:19:00Z',files:[]}),'utf8')
+ const opts={...options(dir,a),refreshRequestFile:requestFile,refreshManifestFile:manifestFile,refreshPollMs:5,refreshTimeoutMs:500}
+ const pending=executeControlPlaneAction(req,opts)
+ setTimeout(()=>writeFileSync(manifestFile,JSON.stringify({generatedAtUtc:'2026-12-19T08:20:31Z',files:[{output:'x'}]}),'utf8'),20)
+ const result=await pending
+ assert.equal(result.status,'succeeded')
+ assert.equal(result.refresh.generatedAtUtc,'2026-12-19T08:20:31Z')
+ assert.equal(existsSync(requestFile),true)
+ assert.equal(validateContract('UnifiedControlPlaneActionResult',result).valid,true)
+ assert.equal(verifyCorpus(a.corpus).ok,true)
+}))
+
+test('desk snapshot refresh timeout is uncertain because the request may complete later',()=>fixture(async dir=>{
+ const {approval:a,req}=request(dir,{
+  id:'req-live-refresh-timeout',
+  action:'refresh-desk-snapshot',
+  target:{system:'wwv-observability',component:'desk-sync'},
+  idempotencyKey:'live-refresh-timeout',
+  parameters:{approvalId:null}
+ })
+ req.parameters={approvalId:a.id}
+ const requestFile=join(dir,'refresh-request.json')
+ const manifestFile=join(dir,'desk','manifest.json')
+ mkdirSync(join(dir,'desk'),{recursive:true})
+ writeFileSync(manifestFile,JSON.stringify({generatedAtUtc:'2026-12-19T08:19:00Z',files:[]}),'utf8')
+ const result=await executeControlPlaneAction(req,{...options(dir,a),refreshRequestFile:requestFile,refreshManifestFile:manifestFile,refreshPollMs:5,refreshTimeoutMs:30})
+ assert.equal(result.status,'unknown')
+ assert.match(result.error,/may still complete later/)
+ assert.equal(result.rollback.action,'inspect desk-sync process/log before retrying')
+ assert.equal(existsSync(requestFile),true)
 }))
