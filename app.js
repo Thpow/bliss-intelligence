@@ -2068,8 +2068,15 @@ function unifiedDashboardView(){
  const overnightDiscovery=overnight.equityCohort?.discovery||{}
  const overnightOn=overnightDiscovery.overnight||{}
  const overnightIn=overnightDiscovery.intraday||{}
+ const overnightPeriods=overnight.equityCohort?.periods||{}
+ const overnightStrongPeriod=overnightPeriods['2017-2021']?.overnight||{}
+ const overnightRecentPeriod=overnightPeriods['2022-2026']?.overnight||{}
+ const overnightWeekday=overnight.equityDailyDiagnostics?.weekday||{}
+ const overnightTuesday=overnightWeekday.tuesday?.overnight||{}
+ const overnightFriday=overnightWeekday.friday?.overnight||{}
+ const overnightRegimeTruth=overnightStrongPeriod.meanPct!=null?` · regime-dependent: 2017-21 ${Number(overnightStrongPeriod.meanPct).toFixed(3)}%/t ${Number(overnightStrongPeriod.tStat||0).toFixed(2)} vs 2022-26 ${Number(overnightRecentPeriod.meanPct||0).toFixed(3)}%/t ${Number(overnightRecentPeriod.tStat||0).toFixed(2)}; Tuesday overnight ${Number(overnightTuesday.meanPct||0).toFixed(3)}% vs Friday ${Number(overnightFriday.meanPct||0).toFixed(3)}%`:''
  const timing=evidence.entryTimingCloseComparison||{}
- const overnightRows=overnight.generatedAtUtc?`<div class="line row"><div><b>EXP-2026-016 overnight/intraday decomposition</b> <span class="status pending">measuring</span><br><small>discovery overnight mean ${Number(overnightOn.meanPct||0).toFixed(3)}%/day / t ${Number(overnightOn.tStatByMonth||0).toFixed(2)} vs intraday ${Number(overnightIn.meanPct||0).toFixed(3)}%/day / t ${Number(overnightIn.tStatByMonth||0).toFixed(2)} across ${overnightOn.n||0} months · execution-timing pairs ${timing.summary?.pairs??0}/${timing.summary?.days??0} days · discovery only, no capital authorization</small></div></div>`:''
+ const overnightRows=overnight.generatedAtUtc?`<div class="line row"><div><b>EXP-2026-016 overnight/intraday decomposition</b> <span class="status pending">measuring</span><br><small>discovery overnight mean ${Number(overnightOn.meanPct||0).toFixed(3)}%/day / t ${Number(overnightOn.tStatByMonth||0).toFixed(2)} vs intraday ${Number(overnightIn.meanPct||0).toFixed(3)}%/day / t ${Number(overnightIn.tStatByMonth||0).toFixed(2)} across ${overnightOn.n||0} months${overnightRegimeTruth} · execution-timing pairs ${timing.summary?.pairs??0}/${timing.summary?.days??0} days · discovery only, no capital authorization</small></div></div>`:''
  const barQuality=evidence.underlyingBarQuality||{}
  const invalidRecent=(barQuality.invalidRecent||[]).map(row=>`${row.window.replace('last','')}: ${row.rows}`).join(' / ')||'unavailable'
  const restateRecent=(barQuality.restatementRecent||[]).map(row=>`${row.window.replace('last','')}: ${row.rows}`).join(' / ')||'unavailable'
