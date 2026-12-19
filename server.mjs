@@ -1347,6 +1347,26 @@ function dashboardEvidenceFile(name,{json=true}={}){
  const path=resolve('runtime/sas-desk-output/dashboard',name)
  return json?readJsonIfExists(path):readTextIfExists(path)
 }
+
+function unifiedPortfolioEvidence(){
+ const db=openLedger('runtime/ledger.sqlite')
+ try{
+  const rows=db.prepare("select raw_json from orders where center_id='PC3' order by placed_at").all()
+  const orders=rows.map(row=>JSON.parse(row.raw_json))
+  const attributed=attributeRoundTrips(orders,{theoryAudit:true})
+  return {
+   pnl:centerPnl(db),
+   expectancy:expectancyReport(),
+   attributionSummary:attributed.summary,
+   recentTrips:(attributed.trips||[]).slice(-6).reverse().map(trip=>({
+    theoryId:trip.theoryId,underlying:trip.underlying,strategy:trip.strategy,openedAt:trip.openedAt,closedAt:trip.closedAt,
+    netPnlUsd:trip.netPnlUsd,r:trip.r,outcome:trip.outcome,brokerVerified:trip.brokerVerified,exitReason:trip.exitReason,
+    attribution:trip.attribution,
+   })),
+  }
+ }finally{db.close()}
+}
+
 function unifiedDashboardReport(){
  return {
   format:'bliss-unified-dashboard/v0',
@@ -1369,6 +1389,7 @@ function unifiedDashboardReport(){
    mondayExecutionPriority:dashboardEvidenceFile('monday-execution-priority.md',{json:false}),
    mondayTriggerDistanceMap:dashboardEvidenceFile('monday-trigger-distance-map.md',{json:false}),
   },
+  portfolio:unifiedPortfolioEvidence(),
   localContinuity:{
    monitorState:readJsonIfExists('/home/ubuntu/.desk/local_backup_monitor_state.json'),
    latestSync:latestLocalBackupSync(),

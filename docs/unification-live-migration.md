@@ -239,3 +239,15 @@ Thomas clarified the target: migrate to **one unified live dashboard** that leve
 - explicit authority boundaries and rollback evidence.
 
 `unification/dashboard-inventory.v0.json` is the machine-checked no-compromise feature inventory. Complex WWV surfaces, especially geospatial intelligence, may be embedded live during strangler migration, but they may not be dropped; native replacement is allowed only after feature parity. Execution/order mutation remains prohibited inside the unified dashboard until the separately rehearsed live-cutover phase.
+
+## 2026-12-19 cockpit-cutover amendment — embedded read-only WWV surface
+
+Thomas narrowed the target again: migrate to one unified live dashboard with all relevant features leveraged and no compromise between the ideal WWV+Bliss combination. The first cockpit-cutover implementation is now live in Bliss at `#unified`:
+
+- WWV trading/portfolio/registry/opportunity/quant/backup/watcher evidence is replicated through credentialed `desk_sync`; Bliss itself remains credential-free.
+- The full interactive WWV geospatial interface is embedded through a narrow Bliss reverse proxy. Static assets and approved read-only API GET/HEAD/stream routes are available; all POSTs return 405 and broker mutation paths return 403. The websocket stream is tunneled read-only so live entities/ship/earthquake/intelligence layers work inside the unified dashboard.
+- This is an embedded-then-native migration surface. It does not authorize WWV retirement and does not move execution authority. WWV remains the sole broker mutation authority until the separately rehearsed live-cutover phase.
+- Realized round-trip attribution and strategy expectancy are visible beside live positions so historical filled orders are not mislabeled as open exposure.
+
+Cockpit-cutover is **in progress**, not complete: the unified surface must remain continuously verified, journal/research browsing must become complete enough for operator parity, and any remaining embedded interactive control affordances must stay visibly blocked or nonfunctional until live-cutover.
+

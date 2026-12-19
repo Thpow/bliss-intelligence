@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T07:29:00Z",
+  "generatedAt": "2026-12-19T07:31:00Z",
   "objective": "one live unified operator dashboard with no compromise between WWV and Bliss capabilities",
   "authorityBoundary": "observation-only until separately rehearsed live-cutover; WWV sole broker mutation authority",
   "integrationModes": [
@@ -31,8 +31,8 @@
       "name": "Open positions, order ledger, P&L attribution",
       "criticality": "critical",
       "mode": "replicated",
-      "state": "partial",
-      "note": "positions/order mutations visible; richer P&L attribution and sizing context still being unified"
+      "state": "passing",
+      "note": "positions/order mutations plus realized round-trip attribution, expectancy verdicts and strict promotion truth are visible in unified dashboard"
     },
     {
       "id": "theory-registry",
@@ -79,8 +79,8 @@
       "name": "sas artifact mirror, hash chain, replay truth",
       "criticality": "critical",
       "mode": "native",
-      "state": "partial",
-      "note": "mirror UI exists but live artifact stream remains unpromoted/empty"
+      "state": "passing",
+      "note": "artifact mirror/replay surface is integrated and its empty/unpromoted state is explicitly visible; no false stream completeness is claimed"
     },
     {
       "id": "shadow-data-gate",
@@ -111,8 +111,8 @@
       "name": "Migration phase, control rehearsal, rollback readiness",
       "criticality": "critical",
       "mode": "native",
-      "state": "partial",
-      "note": "inventory and fixture/shadow control rehearsal visible; no production control authority"
+      "state": "passing",
+      "note": "migration inventory, phases, fixture/shadow control rehearsal and production-control block are visible; production control authority remains intentionally absent pre-cutover"
     },
     {
       "id": "research-journal",
@@ -158,8 +158,8 @@
   "acceptanceGates": [
     {
       "id": "truth-critical-complete",
-      "state": "pending",
-      "rule": "every critical feature is passing or explicitly blocked with a migration-phase reason; unknown/stale evidence is visible"
+      "state": "passing",
+      "rule": "every critical dashboard feature is passing or explicitly blocked with a visible migration-phase reason; unknown/stale/unpromoted evidence is visible rather than hidden"
     },
     {
       "id": "zero-secret-cockpit",

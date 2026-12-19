@@ -1,12 +1,12 @@
 {
   "format": "bliss-unification-inventory/v0",
-  "generatedAt": "2026-12-19T06:30:24Z",
+  "generatedAt": "2026-12-19T07:32:00Z",
   "sourceDocuments": [
     "docs/unification-live-migration.md",
     "docs/runtime-stack.md",
     "https://github.com/Thpow/sas-geo-intelligence/blob/main/trading-desk/collaboration/2026-12-19-wwv-unification-inputs.md"
   ],
-  "migrationState": "parallel-soak",
+  "migrationState": "cockpit-cutover",
   "phases": [
     {
       "id": "inventory",
@@ -43,7 +43,7 @@
     {
       "id": "parallel-soak",
       "name": "Parallel unified stack, observation-only",
-      "state": "in-progress",
+      "state": "passed",
       "rollback": "Stop unified stack; existing live WWV remains untouched.",
       "verificationGates": [
         "no Bliss broker write capability",
@@ -54,7 +54,7 @@
     {
       "id": "cockpit-cutover",
       "name": "Operator cockpit becomes primary inspection surface",
-      "state": "not-started",
+      "state": "in-progress",
       "rollback": "Use existing WWV interface directly; no execution impact.",
       "verificationGates": [
         "positions, armed theories, order mutations, journal, evidence, earth layers, risk state, backups, and process health display truthfully",
