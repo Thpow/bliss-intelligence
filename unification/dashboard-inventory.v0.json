@@ -128,7 +128,7 @@
       "criticality": "important",
       "mode": "native",
       "state": "passing",
-      "note": "existing Bliss feature retained"
+      "note": "native Bliss memory vault summaries, provider chain, budget/quota gates, and Mind/artifact links are visible in unified dashboard; native memory controls remain in Bliss rather than duplicated or bypassed"
     },
     {
       "id": "agent-orchestration",
@@ -136,7 +136,7 @@
       "criticality": "important",
       "mode": "native",
       "state": "passing",
-      "note": "existing Bliss feature retained"
+      "note": "Bliss jobs, pulse, mailbox directives, provider chain, outbound/evidence outlet gates, paper-PnL/spend caps, and approval surfaces are visible as orchestration evidence only; no broker mutation authority"
     },
     {
       "id": "local-cloud-sync",
