@@ -1,6 +1,8 @@
 import {createServer} from 'node:http'
 import {createHash,randomUUID} from 'node:crypto'
 import {execFile} from 'node:child_process'
+import {connect as connectTcp} from 'node:net'
+import {Readable} from 'node:stream'
 import {DatabaseSync} from 'node:sqlite'
 import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,readdirSync,statSync} from 'node:fs'
 import {dirname,resolve} from 'node:path'
@@ -1393,6 +1395,123 @@ function unificationReport(){
  }
 }
 
+
+const wwvUpstream=String(process.env.WWV_UPSTREAM||'http://127.0.0.1:8080').replace(/\/$/,'')
+const wwvStaticAssetPattern=/^\/(?:vendor|wasm|logo|icons)\/|\/(?:styles\.css|app\.js|borders\.geojson|cesium-bridge\.js)$/
+const wwvReadOnlyApiPrefixes=[
+ '/api/health','/api/build','/api/public-config.js','/api/auth/ticket','/api/auth/setup-status',
+ '/api/ba/get-session','/api/ba/ok','/api/ba/jwks','/api/plugins/manifests','/api/plugins/osm-search',
+ '/api/layers','/api/globe/state','/api/entities/summary','/api/earthquake','/api/iss','/api/places/search','/api/places/details',
+ '/api/ai/market-intelligence','/api/ai/options-signals','/api/ai/execution/status','/api/ai/execution/positions','/api/ai/execution/orders',
+ '/api/ai/execution/config','/api/ai/execution/theories','/api/ai/execution/market-context','/api/ai/execution/journal','/api/ai/execution/audit',
+ '/api/alerts','/api/data-sources/catalog','/api/camera/list','/api/service/entities','/api/service/market-intelligence',
+ '/api/api-keys','/api/user/favorites','/api/marketplace/status','/api/marketplace/disabled-builtins','/api/marketplace/load',
+ '/api/globe/commands/stream','/api/v1/entities/search','/api/v1/entities/region','/api/ai/execution/scanner',
+]
+const wwvForbiddenApiPattern=/\/api\/(?:brokers|api-keys|mcp|provision|billing)|\/api\/ai\/execution\/(?:enter|exit|cancel|autonomy|run|broker-probe)|registry\/[^/]+\/(?:arm|invalidate|veto|record-agentic-entry)|data-sources\/[^/]+\/activate|marketplace\/(?:enable|disable|install|uninstall|connect|grant-token)/i
+function wwvReadOnlyApi(pathname){
+ if(wwvForbiddenApiPattern.test(pathname))return false
+ return wwvReadOnlyApiPrefixes.some(prefix=>pathname===prefix||pathname.startsWith(prefix+'/')||pathname.startsWith(prefix+'?'))
+}
+function rewriteWwvAssetUrls(text,type){
+ let out=text
+ if(type.includes('text/html')){
+  out=out.replace(/(href|src)=("|')\/(?!\/|wwv\/)/g,'$1=$2/wwv/')
+ }
+ if(type.includes('javascript')||type.includes('text/css')||type.includes('html')){
+  out=out.replace(/(["'`])\/(vendor|wasm|logo|icons)\//g,'$1/wwv/$2/')
+  out=out.replace(/(["'`])\/(styles\.css|app\.js|borders\.geojson|cesium-bridge\.js)/g,'$1/wwv/$2')
+ }
+ return out
+}
+async function proxyWwv(req,res,pathname,search){
+ if(!['GET','HEAD'].includes(req.method)){
+  res.writeHead(405).end(JSON.stringify({error:'WWV embedded surface is read-only pre-cutover'}));return true
+ }
+ const upstreamPath=pathname==='/wwv'?'/':pathname.startsWith('/wwv/')?pathname.slice(4):pathname
+ if(pathname.startsWith('/wwv/')&&!wwvStaticAssetPattern.test(upstreamPath)&&!['/','/login'].includes(upstreamPath)&&!wwvReadOnlyApi(upstreamPath)){
+  res.writeHead(404).end(JSON.stringify({error:'WWV embedded asset not allowlisted'}));return true
+ }
+ if(pathname.startsWith('/api/')&&!wwvReadOnlyApi(pathname)){
+  res.writeHead(403).end(JSON.stringify({error:'WWV API path is outside the observation-only embedded allowlist'}));return true
+ }
+ try{
+  const upstreamUrl=wwvUpstream+upstreamPath+(search||'')
+  const response=await fetch(upstreamUrl,{method:req.method,redirect:'manual',headers:{cookie:String(req.headers.cookie||''),'user-agent':String(req.headers['user-agent']||'meridian-embedded-wwv')}})
+  const headers={}
+  response.headers.forEach((value,key)=>{
+   if(!['content-length','content-encoding','x-frame-options','content-security-policy','content-security-policy-report-only','connection','transfer-encoding'].includes(key.toLowerCase()))headers[key]=value
+  })
+  if(headers.location){
+   headers.location=headers.location.replace(/^\/(?!\/)/,'/wwv/').replace(/^https?:\/\/127\.0\.0\.1:8080/,'/wwv')
+  }
+  const type=String(response.headers.get('content-type')||'')
+  headers['content-type']=type||'application/octet-stream'
+  headers['content-security-policy']="default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' ws: wss: http: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self' http: https:; object-src 'none'; base-uri 'self'"
+  headers['x-wwv-embedded']='read-only'
+  if(type.includes('text/event-stream')&&response.body){
+   res.writeHead(response.status,headers)
+   Readable.fromWeb(response.body).pipe(res)
+   return true
+  }
+  const buffer=Buffer.from(await response.arrayBuffer())
+  let body=buffer
+  if(/text\/html|javascript|text\/css/.test(type)){
+   body=Buffer.from(rewriteWwvAssetUrls(buffer.toString('utf8'),type))
+  }
+  res.writeHead(response.status,headers)
+  if(req.method==='HEAD')return res.end(),true
+  res.end(body)
+ }catch(error){
+  res.writeHead(502).end(JSON.stringify({error:'WWV embedded upstream unavailable',message:error.message}))
+ }
+ return true
+}
+
+
+function proxyWwvWebsocket(req,socket,head){
+ const upstreamUrl=new URL(wwvUpstream)
+ const upstream=connectTcp(Number(upstreamUrl.port||80),upstreamUrl.hostname)
+ let handshakeBuffer=Buffer.alloc(0)
+ let established=false
+ const closeBoth=()=>{socket.destroy();upstream.destroy()}
+ upstream.on('connect',()=>{
+  const headers=[]
+  for(let index=0;index<req.rawHeaders.length;index+=2){
+   const name=req.rawHeaders[index]
+   const value=req.rawHeaders[index+1]
+   if(['host','origin','referer','connection','upgrade'].includes(name.toLowerCase()))continue
+   headers.push(`${name}: ${value}`)
+  }
+  headers.unshift(`Host: ${upstreamUrl.host}`)
+  headers.push('Connection: Upgrade','Upgrade: websocket')
+  upstream.write(`GET ${req.url} HTTP/1.1\r\n${headers.join('\r\n')}\r\n\r\n`)
+ })
+ upstream.on('data',chunk=>{
+  if(established)return
+  handshakeBuffer=Buffer.concat([handshakeBuffer,chunk])
+  const boundary=handshakeBuffer.indexOf('\r\n\r\n')
+  if(boundary===-1)return
+  const handshake=handshakeBuffer.slice(0,boundary+4).toString('latin1')
+  const rest=handshakeBuffer.slice(boundary+4)
+  const status=Number(handshake.match(/^HTTP\/\d(?:\.\d)?\s+(\d+)/)?.[1]||0)
+  socket.write(handshakeBuffer.slice(0,boundary+4))
+  if(status===101){
+   established=true
+   if(rest.length)socket.write(rest)
+   upstream.pipe(socket)
+   socket.pipe(upstream)
+  }else{
+   if(rest.length)socket.write(rest)
+   socket.end()
+   upstream.end()
+  }
+ })
+ upstream.on('error',closeBoth)
+ socket.on('error',()=>upstream.destroy())
+ socket.on('close',()=>upstream.destroy())
+}
+
 const port=Number(process.env.PORT||4317)
 const bindHost=process.env.BIND_HOST||'127.0.0.1'
 if(!['127.0.0.1','0.0.0.0'].includes(bindHost))throw Error('Invalid bind host')
@@ -1421,7 +1540,7 @@ function sourceDiscoveryRank(source,{query='',activeIds=[]}={}){
  return score
 }
 
-createServer(async(req,res)=>{
+const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
   res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
   res.setHeader('Content-Type','application/json; charset=utf-8')
@@ -1455,6 +1574,7 @@ createServer(async(req,res)=>{
     res.writeHead(403).end();return
   }
   try{
+    if(path==='/wwv'||path.startsWith('/wwv/'))if(await proxyWwv(req,res,path,url.search))return
     if(req.method==='GET'&&Object.hasOwn(assets,path)){
       const [file,type]=assets[path]
       res.setHeader('Content-Type',type+'; charset=utf-8')
@@ -1476,6 +1596,7 @@ createServer(async(req,res)=>{
       }
       return res.end(JSON.stringify(atlasAlertsReport('runtime/atlas-alerts')))
     }
+    if(path.startsWith('/api/')&&path!=='/api/atlas-alerts')if(await proxyWwv(req,res,path,url.search))return
     const atlasOperatorRoute=(req.method==='GET'&&path==='/atlas-alerts')||(req.method==='POST'&&['/atlas-alerts/publish','/atlas-alerts/deliver'].includes(path))
     if(atlasOperatorRoute){
       const auth=authorizeOperatorToken({providedToken:req.headers['x-atlas-operator']})
@@ -1628,7 +1749,15 @@ createServer(async(req,res)=>{
     const result=await action(path,payload)
     res.end(JSON.stringify(result??{}))
   }catch(e){res.writeHead(400).end(JSON.stringify({error:e.message}))}
-}).listen(port,bindHost,()=>console.log(`Meridian http://127.0.0.1:${port}`))
+})
+server.on('upgrade',(req,socket,head)=>{
+ try{
+  const upgradePath=new URL(req.url,'http://localhost').pathname
+  if(upgradePath==='/api/stream')return proxyWwvWebsocket(req,socket,head)
+ }catch{}
+ socket.destroy()
+})
+server.listen(port,bindHost,()=>console.log(`Meridian http://127.0.0.1:${port}`))
 const pulseMs=Math.max(120000,+process.env.PULSE_MS||1800000)
 setTimeout(runPulse,90000)
 setInterval(runPulse,pulseMs).unref()

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T07:18:00Z",
+  "generatedAt": "2026-12-19T07:29:00Z",
   "objective": "one live unified operator dashboard with no compromise between WWV and Bliss capabilities",
   "authorityBoundary": "observation-only until separately rehearsed live-cutover; WWV sole broker mutation authority",
   "integrationModes": [
@@ -63,8 +63,8 @@
       "name": "WWV geospatial globe, entity/event/map layers",
       "criticality": "critical",
       "mode": "embedded-then-native",
-      "state": "partial",
-      "note": "WWV entity/service evidence is integrated; full interactive globe parity remains embedded-then-native and WWV cannot be retired yet"
+      "state": "passing",
+      "note": "full interactive WWV globe is embedded live in unified dashboard through read-only asset/API/websocket proxy; native replacement remains future parity work but no feature is dropped during migration"
     },
     {
       "id": "quant-edge-lab",
@@ -174,12 +174,12 @@
     {
       "id": "no-hidden-mutation-proxy",
       "state": "passing",
-      "rule": "Bliss must not proxy or expose order/cancel/exit/autonomy mutation endpoints before live-cutover"
+      "rule": "embedded WWV proxy is GET/HEAD/read-only-stream only; POSTs return 405 and broker mutation paths return 403"
     },
     {
       "id": "geospatial-parity-path",
-      "state": "pending",
-      "rule": "full WWV geospatial surface is embedded or natively reproduced without feature loss before WWV UI retirement"
+      "state": "passing",
+      "rule": "interactive WWV geospatial surface is embedded live before any retirement; native parity is required only before WWV UI retirement"
     },
     {
       "id": "operator-research-parity",

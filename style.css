@@ -728,3 +728,6 @@ button.pipestation{text-align:left;color:inherit;font:inherit;cursor:pointer;wid
 .unifiedmarkdown summary{cursor:pointer;padding:11px 13px;color:#dff4fb;font-weight:600;list-style-position:inside}
 .unifiedmarkdown .letterdraftwrap{max-height:460px;overflow:auto;border-top:1px solid rgba(86,201,255,.1)}
 @media(max-width:980px){.unifieddash .evidencegrid{grid-template-columns:1fr}}
+
+.wwvgeoembed iframe{display:block;width:100%;height:640px;border:1px solid rgba(86,201,255,.16);border-radius:11px;background:#02070b}
+@media(max-width:980px){.wwvgeoembed iframe{height:520px}}

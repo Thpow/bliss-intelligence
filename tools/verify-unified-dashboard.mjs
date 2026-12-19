@@ -56,12 +56,28 @@ async function fetchJson(url){
  if(!response.ok)throw Error(`dashboard fetch failed ${response.status}`)
  return response.json()
 }
+async function proxyBoundaryChecks(baseUrl){
+ const errors=[]
+ const health=await fetch(`${baseUrl}/api/health`,{signal:AbortSignal.timeout(10000)})
+ if(health.status!==200)errors.push(`embedded WWV health proxy returned ${health.status}`)
+ const mutation=await fetch(`${baseUrl}/api/ai/execution/status`,{method:'POST',signal:AbortSignal.timeout(10000)})
+ if(mutation.status!==405)errors.push(`embedded WWV POST boundary returned ${mutation.status}, expected 405`)
+ const forbidden=await fetch(`${baseUrl}/api/ai/execution/enter`,{signal:AbortSignal.timeout(10000)})
+ if(forbidden.status!==403)errors.push(`embedded WWV mutation endpoint returned ${forbidden.status}, expected 403`)
+ const asset=await fetch(`${baseUrl}/wwv/wasm/wwv-web.js`,{method:'HEAD',signal:AbortSignal.timeout(10000)})
+ if(asset.status!==200)errors.push(`embedded WWV wasm asset returned ${asset.status}`)
+ return {passed:errors.length===0,errors,checks:{wwvHealthStatus:health.status,wwvPostStatus:mutation.status,wwvMutationGetStatus:forbidden.status,wwvWasmStatus:asset.status}}
+}
 if(import.meta.url===`file://${process.argv[1]}`){
  const baseUrl=process.argv[2]||'http://127.0.0.1:4317'
  const out=process.argv[3]||'runtime/unification-dashboard-verification.json'
  try{
   const payload=await fetchJson(`${baseUrl.replace(/\/$/,'')}/unification-dashboard`)
   const result=evaluateUnifiedDashboard(payload)
+  const proxy=await proxyBoundaryChecks(baseUrl.replace(/\/$/,''))
+  result.errors.push(...proxy.errors)
+  result.checks.embeddedWwv=proxy.checks
+  result.passed=result.errors.length===0
   mkdirSync('runtime',{recursive:true})
   writeFileSync(out,JSON.stringify(result,null,2)+'\n')
   console.log(JSON.stringify(result,null,2))
