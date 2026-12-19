@@ -167,8 +167,14 @@ async function pollLoop(){
       const id=f.replace('.json','')
       try{
         const task=JSON.parse(readFileSync(resolve(inbox,f),'utf8'))
-        const result=await dispatch(task.action,task.params||{})
-        writeFileSync(resolve(outbox,`${id}.done.json`),JSON.stringify({id,ok:true,result},null,1))
+        const requestMs=Number(id.match(/^cloud-(\d+)-/)?.[1]||0)
+        const ephemeral=['health','list_sessions','status','result'].includes(task.action)
+        if(ephemeral&&requestMs&&Date.now()-requestMs>30*60000){
+          writeFileSync(resolve(outbox,`${id}.done.json`),JSON.stringify({id,ok:false,error:'skipped stale ephemeral local-link request'},null,1))
+        }else{
+          const result=await dispatch(task.action,task.params||{})
+          writeFileSync(resolve(outbox,`${id}.done.json`),JSON.stringify({id,ok:true,result},null,1))
+        }
       }catch(e){writeFileSync(resolve(outbox,`${id}.done.json`),JSON.stringify({id,ok:false,error:e.message}))}
       changed=true
     }
