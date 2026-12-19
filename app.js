@@ -1580,6 +1580,18 @@ function wwvGeoRenderRows(geoEntities={}){
   return {entity:wwvEntityDetail(entity),index,lat:lat*Math.PI/180,lon:lon*Math.PI/180,color:wwvEntityColor(entity)}
  }).filter(Boolean)
 }
+const WWV_FACT_PRIORITY=['eventType','newsCategory','publisher','shipName','direction','flowSignal','destination','flag','deadweightTonnage','vesselLengthMeters','gapHours','severity','probability','keyLevel','keyLevels','price','value','assetClass','theme']
+function wwvSortedFactEntries(facts){
+ const rank=key=>{
+  const exact=WWV_FACT_PRIORITY.indexOf(key)
+  if(exact>=0)return exact
+  const lower=String(key).toLowerCase()
+  if(/event|type|probability|severity|price|value|ship|vessel|direction|destination|flow|operator|issuer|rate|yield|mmsi|crossing/.test(lower))return WWV_FACT_PRIORITY.length+10
+  if(/correlation|analysisdomains|relatedlayers|anchorlabel/.test(lower))return WWV_FACT_PRIORITY.length+100
+  return WWV_FACT_PRIORITY.length+50
+ }
+ return Object.entries(facts||{}).sort((a,b)=>rank(a[0])-rank(b[0])||a[0].localeCompare(b[0]))
+}
 function wwvFactText(value){
  if(value===null||value===undefined)return 'unavailable'
  if(typeof value==='object'){
@@ -1589,7 +1601,7 @@ function wwvFactText(value){
 }
 function openWwvEntity(entity){
  document.querySelector('#wwvminiearth')?.__earthGlApi?.focus?.(entity.coords?.[1],entity.coords?.[0],1.7)
- const factRows=facts=>Object.entries(facts||{}).slice(0,14).map(([key,value])=>`<div class="line row"><div><b>${esc(key)}</b><br><small>${esc(wwvFactText(value))}</small></div></div>`).join('')
+ const factRows=facts=>wwvSortedFactEntries(facts).slice(0,18).map(([key,value])=>`<div class="line row"><div><b>${esc(key)}</b><br><small>${esc(wwvFactText(value))}</small></div></div>`).join('')
  const html=(facts,note)=>`<h2>${esc(entity.title)}</h2><div class="approvalmeta"><span>${esc(entity.theme||'entity')}</span><span>${esc(entity.source||'WWV')}</span><span>severity ${esc(entity.severity??'—')}</span></div><p>${esc(entity.projection||'Native bounded WWV projection row')}. Observation-only migration evidence; not execution or control authority.</p><p><b>Coordinates</b> ${Number(entity.coords?.[1]).toFixed(3)}, ${Number(entity.coords?.[0]).toFixed(3)} · <b>timestamp</b> ${esc(entity.date||'unavailable')}</p>${note||''}${factRows(facts)||'<p>No additional structured facts replicated in the bounded projection.</p>'}`
  modal(html(entity.facts,'<p><small>Loading read-only WWV entity detail…</small></p>'))
  const plugin=encodeURIComponent(entity.source||'')

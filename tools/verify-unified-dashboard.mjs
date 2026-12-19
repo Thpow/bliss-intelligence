@@ -89,6 +89,7 @@ checks.wwvNativeRegionFocus=readFileSync('app.js','utf8').includes('WWV_GEO_REGI
 checks.wwvNativeSeverityAlerts=readFileSync('app.js','utf8').includes('data-wwv-open-entity')&&readFileSync('app.js','utf8').includes('wwvAlertRows')
 checks.wwvNativeTimeWindowParity=readFileSync('app.js','utf8').includes('last 48h')&&readFileSync('app.js','utf8').includes('last 7d')
 checks.wwvNativeDetailEnrichment=readFileSync('app.js','utf8').includes('detailEnrichment?.enriched')&&readFileSync('app.js','utf8').includes('top-ranked rows carry bounded detail')
+checks.wwvNativeFactPrioritization=readFileSync('app.js','utf8').includes('WWV_FACT_PRIORITY')&&readFileSync('app.js','utf8').includes('wwvSortedFactEntries')
 checks.wwvNativeEntityFocus=readFileSync('globe/earthgl.js','utf8').includes('__earthGlApi')&&readFileSync('app.js','utf8').includes('__earthGlApi?.focus')
 checks.wwvUpstreamSearch=readFileSync('app.js','utf8').includes('/wwv/api/v1/entities/search')&&readFileSync('app.js','utf8').includes('Live upstream WWV read-only search result')&&readFileSync('app.js','utf8').includes('wwvGeoUpstreamRenderRows')
 checks.wwvEmbeddedFramePreserved=readFileSync('app.js','utf8').includes('__wwvEmbeddedFrame')&&readFileSync('app.js','utf8').includes('wwvgeoiframe')
