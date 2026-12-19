@@ -1542,6 +1542,7 @@ function unifiedDashboardReport(){
    branchEntryLive:dashboardEvidenceFile('branch-entry-live.json'),
    verticalLiquidityHistory:dashboardEvidenceFile('vertical-liquidity-history.json'),
    openVerticalLiquidity:dashboardEvidenceFile('open-vertical-liquidity.json'),
+   performanceReconcile:dashboardEvidenceFile('performance-reconcile.json'),
    triggerDistanceMap:dashboardEvidenceFile('trigger-distance-map.json'),
    quantEdgeStatus:dashboardEvidenceFile('quant-edge-status.json'),
    marketIntelligence:dashboardEvidenceFile('market-intelligence.json'),
