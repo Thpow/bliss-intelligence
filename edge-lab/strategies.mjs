@@ -535,7 +535,7 @@ function kalshiYesTakerDecisions(config){
  }
 }
 
-function kalshiTakerEvaluation({decisions,config},rows,options={}){
+function kalshiTakerEvaluation({decisions,blindDecisions,config},rows,options={}){
  const stress=options.stress||{}
  const series=rows||[]
  const trades=[]
@@ -584,6 +584,24 @@ function kalshiTakerEvaluation({decisions,config},rows,options={}){
   trades.push({at:row?.at,pnl})
   const postLatencyLiquidity=decision.side==='yes'?row.postLatencyLiquidity?.buyYes:row.postLatencyLiquidity?.buyNo
   diagnosticRows.push({at:row?.at,ticker:row?.ticker||`row-${decision.index}`,symbol:row?.symbol,secondsToClose:num(row?.secondsToClose),volatilityPerSecond:num(row?.volatilityPerSecond),capitalAtRisk:cost+fee,side:decision.side,marketPrice:decision.price,modelProbability:decision.fairProbability,quotedEdge:decision.edge,visibleDepthContracts:num(decision.visibleAskQuantity),modeledContracts:num(config.contracts),entryMarks:row.postEntryMarks?.no,postLatencyLiquidity,win:outcome?1:0,pnl})
+ }
+ if(typeof blindDecisions==='function'){
+  const blindTrades=[]
+  for(const decision of blindDecisions(series,options)){
+   const row=series[decision.index]
+   const outcomeText=typeof row?.outcome==='string'?row.outcome.toLowerCase():''
+   const outcomeKnown=typeof row?.settledYes==='boolean'||['yes','no'].includes(outcomeText)
+   if(!outcomeKnown)continue
+   const cost=decision.price*config.contracts
+   const yesOutcome=row.settledYes===true||outcomeText==='yes'
+   const outcome=decision.side==='yes'?yesOutcome:!yesOutcome
+   const payout=outcome?config.contracts:0
+   blindTrades.push({at:row?.at,pnl:payout-cost-kalshiExecutionFeeDollars(config,decision.price,{})})
+  }
+  const blind=summarizeTrades(blindTrades)
+  diagnostics.blindBandTrades=blind.trades
+  diagnostics.blindBandNet=blind.netPnl
+  diagnostics.blindBandWinRate=blind.winRate
  }
  const metrics=summarizeTrades(trades)
  return {...metrics,diagnostics:{...kalshiDiagnostics(diagnosticRows),...diagnostics}}
@@ -746,7 +764,8 @@ export function spyMomentumAdapter(genome={}){
 export function kalshiTakerBandAdapter(genome={}){
  const config={minEdge:.03,contracts:10,takerFeeCoefficient:.07,maxOpenPositionsPerMarket:1,entrySides:'no',maxVolatilityPerSecond:.0001,maxSecondsToClose:840,minNoPrice:.4,maxNoPrice:.75,minPreEntryTrades30:70,latencyProtectionMove:.05,maxPostLatencyObservedAfterSeconds:6,prospectiveStart:'2026-12-18T21:00:00Z',...genome}
  const decisions=kalshiNoTakerDecisions(config)
- const evaluate=(rows,options={})=>kalshiTakerEvaluation({decisions,config},rows,options)
+ const blindDecisions=kalshiNoTakerDecisions({...config,minEdge:-1})
+ const evaluate=(rows,options={})=>kalshiTakerEvaluation({decisions,blindDecisions,config},rows,options)
  const incumbentConfig={...config,entrySides:'yes',minYesPrice:.4,maxYesPrice:.75}
  const incumbentDecisions=kalshiYesTakerDecisions(incumbentConfig)
  const incumbent={
@@ -761,7 +780,7 @@ export function kalshiTakerBandAdapter(genome={}){
  return {
   id:'kalshi-taker-band',
   genome:config,
-  hypothesis:'inventory-capped NO-side taker edge survives in low-volatility active-tape markets when the complement-implied NO ask is inside the 40–75 cent risk/reward band, visible top-level ask liquidity covers the full modeled size, standard taker fees are charged at the 0.07 quadratic coefficient, and adverse-fill plus bounded five-second latency-protection cost stress is applied; it is compared with an analogous YES-side taker incumbent; prospective entries are counted only when post-latency public book evidence captured at the five-second milestone (within six seconds) shows the crossed quote maintained-or-better with sufficient visible depth; this remains research-only and not execution authority',
+  hypothesis:'inventory-capped NO-side taker edge survives in low-volatility active-tape markets when the complement-implied NO ask is inside the 40–75 cent risk/reward band, visible top-level ask liquidity covers the full modeled size, standard taker fees are charged at the 0.07 quadratic coefficient, and adverse-fill plus bounded five-second latency-protection cost stress is applied; it is compared with an analogous YES-side taker incumbent and a blind low-volatility band baseline (same filters, no model-edge requirement) that isolates the marginal contribution of the fair-value model; prospective entries are counted only when post-latency public book evidence captured at the five-second milestone (within six seconds) shows the crossed quote maintained-or-better with sufficient visible depth; this remains research-only and not execution authority',
   pnlUnit:USD_MODEL_UNIT,
   evidenceGate:{...DEFAULT_EVIDENCE_GATE,minUtcDayExpectancyTStat:2},
   prospectiveStart:config.prospectiveStart,

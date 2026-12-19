@@ -650,6 +650,12 @@ test('kalshi taker band uses complement ask capacity fees and latency protection
  assert.equal(staleProspective.diagnostics.postLatencyStaleEvidenceExcluded,1)
  assert.equal(adapter.evaluate([prospectiveBase]).trades,1)
  assert.equal(adapter.prospectiveStart,'2026-12-18T21:00:00Z')
+ assert.equal(result.diagnostics.blindBandTrades,1)
+ assert.equal(typeof result.diagnostics.blindBandNet,'number')
+ assert.equal(typeof result.diagnostics.blindBandWinRate,'number')
+ const noEdge=adapter.evaluate([{...base,fairProbability:.53}])
+ assert.equal(noEdge.trades,0)
+ assert.equal(noEdge.diagnostics.blindBandTrades,1)
 })
 
 test('prospective freeze boundary does not retreat as later rows enlarge the train split',()=>{
