@@ -1,17 +1,17 @@
 {
   "format": "bliss-unification-inventory/v0",
-  "generatedAt": "2026-12-19T06:20:00Z",
+  "generatedAt": "2026-12-19T06:29:16Z",
   "sourceDocuments": [
     "docs/unification-live-migration.md",
     "docs/runtime-stack.md",
     "https://github.com/Thpow/sas-geo-intelligence/blob/main/trading-desk/collaboration/2026-12-19-wwv-unification-inputs.md"
   ],
-  "migrationState": "inventory",
+  "migrationState": "contracts",
   "phases": [
     {
       "id": "inventory",
       "name": "Freeze authority and inventory truth",
-      "state": "in-progress",
+      "state": "passed",
       "rollback": "Read-only inventory; no runtime rollback required.",
       "verificationGates": [
         "ownership matrix complete",
@@ -32,7 +32,7 @@
     {
       "id": "shadow-restore",
       "name": "Backup and scratch restore rehearsal",
-      "state": "in-progress",
+      "state": "passed",
       "rollback": "Destroy scratch resources only.",
       "verificationGates": [
         "database-aware backup captured",
