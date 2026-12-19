@@ -1545,6 +1545,8 @@ function unifiedDashboardReport(){
    performanceReconcile:dashboardEvidenceFile('performance-reconcile.json'),
    preopenEvidenceBrief:dashboardEvidenceFile('preopen-evidence-brief.json'),
    preopenEvidenceBriefMarkdown:dashboardEvidenceFile('preopen-evidence-brief.md',{json:false}),
+   lprReleaseDecision:dashboardEvidenceFile('lpr-release-decision.json'),
+   lprReleaseDecisionMarkdown:dashboardEvidenceFile('lpr-release-decision.md',{json:false}),
    triggerDistanceMap:dashboardEvidenceFile('trigger-distance-map.json'),
    quantEdgeStatus:dashboardEvidenceFile('quant-edge-status.json'),
    marketIntelligence:dashboardEvidenceFile('market-intelligence.json'),
