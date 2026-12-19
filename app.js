@@ -1694,7 +1694,7 @@ function unifiedDashboardView(){
  }).join('')
  const quota=state?.quota||{}
  const pulse=state?.pulse||{}
- const activeJobs=(state?.jobs||[]).filter(job=>job.status==='running'||job.status==='active').length
+ const activeJobs=(state?.jobs||[]).filter(active).length
  const mailboxRows=(state?.mailbox||[]).slice(0,4).map(row=>`<div class="line row"><div><b>${esc(row.name)}</b><br><small>${esc((row.preview||'').slice(0,160))}</small></div><span class="status ${row.priority?'pending':'active'}">${row.priority?'priority':'queued'}</span></div>`).join('')
  const orchestrationTruth=`<div class="line"><b>Bliss orchestration boundary</b> <span class="status ${quota.alert?'pending':'active'}">quota ${quota.unitsUsed??'—'}/${quota.dailyUnitCap??'—'}</span><br><small>pulse ${pulse.lastRun?time(pulse.lastRun):'not run'} · active jobs ${activeJobs} · mailbox directives ${state?.mailbox?.length??0} · market-hours gate ${quota.marketHours?'open':'closed/unknown'}</small></div><div class="line"><b>Provider/native memory surfaces</b><br><small>Memory vault, outlets, approvals, budget gates, artifact evidence, and Mind corpus remain native Bliss surfaces linked below; the unified panel does not duplicate or bypass their controls.</small></div>${mailboxRows||'<small>No mailbox directives visible.</small>'}`
  const watcherHealth=unification.watcherHealth||{}
