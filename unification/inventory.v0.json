@@ -32,7 +32,7 @@
     {
       "id": "shadow-restore",
       "name": "Backup and scratch restore rehearsal",
-      "state": "not-started",
+      "state": "in-progress",
       "rollback": "Destroy scratch resources only.",
       "verificationGates": [
         "database-aware backup captured",

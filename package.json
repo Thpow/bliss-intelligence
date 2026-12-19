@@ -29,7 +29,8 @@
     "verify:quota": "node tools/quota-evidence.mjs",
     "verify:mindstream": "node tools/mindstream-evidence.mjs",
     "verify:unification": "node tools/verify-unification-inventory.mjs",
-    "verify:wwv-reconciliation": "node tools/verify-wwv-unification-reconciliation.mjs"
+    "verify:wwv-reconciliation": "node tools/verify-wwv-unification-reconciliation.mjs",
+    "rehearse:unification-shadow": "node tools/rehearse-unification-shadow-restore.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

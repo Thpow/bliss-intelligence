@@ -1311,7 +1311,8 @@ function unificationReport(){
   migrationDoc:'docs/unification-live-migration.md',
   inventory:readJsonIfExists('unification/inventory.v0.json'),
   inventoryVerification:readJsonIfExists('runtime/unification-inventory-verification.json'),
-  wwvReconciliation:readJsonIfExists('runtime/wwv-unification-reconciliation.json')
+  wwvReconciliation:readJsonIfExists('runtime/wwv-unification-reconciliation.json'),
+  shadowRestore:readJsonIfExists('runtime/unification-shadow-restore.json')
  }
 }
 
