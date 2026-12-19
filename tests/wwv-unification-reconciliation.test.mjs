@@ -73,3 +73,13 @@ test('reconciliation rejects order ledger count and working-count mismatches',()
  const workingErrors=reconcileWwvTruth({status,positions,registry,orders:missingWorking}).errors.join('\n')
  assert.match(workingErrors,/ledger=0 positions=1/)
 })
+
+
+test('reconciliation emits sanitized bounded truth evidence without request/response payload nesting',()=>{
+ const result=reconcileWwvTruth({status,positions,registry,orders})
+ assert.equal(result.evidence.spreads[0].symbol,'XLE')
+ assert.equal(result.evidence.armedTheories[0].theoryId,'T-2026-097')
+ assert.equal(result.evidence.recentOrders.length,2)
+ assert.equal(Object.hasOwn(result.evidence.recentOrders[0],'request'),false)
+ assert.equal(Object.hasOwn(result.evidence.recentOrders[0],'response'),false)
+})

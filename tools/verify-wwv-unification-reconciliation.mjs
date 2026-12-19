@@ -7,6 +7,19 @@ import {validateContract} from '../contracts/index.mjs'
 const root=join(dirname(fileURLToPath(import.meta.url)),'..')
 const workingStatuses=new Set(['working','paper_accepted','submitted','open','pending'])
 
+function sanitizedTruthEvidence({positions,registry,orders}){
+ const spreadRows=(positions.spreads||[]).slice(0,20).map(row=>({
+  groupId:row.groupId,theoryId:row.theoryId||null,symbol:row.symbol,optionType:row.optionType,expiration:row.expiration,longStrike:row.longStrike,shortStrike:row.shortStrike,units:row.units,costBasisPerUnit:row.costBasisPerUnit,valuePerUnit:row.valuePerUnit,pnlPct:row.pnlPct,dte:row.dte
+ }))
+ const theoryRows=(registry.theories||[]).slice(0,30).map(row=>({
+  theoryId:row.theory_id,version:row.version,state:row.state,underlying:row.underlying,direction:row.direction,confidence:row.confidence,updatedAt:row.updated_at||row.updatedAt||null
+ }))
+ const orderRows=(orders.orders||[]).slice(0,20).map(row=>({
+  id:row.id,theoryId:row.theoryId||null,underlying:row.underlying,optionType:row.optionType,strategy:row.strategy,quantity:row.quantity,status:row.status,mode:row.mode,limitPrice:row.limitPrice??null,estimatedPremiumUsd:row.estimatedPremiumUsd??null,processedPremiumUsd:row.processedPremiumUsd??null
+ }))
+ return {spreads:spreadRows,armedTheories:theoryRows,recentOrders:orderRows}
+}
+
 export function reconcileWwvTruth({status,positions,registry,orders}){
  const errors=[]
  const warnings=[]
@@ -73,7 +86,8 @@ export function reconcileWwvTruth({status,positions,registry,orders}){
   status:status.shadowRuntime.status
  }:null
  if(status.shadowRuntime?.coverageLossObserved===true)warnings.push('shadow runtime coverage loss observed; evidence-plane migration must account for it')
- return {passed:errors.length===0,errors,warnings,contractResults,checks}
+ const evidence=sanitizedTruthEvidence({positions,registry,orders})
+ return {passed:errors.length===0,errors,warnings,contractResults,checks,evidence}
 }
 
 function optionValue(name){
