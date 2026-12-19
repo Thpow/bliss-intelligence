@@ -91,6 +91,7 @@ if(import.meta.url===`file://${process.argv[1]}`){
  mkdirSync(output,{recursive:true})
  writeFileSync(`${output}/results.jsonl`,results.map(row=>JSON.stringify(row)).join('\n')+'\n')
  const evaluation=evaluateControlPlaneRehearsal({requests,results})
+ writeFileSync(`${output}/verification.json`,JSON.stringify({...evaluation,noProcessControl:true,generatedAt:new Date().toISOString()},null,2)+'\n')
  console.log(JSON.stringify({...evaluation,output},null,2))
  if(!evaluation.passed)process.exit(1)
 }

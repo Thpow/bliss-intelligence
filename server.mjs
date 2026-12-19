@@ -1336,6 +1336,7 @@ function unificationReport(){
   wwvReconciliation:readJsonIfExists('runtime/wwv-unification-reconciliation.json'),
   shadowRestore:readJsonIfExists('runtime/unification-shadow-restore.json'),
   parallelSoak:readJsonIfExists('runtime/unification-parallel-soak.json'),
+  controlPlaneRehearsal:readJsonIfExists('runtime/control-plane-shadow-rehearsal/verification.json'),
   watcherHealth:readJsonIfExists('runtime/wwv-watcher-health.json'),
   backup:latestBackupEvidence(),
   journal:latestJournalEvidence(),
