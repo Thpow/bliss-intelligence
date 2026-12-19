@@ -1303,6 +1303,28 @@ function importSecret(req,res,nonce){
     child.stdin.end(token)
   })
 }
+function latestBackupEvidence(dir='/home/ubuntu/backups'){
+ try{
+  const snapshot=readdirSync(dir).filter(name=>/^\d{8}T\d{6}Z$/.test(name)).sort().at(-1)
+  if(!snapshot)return {state:'missing'}
+  const manifestPath=resolve(dir,snapshot,`manifest-${snapshot}.json`)
+  const manifest=readJsonIfExists(manifestPath)
+  return {
+   state:'present',snapshot,createdAtUtc:manifest.createdAtUtc||null,database:manifest.database||null,
+   databaseCounts:manifest.databaseCounts||{},
+   files:(manifest.files||[]).map(file=>({name:file.name,bytes:file.bytes,sha256:file.sha256}))
+  }
+ }catch(error){return {state:'unavailable',error:error.message}}
+}
+function latestJournalEvidence(dir='/home/ubuntu/repos/sas-main-journal/trading-desk/journal'){
+ try{
+  const file=readdirSync(dir).filter(name=>/^\d{4}-\d{2}-\d{2}\.md$/.test(name)).sort().at(-1)
+  if(!file)return {state:'missing'}
+  const path=resolve(dir,file)
+  return {state:'present',file,modifiedAt:statSync(path).mtime.toISOString(),bytes:statSync(path).size}
+ }catch(error){return {state:'unavailable',error:error.message}}
+}
+
 function unificationReport(){
  return {
   format:'bliss-unification-cockpit/v0',
@@ -1314,7 +1336,9 @@ function unificationReport(){
   wwvReconciliation:readJsonIfExists('runtime/wwv-unification-reconciliation.json'),
   shadowRestore:readJsonIfExists('runtime/unification-shadow-restore.json'),
   parallelSoak:readJsonIfExists('runtime/unification-parallel-soak.json'),
-  watcherHealth:readJsonIfExists('runtime/wwv-watcher-health.json')
+  watcherHealth:readJsonIfExists('runtime/wwv-watcher-health.json'),
+  backup:latestBackupEvidence(),
+  journal:latestJournalEvidence()
  }
 }
 

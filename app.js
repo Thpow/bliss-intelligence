@@ -1445,7 +1445,9 @@ function unificationPanel(){
   stat('ARMED THEORIES',checks.registry?.armedCount,'registry rows in bounded read'),
   stat('SHADOW RESTORE',data.shadowRestore?.passed===true?'passing':data.shadowRestore?.passed===false?'failing':'not rehearsed',data.shadowRestore?.verifiedAt?`verified ${time(data.shadowRestore.verifiedAt)}`:'no scratch rehearsal yet'),
   stat('PARALLEL SOAK',data.parallelSoak?.passed===true?'passing':data.parallelSoak?.passed===false?'failing':'not running',data.parallelSoak?.verifiedAt?`verified ${time(data.parallelSoak.verifiedAt)}`:'no soak evidence yet'),
-  stat('WATCHER HEALTH',data.watcherHealth?.pass===true?'passing':data.watcherHealth?.pass===false?'failing':'unknown',data.watcherHealth?.generatedAtUtc?`verified ${time(data.watcherHealth.generatedAtUtc)}`:'no watcher audit yet')
+  stat('WATCHER HEALTH',data.watcherHealth?.pass===true?'passing':data.watcherHealth?.pass===false?'failing':'unknown',data.watcherHealth?.generatedAtUtc?`verified ${time(data.watcherHealth.generatedAtUtc)}`:'no watcher audit yet'),
+  stat('LATEST BACKUP',data.backup?.state==='present'?data.backup.snapshot:'missing',data.backup?.createdAtUtc?`captured ${time(data.backup.createdAtUtc)}`:'no backup evidence'),
+  stat('JOURNAL',data.journal?.state==='present'?data.journal.file:'missing',data.journal?.modifiedAt?`modified ${time(data.journal.modifiedAt)}`:'no journal evidence')
  ].join('')
  const errors=(reconciliation.errors||[]).map(errorText=>`<div class="line"><small class="negative">RECONCILIATION ERROR</small> ${esc(errorText)}</div>`).join('')
  const warnings=(reconciliation.warnings||[]).map(warning=>`<div class="line"><small class="gold">WARNING</small> ${esc(warning)}</div>`).join('')
