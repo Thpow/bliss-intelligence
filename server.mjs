@@ -1485,6 +1485,7 @@ function unifiedDashboardReport(){
    marketIntelligence:dashboardEvidenceFile('market-intelligence.json'),
    geoEntities:dashboardEvidenceFile('geo-entities.json'),
    positionRiskMonitors:dashboardEvidenceFile('position-risk-monitors.json'),
+   executionStatus:readJsonIfExists('runtime/sas-desk-output/intelligence/cloud-status.json'),
    researchIndex:unifiedResearchIndex(),
    opportunityBoard:dashboardEvidenceFile('opportunity-board.md',{json:false}),
    sizingSummary:dashboardEvidenceFile('sizing-summary.md',{json:false}),

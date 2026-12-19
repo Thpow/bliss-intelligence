@@ -24,7 +24,7 @@
       "criticality": "critical",
       "mode": "replicated",
       "state": "passing",
-      "note": "status/positions/orders reconciliation live in cockpit; WWV sole mutation authority"
+      "note": "status/positions/orders reconciliation live in cockpit; WWV sole mutation authority; broker execution mode/autonomy/clamps are displayed as bounded replicated truth"
     },
     {
       "id": "portfolio-ledger",
