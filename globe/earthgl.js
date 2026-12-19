@@ -329,10 +329,13 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  const entityBuffer=gl.createBuffer()
  gl.bindBuffer(gl.ARRAY_BUFFER,entityBuffer)
  gl.bufferData(gl.ARRAY_BUFFER,entityAttributeData(entities),gl.STATIC_DRAW)
+ const highlightBuffer=gl.createBuffer()
  const focusLat=Number.isFinite(Number(focus?.lat))?Number(focus.lat)*Math.PI/180:null
  const focusLon=Number.isFinite(Number(focus?.lon))?Number(focus.lon)*Math.PI/180:null
  const initialAmbient=Math.floor((performance.now()/90000)/.0025)*.0025
- let rotation=0,ambientRotation=0,userRotation=focusLon==null?0:-focusLon-initialAmbient,tilt=focusLat==null?-.36:Math.max(-.9,Math.min(.9,focusLat)),zoom=Math.max(.65,Math.min(3,Number(focus?.zoom)||1)),drag=null,moved=0,hover=null,dead=false,lineKey='',frame=0,ambientTimer=0,ambientPaused=false,renderCount=0
+ const initialTilt=focusLat==null?-.36:Math.max(-.9,Math.min(.9,focusLat))
+ const initialZoom=Math.max(.65,Math.min(3,Number(focus?.zoom)||1))
+ let rotation=0,ambientRotation=0,userRotation=focusLon==null?0:-focusLon-initialAmbient,tilt=initialTilt,zoom=initialZoom,drag=null,moved=0,hover=null,dead=false,lineKey='',frame=0,ambientTimer=0,ambientPaused=false,renderCount=0,selectedPoint=null
  let rendered=[],hitGrid=new Map(),hitGridRotation=null,hitGridTilt=null
  function viewRadius(){return radius*zoom}
  function resize(){
@@ -453,6 +456,14 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   gl.uniform1f(pointProgram.locations.uDpr,dpr)
   gl.blendFunc(gl.ONE,gl.ONE)
   gl.drawArrays(gl.POINTS,0,entities.length)
+  if(selectedPoint){
+   gl.bindBuffer(gl.ARRAY_BUFFER,highlightBuffer)
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([...selectedPoint,1,.78,.35,2.4]),gl.DYNAMIC_DRAW)
+   gl.vertexAttribPointer(pointProgram.aPosition,3,gl.FLOAT,false,stride,0)
+   gl.vertexAttribPointer(pointProgram.aColor,3,gl.FLOAT,false,stride,12)
+   gl.vertexAttribPointer(pointProgram.aSize,1,gl.FLOAT,false,stride,24)
+   gl.drawArrays(gl.POINTS,0,1)
+  }
  }
  function render(now=performance.now()){
   if(dead||!canvas.isConnected){dead=true;return}
@@ -546,10 +557,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
  }
  const onDoubleClick=e=>{
   e.preventDefault()
-  zoom=1
-  lineKey=''
-  updateHits()
-  requestRender()
+  api.reset()
  }
  const onClick=e=>{const hit=hitTestEvent(e);setHover(hit);if(moved<=5&&hit&&onOpen)onOpen(hit.row.entity)}
  canvas.addEventListener('pointerdown',onDown)
@@ -578,10 +586,22 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
    rotation=currentAmbient+userRotation
    tilt=Math.max(-.9,Math.min(.9,latRad))
    zoom=Math.max(.65,Math.min(3,Number(zoomLevel)||1.7))
+   selectedPoint=cartesianLatLon(latRad,lonRad)
    lineKey=''
    updateHits()
    requestRender()
    return true
+  },
+  reset(){
+   const currentAmbient=ambientRotation||initialAmbient
+   userRotation=focusLon==null?initialAmbient-currentAmbient:-focusLon-currentAmbient
+   rotation=currentAmbient+userRotation
+   tilt=initialTilt
+   zoom=initialZoom
+   selectedPoint=null
+   lineKey=''
+   updateHits()
+   requestRender()
   }
  }
  canvas.__earthGlApi=api
@@ -599,7 +619,7 @@ export function paintEarthGl(canvas,{entities=[],borders=[],reduced=false,onOpen
   canvas.removeEventListener('click',onClick)
   canvas.removeEventListener('wheel',onWheel)
   canvas.removeEventListener('dblclick',onDoubleClick)
-  for(const buffer of [sphereBuffer,lineBuffers.grid,lineBuffers.coast,lineBuffers.coastLow,entityBuffer])gl.deleteBuffer(buffer)
+  for(const buffer of [sphereBuffer,lineBuffers.grid,lineBuffers.coast,lineBuffers.coastLow,entityBuffer,highlightBuffer])gl.deleteBuffer(buffer)
   gl.deleteTexture(landTexture)
   gl.deleteTexture(sphereTarget.texture)
   gl.deleteFramebuffer(sphereTarget.framebuffer)
