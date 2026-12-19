@@ -4109,7 +4109,7 @@ function mountEmbeddedWwvFrame(){
  if(!('IntersectionObserver' in window)){activate();return}
  window.__wwvFrameObserver=new IntersectionObserver(entries=>{
   const entry=entries.find(row=>row.target===frame)||entries[0]
-  if(entry?.isIntersecting)activate()
+  if(entry?.isIntersecting||entry?.boundingClientRect?.top<0)activate()
   else if(frame.dataset.loaded==='1')setEmbeddedWwvRenderLoop(frame,false)
  },{rootMargin:'500px'})
  window.__wwvFrameObserver.observe(frame)
