@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-14T08:19:24.820Z",
+  "generatedAt": "2026-12-19T12:57:31.361Z",
   "attribution": {
-    "generatedAt": "2026-12-14T08:19:24.834Z",
+    "generatedAt": "2026-12-19T12:57:31.366Z",
     "trips": [
       {
         "id": "6b0d7c47-66cd-4375-a8ac-6c0f91f69cdc->6b0d93df-2400-444f-81c5-f26cf4c74e6c",
@@ -24,6 +24,11 @@
         "outcome": "loss",
         "exitReason": "agent_contradicts_approved_tlt_put_thesis",
         "evidence": "unconfirmed-close-intent reconstructed for audit",
+        "brokerVerified": false,
+        "brokerEvidence": {
+          "entry": null,
+          "exit": null
+        },
         "attribution": {
           "thesisUsd": -1.65,
           "timingUsd": -1.92,
@@ -53,6 +58,11 @@
         "outcome": "loss",
         "exitReason": "agent_roll_into_tactical_xle_spread",
         "evidence": "unconfirmed-close-intent reconstructed for audit",
+        "brokerVerified": false,
+        "brokerEvidence": {
+          "entry": null,
+          "exit": null
+        },
         "attribution": {
           "thesisUsd": -11.27,
           "timingUsd": -5.12,
@@ -82,6 +92,11 @@
         "outcome": "win",
         "exitReason": "agent_tlt_protect_large_winner_at_resistance_repriced",
         "evidence": "unconfirmed-close-intent reconstructed for audit",
+        "brokerVerified": false,
+        "brokerEvidence": {
+          "entry": null,
+          "exit": null
+        },
         "attribution": {
           "thesisUsd": 6.75,
           "timingUsd": 7.87,
@@ -111,6 +126,11 @@
         "outcome": "loss",
         "exitReason": "agent_hyg_tail_hedge_no_confirmation_cleanup",
         "evidence": "unconfirmed-close-intent reconstructed for audit",
+        "brokerVerified": false,
+        "brokerEvidence": {
+          "entry": null,
+          "exit": null
+        },
         "attribution": {
           "thesisUsd": -1.65,
           "timingUsd": -0.3,
@@ -140,6 +160,11 @@
         "outcome": "win",
         "exitReason": "agent_uso_strength_harvest_flow_recovery",
         "evidence": "unconfirmed-close-intent reconstructed for audit",
+        "brokerVerified": false,
+        "brokerEvidence": {
+          "entry": null,
+          "exit": null
+        },
         "attribution": {
           "thesisUsd": 20.63,
           "timingUsd": 9.37,
@@ -169,6 +194,11 @@
         "outcome": "win",
         "exitReason": "agent_xle_breakout_rejected_harvest",
         "evidence": "unconfirmed-close-intent reconstructed for audit",
+        "brokerVerified": false,
+        "brokerEvidence": {
+          "entry": null,
+          "exit": null
+        },
         "attribution": {
           "thesisUsd": 11.83,
           "timingUsd": 5.37,
@@ -198,6 +228,11 @@
         "outcome": "loss",
         "exitReason": "agent_ung_breakout_failed_below_10",
         "evidence": "unconfirmed-close-intent reconstructed for audit",
+        "brokerVerified": false,
+        "brokerEvidence": {
+          "entry": null,
+          "exit": null
+        },
         "attribution": {
           "thesisUsd": -3.03,
           "timingUsd": -0.55,
@@ -227,6 +262,11 @@
         "outcome": "loss",
         "exitReason": "agent_uso_breakout_failed_below_zone",
         "evidence": "unconfirmed-close-intent reconstructed for audit",
+        "brokerVerified": false,
+        "brokerEvidence": {
+          "entry": null,
+          "exit": null
+        },
         "attribution": {
           "thesisUsd": -6.32,
           "timingUsd": -1.15,
@@ -256,6 +296,11 @@
         "outcome": "loss",
         "exitReason": "agent_gld_breakdown_failed_reclaim_330",
         "evidence": "unconfirmed-close-intent reconstructed for audit",
+        "brokerVerified": false,
+        "brokerEvidence": {
+          "entry": null,
+          "exit": null
+        },
         "attribution": {
           "thesisUsd": -8.25,
           "timingUsd": -1.5,
@@ -285,6 +330,11 @@
         "outcome": "loss",
         "exitReason": "agent_t_2026_016_invalidation__two_completed_minute_closes_at_below_63_95_opening_range_breakout_line",
         "evidence": "unconfirmed-close-intent reconstructed for audit",
+        "brokerVerified": false,
+        "brokerEvidence": {
+          "entry": null,
+          "exit": null
+        },
         "attribution": {
           "thesisUsd": -5.5,
           "timingUsd": -1,
@@ -314,6 +364,11 @@
         "outcome": "loss",
         "exitReason": "agent_tactical_watchdog_invalidation",
         "evidence": "unconfirmed-close-intent reconstructed for audit",
+        "brokerVerified": false,
+        "brokerEvidence": {
+          "entry": null,
+          "exit": null
+        },
         "attribution": {
           "thesisUsd": -2.47,
           "timingUsd": -0.45,
@@ -343,6 +398,11 @@
         "outcome": "loss",
         "exitReason": "agent_t_2026_029_invalidation__sustained_opening_range_failure__futures_non_confirmation__dollar_strength",
         "evidence": "unconfirmed-close-intent reconstructed for audit",
+        "brokerVerified": false,
+        "brokerEvidence": {
+          "entry": null,
+          "exit": null
+        },
         "attribution": {
           "thesisUsd": -4.12,
           "timingUsd": -0.75,
@@ -350,25 +410,161 @@
           "haircutUsd": -2.58
         },
         "thesis": "T-2026-029 silver post-opening-range continuation swing"
+      },
+      {
+        "id": "6b13031e-5138-4ecf-9ba0-80b3e8fe4575->6b22df7d-6c1a-4adc-9f4d-5bb7c728a7d6",
+        "centerId": "PC3",
+        "mode": "live",
+        "theoryId": "T-2026-030",
+        "underlying": "TLT",
+        "strategy": "long_call_spread",
+        "openedAt": "2026-12-04T18:14:54.564Z",
+        "closedAt": "2026-12-16T18:59:09.957Z",
+        "entryOrderId": "6b13031e-5138-4ecf-9ba0-80b3e8fe4575",
+        "exitOrderId": "6b22df7d-6c1a-4adc-9f4d-5bb7c728a7d6",
+        "entryDebitUsd": 92,
+        "exitProceedsUsd": 116,
+        "markValueUsd": 116,
+        "feesUsd": 0.08,
+        "netPnlUsd": 23.92,
+        "initialRiskUsd": 92.04,
+        "r": 0.26,
+        "outcome": "win",
+        "exitReason": "agent_t_2026_030_invalidation__hawkish_retail_control_bowman_and_sharp_long_end_yield_rebound__harvest_agentic_tlt_80_82_strength",
+        "evidence": "broker-verified-close; entry fill evidence missing",
+        "brokerVerified": false,
+        "brokerEvidence": {
+          "entry": null,
+          "exit": {
+            "quantity": 1,
+            "premiumUsd": 116,
+            "premiumPerUnitUsd": 116,
+            "updatedAt": "2026-12-16T18:59:10.307500Z",
+            "lastTransactionAt": null
+          }
+        },
+        "attribution": {
+          "thesisUsd": 13.2,
+          "timingUsd": 2.4,
+          "exitUsd": 8.4,
+          "haircutUsd": -0.08
+        },
+        "thesis": "T-2026-030 payroll duration swing. Post-open consolidation held original 80.52 trigger; severe payroll miss/revision, cooling wages and inflation expectations, crowded shorts, AI-capex shock. Multi-session swing; invalidation daily close back below 80.20 or yields rebounding sharply."
+      },
+      {
+        "id": "6b215d26-687f-42eb-9fa0-776ccc8064c8->6b22e38f-5a0f-4be5-8f51-23740811e870",
+        "centerId": "PC3",
+        "mode": "live",
+        "theoryId": "T-2026-048",
+        "underlying": "XLE",
+        "strategy": "long_put_spread",
+        "openedAt": "2026-12-15T15:30:46.801Z",
+        "closedAt": "2026-12-16T19:16:31.568Z",
+        "entryOrderId": "6b215d26-687f-42eb-9fa0-776ccc8064c8",
+        "exitOrderId": "6b22e38f-5a0f-4be5-8f51-23740811e870",
+        "entryDebitUsd": 89,
+        "exitProceedsUsd": 97,
+        "markValueUsd": 96,
+        "feesUsd": 0.08,
+        "netPnlUsd": 7.92,
+        "initialRiskUsd": 89.04,
+        "r": 0.09,
+        "outcome": "win",
+        "exitReason": "agent_t_2026_048_harvest__two_completed_15m_closes_above_57_15_after_confirmed_crude_draw__close_xle_put_spread_strength_rather_than_wait_for_structural_invalidation",
+        "evidence": "broker-verified-round-trip",
+        "brokerVerified": true,
+        "brokerEvidence": {
+          "entry": {
+            "quantity": 1,
+            "premiumUsd": 89,
+            "premiumPerUnitUsd": 89,
+            "updatedAt": "2026-12-15T15:30:47.136143Z",
+            "lastTransactionAt": null
+          },
+          "exit": {
+            "quantity": 1,
+            "premiumUsd": 97,
+            "premiumPerUnitUsd": 97,
+            "updatedAt": "2026-12-16T19:16:31.978311Z",
+            "lastTransactionAt": null
+          }
+        },
+        "attribution": {
+          "thesisUsd": 3.85,
+          "timingUsd": 0.7,
+          "exitUsd": 2.45,
+          "haircutUsd": 0.92
+        },
+        "thesis": "T-2026-048: confirmed XLE support failure below 58.20 after opening consolidation; fresh crude evidence shows 2027 surplus expectations and weak Chinese demand outweighing Hormuz risk. Defined-risk one-unit Jan15 57.5/55 put spread; no physical supply disruption confirmed; portfolio fit is a small bearish energy expression rather than adding TLT."
+      },
+      {
+        "id": "6b22bd9d-da50-4b2c-8a93-a9bc400283f5->6b22f89b-bccd-4857-b33f-a7bd70dc4770",
+        "centerId": "PC3",
+        "mode": "live",
+        "theoryId": "T-2026-052",
+        "underlying": "UNG",
+        "strategy": "long_call_spread",
+        "openedAt": "2026-12-16T16:34:38.080Z",
+        "closedAt": "2026-12-16T20:46:19.654Z",
+        "entryOrderId": "6b22bd9d-da50-4b2c-8a93-a9bc400283f5",
+        "exitOrderId": "6b22f89b-bccd-4857-b33f-a7bd70dc4770",
+        "entryDebitUsd": 35,
+        "exitProceedsUsd": 26,
+        "markValueUsd": 29.5,
+        "feesUsd": 0.08,
+        "netPnlUsd": -9.08,
+        "initialRiskUsd": 35.04,
+        "r": -0.26,
+        "outcome": "loss",
+        "exitReason": "agent_t_2026_052_failed_follow_through_review__at_20_45_utc_ung_remained_below_11_00_and_january_natural_gas_futures_remained_below__4__recycling_failed_breakout_measurement_rather_than_converting_it_into_eia_event_risk",
+        "evidence": "broker-verified-round-trip",
+        "brokerVerified": true,
+        "brokerEvidence": {
+          "entry": {
+            "quantity": 1,
+            "premiumUsd": 35,
+            "premiumPerUnitUsd": 35,
+            "updatedAt": "2026-12-16T16:34:38.470434Z",
+            "lastTransactionAt": null
+          },
+          "exit": {
+            "quantity": 1,
+            "premiumUsd": 26,
+            "premiumPerUnitUsd": 26,
+            "updatedAt": "2026-12-16T20:46:20.012557Z",
+            "lastTransactionAt": null
+          }
+        },
+        "attribution": {
+          "thesisUsd": -3.03,
+          "timingUsd": -0.55,
+          "exitUsd": -1.92,
+          "haircutUsd": -3.58
+        },
+        "thesis": "T-2026-052: confirmed UNG 11.00 trigger with two completed regular-hours 15-minute closes (11.0301, 11.0607), latest still above after pullback; natural-gas $4 barrier/short-covering setup supported by record LNG feedgas and lower production while weather/storage remain counterevidence. Small exceptional fourth defined-risk Jan15 11/12 call spread; distinct duration-independent exposure and partial supply-shock hedge to XLE short."
       }
     ],
     "summary": {
-      "count": 12,
-      "wins": 3,
-      "losses": 9,
-      "netPnlUsd": -74,
-      "meanR": -0.07,
-      "totalInitialRiskUsd": 876.56
+      "count": 15,
+      "wins": 5,
+      "losses": 10,
+      "brokerVerifiedCount": 2,
+      "unverifiedCount": 13,
+      "netPnlUsd": -51.24,
+      "meanR": -0.05,
+      "totalInitialRiskUsd": 1092.68
     },
     "theoryAudit": {
-      "count": 10,
-      "wins": 3,
-      "losses": 7,
-      "netPnlUsd": -41.84,
-      "meanR": -0.04,
-      "totalInitialRiskUsd": 726.48
+      "count": 13,
+      "wins": 5,
+      "losses": 8,
+      "brokerVerifiedCount": 2,
+      "unverifiedCount": 11,
+      "netPnlUsd": -19.08,
+      "meanR": -0.03,
+      "totalInitialRiskUsd": 942.6
     },
-    "methodology": "Historical exits are reconstructed from the latest close order per contract. Most sas close records are unconfirmed, so values are conservative order-intent audits, not broker fill truth. Gross edge is mark value minus entry debit; haircut is execution shortfall plus recorded review fees; thesis/timing/exit split the gross edge with transparent deterministic weights and reconcile exactly to net P&L."
+    "methodology": "Historical exits are reconstructed from the latest close order per contract. Most sas close records are unconfirmed, so values are conservative order-intent audits unless both orders carry exact broker reconciliation snapshots with matching filled quantity and nonzero processed premium. Gross edge is mark value minus entry debit; haircut is execution shortfall plus recorded review fees; thesis/timing/exit split the gross edge with transparent deterministic weights and reconcile exactly to net P&L."
   },
   "modes": [
     {
@@ -395,6 +591,11 @@
           "outcome": "loss",
           "exitReason": "agent_contradicts_approved_tlt_put_thesis",
           "evidence": "unconfirmed-close-intent reconstructed for audit",
+          "brokerVerified": false,
+          "brokerEvidence": {
+            "entry": null,
+            "exit": null
+          },
           "attribution": {
             "thesisUsd": -1.65,
             "timingUsd": -1.92,
@@ -424,6 +625,11 @@
           "outcome": "loss",
           "exitReason": "agent_roll_into_tactical_xle_spread",
           "evidence": "unconfirmed-close-intent reconstructed for audit",
+          "brokerVerified": false,
+          "brokerEvidence": {
+            "entry": null,
+            "exit": null
+          },
           "attribution": {
             "thesisUsd": -11.27,
             "timingUsd": -5.12,
@@ -453,6 +659,11 @@
           "outcome": "win",
           "exitReason": "agent_tlt_protect_large_winner_at_resistance_repriced",
           "evidence": "unconfirmed-close-intent reconstructed for audit",
+          "brokerVerified": false,
+          "brokerEvidence": {
+            "entry": null,
+            "exit": null
+          },
           "attribution": {
             "thesisUsd": 6.75,
             "timingUsd": 7.87,
@@ -482,6 +693,11 @@
           "outcome": "loss",
           "exitReason": "agent_hyg_tail_hedge_no_confirmation_cleanup",
           "evidence": "unconfirmed-close-intent reconstructed for audit",
+          "brokerVerified": false,
+          "brokerEvidence": {
+            "entry": null,
+            "exit": null
+          },
           "attribution": {
             "thesisUsd": -1.65,
             "timingUsd": -0.3,
@@ -511,6 +727,11 @@
           "outcome": "win",
           "exitReason": "agent_uso_strength_harvest_flow_recovery",
           "evidence": "unconfirmed-close-intent reconstructed for audit",
+          "brokerVerified": false,
+          "brokerEvidence": {
+            "entry": null,
+            "exit": null
+          },
           "attribution": {
             "thesisUsd": 20.63,
             "timingUsd": 9.37,
@@ -540,6 +761,11 @@
           "outcome": "win",
           "exitReason": "agent_xle_breakout_rejected_harvest",
           "evidence": "unconfirmed-close-intent reconstructed for audit",
+          "brokerVerified": false,
+          "brokerEvidence": {
+            "entry": null,
+            "exit": null
+          },
           "attribution": {
             "thesisUsd": 11.83,
             "timingUsd": 5.37,
@@ -569,6 +795,11 @@
           "outcome": "loss",
           "exitReason": "agent_ung_breakout_failed_below_10",
           "evidence": "unconfirmed-close-intent reconstructed for audit",
+          "brokerVerified": false,
+          "brokerEvidence": {
+            "entry": null,
+            "exit": null
+          },
           "attribution": {
             "thesisUsd": -3.03,
             "timingUsd": -0.55,
@@ -598,6 +829,11 @@
           "outcome": "loss",
           "exitReason": "agent_uso_breakout_failed_below_zone",
           "evidence": "unconfirmed-close-intent reconstructed for audit",
+          "brokerVerified": false,
+          "brokerEvidence": {
+            "entry": null,
+            "exit": null
+          },
           "attribution": {
             "thesisUsd": -6.32,
             "timingUsd": -1.15,
@@ -627,6 +863,11 @@
           "outcome": "loss",
           "exitReason": "agent_gld_breakdown_failed_reclaim_330",
           "evidence": "unconfirmed-close-intent reconstructed for audit",
+          "brokerVerified": false,
+          "brokerEvidence": {
+            "entry": null,
+            "exit": null
+          },
           "attribution": {
             "thesisUsd": -8.25,
             "timingUsd": -1.5,
@@ -656,6 +897,11 @@
           "outcome": "loss",
           "exitReason": "agent_t_2026_016_invalidation__two_completed_minute_closes_at_below_63_95_opening_range_breakout_line",
           "evidence": "unconfirmed-close-intent reconstructed for audit",
+          "brokerVerified": false,
+          "brokerEvidence": {
+            "entry": null,
+            "exit": null
+          },
           "attribution": {
             "thesisUsd": -5.5,
             "timingUsd": -1,
@@ -685,6 +931,11 @@
           "outcome": "loss",
           "exitReason": "agent_tactical_watchdog_invalidation",
           "evidence": "unconfirmed-close-intent reconstructed for audit",
+          "brokerVerified": false,
+          "brokerEvidence": {
+            "entry": null,
+            "exit": null
+          },
           "attribution": {
             "thesisUsd": -2.47,
             "timingUsd": -0.45,
@@ -714,6 +965,11 @@
           "outcome": "loss",
           "exitReason": "agent_t_2026_029_invalidation__sustained_opening_range_failure__futures_non_confirmation__dollar_strength",
           "evidence": "unconfirmed-close-intent reconstructed for audit",
+          "brokerVerified": false,
+          "brokerEvidence": {
+            "entry": null,
+            "exit": null
+          },
           "attribution": {
             "thesisUsd": -4.12,
             "timingUsd": -0.75,
@@ -721,15 +977,149 @@
             "haircutUsd": -2.58
           },
           "thesis": "T-2026-029 silver post-opening-range continuation swing"
+        },
+        {
+          "id": "6b13031e-5138-4ecf-9ba0-80b3e8fe4575->6b22df7d-6c1a-4adc-9f4d-5bb7c728a7d6",
+          "centerId": "PC3",
+          "mode": "live",
+          "theoryId": "T-2026-030",
+          "underlying": "TLT",
+          "strategy": "long_call_spread",
+          "openedAt": "2026-12-04T18:14:54.564Z",
+          "closedAt": "2026-12-16T18:59:09.957Z",
+          "entryOrderId": "6b13031e-5138-4ecf-9ba0-80b3e8fe4575",
+          "exitOrderId": "6b22df7d-6c1a-4adc-9f4d-5bb7c728a7d6",
+          "entryDebitUsd": 92,
+          "exitProceedsUsd": 116,
+          "markValueUsd": 116,
+          "feesUsd": 0.08,
+          "netPnlUsd": 23.92,
+          "initialRiskUsd": 92.04,
+          "r": 0.26,
+          "outcome": "win",
+          "exitReason": "agent_t_2026_030_invalidation__hawkish_retail_control_bowman_and_sharp_long_end_yield_rebound__harvest_agentic_tlt_80_82_strength",
+          "evidence": "broker-verified-close; entry fill evidence missing",
+          "brokerVerified": false,
+          "brokerEvidence": {
+            "entry": null,
+            "exit": {
+              "quantity": 1,
+              "premiumUsd": 116,
+              "premiumPerUnitUsd": 116,
+              "updatedAt": "2026-12-16T18:59:10.307500Z",
+              "lastTransactionAt": null
+            }
+          },
+          "attribution": {
+            "thesisUsd": 13.2,
+            "timingUsd": 2.4,
+            "exitUsd": 8.4,
+            "haircutUsd": -0.08
+          },
+          "thesis": "T-2026-030 payroll duration swing. Post-open consolidation held original 80.52 trigger; severe payroll miss/revision, cooling wages and inflation expectations, crowded shorts, AI-capex shock. Multi-session swing; invalidation daily close back below 80.20 or yields rebounding sharply."
+        },
+        {
+          "id": "6b215d26-687f-42eb-9fa0-776ccc8064c8->6b22e38f-5a0f-4be5-8f51-23740811e870",
+          "centerId": "PC3",
+          "mode": "live",
+          "theoryId": "T-2026-048",
+          "underlying": "XLE",
+          "strategy": "long_put_spread",
+          "openedAt": "2026-12-15T15:30:46.801Z",
+          "closedAt": "2026-12-16T19:16:31.568Z",
+          "entryOrderId": "6b215d26-687f-42eb-9fa0-776ccc8064c8",
+          "exitOrderId": "6b22e38f-5a0f-4be5-8f51-23740811e870",
+          "entryDebitUsd": 89,
+          "exitProceedsUsd": 97,
+          "markValueUsd": 96,
+          "feesUsd": 0.08,
+          "netPnlUsd": 7.92,
+          "initialRiskUsd": 89.04,
+          "r": 0.09,
+          "outcome": "win",
+          "exitReason": "agent_t_2026_048_harvest__two_completed_15m_closes_above_57_15_after_confirmed_crude_draw__close_xle_put_spread_strength_rather_than_wait_for_structural_invalidation",
+          "evidence": "broker-verified-round-trip",
+          "brokerVerified": true,
+          "brokerEvidence": {
+            "entry": {
+              "quantity": 1,
+              "premiumUsd": 89,
+              "premiumPerUnitUsd": 89,
+              "updatedAt": "2026-12-15T15:30:47.136143Z",
+              "lastTransactionAt": null
+            },
+            "exit": {
+              "quantity": 1,
+              "premiumUsd": 97,
+              "premiumPerUnitUsd": 97,
+              "updatedAt": "2026-12-16T19:16:31.978311Z",
+              "lastTransactionAt": null
+            }
+          },
+          "attribution": {
+            "thesisUsd": 3.85,
+            "timingUsd": 0.7,
+            "exitUsd": 2.45,
+            "haircutUsd": 0.92
+          },
+          "thesis": "T-2026-048: confirmed XLE support failure below 58.20 after opening consolidation; fresh crude evidence shows 2027 surplus expectations and weak Chinese demand outweighing Hormuz risk. Defined-risk one-unit Jan15 57.5/55 put spread; no physical supply disruption confirmed; portfolio fit is a small bearish energy expression rather than adding TLT."
+        },
+        {
+          "id": "6b22bd9d-da50-4b2c-8a93-a9bc400283f5->6b22f89b-bccd-4857-b33f-a7bd70dc4770",
+          "centerId": "PC3",
+          "mode": "live",
+          "theoryId": "T-2026-052",
+          "underlying": "UNG",
+          "strategy": "long_call_spread",
+          "openedAt": "2026-12-16T16:34:38.080Z",
+          "closedAt": "2026-12-16T20:46:19.654Z",
+          "entryOrderId": "6b22bd9d-da50-4b2c-8a93-a9bc400283f5",
+          "exitOrderId": "6b22f89b-bccd-4857-b33f-a7bd70dc4770",
+          "entryDebitUsd": 35,
+          "exitProceedsUsd": 26,
+          "markValueUsd": 29.5,
+          "feesUsd": 0.08,
+          "netPnlUsd": -9.08,
+          "initialRiskUsd": 35.04,
+          "r": -0.26,
+          "outcome": "loss",
+          "exitReason": "agent_t_2026_052_failed_follow_through_review__at_20_45_utc_ung_remained_below_11_00_and_january_natural_gas_futures_remained_below__4__recycling_failed_breakout_measurement_rather_than_converting_it_into_eia_event_risk",
+          "evidence": "broker-verified-round-trip",
+          "brokerVerified": true,
+          "brokerEvidence": {
+            "entry": {
+              "quantity": 1,
+              "premiumUsd": 35,
+              "premiumPerUnitUsd": 35,
+              "updatedAt": "2026-12-16T16:34:38.470434Z",
+              "lastTransactionAt": null
+            },
+            "exit": {
+              "quantity": 1,
+              "premiumUsd": 26,
+              "premiumPerUnitUsd": 26,
+              "updatedAt": "2026-12-16T20:46:20.012557Z",
+              "lastTransactionAt": null
+            }
+          },
+          "attribution": {
+            "thesisUsd": -3.03,
+            "timingUsd": -0.55,
+            "exitUsd": -1.92,
+            "haircutUsd": -3.58
+          },
+          "thesis": "T-2026-052: confirmed UNG 11.00 trigger with two completed regular-hours 15-minute closes (11.0301, 11.0607), latest still above after pullback; natural-gas $4 barrier/short-covering setup supported by record LNG feedgas and lower production while weather/storage remain counterevidence. Small exceptional fourth defined-risk Jan15 11/12 call spread; distinct duration-independent exposure and partial supply-shock hedge to XLE short."
         }
       ],
       "summary": {
-        "count": 12,
-        "wins": 3,
-        "losses": 9,
-        "netPnlUsd": -74,
-        "meanR": -0.07,
-        "totalInitialRiskUsd": 876.56
+        "count": 15,
+        "wins": 5,
+        "losses": 10,
+        "brokerVerifiedCount": 2,
+        "unverifiedCount": 13,
+        "netPnlUsd": -51.24,
+        "meanR": -0.05,
+        "totalInitialRiskUsd": 1092.68
       }
     },
     {
@@ -739,6 +1129,8 @@
         "count": 0,
         "wins": 0,
         "losses": 0,
+        "brokerVerifiedCount": 0,
+        "unverifiedCount": 0,
         "netPnlUsd": 0,
         "meanR": 0,
         "totalInitialRiskUsd": 0
@@ -769,30 +1161,6 @@
       "cashflowCount": 0,
       "capitalNet": 0,
       "reconciles": true
-    },
-    {
-      "centerId": "PC4",
-      "centerName": "PC4 — Kalshi Maker",
-      "mode": "paper",
-      "currency": "USD",
-      "revenue": 0,
-      "cost": 3.65,
-      "net": -3.65,
-      "cashflowCount": 1,
-      "capitalNet": 0,
-      "reconciles": true
-    },
-    {
-      "centerId": "PC4",
-      "centerName": "PC4 — Kalshi Maker",
-      "mode": "live",
-      "currency": "USD",
-      "revenue": 0,
-      "cost": 0,
-      "net": 0,
-      "cashflowCount": 0,
-      "capitalNet": 0,
-      "reconciles": true
     }
   ],
   "totals": [
@@ -800,9 +1168,9 @@
       "mode": "paper",
       "currency": "USD",
       "revenue": 0,
-      "cost": 3.65,
-      "net": -3.65,
-      "cashflowCount": 1,
+      "cost": 0,
+      "net": 0,
+      "cashflowCount": 0,
       "capitalNet": 0,
       "reconciles": true
     },
