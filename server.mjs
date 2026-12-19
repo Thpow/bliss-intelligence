@@ -1312,7 +1312,8 @@ function unificationReport(){
   inventory:readJsonIfExists('unification/inventory.v0.json'),
   inventoryVerification:readJsonIfExists('runtime/unification-inventory-verification.json'),
   wwvReconciliation:readJsonIfExists('runtime/wwv-unification-reconciliation.json'),
-  shadowRestore:readJsonIfExists('runtime/unification-shadow-restore.json')
+  shadowRestore:readJsonIfExists('runtime/unification-shadow-restore.json'),
+  parallelSoak:readJsonIfExists('runtime/unification-parallel-soak.json')
  }
 }
 

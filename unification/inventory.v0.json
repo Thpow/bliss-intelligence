@@ -1,6 +1,6 @@
 {
   "format": "bliss-unification-inventory/v0",
-  "generatedAt": "2026-12-19T06:04:00Z",
+  "generatedAt": "2026-12-19T06:20:00Z",
   "sourceDocuments": [
     "docs/unification-live-migration.md",
     "docs/runtime-stack.md",
@@ -43,7 +43,7 @@
     {
       "id": "parallel-soak",
       "name": "Parallel unified stack, observation-only",
-      "state": "not-started",
+      "state": "in-progress",
       "rollback": "Stop unified stack; existing live WWV remains untouched.",
       "verificationGates": [
         "no Bliss broker write capability",
