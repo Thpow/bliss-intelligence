@@ -1157,6 +1157,29 @@ function readJsonIfExists(file){
  catch{return {}}
 }
 
+function brokerEvidencePublisherEvidence(){
+ const home=process.env.HOME||''
+ const state=readJsonIfExists(join(home,'.desk','evidence-export-watch-state.json'))
+ const text=readTextIfExists(join(home,'.desk','evidence-export-watch.log'),256*1024)
+ let latest={}
+ for(const line of text.trim().split('\n').reverse()){
+  if(!line.trim())continue
+  try{latest=JSON.parse(line);break}catch{}
+ }
+ const lastCheckMs=Date.parse(state.lastCheckAtUtc||latest.ts||'')||null
+ return {
+  state:lastCheckMs?'available':'unavailable',
+  lastCheckAtUtc:state.lastCheckAtUtc||latest.ts||null,
+  lastCheckAgeSeconds:lastCheckMs?Math.max(0,Math.round((Date.now()-lastCheckMs)/1000)):null,
+  lastPublishCommit:state.lastPublishCommit||latest.commit||null,
+  latestRunPublished:latest.published===true,
+  latestRunHeartbeatOnly:latest.heartbeatOnly===true,
+  orders:latest.orders??null,
+  openPositions:latest.openPositions??null,
+  meaning:'publisher process heartbeat proving repeated broker-evidence exporter checks; distinct from the payload generatedAt and never order authority',
+ }
+}
+
 function readTextIfExists(file,maxBytes=1024*1024){
  try{
   if(!existsSync(file)||statSync(file).size>maxBytes)return ''
@@ -1751,6 +1774,7 @@ function unifiedDashboardReport(){
      state:'available',version:evidence.version,generatedAt:evidence.generatedAt,freshnessSeconds:evidence.freshnessSeconds,contentSha256:evidence.contentSha256Short,orders:(evidence.orders||[]).length,openPositions:(evidence.positions?.open||[]).length,positionsProvenance:evidence.positions?.provenance||{state:'v1-unprovenanced-static-position-risk'},reconciliationProvenance:evidence.reconciliationProvenance||{state:'v1-unprovenanced-reconciliation-risk'},meaning:'cross-VM read-only broker evidence transport; never instructions or order authority'
     }
    })(),
+   brokerEvidencePublisher:brokerEvidencePublisherEvidence(),
    preopenEvidenceBrief:dashboardEvidenceFile('preopen-evidence-brief.json'),
    preopenEvidenceBriefMarkdown:dashboardEvidenceFile('preopen-evidence-brief.md',{json:false}),
    lprReleaseDecision:dashboardEvidenceFile('lpr-release-decision.json'),
