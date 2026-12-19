@@ -790,6 +790,15 @@ export function kalshiTakerBandAdapter(genome={}){
  }
 }
 
+export function kalshiTakerBlindAdapter(genome={}){
+ const base=kalshiTakerBandAdapter({minEdge:-1,prospectiveStart:'2026-12-19T02:15:00Z',...genome})
+ return {
+  ...base,
+  id:'kalshi-taker-blind',
+  hypothesis:'blind low-volatility active-tape NO-side taker entries inside the 40–75 cent band with no fair-value model edge requirement, frozen as a parallel baseline lane so pristine evidence can measure how much of the model-edge candidate result is the regime filter itself; identical fees, capacity, latency-milestone and stress rules as the model lane; research-only and not execution authority'
+ }
+}
+
 export function kalshiMakerBandAdapter(genome={}){
  const base=kalshiMakerAdapter({minNoPrice:.4,maxNoPrice:.75,prospectiveStart:'2026-12-18T19:30:00Z',...genome})
  return {
@@ -800,5 +809,5 @@ export function kalshiMakerBandAdapter(genome={}){
 }
 
 export function defaultEdgeAdapters(){
- return [kalshiMakerAdapter(),kalshiMakerBandAdapter(),kalshiTakerBandAdapter(),optionSpreadAdapter(),verticalSpreadsAdapter(),spyMomentumAdapter()]
+ return [kalshiMakerAdapter(),kalshiMakerBandAdapter(),kalshiTakerBandAdapter(),kalshiTakerBlindAdapter(),optionSpreadAdapter(),verticalSpreadsAdapter(),spyMomentumAdapter()]
 }
