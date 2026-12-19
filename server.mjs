@@ -453,7 +453,7 @@ function replicatedWwvDesk(){
   generatedAtUtc:index.generatedAtUtc||null,
   projectionGeneratedAtUtc:projection?.generatedAtUtc||null,
  }
- normalized.issues=[...(normalized.issues||[]),'Replicated signed-service entity evidence consumed without cockpit credentials; point-in-time bounded observation evidence, not live streaming']
+ normalized.issues=[...(normalized.issues||[]).filter(issue=>issue!=='Live wwv API snapshot consumed through the cross-service interface'),'Replicated signed-service entity evidence consumed without cockpit credentials; point-in-time bounded observation evidence, not live streaming']
  wwvReplicatedDeskCache=normalized
  wwvReplicatedDeskKey=key
  return normalized
