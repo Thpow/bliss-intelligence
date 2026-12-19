@@ -80,7 +80,7 @@
       "criticality": "critical",
       "mode": "native",
       "state": "passing",
-      "note": "artifact mirror/replay surface is integrated and its empty/unpromoted state is explicitly visible; no false stream completeness is claimed"
+      "note": "artifact mirror/replay surface is integrated and its empty/unpromoted state is explicitly visible; current pinned mutation/acceptance baseline is green, but production persisted-capture soak remains unsigned/unrun"
     },
     {
       "id": "shadow-data-gate",
@@ -88,7 +88,7 @@
       "criticality": "critical",
       "mode": "replicated",
       "state": "passing",
-      "note": "explicit non-readiness visible"
+      "note": "explicit non-readiness visible; inception-corrected denominators are live, continuous capture remains unpromoted, and the exact shadow/artifact promotion decision packet is prepared but unsigned"
     },
     {
       "id": "backup-continuity",
