@@ -1418,6 +1418,22 @@ function latestBackupEvidence(dir='/home/ubuntu/backups'){
     }
    }catch{}
   }
+  let casBytes=0,casFiles=0
+  try{
+   const walkCas=dirPath=>{
+    for(const entry of readdirSync(dirPath,{withFileTypes:true})){
+     const path=resolve(dirPath,entry.name)
+     if(entry.isDirectory())walkCas(path)
+     else if(entry.isFile()){
+      const stat=statSync(path)
+      casFiles+=1
+      const inodeKey=`${stat.dev}:${stat.ino}`
+      if(!seenBackupInodes.has(inodeKey)){seenBackupInodes.add(inodeKey);casBytes+=stat.size;backupRootBytes+=stat.size}
+     }
+    }
+   }
+   walkCas(resolve(dir,'cas'))
+  }catch{}
   let filesystem={}
   try{
    const stats=statfsSync(dir)
@@ -1431,7 +1447,7 @@ function latestBackupEvidence(dir='/home/ubuntu/backups'){
    databaseCounts:manifest.databaseCounts||{},
    chainSqliteChunks:manifest.chainSqliteChunks||null,
    files:(manifest.files||[]).map(file=>({name:file.name,bytes:file.bytes,sha256:file.sha256})),
-   backupRoot:{path:dir,snapshotCount,fileCount:backupRootFiles,bytes:backupRootBytes,logicalBytes:backupRootLogicalBytes,deduplicatedInodeCount:seenBackupInodes.size,meanSnapshotBytes:snapshotCount?backupRootBytes/snapshotCount:null,...filesystem,retentionPolicy:'no automatic deletion; capacity measurement is observability only'}
+   backupRoot:{path:dir,snapshotCount,fileCount:backupRootFiles,bytes:backupRootBytes,logicalBytes:backupRootLogicalBytes,casBytes,casFiles,deduplicatedInodeCount:seenBackupInodes.size,meanSnapshotBytes:snapshotCount?backupRootBytes/snapshotCount:null,...filesystem,retentionPolicy:'no automatic deletion; capacity measurement is observability only'}
   }
  }catch(error){return {state:'unavailable',error:error.message}}
 }

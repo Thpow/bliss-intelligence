@@ -137,6 +137,7 @@ checks.runtimeToolDriftTruth=typeof payload?.unification?.watcherHealth?.toolDri
 checks.underlyingBarQuality=Boolean(payload?.evidence?.underlyingBarQuality?.generatedAtUtc)&&typeof payload?.evidence?.underlyingBarQuality?.totals?.bars==='number'&&readRepo('app.js','utf8').includes('Immutable underlying-bar quality')
 checks.holidaySeasonalityTruth=Boolean(payload?.evidence?.holidaySeasonality?.generatedAtUtc)&&(payload?.evidence?.holidaySeasonality?.equityCohort?.discovery?.n||0)>=20&&readRepo('app.js','utf8').includes('EXP-2026-014 holiday seasonality')
 checks.turnOfMonthSeasonalityTruth=Boolean(payload?.evidence?.turnOfMonthSeasonality?.generatedAtUtc)&&(payload?.evidence?.turnOfMonthSeasonality?.equityCohort?.discovery?.n||0)>=200&&readRepo('app.js','utf8').includes('EXP-2026-015 turn-of-month seasonality')
+checks.backupChunkDedupTruth=readRepo('app.js','utf8').includes('chain SQLite chunked')&&payload?.unification?.backup?.chainSqliteChunks?.format==='wwv-sqlite-chunked-backup/v0'&&(payload?.unification?.backup?.chainSqliteChunks?.chunkCount||0)>0&&typeof payload?.unification?.backup?.backupRoot?.deduplicatedInodeCount==='number'
 checks.backupCapacityTruth=typeof payload?.unification?.backup?.backupRoot?.bytes==='number'&&typeof payload?.unification?.backup?.backupRoot?.availableBytes==='number'&&readRepo('app.js','utf8').includes('at current rate')
 checks.weekendPackFullMarkdown=Boolean(payload?.evidence?.weekendReopeningPackMarkdown)&&readRepo('app.js','utf8').includes("markdownPanel('Weekend reopening evidence pack'")
 checks.branchCommandMatrix=(payload?.evidence?.armedTheoryReadiness?.rows||[]).length>=10&&(payload?.evidence?.triggerDistanceMap?.rows||[]).length>=10&&readRepo('app.js','utf8').includes('Conditional branch command matrix')&&readRepo('app.js','utf8').includes('branchCommandRows')
@@ -211,6 +212,7 @@ if(!checks.runtimeToolDriftTruth)errors.push('runtime tool drift truth is missin
 if(!checks.underlyingBarQuality)errors.push('immutable underlying-bar quality truth is missing')
 if(!checks.holidaySeasonalityTruth)errors.push('holiday seasonality quant truth is missing')
 if(!checks.turnOfMonthSeasonalityTruth)errors.push('turn-of-month seasonality quant truth is missing')
+if(!checks.backupChunkDedupTruth)errors.push('chunked/deduplicated chain SQLite backup truth is missing')
 if(!checks.backupCapacityTruth)errors.push('cloud backup capacity truth is missing')
 if(!checks.weekendPackFullMarkdown)errors.push('full weekend reopening markdown panel is missing')
 if(!checks.branchCommandMatrix)errors.push('conditional branch command matrix is missing')
