@@ -1808,6 +1808,7 @@ function unifiedDashboardReport(){
   macroFutures:dashboardEvidenceFile('macro-futures.json'),
    weekendReopeningPack:dashboardEvidenceFile('weekend-reopening-pack.json'),
    weekendReopeningPackMarkdown:dashboardEvidenceFile('weekend-reopening-pack.md',{json:false}),
+   xleOverlay:dashboardEvidenceFile('xle-evidence-overlay.json'),
    offsiteBackup:offsiteBackupDashboardEvidence(),
    catalystGate:dashboardEvidenceFile('catalyst-gate-status.json'),
    fdaLabelWatch:dashboardEvidenceFile('fda-label-watch-state.json'),
