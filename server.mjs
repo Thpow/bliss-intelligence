@@ -1644,6 +1644,7 @@ function chainQualityDashboardEvidence(){
   latestHourQuoteAgeContext:evidence.latestHourQuoteAgeContext,
   anomalyCounts:evidence.anomalyCounts,
   contractQualityTotals:evidence.contractQualityTotals,
+  contractIdentityRollup:evidence.contractIdentityRollup,
   trendSummary:evidence.trendSummary,
   limitationCount:(evidence.limitations||[]).length,
   meaning:'bounded option-chain measurement-quality projection; full anomaly rows remain in the replicated artifact and are evidence only, never order authority'
