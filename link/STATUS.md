@@ -1,6 +1,6 @@
 # local-link status
 
-- updated: 2026-12-20T11:21:52.855Z
+- updated: 2026-12-20T11:24:07.920Z
 - tunnel: https://tucson-costume-universities-dvds.trycloudflare.com
 - http: http://127.0.0.1:4318 (bearer token required)
 - sessions: 63 total, 1 running
