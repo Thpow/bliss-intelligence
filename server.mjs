@@ -1919,7 +1919,11 @@ async function proxyWwv(req,res,pathname,search){
   headers['x-wwv-embedded']='read-only'
   if(type.includes('text/event-stream')&&response.body){
    res.writeHead(response.status,headers)
-   Readable.fromWeb(response.body).pipe(res)
+   const upstreamBody=Readable.fromWeb(response.body)
+   upstreamBody.on('error',()=>res.destroy())
+   res.on('error',()=>upstreamBody.destroy())
+   res.on('close',()=>upstreamBody.destroy())
+   upstreamBody.pipe(res)
    return true
   }
   const buffer=Buffer.from(await response.arrayBuffer())

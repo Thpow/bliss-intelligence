@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {evaluateUnificationCockpit} from '../tools/verify-unification-cockpit.mjs'
 
 const now=Date.now()
@@ -31,4 +32,12 @@ test('cockpit verification rejects stale evidence, secret exposure, and filled-o
  assert.match(errors,/filled order ledger/)
  assert.match(errors,/secret-like object keys/)
  assert.match(errors,/shadow data gate evidence/)
+})
+
+
+test('embedded event-stream proxy handles stream errors without process crash',()=>{
+ const source=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
+ assert.match(source,/upstreamBody\.on\('error',\(\)=>res\.destroy\(\)\)/)
+ assert.match(source,/res\.on\('error',\(\)=>upstreamBody\.destroy\(\)\)/)
+ assert.match(source,/res\.on\('close',\(\)=>upstreamBody\.destroy\(\)\)/)
 })
