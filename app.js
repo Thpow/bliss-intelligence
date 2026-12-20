@@ -2221,7 +2221,7 @@ const lprOfficialRows=lprOfficial.timestampUtc?`<div class="line row"><div><b>CN
    const quality=preferredSource(source)?'active':'pending'
    const theoryTags=(latest.theoryIds||[]).map(id=>`<span class="tag layer">${esc(id)}</span>`).join('')
    const link=latest.canonicalUrl||latest.googleNewsUrl||'#'
-   const warning=latest.sourceQualityWarning?` · WARNING canonical path ${esc(latest.canonicalPathDate||'unknown')} older than RSS; possible republication`:''
+   const warning=latest.sourceQualityWarning?` · WARNING ${esc(latest.sourceQualityWarning)}${latest.manualSourceQualityReason?` — ${esc(latest.manualSourceQualityReason)}`:` canonical path ${esc(latest.canonicalPathDate||'unknown')} older than RSS; possible republication`}`:''
    return `<div class="line row"><div><b>${esc(lane)}</b> <span class="status ${quality}">${esc(source)}</span><br><small><a href="${esc(link)}" target="_blank" rel="noreferrer">${esc(latest.title||'none captured')}</a> · published ${latest.publishedAtUtc?time(latest.publishedAtUtc):'time unknown'} · rows ${rows.length}${warning}</small>${theoryTags?`<div class="factorchips">${theoryTags}</div>`:''}</div></div>`
   }).join('')
   const canonicalCount=(googleNews.rows||[]).filter(row=>row.canonicalUrl).length
