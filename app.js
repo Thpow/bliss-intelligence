@@ -2209,7 +2209,7 @@ const lprOfficialRows=lprOfficial.timestampUtc?`<div class="line row"><div><b>CN
    const latest=rows.slice().reverse().find(row=>preferredSources.includes(row.source))||rows[rows.length-1]||{}
    const source=latest.source||'source unknown'
    const quality=preferredSources.includes(source)?'active':'pending'
-   return `<div class="line row"><div><b>${esc(lane)}</b> <span class="status ${quality}">${esc(source)}</span><br><small>${esc(latest.title||'none captured')} · published ${latest.publishedAtUtc?time(latest.publishedAtUtc):'time unknown'} · rows ${rows.length}</small></div></div>`
+   return `<div class="line row"><div><b>${esc(lane)}</b> <span class="status ${quality}">${esc(source)}</span><br><small><a href="${esc(latest.googleNewsUrl||'#')}" target="_blank" rel="noreferrer">${esc(latest.title||'none captured')}</a> · published ${latest.publishedAtUtc?time(latest.publishedAtUtc):'time unknown'} · rows ${rows.length}</small></div></div>`
   }).join('')
   return `<div class="line row"><div><b>Google News catalyst scan</b> <span class="status ${googleNews.state==='ok'?'active':'blocked'}">${esc(googleNews.state||'unknown')} · ${googleNews.queriesOk??0}/${googleNews.queryCount??0} lanes</span><br><small>generated ${time(googleNews.generatedAtUtc)} · rows ${googleNews.rowsParsed??0} · new ${googleNews.newEntries??0} · mixed-source discovery, not verified evidence</small></div></div>${laneRows}<small>Open the underlying publisher before treating any lead as causal evidence; source quality and claim attribution remain mandatory.</small>`
  })()
