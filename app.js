@@ -2058,6 +2058,18 @@ function unifiedDashboardView(){
  const entryLiveRows=(evidence.branchEntryLive?.rows||[])
  const liquidityRows=(evidence.verticalLiquidityHistory?.rows||[])
  const batchAgeMin=branchBatch.generatedAtUtc?Math.max(0,(Date.now()-new Date(branchBatch.generatedAtUtc).getTime())/60000):null
+ const causalDetail=causal=>{
+  if(!causal||typeof causal!=='object')return ''
+  const scalar=value=>value==null||['string','number','boolean'].includes(typeof value)
+  const display=value=>{
+   if(value==null)return 'unknown'
+   const text=typeof value==='string'?value:JSON.stringify(value)
+   return text.length>110?text.slice(0,107)+'...':text
+  }
+  const facts=Object.entries(causal).filter(([key,value])=>!['kind','pass'].includes(key)&&scalar(value)).slice(0,14).map(([key,value])=>`<div><b>${esc(key)}</b> ${esc(display(value))}</div>`).join('')
+  const nested=Object.entries(causal).filter(([key,value])=>!['kind','pass'].includes(key)&&value&&typeof value==='object').slice(0,5).map(([key,value])=>`<div><b>${esc(key)}</b> <code>${esc(JSON.stringify(value).slice(0,500))}${JSON.stringify(value).length>500?'...':''}</code></div>`).join('')
+  return `<details class="causaldetail"><summary>causal evidence · ${esc(causal.kind||'unknown')} · ${causal.pass===true?'pass':causal.pass===false?'blocked':'unknown'}</summary><div class="causalfacts">${facts}${nested}</div><small>Evaluator evidence only; trigger, chain, portfolio, and final desk gates remain separate. Never order authority.</small></details>`
+ }
  const branchCommandRows=(readiness.rows||[]).map(row=>{
   const trig=(triggerMap.rows||[]).find(item=>item.theoryId===row.theoryId)||{}
   const batchRow=batchRows.find(item=>item.theoryId===row.theoryId)||null
@@ -2073,7 +2085,7 @@ function unifiedDashboardView(){
   const orderCandidate=(liveRow?.orderCandidate&&Object.keys(liveRow.orderCandidate).length?liveRow.orderCandidate:batchRow?.orderCandidate)||null
   const orderCandidateTruth=orderCandidate?` · entry-prep ${orderCandidate.readyForAgentReview===true?'ready':'blocked'}${(orderCandidate.missingChecks||[]).length?` missing ${esc((orderCandidate.missingChecks||[]).slice(0,4).join(','))}`:''}`:''
   const liveTruth=liveRow?` · trigger-eval ${Object.values(liveRow.checks||{}).filter(Boolean).length}/${Object.keys(liveRow.checks||{}).length||0} pass · ${liveRow.allHardChecksPass?'hard checks pass':'not executable'} · cost $${Number(liveRow.costUsd||0).toFixed(2)} RR ${Number(liveRow.rewardRisk||0).toFixed(2)}${liveRow.generatedAtUtc?` · ${esc(liveRow.generatedAtUtc.slice(11,16))}Z`:''}`:''
-  return `<div class="line row"><div><b>${esc(row.theoryId)} ${esc(row.underlying||trig.symbol||'?')} ${esc(row.direction||trig.direction||'')}</b> <span class="status ${issues.length?'blocked':liveRow?.allHardChecksPass||batchRow?.allHardChecksPass?'active':'pending'}">${issues.length?'blocked':liveRow?.allHardChecksPass||batchRow?.allHardChecksPass?'hard-checks-pass':'static-ready'}</span><br><small>${esc(trig.interpretation||'distance unknown')} · distance ${Number.isFinite(dist)?dist.toFixed(2)+'%':'—'} · worst cost $${Number(row.effectiveWorstCostUsd||0).toFixed(2)} / max loss ${Number(row.worstMaxLossPctBuyingPower||0).toFixed(2)}% BP · RR ${Number(row.effectiveRewardRiskAtWorstCost||0).toFixed(2)} · confidence ${Number(row.confidence||0).toFixed(2)} · valid ${esc(row.validThrough||trig.validThrough||'unknown')} · quote age ${quoteAgeHours==null?'unknown':quoteAgeHours.toFixed(1)+'h'}${liveTruth}${batchTruth}${portfolioTruth}${orderCandidateTruth}${liquidityTruth}${issues.length?` · ${esc(issues.join('; '))}`:''}</small></div></div>`
+  return `<div class="line row"><div><b>${esc(row.theoryId)} ${esc(row.underlying||trig.symbol||'?')} ${esc(row.direction||trig.direction||'')}</b> <span class="status ${issues.length?'blocked':liveRow?.allHardChecksPass||batchRow?.allHardChecksPass?'active':'pending'}">${issues.length?'blocked':liveRow?.allHardChecksPass||batchRow?.allHardChecksPass?'hard-checks-pass':'static-ready'}</span><br><small>${esc(trig.interpretation||'distance unknown')} · distance ${Number.isFinite(dist)?dist.toFixed(2)+'%':'—'} · worst cost $${Number(row.effectiveWorstCostUsd||0).toFixed(2)} / max loss ${Number(row.worstMaxLossPctBuyingPower||0).toFixed(2)}% BP · RR ${Number(row.effectiveRewardRiskAtWorstCost||0).toFixed(2)} · confidence ${Number(row.confidence||0).toFixed(2)} · valid ${esc(row.validThrough||trig.validThrough||'unknown')} · quote age ${quoteAgeHours==null?'unknown':quoteAgeHours.toFixed(1)+'h'}${liveTruth}${batchTruth}${portfolioTruth}${orderCandidateTruth}${liquidityTruth}${issues.length?` · ${esc(issues.join('; '))}`:''}</small>${causalDetail(batchRow?.causalEvidence)}</div></div>`
  }).join('')
  const branchBatchTruth=branchBatch.generatedAtUtc?`<div class="line row"><div><b>Parallel branch-entry triage</b> <span class="status ${branchBatch.passingCount?'active':'pending'}">${branchBatch.passingCount??0} passing</span><br><small>${branchBatch.evaluatedCount??0} evaluated · ${branchBatch.skippedCount??0} skipped · coverage ${esc(branchBatch.selection?.coverage||'unknown')} · generated ${time(branchBatch.generatedAtUtc)}${batchAgeMin==null?'':` · age ${batchAgeMin.toFixed(1)}m`} · evidence only, never order permission</small></div></div>`:''
  const readinessRows=(readiness.rows||[]).map(row=>{
@@ -2304,6 +2316,18 @@ const lprOfficialRows=lprOfficial.timestampUtc?`<div class="line row"><div><b>CN
  const localChunked=latestLocal.chunkedSqlite||{}
  const localStackVerified=latestLocal.localStackSync?.stackStatus?.verifiedLater||{}
  const localPortTruth=['postgres55432','meridian4317','localLink4318','wwv8080'].map(name=>`${name.replace(/\d+$/,'')}:${localStackVerified[name]===true?'open':localStackVerified[name]===false?'closed':'unknown'}`).join(' ')
+ const catalystGate=evidence.catalystGate||{}
+ const mondayPreflight=evidence.mondayPreflight||{}
+ const preflightFailed=(mondayPreflight.checks||[]).filter(row=>row.pass!==true)
+ const preflightTruth=mondayPreflight.generatedAtUtc?`<div class="line row"><div><b>Monday preflight</b> <span class="status ${mondayPreflight.pass===true?'active':'blocked'}">${mondayPreflight.pass===true?'passing':'failing'} · ${(mondayPreflight.checks||[]).length-preflightFailed.length}/${(mondayPreflight.checks||[]).length} checks</span><br><small>generated ${time(mondayPreflight.generatedAtUtc)} · failures ${preflightFailed.map(row=>esc(row.name||row.command||'unknown')).join(', ')||'none'} · evidence gate only, never order permission</small></div></div>`:''
+
+ const catalystCrypto=catalystGate.crypto||{}
+ const catalystEnergy=catalystGate.energy||{}
+ const catalystRates=catalystGate.rates||{}
+ const catalystRel=catalystGate.equityRelative||{}
+ const catalystMetals=catalystGate.metals||{}
+ const catalystLpr=catalystGate.lpr||{}
+ const catalystPce=catalystGate.usPceInterpretation||{}
  const strictRefinerProductPillar=catalystEnergy.refinerProductTransmissionConfirmed===true?(Number(catalystEnergy.productEvidenceCount||0)>0?Number(catalystEnergy.productPositiveOrOutperformingCount||0)>=1:true):catalystEnergy.refinerProductTransmissionConfirmed
  const backupRoot=backupEvidence.backupRoot||{}
  const backupDelta=backupEvidence.latestSnapshotDelta||{}
@@ -2341,18 +2365,6 @@ const continuityTruth=`${atlasScaleTruth}<p><b>Cloud backup continuity</b> ${esc
    alertCandidates.push(wwvEntityDetail(entity))
   }
  }
- const catalystGate=evidence.catalystGate||{}
- const mondayPreflight=evidence.mondayPreflight||{}
- const preflightFailed=(mondayPreflight.checks||[]).filter(row=>row.pass!==true)
- const preflightTruth=mondayPreflight.generatedAtUtc?`<div class="line row"><div><b>Monday preflight</b> <span class="status ${mondayPreflight.pass===true?'active':'blocked'}">${mondayPreflight.pass===true?'passing':'failing'} · ${(mondayPreflight.checks||[]).length-preflightFailed.length}/${(mondayPreflight.checks||[]).length} checks</span><br><small>generated ${time(mondayPreflight.generatedAtUtc)} · failures ${preflightFailed.map(row=>esc(row.name||row.command||'unknown')).join(', ')||'none'} · evidence gate only, never order permission</small></div></div>`:''
-
- const catalystCrypto=catalystGate.crypto||{}
- const catalystEnergy=catalystGate.energy||{}
- const catalystRates=catalystGate.rates||{}
- const catalystRel=catalystGate.equityRelative||{}
- const catalystMetals=catalystGate.metals||{}
- const catalystLpr=catalystGate.lpr||{}
- const catalystPce=catalystGate.usPceInterpretation||{}
  const gateLine=(label,value,detail)=>`<div class="line row"><div><b>${esc(label)}</b> <span class="status ${value===true?'active':value===false?'blocked':'pending'}">${value===true?'pass':value===false?'fail':'unknown'}</span><br><small>${esc(detail||'evidence unavailable')}</small></div></div>`
  const broadCrowd=(catalystCrypto.broadCrowdedLongSymbols||[]).join('/')||'none'
  const cryptoTransition=evidence.cryptoContinuationGate||{}

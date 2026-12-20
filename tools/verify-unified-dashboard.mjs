@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 import {writeFileSync,mkdirSync,readFileSync} from 'node:fs'
+import {execFile} from 'node:child_process'
+import {promisify} from 'node:util'
 import {dirname,isAbsolute,join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
+const execFileAsync=promisify(execFile)
 const repoRoot=dirname(dirname(fileURLToPath(import.meta.url)))
 const readRepo=path=>readFileSync(join(repoRoot,path),'utf8')
 const readJsonRepo=(path,fallback=null)=>{try{return JSON.parse(readRepo(path))}catch{return fallback}}
@@ -191,6 +194,7 @@ checks.backupAtomicVisibilityTruth=readRepo('server.mjs','utf8').includes('compl
 checks.weekendPackFullMarkdown=Boolean(payload?.evidence?.weekendReopeningPackMarkdown)&&readRepo('app.js','utf8').includes("markdownPanel('Weekend reopening evidence pack'")
 checks.branchCommandMatrix=(payload?.evidence?.armedTheoryReadiness?.rows||[]).length>=10&&(payload?.evidence?.triggerDistanceMap?.rows||[]).length>=10&&readRepo('app.js','utf8').includes('Conditional branch command matrix')&&readRepo('app.js','utf8').includes('branchCommandRows')
 checks.branchEntryTriageTruth=Boolean(payload?.evidence?.branchEntryBatch?.generatedAtUtc)&&(payload?.evidence?.branchEntryBatch?.rows||[]).length>0&&readRepo('app.js','utf8').includes('Parallel branch-entry triage')&&readRepo('app.js','utf8').includes('branchBatchTruth')
+checks.branchCausalEvidenceTruth=(payload?.evidence?.branchEntryBatch?.rows||[]).some(row=>row?.causalEvidence&&typeof row.causalEvidence==='object'&&Object.keys(row.causalEvidence).length>0)&&readRepo('app.js','utf8').includes('causalDetail')&&readRepo('app.js','utf8').includes('causal evidence')
 checks.verticalLiquidityTruth=Boolean(payload?.evidence?.verticalLiquidityHistory?.generatedAtUtc)&&(payload?.evidence?.verticalLiquidityHistory?.rows||[]).length>=10&&readRepo('app.js','utf8').includes('exact-liq history')
 checks.triggerEvaluatedTruthSupport=readRepo('app.js','utf8').includes('trigger-eval')&&readRepo('server.mjs','utf8').includes('branchEntryLive')
 checks.openVerticalLiquidityTruth=Boolean(payload?.evidence?.openVerticalLiquidity?.generatedAtUtc)&&readRepo('app.js','utf8').includes('exact-leg liquidity')&&readRepo('server.mjs','utf8').includes('openVerticalLiquidity')
@@ -289,6 +293,7 @@ if(!checks.backupAtomicVisibilityTruth)errors.push('backup export-in-progress vi
 if(!checks.weekendPackFullMarkdown)errors.push('full weekend reopening markdown panel is missing')
 if(!checks.branchCommandMatrix)errors.push('conditional branch command matrix is missing')
 if(!checks.branchEntryTriageTruth)errors.push('parallel branch-entry triage truth is missing')
+if(!checks.branchCausalEvidenceTruth)errors.push('branch causal evaluator detail truth is missing')
 if(!checks.verticalLiquidityTruth)errors.push('exact vertical liquidity history truth is missing')
 if(!checks.triggerEvaluatedTruthSupport)errors.push('trigger-evaluated branch truth support is missing')
 if(!checks.openVerticalLiquidityTruth)errors.push('open vertical liquidity truth is missing')
@@ -382,6 +387,27 @@ async function proxyBoundaryChecks(baseUrl){
  if(!directRootText.includes('<html'))errors.push('direct WWV rollback operator surface is not serving HTML')
  return {passed:errors.length===0,errors,checks:{wwvHealthStatus:health.status,wwvPostStatus:mutation.status,wwvMutationGetStatus:forbidden.status,wwvWasmStatus:asset.status,wwvReadOnlyBanner:loginText.includes('READ-ONLY MIGRATION SURFACE'),wwvIconStatus:icon.status,wwvIconType:icon.headers.get('content-type')||null,wwvEmbeddedAssetResolver:bridgeText.includes('resolveEmbeddedAssetUrl'),wwvDirectRollbackHealth:directHealth.status,wwvDirectRollbackHtml:directRootText.includes('<html')}}
 }
+
+async function browserSmokeChecks(baseUrl,expectedCausalDetails=0){
+ const errors=[]
+ const chrome=process.env.UNIFIED_DASHBOARD_CHROME||'/home/ubuntu/.local/bin/google-chrome'
+ try{
+  const {stdout}=await execFileAsync(chrome,[
+   '--headless','--disable-gpu','--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--virtual-time-budget=10000','--dump-dom',`${baseUrl.replace(/\/$/,'')}/#unified`
+  ],{timeout:35000,maxBuffer:12*1024*1024})
+  const causalCount=(stdout.match(/class="causaldetail"/g)||[]).length
+  const errorMatch=stdout.match(/<div role="alert" id="error"[^>]*>([\s\S]*?)<\/div>/)
+  const visibleError=(errorMatch?.[1]||'').replace(/<[^>]+>/g,'').trim()
+  if(!stdout.includes('Conditional branch command matrix'))errors.push('browser smoke did not render the conditional branch command matrix')
+  if(!stdout.includes('Parallel branch-entry triage'))errors.push('browser smoke did not render parallel branch-entry triage')
+  if(expectedCausalDetails>0&&causalCount<1)errors.push('browser smoke did not render any causal evaluator details despite causal evidence rows')
+  if(visibleError)errors.push(`browser smoke rendered a client error: ${visibleError.slice(0,160)}`)
+  return {passed:errors.length===0,errors,checks:{domBytes:stdout.length,causalDetailCount:causalCount,clientError:visibleError||null}}
+ }catch(error){
+  return {passed:false,errors:[`browser smoke failed to execute: ${String(error.message||error).slice(0,220)}`],checks:{domBytes:0,causalDetailCount:0,clientError:null}}
+ }
+}
+
 async function researchEndpointChecks(baseUrl){
  const errors=[]
  const searchResponse=await fetch(`${baseUrl}/unification-research?q=${encodeURIComponent('XLE LPR')}`,{headers:{'X-Meridian':'desk'},signal:AbortSignal.timeout(10000)})
@@ -427,6 +453,10 @@ if(import.meta.url===`file://${process.argv[1]}`){
   const geoIndex=await geoIndexEndpointChecks(baseUrl.replace(/\/$/,''))
   result.errors.push(...geoIndex.errors)
   result.checks.geoIndexEndpoint=geoIndex.checks
+  const expectedCausalDetails=(payload?.evidence?.branchEntryBatch?.rows||[]).filter(row=>row?.causalEvidence&&typeof row.causalEvidence==='object'&&Object.keys(row.causalEvidence).length>0).length
+  const browserSmoke=await browserSmokeChecks(baseUrl.replace(/\/$/,''),expectedCausalDetails)
+  result.errors.push(...browserSmoke.errors)
+  result.checks.browserSmoke=browserSmoke.checks
   result.passed=result.errors.length===0
   mkdirSync(dirname(out),{recursive:true})
   writeFileSync(out,JSON.stringify(result,null,2)+'\n')

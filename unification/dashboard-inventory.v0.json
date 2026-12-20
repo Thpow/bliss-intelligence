@@ -40,7 +40,7 @@
       "criticality": "critical",
       "mode": "replicated",
       "state": "passing",
-      "note": "armed theories, trigger distances, rebound-reset state, static readiness, continuous causal gate truth plus a merged conditional branch command matrix combining trigger/readiness/sizing truth are visible; full causal evaluator detail remains evidence-linked"
+      "note": "armed theories, trigger distances, rebound-reset state, static readiness, continuous causal gate truth plus a merged conditional branch command matrix combining trigger/readiness/sizing truth are visible; full causal evaluator detail is exposed in browser-verified expandable evidence rows"
     },
     {
       "id": "opportunity-board",
@@ -210,7 +210,7 @@
     {
       "id": "continuous-verification",
       "state": "passing",
-      "rule": "continuous verifier fails if replicated dashboard evidence is stale, secret-bearing, falsely successful, or missing critical rows"
+      "rule": "continuous verifier fails if replicated dashboard evidence is stale, secret-bearing, falsely successful, missing critical evidence, or if headless browser smoke fails to render the unified operator surface"
     }
   ]
 }
