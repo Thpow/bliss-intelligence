@@ -1786,6 +1786,7 @@ function unifiedDashboardReport(){
    triggerDistanceMap:dashboardEvidenceFile('trigger-distance-map.json'),
    quantEdgeStatus:dashboardEvidenceFile('quant-edge-status.json'),
    eventSurpriseOutcomes:dashboardEvidenceFile('event-surprise-outcomes.json'),
+   eventActualizationReview:dashboardEvidenceFile('event-actualization-review.json'),
    cryptoWeekendGapTranslation:dashboardEvidenceFile('crypto-weekend-gap-translation.json'),
    marketIntelligence:dashboardEvidenceFile('market-intelligence.json'),
   intradayScan:dashboardEvidenceFile('intraday-scan.json'),

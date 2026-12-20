@@ -181,6 +181,7 @@ checks.fdaLabelWatchTruth=Boolean(payload?.evidence?.fdaLabelWatch?.timestampUtc
 checks.runtimeToolDriftTruth=typeof payload?.unification?.watcherHealth?.toolDriftIssueCount==='number'&&readRepo('app.js','utf8').includes('runtime-tool drift rows')
 checks.underlyingBarQuality=Boolean(payload?.evidence?.underlyingBarQuality?.generatedAtUtc)&&typeof payload?.evidence?.underlyingBarQuality?.totals?.bars==='number'&&readRepo('app.js','utf8').includes('Immutable underlying-bar quality')
 checks.eventSurpriseMeasurementTruth=payload?.evidence?.eventSurpriseOutcomes?.state==='available'&&(payload?.evidence?.eventSurpriseOutcomes?.rowCount||0)>0&&typeof payload?.evidence?.eventSurpriseOutcomes?.forwardRows==='number'&&typeof payload?.evidence?.eventSurpriseOutcomes?.forwardClusters==='number'&&readRepo('app.js','utf8').includes('EXP-2026-004 event-surprise measurements')&&readRepo('app.js','utf8').includes('eventSurpriseRows')&&readRepo('server.mjs','utf8').includes('eventSurpriseOutcomes')
+checks.eventActualizationReviewTruth=payload?.evidence?.eventActualizationReview?.state==='available'&&typeof payload?.evidence?.eventActualizationReview?.dueNowCount==='number'&&typeof payload?.evidence?.eventActualizationReview?.dueWithin24hCount==='number'&&readRepo('app.js','utf8').includes('actualization review due now')&&readRepo('server.mjs','utf8').includes('eventActualizationReview')
 checks.holidaySeasonalityTruth=Boolean(payload?.evidence?.holidaySeasonality?.generatedAtUtc)&&(payload?.evidence?.holidaySeasonality?.equityCohort?.discovery?.n||0)>=20&&readRepo('app.js','utf8').includes('EXP-2026-014 holiday seasonality')
 checks.turnOfMonthSeasonalityTruth=Boolean(payload?.evidence?.turnOfMonthSeasonality?.generatedAtUtc)&&(payload?.evidence?.turnOfMonthSeasonality?.equityCohort?.discovery?.n||0)>=200&&readRepo('app.js','utf8').includes('EXP-2026-015 turn-of-month seasonality')
 checks.backupChunkDedupTruth=readRepo('app.js','utf8').includes('chain SQLite chunked')&&payload?.unification?.backup?.chainSqliteChunks?.format==='wwv-sqlite-chunked-backup/v0'&&(payload?.unification?.backup?.chainSqliteChunks?.chunkCount||0)>0&&typeof payload?.unification?.backup?.backupRoot?.deduplicatedInodeCount==='number'
@@ -277,6 +278,7 @@ if(!checks.energyProductTransmissionTruth)errors.push('refined product transmiss
 if(!checks.runtimeToolDriftTruth)errors.push('runtime tool drift truth is missing from watcher health panel')
 if(!checks.underlyingBarQuality)errors.push('immutable underlying-bar quality truth is missing')
 if(!checks.eventSurpriseMeasurementTruth)errors.push('event-surprise causal measurement truth is missing')
+if(!checks.eventActualizationReviewTruth)errors.push('event actualization review truth is missing')
 if(!checks.holidaySeasonalityTruth)errors.push('holiday seasonality quant truth is missing')
 if(!checks.turnOfMonthSeasonalityTruth)errors.push('turn-of-month seasonality quant truth is missing')
 if(!checks.backupChunkDedupTruth)errors.push('chunked/deduplicated chain SQLite backup truth is missing')
