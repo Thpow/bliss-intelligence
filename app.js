@@ -131,7 +131,7 @@ function expandGeoPayload(desk){
 const active=j=>['waiting','running','queued'].includes(j.status)
 const hashViews={memory:'Memory',atlas:'Atlas',earth:'Earth',outlets:'Outlets',mind:'Mind',mindstream:'Mindstream',nebula:'Nebula',engines:'Engines',brain:'Brain',workspace:'Workspace',strata:'Strata',pipeline:'Pipeline',budget:'Budget',pnl:'Pnl',approvals:'Approvals',agents:'Agents',markets:'Markets',evidence:'Evidence',unified:'Unified'}
 const engineCenterFromHash=()=>location.hash.slice(1).match(/^engines-(pc[1-5])$/i)?.[1]?.toUpperCase()
-const viewForHash=()=>engineCenterFromHash()?'Engines':hashViews[location.hash.slice(1)]||'Overview'
+const viewForHash=()=>engineCenterFromHash()?'Engines':hashViews[location.hash.slice(1)]||'Unified'
 let state,graph,borders,brain,brainInfo,costs,pipeline,budgetGate,pnlBoard,trackRecordData,expectancyData,businessReviewData,approvalInbox,letterPreviewData,strataJournal,mindstreamData,mindstreamIngestData,nebulaData,engineData,atlasAlertData,artifactMirrorData,shadowDataGateData,sasMirrorConnectorData,missionPlanData,quotaEvidenceData,workerIsolationData,planEvidenceData,unificationData,unifiedDashboardData,selectedBrainId,brainRegion='all',workspaceChat=[],workspaceTerms=[],renderFingerprint,view=viewForHash(),timer,geoLoadedAt=0,geoVersion=0
 function resetViewData(){
  if(view==='Brain')brain=null

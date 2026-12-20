@@ -144,6 +144,7 @@ if(!checks.googleNewsTheoryLinks)errors.push('Google News catalyst evidence is m
  checks.migrationApprovalRequests=(migrationApproval.approvals||[]).length
  checks.migrationApprovalValidApproved=(migrationApproval.validApproved||[]).length
  checks.migrationApprovalScopes=(migrationApproval.actionScopes||[]).length
+checks.unifiedDefaultView=readRepo('app.js','utf8').includes("||'Unified'")
 checks.wwvNativeProjection=readRepo('app.js','utf8').includes('wwvminiearth')
 checks.wwvNativeLazyDetail=readRepo('app.js','utf8').includes('/wwv/api/v1/entities/search')
 checks.wwvNativeSourceFilters=readRepo('app.js','utf8').includes('wwvgeoplugin')
@@ -245,6 +246,7 @@ checks.artifactShadowTruth=readRepo('app.js','utf8').includes('Artifact &amp; sh
 checks.backupContinuityDetail=readRepo('app.js','utf8').includes('Cloud backup continuity')&&readRepo('app.js','utf8').includes('Local encrypted restore')&&readRepo('app.js','utf8').includes('Offsite ciphertext replication')
 checks.watcherFreshnessPanel=readRepo('app.js','utf8').includes('Critical watcher freshness')&&readRepo('app.js','utf8').includes('watcherRows')
 checks.blissOrchestrationPanel=readRepo('app.js','utf8').includes('Bliss orchestration state')&&readRepo('app.js','utf8').includes('orchestrationTruth')
+if(!checks.unifiedDefaultView)errors.push('unified dashboard is not the default operator view')
 if(!checks.wwvNativeProjection)errors.push('native WWV bounded geospatial projection is missing from dashboard client')
 if(!checks.cockpitKeylessGeoReplication)errors.push('zero-secret replicated geospatial service fallback is missing')
 if(!checks.cockpitProcessKeyless)errors.push('running cockpit process does not verify as keyless')
