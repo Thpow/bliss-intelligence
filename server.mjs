@@ -1787,6 +1787,7 @@ function unifiedDashboardReport(){
    quantEdgeStatus:dashboardEvidenceFile('quant-edge-status.json'),
    eventSurpriseOutcomes:dashboardEvidenceFile('event-surprise-outcomes.json'),
    eventActualizationReview:dashboardEvidenceFile('event-actualization-review.json'),
+   macroEventSeederState:dashboardEvidenceFile('macro-event-seeder-state.json'),
    fdaOutcomeEvidence:dashboardEvidenceFile('fda-outcome-evidence.json'),
    cryptoWeekendGapTranslation:dashboardEvidenceFile('crypto-weekend-gap-translation.json'),
    marketIntelligence:dashboardEvidenceFile('market-intelligence.json'),
