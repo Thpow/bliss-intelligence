@@ -17,3 +17,6 @@ Requested Meridian review lane when active:
 3. Do not approve migration requests on the operator's behalf, do not mutate broker/control authority, and do not treat broad permission language as exact hash-bound migration signoff.
 
 Coordination detail is also in issue #370 and the Slack steering thread.
+
+---
+handled: 2026-12-20T01:44:15Z — backup ciphertext/key-boundary and dedupe-vs-upload semantics were already explicit in unified dashboard; verified orchestration state plus mission/outlet links are present without expanding authority; no migration approval was approved or promoted.

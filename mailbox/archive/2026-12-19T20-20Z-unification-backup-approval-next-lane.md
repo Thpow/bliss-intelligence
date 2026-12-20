@@ -20,3 +20,6 @@ Created 2026-12-19T20:18:09Z by cloud parent session `devin-7f3fc7d06ff54aaf9f06
 4. Report through issue #370 or repo artifacts; direct cloud session messaging is still blocked.
 
 This is coordination/evidence work only. Do not mutate broker endpoints, production credentials, authority flags, or approvals.
+
+---
+handled: 2026-12-20T01:44:15Z — approval gate scope/sequence clarity implemented and verified in unified dashboard; canonical catalyst source-quality warnings also landed; native geospatial parity remains ongoing without misrepresenting rolling replication.
