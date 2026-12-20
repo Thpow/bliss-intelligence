@@ -1456,13 +1456,29 @@ function importSecret(req,res,nonce){
     child.stdin.end(token)
   })
 }
+function backupSnapshotTimeMs(name){
+ const match=/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(String(name||''))
+ if(!match)return null
+ return Date.parse(`${match[1]}-${match[2]}-${match[3]}T${match[4]}:${match[5]}:${match[6]}Z`)
+}
 function latestBackupEvidence(dir='/home/ubuntu/backups'){
  try{
   const snapshots=readdirSync(dir).filter(name=>/^\d{8}T\d{6}Z$/.test(name)).sort()
   const completeSnapshots=snapshots.filter(name=>existsSync(resolve(dir,name,`manifest-${name}.json`)))
-  const snapshot=completeSnapshots.at(-1)
-  const exportingSnapshot=snapshots.at(-1)&&snapshots.at(-1)!==snapshot?snapshots.at(-1):null
+  const latestCompleteSnapshot=completeSnapshots.at(-1)
+  const shadowRestore=readJsonIfExists('runtime/unification-shadow-restore.json')
+  const shadowRestoreMonitor=readJsonIfExists('/home/ubuntu/.desk/shadow_backup_restore_monitor_state.json')
+  const shadowVerifyFresh=shadowRestore?.passed===true&&typeof shadowRestore?.verifiedAt==='string'&&(Date.now()-Date.parse(shadowRestore.verifiedAt))<90*60*1000
+  const verifiedSnapshot=shadowVerifyFresh&&typeof shadowRestore?.manifestPath==='string'
+   ?completeSnapshots.filter(name=>shadowRestore.manifestPath.includes(`/${name}/manifest-`)).at(-1)
+   :null
+  const verificationPendingSnapshot=latestCompleteSnapshot&&verifiedSnapshot!==latestCompleteSnapshot?latestCompleteSnapshot:null
+  const snapshot=verifiedSnapshot||latestCompleteSnapshot
+  const exportingSnapshot=snapshots.at(-1)&&snapshots.at(-1)!==latestCompleteSnapshot?snapshots.at(-1):null
   if(!snapshot)return {state:'missing',exportingSnapshot,exportInProgress:Boolean(exportingSnapshot)}
+  const pendingTime=backupSnapshotTimeMs(verificationPendingSnapshot)
+  const verificationPendingAgeMinutes=pendingTime==null?null:Math.max(0,(Date.now()-pendingTime)/60000)
+  const verificationState=verificationPendingSnapshot?'pending-latest-complete':verifiedSnapshot?'verified-current':'no-current-verified-snapshot'
   const manifestPath=resolve(dir,snapshot,`manifest-${snapshot}.json`)
   const manifest=readJsonIfExists(manifestPath)
   let backupRootBytes=0,backupRootLogicalBytes=0,backupRootFiles=0,snapshotCount=0,snapshotLogicalBytes=0
@@ -1532,7 +1548,7 @@ function latestBackupEvidence(dir='/home/ubuntu/backups'){
    filesystem={availableBytes,totalBytes:Number(stats.blocks)*Number(stats.bsize),estimatedDailyGrowthBytes,estimatedDaysCapacityAtCurrentRate:estimatedDailyGrowthBytes?availableBytes/estimatedDailyGrowthBytes:null}
   }catch{}
   return {
-   state:'present',snapshot,exportingSnapshot,exportInProgress:Boolean(exportingSnapshot),createdAtUtc:manifest.createdAtUtc||null,database:manifest.database||null,
+   state:'present',snapshot,latestCompleteSnapshot,verificationPendingSnapshot,verificationPendingAgeMinutes,verificationState,verificationPendingFailed:verificationPendingSnapshot?shadowRestoreMonitor?.lastFailureSnapshot===verificationPendingSnapshot:false,shadowRestoreMonitor:{lastVerifiedSnapshot:shadowRestoreMonitor?.lastVerifiedSnapshot||null,lastFailureSnapshot:shadowRestoreMonitor?.lastFailureSnapshot||null,newestSnapshot:shadowRestoreMonitor?.newestSnapshot||null},exportingSnapshot,exportInProgress:Boolean(exportingSnapshot),createdAtUtc:manifest.createdAtUtc||null,database:manifest.database||null,
    databaseCounts:manifest.databaseCounts||{},
    chainSqliteChunks:manifest.chainSqliteChunks||null,
    files:(manifest.files||[]).map(file=>({name:file.name,bytes:file.bytes,sha256:file.sha256})),

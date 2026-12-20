@@ -203,7 +203,10 @@ checks.turnOfMonthSeasonalityTruth=Boolean(payload?.evidence?.turnOfMonthSeasona
 checks.backupChunkDedupTruth=readRepo('app.js','utf8').includes('chain SQLite chunked')&&payload?.unification?.backup?.chainSqliteChunks?.format==='wwv-sqlite-chunked-backup/v0'&&(payload?.unification?.backup?.chainSqliteChunks?.chunkCount||0)>0&&typeof payload?.unification?.backup?.backupRoot?.deduplicatedInodeCount==='number'
 checks.backupCapacityTruth=typeof payload?.unification?.backup?.backupRoot?.bytes==='number'&&typeof payload?.unification?.backup?.backupRoot?.availableBytes==='number'&&readRepo('app.js','utf8').includes('at current rate')
 checks.backupAtomicVisibilityTruth=readRepo('server.mjs','utf8').includes('completeSnapshots')&&readRepo('server.mjs','utf8').includes('exportInProgress')&&readRepo('app.js','utf8').includes('showing latest complete')
-checks.shadowRestoreLatestTruth=payload?.unification?.shadowRestore?.passed===true&&typeof payload?.unification?.shadowRestore?.manifestPath==='string'&&typeof payload?.unification?.backup?.snapshot==='string'&&payload.unification.shadowRestore.manifestPath.includes(`/${payload.unification.backup.snapshot}/manifest-`)&&(Date.now()-Date.parse(payload?.unification?.shadowRestore?.verifiedAt||0))<90*60*1000&&readRepo('app.js','utf8').includes('shadowRestoreMatchesLatest')
+const shadowRestoreMatchesSelected=payload?.unification?.shadowRestore?.passed===true&&typeof payload?.unification?.shadowRestore?.manifestPath==='string'&&typeof payload?.unification?.backup?.snapshot==='string'&&payload.unification.shadowRestore.manifestPath.includes(`/${payload.unification.backup.snapshot}/manifest-`)&&(Date.now()-Date.parse(payload?.unification?.shadowRestore?.verifiedAt||0))<90*60*1000
+const backupVerificationPendingAllowed=payload?.unification?.backup?.verificationState==='pending-latest-complete'&&typeof payload?.unification?.backup?.verificationPendingAgeMinutes==='number'&&payload.unification.backup.verificationPendingAgeMinutes<15&&payload?.unification?.backup?.verificationPendingFailed!==true
+checks.shadowRestoreLatestTruth=shadowRestoreMatchesSelected&&(payload?.unification?.backup?.verificationState==='verified-current'||backupVerificationPendingAllowed)&&readRepo('app.js','utf8').includes('shadowRestoreMatchesLatest')
+checks.backupVerificationStateTruth=typeof payload?.unification?.backup?.verificationState==='string'&&(payload?.unification?.backup?.verificationPendingSnapshot==null||typeof payload?.unification?.backup?.verificationPendingSnapshot==='string')&&readRepo('app.js','utf8').includes('verification pending')&&readRepo('app.js','utf8').includes('latest scratch-verified restorable snapshot')
 checks.weekendPackFullMarkdown=Boolean(payload?.evidence?.weekendReopeningPackMarkdown)&&readRepo('app.js','utf8').includes("markdownPanel('Weekend reopening evidence pack'")
 checks.chainSessionContextTruth=typeof payload?.evidence?.chainQualityAudit?.latestHourSessionState==='string'&&typeof payload?.evidence?.chainQualityAudit?.latestHourQuoteAgeContext==='string'&&readRepo('app.js','utf8').includes('latestHourQuoteAgeContext')
 checks.branchUnknownTruth=readRepo('app.js','utf8').includes('batchUnknownCount')&&readRepo('app.js','utf8').includes('unknown')
@@ -318,7 +321,8 @@ if(!checks.turnOfMonthSeasonalityTruth)errors.push('turn-of-month seasonality qu
 if(!checks.backupChunkDedupTruth)errors.push('chunked/deduplicated chain SQLite backup truth is missing')
 if(!checks.backupCapacityTruth)errors.push('cloud backup capacity truth is missing')
 if(!checks.backupAtomicVisibilityTruth)errors.push('backup export-in-progress visibility/complete-snapshot selection is missing')
-if(!checks.shadowRestoreLatestTruth)errors.push('latest backup snapshot has not passed current scratch restore verification')
+if(!checks.backupVerificationStateTruth)errors.push('backup scratch-verification pending/verified state truth is missing')
+if(!checks.shadowRestoreLatestTruth)errors.push('selected restorable backup snapshot lacks current scratch restore verification or pending grace')
 if(!checks.weekendPackFullMarkdown)errors.push('full weekend reopening markdown panel is missing')
 if(!checks.xleLiveOverlayTruth)errors.push('live XLE evidence overlay replication is missing')
 if(!checks.chainSessionContextTruth)errors.push('chain-quality session context is missing')
