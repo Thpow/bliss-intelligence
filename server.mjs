@@ -997,6 +997,8 @@ function strataData(){
    roundTripNetPnl:directReconciliation.roundTripNetPnl??null,
    netOptionCashFlow:directReconciliation.netOptionCashFlow??null,
    coverage:directReconciliation.coverage||{},
+   orderCoverage:liveEvidence.orderCoverage||null,
+   overlayFillCount:(liveEvidence.orders||[]).filter(order=>order?.directBrokerFillOverlay).length,
    residualOpenLots:directReconciliation.residualOpenLots??null,
    authority:'authoritative direct broker FIFO order-cashflow reconciliation',
    reconstructionContrast:'Strata orbital trade cards are FIFO memory/attribution evidence, not authoritative broker P&L; fees/proportional allocation and theory filtering can diverge slightly from direct order-cashflow reconciliation',
