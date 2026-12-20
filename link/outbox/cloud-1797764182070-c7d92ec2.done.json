@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797764182070-c7d92ec2",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "{\n  \"ok\": true,\n  \"snapshot\": \"C:/Users/thoma/Documents/wolc/backups/20261220T104547Z\",\n  \"verified\": {\n    \"count\": 499,\n    \"totalBytes\": 101091729,\n    \"firstFiles\": [\n      {\n        \"name\": \"trading-desk-artifacts-20261220T104547Z.tar.xz\",\n        \"bytes\": 40472032,\n        \"sha256\": \"1bdac3d28812ce87c0cc70130c81bd26df9484d62e680161a6e9cddd5ee4fcf1\"\n      },\n      {\n        \"name\": \"wwv-cloud-20261220T104547Z.dump\",\n        \"bytes\": 3905871,\n        \"sha256\": \"5409f25e5ee756a2a3834ec4fb6f2550de88e54e3b3386aad2a0a32f8bbf41aa\"\n      },\n      {\n        \"name\": \"chain-sqlite-chunks-20261220T104547Z.json\",\n        \"bytes\": 265078,\n        \"sha256\": \"6fdd74397a9a3babf510e1cb68905af970108b2904b734441a5bb3248229549c\"\n      }\n    ],\n    \"lastFiles\": [\n      {\n        \"name\": \"chain-sqlite-chunk-ff312afb2a9e59e341ce113711fea44a9d498febc6dc077b80d359cbe56fed18.xz\",\n        \"bytes\": 156560,\n        \"sha256\": \"d5cdbc8af7b8af6079c5a55fe9a54f9e602692da2c10579cee9c2db55521237b\"\n      },\n      {\n        \"name\": \"chain-sqlite-chunk-ffb96f23614800eb1824ce94f62ec798c946dfbb9464b4aad23f213467017932.xz\",\n        \"bytes\": 132608,\n        \"sha256\": \"e786cdcec3984ef65c54cf4061b565f29812ae40f14d6445851d4c8b7c663a98\"\n      },\n      {\n        \"name\": \"chain-sqlite-chunk-ffd73f0c5b24760f4f9ad652d414e1077495022872c0cd2c8222a438f7976a23.xz\",\n        \"bytes\": 95824,\n        \"sha256\": \"2ea26de0bcb474a06ffd0408b3b7c9e9d529a95ae9192e0b9bba72dda7768476\"\n      }\n    ],\n    \"note\": \"Every manifest file hash and byte count was verified locally; detailed plaintext files remain in the local snapshot. This summary is intentionally small because the local-link transport truncates large command output.\"\n  }\n}\n",
+  "err": ""
+ }
+}
