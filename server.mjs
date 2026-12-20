@@ -1781,6 +1781,7 @@ function unifiedDashboardReport(){
    lprReleaseDecisionMarkdown:dashboardEvidenceFile('lpr-release-decision.md',{json:false}),
    triggerDistanceMap:dashboardEvidenceFile('trigger-distance-map.json'),
    quantEdgeStatus:dashboardEvidenceFile('quant-edge-status.json'),
+   eventSurpriseOutcomes:dashboardEvidenceFile('event-surprise-outcomes.json'),
    cryptoWeekendGapTranslation:dashboardEvidenceFile('crypto-weekend-gap-translation.json'),
    marketIntelligence:dashboardEvidenceFile('market-intelligence.json'),
   intradayScan:dashboardEvidenceFile('intraday-scan.json'),
