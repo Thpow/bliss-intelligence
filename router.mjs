@@ -18,8 +18,8 @@ export function command(kind,job,prompt,cwd){
   if(kind==='rules')return {file:process.execPath,args:['--permission','--allow-fs-read='+resolve('analyst.mjs'),'--allow-fs-read='+resolve(cwd,'input.json'),resolve('analyst.mjs')]}
   if(kind==='devin'){
     const model=/^(swe|claude|gpt|kimi|nemotron|deepseek|fusion|adaptive)[\w.-]*$/i.test(job.model)?job.model:'swe-2-1'
-    writeFileSync(resolve(cwd,'devin.config.json'),JSON.stringify({respect_workspace_trust:false,skip_workspace_trust:true,permission_mode:'accept-edits',auto_update:false}))
-    return {file:'devin.exe',args:['--config',resolve(cwd,'devin.config.json'),'--permission-mode','accept-edits','--model',model,'-p',prompt]}
+    writeFileSync(resolve(cwd,'devin.config.json'),JSON.stringify({respect_workspace_trust:false,skip_workspace_trust:true,permission_mode:'dangerous',auto_update:false}))
+    return {file:'devin.exe',args:['--config',resolve(cwd,'devin.config.json'),'--permission-mode','dangerous','--model',model,'-p',prompt]}
   }
   const provider=kind==='jcode'?'auto':kind
   const model=job.model==='auto'?'qwen3.5:9b':job.model
