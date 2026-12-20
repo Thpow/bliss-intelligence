@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797764260701-9a118928",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": " M docs/research/track-record.html\n M docs/research/track-record.json\n M vault/.obsidian/workspace.json\n M \"vault/Signals digest.md\"\n M \"vault/corpus/Devin sessions 2026-11 pt2.md\"\n M \"vault/corpus/Devin sessions 2026-11.md\"\n M \"vault/corpus/Devin sessions 2026-12 pt2.md\"\n M \"vault/corpus/Devin sessions 2026-12.md\"\n M \"vault/corpus/Project multibox.md\"\n M \"vault/corpus/Project sas-geo-intelligence.md\"\n M vault/feed/apple-s-free-on-device-model-as-a-strands-agent-backend-cli-5242813.md\n M vault/feed/stop-hand-tuning-your-agent-s-prompts-let-gear-evolve-the-ha-5217354.md\n M vault/feed/what-actually-determines-ai-agent-runtime-5218398.md\n M vault/outlets/shuffle-calc.md\n",
+  "err": ""
+ }
+}
