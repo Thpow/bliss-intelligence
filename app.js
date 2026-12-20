@@ -2204,7 +2204,8 @@ const lprOfficialRows=lprOfficial.timestampUtc?`<div class="line row"><div><b>CN
   const minutes=Number.isFinite(eventTs)?Math.round((eventTs-Date.now())/60000):null
   const countdown=minutes==null?'time unknown':minutes>=0?`T-${minutes>=120?Math.round(minutes/60)+'h':minutes+'m'}`:`released/late ${Math.abs(minutes)>=120?Math.round(Math.abs(minutes)/60)+'h':Math.abs(minutes)+'m'} ago`
   const relevanceDetail=row.manualCurated&&row.deskRelevance?` · ${esc(row.deskRelevance)}`:''
-  return `<div class="line row"><div><b>${esc(row.country||'?')} ${esc(row.title)}</b> <span class="status ${hot}">${row.manualCurated?'curated catalyst':row.priority?'desk catalyst':'calendar'}</span><br><small>${time(row.date)} · ${countdown} · forecast ${esc(macroFmt(row.forecast))} · previous ${esc(macroFmt(row.previous))} · actual ${esc(macroFmt(row.actual))} · ${esc(row.period||'')}${relevanceDetail}</small></div></div>`
+  const manualConsensus=row.manualConsensusOverride?` · manual survey baseline forecast ${esc(macroFmt(row.manualConsensusOverride.forecast))}/previous ${esc(macroFmt(row.manualConsensusOverride.previous))} overrides vendor ${esc(macroFmt(row.forecast))}`:''
+  return `<div class="line row"><div><b>${esc(row.country||'?')} ${esc(row.title)}</b> <span class="status ${hot}">${row.manualCurated?'curated catalyst':row.priority?'desk catalyst':'calendar'}</span><br><small>${time(row.date)} · ${countdown} · forecast ${esc(macroFmt(row.forecast))} · previous ${esc(macroFmt(row.previous))} · actual ${esc(macroFmt(row.actual))} · ${esc(row.period||'')}${relevanceDetail}${manualConsensus}</small></div></div>`
  }).join('')
  const macroFuturePriority=['NQ=F','ES=F','RTY=F','^TNX','^FVX','^TYX','DX-Y.NYB','CL=F','BZG27.NYM','RB=F','HO=F','GC=F','BTC-USD','ETH-USD','JPY=X','^N225','000300.SS']
  const tenFive=macroFutures.derived?.tenFiveSpreadBp
