@@ -1607,6 +1607,29 @@ function offsiteBackupDashboardEvidence(){
  return evidence
 }
 
+function chainQualityDashboardEvidence(){
+ const evidence=dashboardEvidenceFile('chain-quality-audit.json')
+ if(!evidence)return evidence
+ return {
+  generatedAtUtc:evidence.generatedAtUtc,
+  inputAsOf:evidence.inputAsOf,
+  sinceHours:evidence.sinceHours,
+  snapshots:evidence.snapshots,
+  symbolCount:(evidence.symbols||[]).length,
+  status:evidence.status,
+  worstSeverity:evidence.worstSeverity,
+  latestHourBucket:evidence.latestHourBucket,
+  latestHourStatus:evidence.latestHourStatus,
+  latestHourWorstSeverity:evidence.latestHourWorstSeverity,
+  latestHourAnomalyCounts:evidence.latestHourAnomalyCounts,
+  anomalyCounts:evidence.anomalyCounts,
+  contractQualityTotals:evidence.contractQualityTotals,
+  trendSummary:evidence.trendSummary,
+  limitationCount:(evidence.limitations||[]).length,
+  meaning:'bounded option-chain measurement-quality projection; full anomaly rows remain in the replicated artifact and are evidence only, never order authority'
+ }
+}
+
 function unifiedPortfolioEvidence(){
  const db=openLedger('runtime/ledger.sqlite')
  try{
@@ -1817,6 +1840,7 @@ function unifiedDashboardReport(){
    mondayPreflight:dashboardEvidenceFile('monday-preflight.json'),
    tacticalTriggerAlerts:dashboardEvidenceFile('tactical-trigger-alerts.json'),
    cryptoContinuationGate:dashboardEvidenceFile('crypto-continuation-gate-state.json'),
+   chainQualityAudit:chainQualityDashboardEvidence(),
    underlyingBarQuality:dashboardEvidenceFile('underlying-bar-quality.json'),
    holidaySeasonality:dashboardEvidenceFile('holiday-seasonality.json'),
    turnOfMonthSeasonality:dashboardEvidenceFile('turn-of-month-seasonality.json'),
