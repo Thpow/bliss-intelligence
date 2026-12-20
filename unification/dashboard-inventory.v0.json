@@ -217,5 +217,57 @@
       "state": "passing",
       "rule": "continuous verifier fails if replicated dashboard evidence is stale, secret-bearing, falsely successful, missing critical evidence, latest backup lacks current scratch-restore verification, or if headless browser smoke fails to render the unified operator surface"
     }
+  ],
+  "nonBrokerWriteDispositions": [
+    {
+      "id": "bliss-analytical-state-writes",
+      "surface": "Bliss corpus, vault, memory, analytical ledger, replication artifacts, and dashboard-generated non-secret evidence",
+      "classification": "non-broker analytical mutation",
+      "disposition": "native-allowed",
+      "preCutoverRule": "allowed only inside Bliss-owned analytical state; must never write WWV production state, broker credentials, orders, registry, or execution configuration",
+      "auditTruth": "append-only or versioned artifacts with explicit provenance and unknown/stale states preserved",
+      "rollback": "supersede or remove analytical artifacts; no broker/runtime rollback implication",
+      "reason": "This is the native evidence/mirror function of Bliss and does not create a second operational writer."
+    },
+    {
+      "id": "embedded-wwv-admin-config-posts",
+      "surface": "WWV admin, source configuration, plugin, import, favorite, and other non-GET embedded cockpit mutations",
+      "classification": "non-broker WWV configuration mutation",
+      "disposition": "prohibited-precutover",
+      "preCutoverRule": "embedded proxy rejects POST/non-GET methods; these flows are either reimplemented as explicit bounded native actions or remain available only in the direct WWV UI",
+      "auditTruth": "proxy denial plus dashboard verification of read-only boundary",
+      "rollback": "no mutation occurs through embedded surface",
+      "reason": "Unclassified admin writes cannot be hidden inside the migration surface even when they are not broker mutations."
+    },
+    {
+      "id": "wwv-datasource-activation-native-action",
+      "surface": "explicit operator-triggered native cockpit action POST /wwv-sources/activate, which calls WWV service source activation",
+      "classification": "non-broker WWV configuration mutation",
+      "disposition": "explicit-operator-manual-nonbroker",
+      "preCutoverRule": "manual operator action only; never autonomous, batch, embedded-hidden, or broker-related; source response and corpus evidence must be visible",
+      "auditTruth": "corpus entry records source id and activation status",
+      "rollback": "no frozen deactivation contract yet; incomplete rollback truth prevents treating this as a general admin-write precedent",
+      "reason": "Data-source activation can improve evidence collection but is a real WWV configuration mutation and therefore needs explicit disposition rather than ambiguity."
+    },
+    {
+      "id": "bounded-control-plane-actions",
+      "surface": "exact approved mailbox/evidence, backup, snapshot-refresh, log-rotation, and single desk-sync watcher restart control-plane actions",
+      "classification": "non-broker operational control mutation",
+      "disposition": "approval-gated-nonbroker",
+      "preCutoverRule": "requires exact unexpired operator approval bound to the decision-packet hash; broad process control, cockpit self-restart, broker/order/autonomy/OAuth, registry, and production database mutations remain prohibited",
+      "auditTruth": "sealed action request/result evidence, idempotency record, ownership fence, forbidden-mutation scan, and rollback notes",
+      "rollback": "action-specific rollback or documented irreversibility; failure means no repeated hidden retries",
+      "reason": "Limited non-broker orchestration can migrate only when the exact action boundary is hash-bound and auditable."
+    },
+    {
+      "id": "broker-and-runtime-authority-writes",
+      "surface": "broker order/cancel/replace, exits/rule changes, autonomy, OAuth/token/session state, registry mutations, production Postgres direct writes, and live execution configuration",
+      "classification": "broker or operational authority mutation",
+      "disposition": "prohibited",
+      "preCutoverRule": "absolutely prohibited in Bliss before separately signed market-closed live-cutover gates and rollback rehearsals pass",
+      "auditTruth": "inventory ownership matrix plus continuous read-only proxy/authority verification",
+      "rollback": "not applicable because no such mutation is permitted",
+      "reason": "These writes define live authority and cannot be treated as ordinary non-broker admin features."
+    }
   ]
 }
