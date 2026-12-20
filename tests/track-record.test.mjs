@@ -56,6 +56,27 @@ test('missing ledger reads as empty without creating a database',()=>{
  assert.deepEqual(data.attribution.theoryAudit,{count:0,wins:0,losses:0,brokerVerifiedCount:0,unverifiedCount:0,netPnlUsd:0,meanR:0,totalInitialRiskUsd:0})
  assert.equal(existsSync(file),false)
 })
+
+test('unchanged track record content does not rewrite generated timestamps',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'track-stable-'))
+ const file=join(dir,'track-record.html')
+ const first=trackRecordData({attribution,pnl,now:new Date('2026-12-14T00:00:00Z')})
+ const initial=writeTrackRecord(file,first)
+ const htmlBefore=readFileSync(file,'utf8')
+ const jsonBefore=readFileSync(file.replace('.html','.json'),'utf8')
+ const second=trackRecordData({attribution,pnl,now:new Date('2026-12-14T01:00:00Z')})
+ const repeated=writeTrackRecord(file,second)
+ assert.equal(initial.unchanged,false)
+ assert.equal(repeated.unchanged,true)
+ assert.equal(repeated.generatedAt,first.generatedAt)
+ assert.equal(readFileSync(file,'utf8'),htmlBefore)
+ assert.equal(readFileSync(file.replace('.html','.json'),'utf8'),jsonBefore)
+ const changed=trackRecordData({attribution:{...attribution,summary:{...attribution.summary,count:11}},pnl,now:new Date('2026-12-14T02:00:00Z')})
+ const rewritten=writeTrackRecord(file,changed)
+ assert.equal(rewritten.unchanged,false)
+ assert.match(readFileSync(file,'utf8'),/2026-12-14T02:00:00\.000Z/)
+})
+
 test('track record writes html and machine json',()=>{
  const dir=mkdtempSync(join(tmpdir(),'track-'))
  const file=join(dir,'track-record.html')

@@ -1,4 +1,4 @@
-import {existsSync,mkdirSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {dirname} from 'node:path'
 import {openLedger} from './ledger/index.mjs'
 import {centerPnl} from './ledger/pnl.mjs'
@@ -55,9 +55,20 @@ export function trackRecordFromLedger(ledgerFile='runtime/ledger.sqlite',{now=ne
  }finally{db.close()}
 }
 
+function substantiveFingerprint(data){
+ return JSON.stringify(data,(key,value)=>key==='generatedAt'?undefined:value)
+}
+
 export function writeTrackRecord(file,data){
  mkdirSync(dirname(file),{recursive:true})
+ const jsonFile=file.replace(/\.html$/,'.json')
+ if(existsSync(file)&&existsSync(jsonFile)){
+  try{
+   const existing=JSON.parse(readFileSync(jsonFile,'utf8'))
+   if(substantiveFingerprint(existing)===substantiveFingerprint(data))return {file,generatedAt:existing.generatedAt,unchanged:true}
+  }catch{}
+ }
  writeFileSync(file,trackRecordHtml(data))
- writeFileSync(file.replace(/\.html$/,'.json'),`${JSON.stringify(data,null,2)}\n`)
- return {file,generatedAt:data.generatedAt}
+ writeFileSync(jsonFile,`${JSON.stringify(data,null,2)}\n`)
+ return {file,generatedAt:data.generatedAt,unchanged:false}
 }
