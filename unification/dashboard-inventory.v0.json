@@ -151,8 +151,8 @@
       "name": "Local Windows backup/link inspection state",
       "criticality": "important",
       "mode": "replicated",
-      "state": "partial",
-      "note": "local-link health and last successful encrypted restore are explicit. Ciphertext-only offsite replication is active using the cached Windows backup public key and remote digest verification, while the private key remains on Windows; continuity remains operationally partial because the Windows link is offline and Windows-side decrypt/restore proof is still pending reconnect."
+      "state": "passing",
+      "note": "local-link health and last successful encrypted restore are explicit. Current verified restore report shows ciphertext-only transport, no private-key transfer, exact Windows SQLite size/hash verification, 333 restored chain-SQLite chunks, local Postgres/Meridian/local-link/WWV inspection ports listening, and the report-schema propagation defect repaired; local WWV remains inspection-only/non-Robinhood/non-autonomy. Ciphertext-only offsite replication remains active."
     },
     {
       "id": "operator-promotion-approval",
