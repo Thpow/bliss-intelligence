@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797721687644-17a5d73c",
+ "ok": true,
+ "result": {
+  "code": 1,
+  "out": "{\n  \"ok\": false,\n  \"stage\": \"gh-download\",\n  \"message\": \"gh executable unavailable; install/auth gh on Windows to verify the private offsite release\",\n  \"attempts\": [\n    \"gh.exe: spawnSync gh.exe ENOENT\",\n    \"gh: spawnSync gh ENOENT\"\n  ]\n}\n",
+  "err": ""
+ }
+}
