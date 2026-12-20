@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["python", "-c", "import os,hashlib; p=r'C:\\Users\\thoma\\Documents\\wolc\\backups\\20261220T094348Z\\trading-desk-artifacts\\runtime\\trading-desk\\intelligence\\chain-timeseries.sqlite3'; print(os.path.exists(p),os.path.getsize(p) if os.path.exists(p) else 0,hashlib.sha256(open(p,'rb').read()).hexdigest() if os.path.exists(p) else '')"]}}
