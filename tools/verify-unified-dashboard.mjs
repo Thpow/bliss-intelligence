@@ -418,6 +418,8 @@ async function browserSmokeChecks(baseUrl,expectedCausalDetails=0){
   const visibleError=(errorMatch?.[1]||'').replace(/<[^>]+>/g,'').trim()
   if(!stdout.includes('Conditional branch command matrix'))errors.push('browser smoke did not render the conditional branch command matrix')
   if(!stdout.includes('Parallel branch-entry triage'))errors.push('browser smoke did not render parallel branch-entry triage')
+  if(!stdout.includes('Theory-attributed round trips'))errors.push('browser smoke did not render theory-attributed broker performance')
+  if(!stdout.includes('Exact vertical liquidity measurement caveat'))errors.push('browser smoke did not render exact vertical liquidity measurement caveat')
   if(expectedCausalDetails>0&&causalCount<1)errors.push('browser smoke did not render any causal evaluator details despite causal evidence rows')
   if(expectedCausalDetails>0&&nestedCausalCount<1)errors.push('browser smoke did not render nested complete causal evidence despite causal evidence rows')
   if(visibleError)errors.push(`browser smoke rendered a client error: ${visibleError.slice(0,160)}`)

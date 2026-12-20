@@ -14,6 +14,12 @@ function validWorkerProcess(pid,workerFile){
 }
 function processAlive(pid){
  if(!pid||!Number.isInteger(pid))return false
+ try{
+  const stat=readFileSync(`/proc/${pid}/stat`,'utf8')
+  if(stat.split(/\s+/)[2]==='Z')return false
+ }catch{
+  return false
+ }
  try{process.kill(pid,0);return true}catch{return false}
 }
 async function waitHeartbeat(file,after=0,timeoutMs=2500){
