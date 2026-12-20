@@ -208,6 +208,11 @@
       "rule": "future promotion executors must require a matching unexpired migration-cutover approval bound to the exact decision-packet SHA-256; the bounded non-broker executor implements this boundary for the exact mailbox/evidence, backup, snapshot-refresh, log-rotation, and single desk-sync-watcher-restart actions while cockpit self-restart remains deliberately excluded and current standing production-control/execution-promotion state remains false"
     },
     {
+      "id": "integration-contract-freeze",
+      "state": "passing",
+      "rule": "execution status/positions/orders/theory-registry read contracts are frozen as v1 with additive-only compatibility; every non-broker write family has explicit pre-cutover disposition, audit truth, rollback truth, and a prohibition on broker/credential authority leakage"
+    },
+    {
       "id": "continuous-verification",
       "state": "passing",
       "rule": "continuous verifier fails if replicated dashboard evidence is stale, secret-bearing, falsely successful, missing critical evidence, latest backup lacks current scratch-restore verification, or if headless browser smoke fails to render the unified operator surface"

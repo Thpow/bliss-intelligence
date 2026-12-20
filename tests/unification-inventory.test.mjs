@@ -32,3 +32,27 @@ test('inventory rejects phases without rollback or verification gates',()=>{
  assert.match(errors,/rollback missing/)
  assert.match(errors,/verification gates missing/)
 })
+
+test('frozen integration contracts require known schemas and compatibility rules',()=>{
+ const broken=structuredClone(inventory)
+ const frozen=broken.readSurfaces.find(surface=>surface.contractState==='frozen-v1')
+ delete frozen.contractName
+ assert.match(validateInventory(broken).join('\n'),/frozen contract missing contractName/)
+ const unknown=structuredClone(inventory)
+ unknown.readSurfaces.find(surface=>surface.contractState==='frozen-v1').contractName='MissingContract'
+ assert.match(validateInventory(unknown).join('\n'),/unknown contract MissingContract/)
+})
+
+test('non-broker write dispositions freeze audit, rollback, and authority boundaries',()=>{
+ assert.ok(inventory.nonBrokerWriteDispositions.length>=4)
+ const broken=structuredClone(inventory)
+ broken.nonBrokerWriteDispositions.find(row=>row.id==='bounded-control-plane-actions').disposition='native-allowed'
+ assert.doesNotMatch(validateInventory(broken).join('\n'),/invalid disposition/)
+ const missing=structuredClone(inventory)
+ missing.nonBrokerWriteDispositions=missing.nonBrokerWriteDispositions.filter(row=>row.id!=='embedded-wwv-admin-config-posts')
+ assert.match(validateInventory(missing).join('\n'),/required non-broker write disposition missing: embedded-wwv-admin-config-posts/)
+ const brokerAllowed=structuredClone(inventory)
+ brokerAllowed.nonBrokerWriteDispositions.find(row=>row.id==='broker-and-runtime-authority-writes').disposition='native-allowed'
+ assert.match(validateInventory(brokerAllowed).join('\n'),/broker\/credential mutation cannot be allowed/)
+})
+

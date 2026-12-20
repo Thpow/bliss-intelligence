@@ -2,6 +2,7 @@
 import {mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
 import {dirname,join} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {contractNames} from '../contracts/index.mjs'
 
 const root=join(dirname(fileURLToPath(import.meta.url)),'..')
 const inventoryPath=process.argv[2]||join(root,'unification','inventory.v0.json')
@@ -9,6 +10,8 @@ const outPath=process.argv.includes('--out')?process.argv[process.argv.indexOf('
 const phaseOrder=['inventory','contracts','shadow-restore','parallel-soak','cockpit-cutover','control-plane-rehearsal','live-cutover']
 const phaseStates=new Set(['not-started','in-progress','passed','blocked','rolled-back'])
 const secretKeyPattern=/secret|token|password|private[-_]?key/i
+const availableContracts=new Set(contractNames())
+const nonBrokerDispositions=new Set(['native-allowed','explicit-operator-manual-nonbroker','approval-gated-nonbroker','prohibited-precutover','prohibited'])
 
 function containsSecretKey(value){
  if(Array.isArray(value))return value.some(containsSecretKey)
@@ -50,7 +53,24 @@ export function validateInventory(inventory){
  for(const surface of inventory?.readSurfaces||[]){
   if(!ownerIds.has(surface.owner))errors.push(`read surface ${surface.id}: unknown owner ${surface.owner}`)
   if(!surface.contractState)errors.push(`read surface ${surface.id}: contract state missing`)
+  if(String(surface.contractState||'').startsWith('frozen')){
+   if(!surface.contractName)errors.push(`read surface ${surface.id}: frozen contract missing contractName`)
+   if(!surface.compatibilityRule)errors.push(`read surface ${surface.id}: frozen contract missing compatibility rule`)
+  }
+  if(surface.contractName&&!availableContracts.has(surface.contractName))errors.push(`read surface ${surface.id}: unknown contract ${surface.contractName}`)
  }
+ const dispositionIds=new Set()
+ for(const row of inventory?.nonBrokerWriteDispositions||[]){
+  if(!row.id)errors.push('non-broker write disposition missing id')
+  if(dispositionIds.has(row.id))errors.push(`non-broker write disposition duplicate id ${row.id}`)
+  dispositionIds.add(row.id)
+  if(!nonBrokerDispositions.has(row.disposition))errors.push(`non-broker write disposition ${row.id}: invalid disposition ${row.disposition}`)
+  if(!row.surface||!row.preCutoverRule||!row.auditTruth||!row.rollback||!row.reason)errors.push(`non-broker write disposition ${row.id}: surface/rule/audit/rollback/reason fields required`)
+  if(!String(row.disposition||'').startsWith('prohibited')&&/(^|[^-])broker|credential/i.test(row.classification||''))errors.push(`non-broker write disposition ${row.id}: broker/credential mutation cannot be allowed`)
+  if(containsSecretKey(row))errors.push(`non-broker write disposition ${row.id}: secret-like keys must not be stored`)
+ }
+ const requiredDispositions=['bliss-analytical-state-writes','embedded-wwv-admin-config-posts','bounded-control-plane-actions','broker-and-runtime-authority-writes']
+ for(const id of requiredDispositions)if(!dispositionIds.has(id))errors.push(`required non-broker write disposition missing: ${id}`)
  const currentPhase=inventory?.migrationState
  if(!phaseOrder.includes(currentPhase))errors.push(`unknown migration state ${currentPhase}`)
  const currentIndex=phaseOrder.indexOf(currentPhase)

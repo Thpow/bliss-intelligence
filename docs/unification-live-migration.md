@@ -106,6 +106,9 @@ Required outputs:
 
 Rollback: delete or ignore fixtures; no production impact.
 
+
+Status update 2026-12-20T20:07:54Z: the core WWV execution read contracts are now explicitly frozen as v1 in `unification/inventory.v0.json`: execution status, positions, orders, and theory registry. Additive optional fields are permitted; removing/renaming or changing required truth-field types requires a new contract version and consumer rehearsal. The inventory now also freezes non-broker write disposition before live cutover: Bliss analytical writes are native-allowed inside Bliss-owned evidence state; embedded WWV admin/config POSTs are prohibited pre-cutover; manual native data-source activation is explicit-operator-only and not a general admin-write precedent; the bounded control plane remains exact-approval/hash-bound; broker, credential, OAuth/token, registry, production-database, autonomy, exit, and order authority writes remain prohibited. This closes the ambiguity between “observation-only migration” and legitimate non-broker operator/control features without moving execution authority.
+
 ### Phase 2 — backup and shadow restore rehearsal
 
 Gate: restoration produces byte/accounting-equivalent evidence without using production as the test harness.
