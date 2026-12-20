@@ -2124,7 +2124,8 @@ function unifiedDashboardView(){
   const excess=Object.entries(row.excessReturnsPct||{}).map(([horizon,value])=>`${horizon} ${Number(value||0).toFixed(1)}pp`).join(' / ')||'no aligned excess'
   const state=row.preRegistered&&!row.discoveryBackfilled?'forward':row.discoveryBackfilled?'backfilled':'manual'
   const consensusTruth=row.consensusCausality?` · consensus ${esc(row.consensusCausality)}${row.consensusHistoryCount?`/${row.consensusHistoryCount} audited refresh${row.consensusHistoryCount===1?'':'es'}`:''}`:''
-  return `<div class="line row"><div><b>${esc(row.symbol||'?')} ${esc(row.surpriseDirection||'unknown')}</b> <span class="status ${state==='forward'?'active':'pending'}">${state}</span><br><small>${esc(row.eventCluster||row.eventId||'event')} · ${time(row.eventUtc)} · ${valid} · excess ${excess} · baseline ${row.baselineValidForEventReaction===true?'valid':'stale/missing'} · cluster events ${row.clusterEventCount??1}${consensusTruth} · evidence only</small></div></div>`
+  const officialTruth=row.officialActualizationValidationState?` · official ${esc(row.officialActualizationValidationState)}`:row.officialActualizationSource?' · official actualization source present':''
+  return `<div class="line row"><div><b>${esc(row.symbol||'?')} ${esc(row.surpriseDirection||'unknown')}</b> <span class="status ${state==='forward'?'active':'pending'}">${state}</span><br><small>${esc(row.eventCluster||row.eventId||'event')} · ${time(row.eventUtc)} · ${valid} · excess ${excess} · baseline ${row.baselineValidForEventReaction===true?'valid':'stale/missing'} · cluster events ${row.clusterEventCount??1}${consensusTruth}${officialTruth} · evidence only</small></div></div>`
  }).join('')
  const eventReviewRows=(eventActualization.rows||[]).filter(row=>row.reviewState==='due-now-unactualized'||row.reviewState==='due-within-24h').slice(0,5).map(row=>{
   const minutes=Number(row.minutesRelativeToMeasurementBoundary)
