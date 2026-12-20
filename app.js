@@ -1931,9 +1931,21 @@ function wwvFactText(value){
  }
  return String(value).slice(0,300)
 }
+function wwvCasualtyTruthRows(facts){
+ if(!facts||facts.casualty===undefined)return ''
+ const summary=String(facts.summary||facts.text||facts.description||'')
+ const denied=/\bno\s+(?:reported\s+)?casualties\b|all crew accounted for and safe|no loss of life/i.test(summary)
+ const missing=/crew[^.]{0,80}missing|missing[^.]{0,80}crew/i.test(summary)
+ let truth
+ if(denied)truth=`explicitly denied by incident text; raw casualty flag ${facts.casualty===true?'conflicts with that denial':'is consistent'}`
+ else if(facts.casualty===true)truth='raw upstream positive flag only; independent casualty confirmation unknown'
+ else truth='raw upstream flag false; absence of casualties is not independent confirmation unless text says so'
+ if(missing&&!denied)truth+='; missing crew is unaccounted status, not confirmed death'
+ return `<div class="line row"><div><b>casualty truth</b><br><small>${esc(truth)}</small></div></div>`
+}
 function openWwvEntity(entity){
  document.querySelector('#wwvminiearth')?.__earthGlApi?.focus?.(entity.coords?.[1],entity.coords?.[0],1.7)
- const factRows=facts=>wwvSortedFactEntries(facts).slice(0,18).map(([key,value])=>`<div class="line row"><div><b>${esc(key)}</b><br><small>${esc(wwvFactText(value))}</small></div></div>`).join('')
+ const factRows=facts=>wwvSortedFactEntries(facts).slice(0,18).map(([key,value])=>`<div class="line row"><div><b>${esc(key)}</b><br><small>${esc(wwvFactText(value))}</small></div></div>`).join('')+wwvCasualtyTruthRows(facts)
  const memberRows=(entity.members||[]).map((member,index)=>`<button class="researchhit" data-wwv-member="${index}"><b>${esc(member.title||member.entityId||'unnamed entity')}</b><small>${esc(member.kind||'entity')} · severity ${esc(member.severity??'—')} · ${member.date?esc(time(member.date)):'no timestamp'}</small></button>`).join('')
  const trackPoints=entity.track?.points||[]
  const trackTruth=trackPoints.length?`<p><b>Native track</b> ${trackPoints.length} replicated positions · ${esc(trackPoints[0]?.timestamp||'unknown')} → ${esc(trackPoints.at(-1)?.timestamp||'unknown')} · bounded rolling observation, not upstream historical replay</p>`:''
