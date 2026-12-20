@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import {spawn} from 'node:child_process'
-import {existsSync,mkdirSync,readFileSync,rmSync,statSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -25,8 +25,11 @@ async function waitHeartbeat(file,after=0,timeoutMs=2500){
  return false
 }
 export async function rehearseProcessControlPlane({out='runtime/control-plane-process-rehearsal'}={}){
+ const liveOut=out
+ out=`${liveOut}.work-${process.pid}`
  rmSync(out,{recursive:true,force:true})
  mkdirSync(out,{recursive:true})
+ mkdirSync(liveOut,{recursive:true})
  const workerFile=join(out,'scratch-worker.mjs')
  const heartbeatFile=join(out,'heartbeat.txt')
  const pidFile=join(out,'scratch-worker.pid')
@@ -99,7 +102,10 @@ export async function rehearseProcessControlPlane({out='runtime/control-plane-pr
  verification.passed=verification.fixtureOnly&&verification.noProductionControl&&Object.values(verification.checks).every(Boolean)
  verification.errors=Object.entries(verification.checks).filter(([,value])=>!value).map(([key])=>`check failed: ${key}`)
  if(!verification.fixtureOnly||!verification.noProductionControl)verification.errors.push('production-control boundary marker missing')
- writeJson(join(out,'verification.json'),verification)
+ const tmpVerification=join(liveOut,'verification.json.tmp')
+ writeJson(tmpVerification,verification)
+ renameSync(tmpVerification,join(liveOut,'verification.json'))
+ rmSync(out,{recursive:true,force:true})
  return verification
 }
 if(import.meta.url===`file://${process.argv[1]}`){
