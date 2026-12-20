@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797761205042-ef8a63e7",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "{\r\n  \"ok\": true,\r\n  \"snapshot\": \"C:\\\\Users\\\\thoma\\\\Documents\\\\wolc\\\\backups\\\\20261220T100439Z\",\r\n  \"postgres\": \"already-running\",\r\n  \"database\": \"wwv\",\r\n  \"counts\": {\r\n    \"desk_theories\": 60,\r\n    \"desk_theory_events\": 213,\r\n    \"broker_orders\": 9,\r\n    \"broker_audit_events\": 55,\r\n    \"desk_journal\": 439,\r\n    \"session\": 47424,\r\n    \"user\": 1\r\n  },\r\n  \"artifactExtractDir\": \"C:\\\\Users\\\\thoma\\\\Documents\\\\wolc\\\\backups\\\\20261220T100439Z\\\\trading-desk-artifacts\",\r\n  \"artifactMembers\": 2014,\r\n  \"chunkedSqlite\": {\r\n    \"restored\": true,\r\n    \"manifest\": \"chain-sqlite-chunks-20261220T100439Z.json\",\r\n    \"bytes\": 348692480,\r\n    \"chunkCount\": 333,\r\n    \"uniqueChunkCount\": 333,\r\n    \"sha256\": \"b3333e57073b5203ba0b556b98e38bf2253b3ee3a006bdb08f70ae413f6cbba7\",\r\n    \"target\": \"C:\\\\Users\\\\thoma\\\\Documents\\\\wolc\\\\backups\\\\20261220T100439Z\\\\trading-desk-artifacts\\\\runtime\\\\trading-desk\\\\intelligence\\\\chain-timeseries.sqlite3\"\r\n  },\r\n  \"edgeLabSync\": {\r\n    \"copied\": 7,\r\n    \"files\": [\r\n      \"options-spread.json\",\r\n      \"spy-rules.json\",\r\n      \"underlying-bars.json\",\r\n      \"vertical-spreads-2h-exploratory-20261218T1714Z.json\",\r\n      \"vertical-spreads-2h-exploratory.json\",\r\n      \"vertical-spreads.json\"\r\n    ],\r\n    \"target\": \"C:\\\\Users\\\\thoma\\\\Documents\\\\wolc\\\\meridian\\\\runtime\\\\edge-lab\"\r\n  },\r\n  \"activeSourcesSync\": {\r\n    \"copied\": 0,\r\n    \"skipped\": \"active-data-sources absent from snapshot\"\r\n  },\r\n  \"geoTrackSync\": {\r\n    \"copied\": 0,\r\n    \"skipped\": \"geo-track-history absent from snapshot\"\r\n  },\r\n  \"gitHead\": \"ec74a600669573c2b49dad190ed012360b9562a9\"\r\n}\r\n",
+  "err": ""
+ }
+}
