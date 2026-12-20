@@ -2131,7 +2131,10 @@ function unifiedDashboardView(){
   const minutes=Number(row.minutesRelativeToMeasurementBoundary)
   const timing=minutes>=0?`due now ${Math.round(minutes)}m late`:`T-${Math.round(Math.abs(minutes)/60)}h`
   const label=String(row.sourceEventKey||row.eventId||'event').split('|').slice(0,3).join(' · ')
-  return `<div class="line row"><div><b>${esc(label)}</b> <span class="status ${minutes>=0?'blocked':'pending'}">${timing}</span><br><small>${time(row.eventUtc)} · symbols ${esc((row.symbols||[]).slice(0,5).join('/'))} · verify official/company outcome before actualization · price reaction is never outcome evidence</small></div></div>`
+  const coverage=row.measurementSymbolCoverage||{}
+  const missing=(coverage.missingSymbols||[]).length
+  const coverageTruth=coverage.totalCount!=null?` · measurement bars ${coverage.coveredCount??0}/${coverage.totalCount}${missing?` missing ${esc((coverage.missingSymbols||[]).slice(0,3).join('/'))}`:''}`:''
+  return `<div class="line row"><div><b>${esc(label)}</b> <span class="status ${minutes>=0||missing?'blocked':'pending'}">${timing}${missing?' / coverage gap':''}</span><br><small>${time(row.eventUtc)} · symbols ${esc((row.symbols||[]).slice(0,5).join('/'))}${coverageTruth} · verify official/company outcome before actualization · price reaction is never outcome evidence</small></div></div>`
  }).join('')
  const macroCoverage=macroEventSeeder.coverageAudit||{}
  const macroCoverageRows=macroEventSeeder.state==='available'?`<div class="line row"><div><b>Macro measurement coverage audit</b> <span class="status ${Number(macroCoverage.unmappedHighSignalFutureCount||0)===0?'active':'blocked'}">${macroCoverage.unmappedHighSignalFutureCount??'unknown'} unmapped high-signal future rows</span><br><small>generated ${time(macroCoverage.generatedAtUtc||macroEventSeeder.sourceMtime)} · consensus refreshes are pre-release-audited only · zero is required before outcome actualization</small></div></div>`:''
