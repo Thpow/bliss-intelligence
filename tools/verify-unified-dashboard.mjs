@@ -63,7 +63,7 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  checks.geopoliticalLiveblogPanel=readRepo('app.js','utf8').includes('Geopolitical liveblog watch')&&readRepo('app.js','utf8').includes('geopoliticalLiveblogRows')
  checks.googleNewsCatalystEvidence=Boolean(evidence.googleNewsCatalyst?.generatedAtUtc)&&(evidence.googleNewsCatalyst?.rows||[]).length>=10&&/not independently verified facts, trigger validation, or order authority/.test(evidence.googleNewsCatalyst?.meaning||'')
  checks.googleNewsCatalystPanel=readRepo('app.js','utf8').includes('Google News catalyst scan')&&readRepo('app.js','utf8').includes('googleNewsRows')&&readRepo('app.js','utf8').includes('theoryTags')&&readRepo('app.js','utf8').includes('republication warnings')&&readRepo('app.js','utf8').includes('canonicalUrl')
-checks.googleNewsTheoryLinks=(evidence.googleNewsCatalyst?.rows||[]).some(row=>(row.theoryIds||[]).includes('T-2026-060'))&&(evidence.googleNewsCatalyst?.rows||[]).some(row=>(row.theoryIds||[]).includes('T-2026-104'))
+checks.googleNewsTheoryLinks=(evidence.googleNewsCatalyst?.rows||[]).some(row=>(row.theoryIds||[]).includes('T-2026-060'))&&(evidence.googleNewsCatalyst?.rows||[]).some(row=>(row.theoryIds||[]).includes('T-2026-104'))&&(evidence.googleNewsCatalyst?.rows||[]).some(row=>(row.theoryIds||[]).includes('T-2026-105'))&&(evidence.googleNewsCatalyst?.rows||[]).some(row=>(row.theoryIds||[]).includes('T-2026-099'))
  checks.cryptoBroadState=evidence.cryptoBroadDerivatives?.latest?.broadPositioningState||null
  checks.cryptoBroadSymbols=(evidence.cryptoBroadDerivatives?.symbols||[]).length
  checks.macroCalendarRows=(evidence.macroCalendar?.rows||[]).length
