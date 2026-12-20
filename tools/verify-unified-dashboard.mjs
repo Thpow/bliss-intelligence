@@ -50,6 +50,10 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  if(manifestAge==null||manifestAge>10)errors.push(`dashboard evidence manifest is stale or missing: ${manifestAge==null?'unknown':`${manifestAge.toFixed(1)}m`}`)
  checks.triggerRows=(evidence.triggerDistanceMap?.rows||[]).length
  checks.readinessRows=(evidence.armedTheoryReadiness?.rows||[]).length
+ const readinessMonitorKeys=new Set((evidence.armedTheoryReadiness?.rows||[]).filter(row=>row.monitorPresent&&row.monitorKey).map(row=>row.monitorKey))
+ const triggerRuleKeys=new Set((evidence.triggerDistanceMap?.rows||[]).map(row=>row.ruleKey))
+ checks.triggerCoverageMissing=[...readinessMonitorKeys].filter(key=>!triggerRuleKeys.has(key))
+ checks.triggerCoverageExtra=[...triggerRuleKeys].filter(key=>!readinessMonitorKeys.has(key))
  checks.quantExperiments=(evidence.quantEdgeStatus?.experiments||[]).length
  checks.positionRiskMonitors=(evidence.positionRiskMonitors?.monitors||[]).filter(row=>row.state==='present').length
 checks.positionRiskMonitorFresh=(evidence.positionRiskMonitors?.monitors||[]).filter(row=>row.state==='present').every(row=>Number.isFinite(row.ageSeconds)&&row.ageSeconds<=420)
@@ -88,6 +92,8 @@ checks.googleNewsTheoryLinks=(evidence.googleNewsCatalyst?.rows||[]).some(row=>(
  checks.executionIntentExecutedRows=payload?.unification?.executionIntentRehearsal?.checks?.executedRows??null
  if(!checks.triggerRows)errors.push('trigger-distance rows are missing')
  if(!checks.readinessRows)errors.push('armed-theory readiness rows are missing')
+ if(checks.triggerCoverageMissing.length)errors.push(`trigger-distance map is missing readiness monitors: ${checks.triggerCoverageMissing.join(',')}`)
+ if(checks.triggerCoverageExtra.length)errors.push(`trigger-distance map has stale/extra monitors outside armed readiness: ${checks.triggerCoverageExtra.join(',')}`)
  if(!checks.quantExperiments)errors.push('quant edge experiment rows are missing')
  if(!checks.positionRiskMonitors)errors.push('live position risk monitor rows are missing')
 if(checks.positionRiskMonitors&&!checks.positionRiskMonitorFresh)errors.push('live position risk monitor telemetry is stale')
