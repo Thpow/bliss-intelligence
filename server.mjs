@@ -1457,8 +1457,10 @@ function importSecret(req,res,nonce){
 function latestBackupEvidence(dir='/home/ubuntu/backups'){
  try{
   const snapshots=readdirSync(dir).filter(name=>/^\d{8}T\d{6}Z$/.test(name)).sort()
-  const snapshot=snapshots.at(-1)
-  if(!snapshot)return {state:'missing'}
+  const completeSnapshots=snapshots.filter(name=>existsSync(resolve(dir,name,`manifest-${name}.json`)))
+  const snapshot=completeSnapshots.at(-1)
+  const exportingSnapshot=snapshots.at(-1)&&snapshots.at(-1)!==snapshot?snapshots.at(-1):null
+  if(!snapshot)return {state:'missing',exportingSnapshot,exportInProgress:Boolean(exportingSnapshot)}
   const manifestPath=resolve(dir,snapshot,`manifest-${snapshot}.json`)
   const manifest=readJsonIfExists(manifestPath)
   let backupRootBytes=0,backupRootLogicalBytes=0,backupRootFiles=0,snapshotCount=0,snapshotLogicalBytes=0
@@ -1491,8 +1493,8 @@ function latestBackupEvidence(dir='/home/ubuntu/backups'){
   }catch{}
   let latestSnapshotDelta=null
   try{
-   if(snapshots.length>=2){
-    const previous=snapshots.at(-2)
+   if(completeSnapshots.length>=2){
+    const previous=completeSnapshots.at(-2)
     const previousKeys=new Set()
     for(const file of readdirSync(resolve(dir,previous))){
      const stat=statSync(resolve(dir,previous,file))
@@ -1528,7 +1530,7 @@ function latestBackupEvidence(dir='/home/ubuntu/backups'){
    filesystem={availableBytes,totalBytes:Number(stats.blocks)*Number(stats.bsize),estimatedDailyGrowthBytes,estimatedDaysCapacityAtCurrentRate:estimatedDailyGrowthBytes?availableBytes/estimatedDailyGrowthBytes:null}
   }catch{}
   return {
-   state:'present',snapshot,createdAtUtc:manifest.createdAtUtc||null,database:manifest.database||null,
+   state:'present',snapshot,exportingSnapshot,exportInProgress:Boolean(exportingSnapshot),createdAtUtc:manifest.createdAtUtc||null,database:manifest.database||null,
    databaseCounts:manifest.databaseCounts||{},
    chainSqliteChunks:manifest.chainSqliteChunks||null,
    files:(manifest.files||[]).map(file=>({name:file.name,bytes:file.bytes,sha256:file.sha256})),

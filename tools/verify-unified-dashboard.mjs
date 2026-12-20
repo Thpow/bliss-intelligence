@@ -177,6 +177,7 @@ checks.holidaySeasonalityTruth=Boolean(payload?.evidence?.holidaySeasonality?.ge
 checks.turnOfMonthSeasonalityTruth=Boolean(payload?.evidence?.turnOfMonthSeasonality?.generatedAtUtc)&&(payload?.evidence?.turnOfMonthSeasonality?.equityCohort?.discovery?.n||0)>=200&&readRepo('app.js','utf8').includes('EXP-2026-015 turn-of-month seasonality')
 checks.backupChunkDedupTruth=readRepo('app.js','utf8').includes('chain SQLite chunked')&&payload?.unification?.backup?.chainSqliteChunks?.format==='wwv-sqlite-chunked-backup/v0'&&(payload?.unification?.backup?.chainSqliteChunks?.chunkCount||0)>0&&typeof payload?.unification?.backup?.backupRoot?.deduplicatedInodeCount==='number'
 checks.backupCapacityTruth=typeof payload?.unification?.backup?.backupRoot?.bytes==='number'&&typeof payload?.unification?.backup?.backupRoot?.availableBytes==='number'&&readRepo('app.js','utf8').includes('at current rate')
+checks.backupAtomicVisibilityTruth=readRepo('server.mjs','utf8').includes('completeSnapshots')&&readRepo('server.mjs','utf8').includes('exportInProgress')&&readRepo('app.js','utf8').includes('showing latest complete')
 checks.weekendPackFullMarkdown=Boolean(payload?.evidence?.weekendReopeningPackMarkdown)&&readRepo('app.js','utf8').includes("markdownPanel('Weekend reopening evidence pack'")
 checks.branchCommandMatrix=(payload?.evidence?.armedTheoryReadiness?.rows||[]).length>=10&&(payload?.evidence?.triggerDistanceMap?.rows||[]).length>=10&&readRepo('app.js','utf8').includes('Conditional branch command matrix')&&readRepo('app.js','utf8').includes('branchCommandRows')
 checks.branchEntryTriageTruth=Boolean(payload?.evidence?.branchEntryBatch?.generatedAtUtc)&&(payload?.evidence?.branchEntryBatch?.rows||[]).length>0&&readRepo('app.js','utf8').includes('Parallel branch-entry triage')&&readRepo('app.js','utf8').includes('branchBatchTruth')
@@ -269,6 +270,7 @@ if(!checks.holidaySeasonalityTruth)errors.push('holiday seasonality quant truth 
 if(!checks.turnOfMonthSeasonalityTruth)errors.push('turn-of-month seasonality quant truth is missing')
 if(!checks.backupChunkDedupTruth)errors.push('chunked/deduplicated chain SQLite backup truth is missing')
 if(!checks.backupCapacityTruth)errors.push('cloud backup capacity truth is missing')
+if(!checks.backupAtomicVisibilityTruth)errors.push('backup export-in-progress visibility/complete-snapshot selection is missing')
 if(!checks.weekendPackFullMarkdown)errors.push('full weekend reopening markdown panel is missing')
 if(!checks.branchCommandMatrix)errors.push('conditional branch command matrix is missing')
 if(!checks.branchEntryTriageTruth)errors.push('parallel branch-entry triage truth is missing')
