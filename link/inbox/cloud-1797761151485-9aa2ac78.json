@@ -1,0 +1,1 @@
+{"action": "exec", "params": {"argv": ["node", "backup_transfer.mjs", "fetchpack", "https://tmpfiles.org/wSAusYmMXmo6/backup-20261220t100439z.bin", "C:/Users/thoma/Documents/wolc/backups/20261220T100439Z"]}}
