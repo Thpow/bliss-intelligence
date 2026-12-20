@@ -404,7 +404,7 @@ async function browserSmokeChecks(baseUrl,expectedCausalDetails=0){
  const chrome=process.env.UNIFIED_DASHBOARD_CHROME||'/home/ubuntu/.local/bin/google-chrome'
  try{
   const {stdout}=await execFileAsync(chrome,[
-   '--headless','--disable-gpu','--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--virtual-time-budget=10000','--dump-dom',`${baseUrl.replace(/\/$/,'')}/#unified`
+   '--headless','--disable-gpu','--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--virtual-time-budget=10000','--dump-dom',`${baseUrl.replace(/\/$/,'')}/`
   ],{timeout:35000,maxBuffer:12*1024*1024})
   const causalCount=(stdout.match(/class="causaldetail"/g)||[]).length
   const nestedCausalCount=(stdout.match(/class="causalnested"/g)||[]).length
