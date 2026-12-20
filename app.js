@@ -2123,7 +2123,7 @@ function unifiedDashboardView(){
   const valid=Object.entries(row.forwardReturnsPct||{}).filter(([,value])=>value?.validHorizon).map(([horizon,value])=>`${horizon} ${Number(value.returnPct||0).toFixed(1)}%`).join(' / ')||'no valid matured horizons'
   const excess=Object.entries(row.excessReturnsPct||{}).map(([horizon,value])=>`${horizon} ${Number(value||0).toFixed(1)}pp`).join(' / ')||'no aligned excess'
   const state=row.preRegistered&&!row.discoveryBackfilled?'forward':row.discoveryBackfilled?'backfilled':'manual'
-  const consensusTruth=row.consensusCausality?` · consensus ${esc(row.consensusCausality)}${row.consensusHistoryCount?`/${row.consensusHistoryCount} audited refresh${row.consensusHistoryCount===1?'':'es'}`:''}`:''
+  const consensusTruth=row.consensusCausality?` · consensus ${esc(row.consensusCausality)}${row.consensusSource==='manual-curated-point-in-time-survey'?'/manual-survey':''}${row.consensusHistoryCount?`/${row.consensusHistoryCount} audited refresh${row.consensusHistoryCount===1?'':'es'}`:''}`:''
   const officialTruth=row.officialActualizationValidationState?` · official ${esc(row.officialActualizationValidationState)}`:row.officialActualizationSource?' · official actualization source present':''
   return `<div class="line row"><div><b>${esc(row.symbol||'?')} ${esc(row.surpriseDirection||'unknown')}</b> <span class="status ${state==='forward'?'active':'pending'}">${state}</span><br><small>${esc(row.eventCluster||row.eventId||'event')} · ${time(row.eventUtc)} · ${valid} · excess ${excess} · baseline ${row.baselineValidForEventReaction===true?'valid':'stale/missing'} · cluster events ${row.clusterEventCount??1}${consensusTruth}${officialTruth} · evidence only</small></div></div>`
  }).join('')
@@ -2134,7 +2134,8 @@ function unifiedDashboardView(){
   const coverage=row.measurementSymbolCoverage||{}
   const missing=(coverage.missingSymbols||[]).length
   const coverageTruth=coverage.totalCount!=null?` · measurement bars ${coverage.coveredCount??0}/${coverage.totalCount}${missing?` missing ${esc((coverage.missingSymbols||[]).slice(0,3).join('/'))}`:''}`:''
-  return `<div class="line row"><div><b>${esc(label)}</b> <span class="status ${minutes>=0||missing?'blocked':'pending'}">${timing}${missing?' / coverage gap':''}</span><br><small>${time(row.eventUtc)} · symbols ${esc((row.symbols||[]).slice(0,5).join('/'))}${coverageTruth} · verify official/company outcome before actualization · price reaction is never outcome evidence</small></div></div>`
+  const consensusTruth=row.consensus?` · consensus ${esc(row.consensus)}${row.consensusSource==='manual-curated-point-in-time-survey'?' (manual survey)':''}`:''
+  return `<div class="line row"><div><b>${esc(label)}</b> <span class="status ${minutes>=0||missing?'blocked':'pending'}">${timing}${missing?' / coverage gap':''}</span><br><small>${time(row.eventUtc)} · symbols ${esc((row.symbols||[]).slice(0,5).join('/'))}${coverageTruth}${consensusTruth} · verify official/company outcome before actualization · price reaction is never outcome evidence</small></div></div>`
  }).join('')
  const macroCoverage=macroEventSeeder.coverageAudit||{}
  const macroCoverageRows=macroEventSeeder.state==='available'?`<div class="line row"><div><b>Macro measurement coverage audit</b> <span class="status ${Number(macroCoverage.unmappedHighSignalFutureCount||0)===0?'active':'blocked'}">${macroCoverage.unmappedHighSignalFutureCount??'unknown'} unmapped high-signal future rows</span><br><small>generated ${time(macroCoverage.generatedAtUtc||macroEventSeeder.sourceMtime)} · consensus refreshes are pre-release-audited only · zero is required before outcome actualization</small></div></div>`:''
