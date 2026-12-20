@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url'
 
 const repoRoot=dirname(dirname(fileURLToPath(import.meta.url)))
 const readRepo=path=>readFileSync(join(repoRoot,path),'utf8')
+const readJsonRepo=(path,fallback=null)=>{try{return JSON.parse(readRepo(path))}catch{return fallback}}
 
 const secretKeyPattern=/secret|token|password|private[-_]?key|credential/i
 function containsSecretKey(value){
@@ -59,6 +60,11 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
 checks.positionRiskMonitorFresh=(evidence.positionRiskMonitors?.monitors||[]).filter(row=>row.state==='present').every(row=>Number.isFinite(row.ageSeconds)&&row.ageSeconds<=420)
  checks.executionStatusCaptured=Boolean(evidence.executionStatus?.capturedAt)
  checks.executionAutonomyOff=evidence.executionStatus?.execution?.state?.autonomyEnabled===false
+ const deskOpenRows=readJsonRepo('runtime/sas-desk-output/positions/open.json',null)
+ const deskSpreadRows=readJsonRepo('runtime/sas-desk-output/positions/spreads.json',null)
+ const brokerOpenCount=evidence.brokerTruthEvidence?.openPositions??0
+ checks.normalizedOpenBookRows=Array.isArray(deskOpenRows)?deskOpenRows.length:null
+ checks.normalizedOpenBookTruth=Array.isArray(deskOpenRows)&&deskOpenRows.every(row=>typeof row?.structure==='string')&&(!(brokerOpenCount>0)||deskOpenRows.length>0)&&(!deskOpenRows.some(row=>row.structure==='vertical-spread')||Array.isArray(deskSpreadRows))
  checks.artifactMirrorExplicit=typeof evidence.artifactMirror?.artifactCount==='number'||evidence.artifactMirror?.state==='unavailable'
  checks.shadowDataGateState=evidence.shadowDataGate?.state||null
  checks.shadowDataLayerReady=evidence.shadowDataGate?.data?.rungOneDataGate?.dataLayerReady??null
@@ -99,6 +105,7 @@ checks.googleNewsTheoryLinks=(evidence.googleNewsCatalyst?.rows||[]).some(row=>(
 if(checks.positionRiskMonitors&&!checks.positionRiskMonitorFresh)errors.push('live position risk monitor telemetry is stale')
  if(!checks.executionStatusCaptured)errors.push('execution status evidence is missing')
  if(!checks.executionAutonomyOff)errors.push('execution autonomy is not explicitly off in replicated evidence')
+ if(!checks.normalizedOpenBookTruth)errors.push('normalized desk open-book output is missing spreads/singles structure truth')
  if(!checks.artifactMirrorExplicit)errors.push('artifact mirror truth is not explicit in unified evidence')
  if(!['current','fixture','stale','unavailable'].includes(checks.shadowDataGateState))errors.push('shadow data gate state is missing or malformed')
  if(checks.shadowDataLayerReady===null)errors.push('shadow data gate readiness is missing')
