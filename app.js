@@ -2206,7 +2206,7 @@ const lprOfficialRows=lprOfficial.timestampUtc?`<div class="line row"><div><b>CN
   }
   const laneRows=Object.entries(lanes).map(([lane,rows])=>{
    const preferredSource=source=>/^(Reuters|AP News|BBC|Bloomberg\.com|CNBC|WSJ|Al Jazeera|Los Angeles Times|The Globe and Mail|DW\.com|Le Monde\.fr|ABC News|PBS|Barron's|The New York Times|The Washington Post)/.test(source||'')
-   const latest=rows.slice().reverse().find(row=>preferredSource(row.source))||rows[rows.length-1]||{}
+   const latest=rows.slice().reverse().find(row=>row.sourceQualityWarning)||rows.slice().reverse().find(row=>preferredSource(row.source))||rows[rows.length-1]||{}
    const source=latest.source||'source unknown'
    const quality=preferredSource(source)?'active':'pending'
    const theoryTags=(latest.theoryIds||[]).map(id=>`<span class="tag layer">${esc(id)}</span>`).join('')
