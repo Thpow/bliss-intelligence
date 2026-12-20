@@ -1468,6 +1468,7 @@ function unificationPanel(){
  const passed=reconciliation.passed===true
  const tone=passed?'pass':'fail'
  const stat=(label,value,note)=>`<div class="proofcard ${tone}"><small>${esc(label)}</small><b>${esc(String(value??'—'))}</b><span>${esc(note||'')}</span></div>`
+ const shadowRestoreMatchesLatest=data.shadowRestore?.passed===true&&typeof data.shadowRestore?.manifestPath==='string'&&typeof data.backup?.snapshot==='string'&&data.shadowRestore.manifestPath.includes(`/${data.backup.snapshot}/manifest-`)
  const stats=[
   stat('MIGRATION STATE',migrationState,'federated mega-project phase gate'),
   stat('INVENTORY',verification.passed===true?'verified':verification.passed===false?'failing':'unknown',`${verification.mutationSurfaceCount??'—'} mutation surfaces prohibited`),
@@ -1476,7 +1477,7 @@ function unificationPanel(){
   stat('WORKING ORDERS',checks.workingOrderCounts?.positions,'status/positions/ledger cross-check'),
   stat('ORDER LEDGER',checks.orderLedger?.rowCount,'contract-validated broker mutations'),
   stat('ARMED THEORIES',checks.registry?.armedCount,'registry rows in bounded read'),
-  stat('SHADOW RESTORE',data.shadowRestore?.passed===true?'passing':data.shadowRestore?.passed===false?'failing':'not rehearsed',data.shadowRestore?.verifiedAt?`verified ${time(data.shadowRestore.verifiedAt)}`:'no scratch rehearsal yet'),
+  stat('SHADOW RESTORE',data.shadowRestore?.passed===true?'passing':data.shadowRestore?.passed===false?'failing':'not rehearsed',`${data.shadowRestore?.verifiedAt?`verified ${time(data.shadowRestore.verifiedAt)}`:'no scratch rehearsal yet'} · ${shadowRestoreMatchesLatest?'current snapshot':'not verified for latest snapshot'}`),
   stat('PARALLEL SOAK',data.parallelSoak?.passed===true?'passing':data.parallelSoak?.passed===false?'failing':'not running',data.parallelSoak?.verifiedAt?`verified ${time(data.parallelSoak.verifiedAt)}`:'no soak evidence yet'),
   stat('CONTROL REHEARSAL',data.controlPlaneRehearsal?.passed===true?'shadow passing':data.controlPlaneRehearsal?.passed===false?'failing':'not rehearsed',data.controlPlaneRehearsal?.generatedAt?`generated ${time(data.controlPlaneRehearsal.generatedAt)}`:'no fixture adapter evidence'),
   stat('WATCHER HEALTH',data.watcherHealth?.pass===true?'passing':data.watcherHealth?.pass===false?'failing':'unknown',data.watcherHealth?.generatedAtUtc?`verified ${time(data.watcherHealth.generatedAtUtc)}`:'no watcher audit yet'),
