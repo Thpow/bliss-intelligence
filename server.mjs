@@ -1806,6 +1806,8 @@ function unifiedDashboardReport(){
    weekendReopeningPackMarkdown:dashboardEvidenceFile('weekend-reopening-pack.md',{json:false}),
    offsiteBackup:offsiteBackupDashboardEvidence(),
    catalystGate:dashboardEvidenceFile('catalyst-gate-status.json'),
+   fdaLabelWatch:dashboardEvidenceFile('fda-label-watch-state.json'),
+   fdaLabelWatchConfig:dashboardEvidenceFile('fda-label-watch-config.json'),
    mondayPreflight:dashboardEvidenceFile('monday-preflight.json'),
    tacticalTriggerAlerts:dashboardEvidenceFile('tactical-trigger-alerts.json'),
    cryptoContinuationGate:dashboardEvidenceFile('crypto-continuation-gate-state.json'),
