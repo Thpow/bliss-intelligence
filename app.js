@@ -2063,12 +2063,11 @@ function unifiedDashboardView(){
   const scalar=value=>value==null||['string','number','boolean'].includes(typeof value)
   const display=value=>{
    if(value==null)return 'unknown'
-   const text=typeof value==='string'?value:JSON.stringify(value)
-   return text.length>110?text.slice(0,107)+'...':text
+   return typeof value==='string'?value:JSON.stringify(value)
   }
-  const facts=Object.entries(causal).filter(([key,value])=>!['kind','pass'].includes(key)&&scalar(value)).slice(0,14).map(([key,value])=>`<div><b>${esc(key)}</b> ${esc(display(value))}</div>`).join('')
-  const nested=Object.entries(causal).filter(([key,value])=>!['kind','pass'].includes(key)&&value&&typeof value==='object').slice(0,5).map(([key,value])=>`<div><b>${esc(key)}</b> <code>${esc(JSON.stringify(value).slice(0,500))}${JSON.stringify(value).length>500?'...':''}</code></div>`).join('')
-  return `<details class="causaldetail"><summary>causal evidence · ${esc(causal.kind||'unknown')} · ${causal.pass===true?'pass':causal.pass===false?'blocked':'unknown'}</summary><div class="causalfacts">${facts}${nested}</div><small>Evaluator evidence only; trigger, chain, portfolio, and final desk gates remain separate. Never order authority.</small></details>`
+  const facts=Object.entries(causal).filter(([key,value])=>!['kind','pass'].includes(key)&&scalar(value)).map(([key,value])=>`<div><b>${esc(key)}</b> ${esc(display(value))}</div>`).join('')
+  const nested=Object.entries(causal).filter(([key,value])=>!['kind','pass'].includes(key)&&value&&typeof value==='object').map(([key,value])=>`<details class="causalnested"><summary>${esc(key)}</summary><pre>${esc(JSON.stringify(value,null,2))}</pre></details>`).join('')
+  return `<details class="causaldetail"><summary>causal evidence · ${esc(causal.kind||'unknown')} · ${causal.pass===true?'pass':causal.pass===false?'blocked':'unknown'}</summary><div class="causalfacts">${facts}${nested}</div><small>Complete replicated evaluator evidence; trigger, chain, portfolio, and final desk gates remain separate. Never order authority.</small></details>`
  }
  const branchCommandRows=(readiness.rows||[]).map(row=>{
   const trig=(triggerMap.rows||[]).find(item=>item.theoryId===row.theoryId)||{}

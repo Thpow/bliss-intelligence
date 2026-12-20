@@ -194,7 +194,7 @@ checks.backupAtomicVisibilityTruth=readRepo('server.mjs','utf8').includes('compl
 checks.weekendPackFullMarkdown=Boolean(payload?.evidence?.weekendReopeningPackMarkdown)&&readRepo('app.js','utf8').includes("markdownPanel('Weekend reopening evidence pack'")
 checks.branchCommandMatrix=(payload?.evidence?.armedTheoryReadiness?.rows||[]).length>=10&&(payload?.evidence?.triggerDistanceMap?.rows||[]).length>=10&&readRepo('app.js','utf8').includes('Conditional branch command matrix')&&readRepo('app.js','utf8').includes('branchCommandRows')
 checks.branchEntryTriageTruth=Boolean(payload?.evidence?.branchEntryBatch?.generatedAtUtc)&&(payload?.evidence?.branchEntryBatch?.rows||[]).length>0&&readRepo('app.js','utf8').includes('Parallel branch-entry triage')&&readRepo('app.js','utf8').includes('branchBatchTruth')
-checks.branchCausalEvidenceTruth=(payload?.evidence?.branchEntryBatch?.rows||[]).some(row=>row?.causalEvidence&&typeof row.causalEvidence==='object'&&Object.keys(row.causalEvidence).length>0)&&readRepo('app.js','utf8').includes('causalDetail')&&readRepo('app.js','utf8').includes('causal evidence')
+checks.branchCausalEvidenceTruth=(payload?.evidence?.branchEntryBatch?.rows||[]).some(row=>row?.causalEvidence&&typeof row.causalEvidence==='object'&&Object.keys(row.causalEvidence).length>0)&&readRepo('app.js','utf8').includes('causalDetail')&&readRepo('app.js','utf8').includes('causal evidence')&&readRepo('app.js','utf8').includes('causalnested')&&readRepo('app.js','utf8').includes('Complete replicated evaluator evidence')
 checks.verticalLiquidityTruth=Boolean(payload?.evidence?.verticalLiquidityHistory?.generatedAtUtc)&&(payload?.evidence?.verticalLiquidityHistory?.rows||[]).length>=10&&readRepo('app.js','utf8').includes('exact-liq history')
 checks.triggerEvaluatedTruthSupport=readRepo('app.js','utf8').includes('trigger-eval')&&readRepo('server.mjs','utf8').includes('branchEntryLive')
 checks.openVerticalLiquidityTruth=Boolean(payload?.evidence?.openVerticalLiquidity?.generatedAtUtc)&&readRepo('app.js','utf8').includes('exact-leg liquidity')&&readRepo('server.mjs','utf8').includes('openVerticalLiquidity')
@@ -396,15 +396,17 @@ async function browserSmokeChecks(baseUrl,expectedCausalDetails=0){
    '--headless','--disable-gpu','--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--virtual-time-budget=10000','--dump-dom',`${baseUrl.replace(/\/$/,'')}/#unified`
   ],{timeout:35000,maxBuffer:12*1024*1024})
   const causalCount=(stdout.match(/class="causaldetail"/g)||[]).length
+  const nestedCausalCount=(stdout.match(/class="causalnested"/g)||[]).length
   const errorMatch=stdout.match(/<div role="alert" id="error"[^>]*>([\s\S]*?)<\/div>/)
   const visibleError=(errorMatch?.[1]||'').replace(/<[^>]+>/g,'').trim()
   if(!stdout.includes('Conditional branch command matrix'))errors.push('browser smoke did not render the conditional branch command matrix')
   if(!stdout.includes('Parallel branch-entry triage'))errors.push('browser smoke did not render parallel branch-entry triage')
   if(expectedCausalDetails>0&&causalCount<1)errors.push('browser smoke did not render any causal evaluator details despite causal evidence rows')
+  if(expectedCausalDetails>0&&nestedCausalCount<1)errors.push('browser smoke did not render nested complete causal evidence despite causal evidence rows')
   if(visibleError)errors.push(`browser smoke rendered a client error: ${visibleError.slice(0,160)}`)
-  return {passed:errors.length===0,errors,checks:{domBytes:stdout.length,causalDetailCount:causalCount,clientError:visibleError||null}}
+  return {passed:errors.length===0,errors,checks:{domBytes:stdout.length,causalDetailCount:causalCount,nestedCausalCount,clientError:visibleError||null}}
  }catch(error){
-  return {passed:false,errors:[`browser smoke failed to execute: ${String(error.message||error).slice(0,220)}`],checks:{domBytes:0,causalDetailCount:0,clientError:null}}
+  return {passed:false,errors:[`browser smoke failed to execute: ${String(error.message||error).slice(0,220)}`],checks:{domBytes:0,causalDetailCount:0,nestedCausalCount:0,clientError:null}}
  }
 }
 
