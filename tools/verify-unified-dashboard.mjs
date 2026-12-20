@@ -61,6 +61,8 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  checks.cryptoBroadPositioning=Boolean(evidence.cryptoBroadDerivatives?.latest?.timestampUtc)
  checks.geopoliticalLiveblogEvidence=Boolean(evidence.geopoliticalLiveblogStatus?.generatedAtUtc)&&/not independently verified facts, trigger validation, or order authority/.test(evidence.geopoliticalLiveblogMarkdown||'')
  checks.geopoliticalLiveblogPanel=readRepo('app.js','utf8').includes('Geopolitical liveblog watch')&&readRepo('app.js','utf8').includes('geopoliticalLiveblogRows')
+ checks.googleNewsCatalystEvidence=Boolean(evidence.googleNewsCatalyst?.generatedAtUtc)&&(evidence.googleNewsCatalyst?.rows||[]).length>=10&&/not independently verified facts, trigger validation, or order authority/.test(evidence.googleNewsCatalyst?.meaning||'')
+ checks.googleNewsCatalystPanel=readRepo('app.js','utf8').includes('Google News catalyst scan')&&readRepo('app.js','utf8').includes('googleNewsRows')
  checks.cryptoBroadState=evidence.cryptoBroadDerivatives?.latest?.broadPositioningState||null
  checks.cryptoBroadSymbols=(evidence.cryptoBroadDerivatives?.symbols||[]).length
  checks.macroCalendarRows=(evidence.macroCalendar?.rows||[]).length
@@ -95,6 +97,8 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  if(!checks.cryptoBroadPositioning)errors.push('broad crypto positioning evidence is missing')
  if(!checks.geopoliticalLiveblogEvidence)errors.push('geopolitical liveblog evidence is missing or does not preserve claim/order boundary')
  if(!checks.geopoliticalLiveblogPanel)errors.push('geopolitical liveblog unified panel is not wired')
+ if(!checks.googleNewsCatalystEvidence)errors.push('Google News catalyst evidence is missing or does not preserve source/order boundary')
+ if(!checks.googleNewsCatalystPanel)errors.push('Google News catalyst unified panel is not wired')
  if((checks.cryptoBroadSymbols||0)<2)errors.push('broad crypto positioning evidence is not multi-symbol')
  if(!checks.macroCalendarRows||!checks.macroCalendarPriorityRows)errors.push('macro catalyst calendar evidence is missing or has no desk-priority rows')
  if(!checks.lprOfficialEvidence)errors.push('official LPR watcher evidence is missing')

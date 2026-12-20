@@ -1795,6 +1795,7 @@ function unifiedDashboardReport(){
   cryptoBroadDerivatives:dashboardEvidenceFile('crypto-broad-derivatives.json'),
   geopoliticalLiveblogStatus:dashboardEvidenceFile('geopolitical-liveblog-status.json'),
   geopoliticalLiveblogMarkdown:dashboardEvidenceFile('geopolitical-liveblog-watch.md',{json:false}),
+  googleNewsCatalyst:dashboardEvidenceFile('google-news-catalyst-latest.json'),
   macroCalendar:dashboardEvidenceFile('macro-calendar.json'),
   lprOfficial:dashboardEvidenceFile('lpr-official.json'),
   macroFutures:dashboardEvidenceFile('macro-futures.json'),
