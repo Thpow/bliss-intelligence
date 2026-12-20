@@ -199,6 +199,7 @@ checks.scannerEvidenceTruth=readRepo('app.js','utf8').includes('WWV scanner evid
 checks.migrationApprovalOperatorClarity=readRepo('app.js','utf8').includes('NO LIVE CONTROL AUTHORITY')&&readRepo('app.js','utf8').includes('Expired/rejected migration review history')&&readRepo('app.js','utf8').includes('Exact limited-control-plane scope')&&readRepo('app.js','utf8').includes('ALWAYS BLOCKED HERE')&&readRepo('app.js','utf8').includes('DECISION SEQUENCE')
 checks.controlPlaneTruthMatrix=readRepo('app.js','utf8').includes('Control-plane rehearsal matrix')&&payload?.unification?.controlPlaneRehearsal?.passed===true&&payload?.unification?.processControlRehearsal?.passed===true&&payload?.unification?.executionIntentRehearsal?.passed===true&&payload?.migrationApproval?.productionControlEnabled===false&&payload?.migrationApproval?.executionMigrationPromoted===false
 checks.copperCausalTruth=readRepo('app.js','utf8').includes('copper scarcity repricing')&&(payload?.evidence?.catalystGate?.metals?.rows||{}).hasOwnProperty('HG=F')&&(payload?.evidence?.catalystGate?.equityRelative?.rows||{}).hasOwnProperty('CPER')
+checks.silverCyberCausalTruth=readRepo('app.js','utf8').includes('silver soft-inflation tape')&&readRepo('app.js','utf8').includes('cyber sector continuation')&&(payload?.evidence?.catalystGate?.metals||{}).hasOwnProperty('silverSoftInflationTapeConfirmed')&&(payload?.evidence?.catalystGate?.equityRelative||{}).hasOwnProperty('cyberSectorContinuationConfirmed')
 checks.overnightExecutionTimingTruth=readRepo('app.js','utf8').includes('regime-dependent: 2017-21')&&readRepo('server.mjs','utf8').includes('overnight-intraday-decomposition.json')&&readRepo('server.mjs','utf8').includes('entry-timing-close-comparison.json')&&readRepo('app.js','utf8').includes('EXP-2026-016 overnight/intraday decomposition')&&(payload?.evidence?.overnightIntraday?.equityCohort?.discovery?.overnight?.n||0)>0&&(payload?.evidence?.entryTimingCloseComparison?.state==='instrumenting'||payload?.evidence?.entryTimingCloseComparison?.state==='measuring')
 checks.preopenEvidenceBrief=Boolean(payload?.evidence?.preopenEvidenceBrief?.generatedAtUtc)&&readRepo('app.js','utf8').includes('Pre-open evidence brief')
 checks.lprReleaseDecisionTruth=Boolean(payload?.evidence?.lprReleaseDecision?.generatedAtUtc)&&Boolean(payload?.evidence?.lprReleaseDecision?.releaseClass)&&readRepo('app.js','utf8').includes('CN LPR release decision evidence')
@@ -259,6 +260,8 @@ if(!checks.energyProductFutures)errors.push('refined-product futures coverage is
 if(!checks.weekendReopeningPack)errors.push('weekend reopening evidence pack is missing')
 if(!checks.weekendPackXleOverlay)errors.push('weekend reopening pack does not expose the open XLE evidence overlay')
 if(!checks.causalGateTruth)errors.push('continuous causal gate truth panel is missing')
+if(!checks.copperCausalTruth)errors.push('copper causal gate truth is missing')
+if(!checks.silverCyberCausalTruth)errors.push('silver/cyber causal gate truth is missing')
 if(!checks.runtimeToolDriftTruth)errors.push('runtime tool drift truth is missing from watcher health panel')
 if(!checks.underlyingBarQuality)errors.push('immutable underlying-bar quality truth is missing')
 if(!checks.eventSurpriseMeasurementTruth)errors.push('event-surprise causal measurement truth is missing')
