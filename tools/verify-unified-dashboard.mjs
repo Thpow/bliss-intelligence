@@ -329,8 +329,10 @@ if(!(migrationApproval.boundedProductionExecutor?.actions||[]).includes('restart
 checks.offsiteRemoteDigestTruth=payload?.evidence?.offsiteBackup?.remoteVerification?.state==='verified'&&payload?.evidence?.offsiteBackup?.remoteVerification?.hashMatches===true&&payload?.evidence?.offsiteBackup?.remoteVerification?.bytesMatch===true
 checks.backupDedupeDeltaTruth=payload?.unification?.backup?.latestSnapshotDelta?.chainSqliteChunkTotal>0&&typeof payload?.unification?.backup?.latestSnapshotDelta?.chainSqliteChunkReusePct==='number'&&typeof payload?.unification?.backup?.latestSnapshotDelta?.reusePct==='number'
 checks.latestLocalSnapshot=local.latestSync?.snapshot||null
+checks.localInspectionTruth=local.latestSync?.chunkedSqlite?.restored===true&&Number(local.latestSync?.chunkedSqlite?.chunkCount||0)>0&&local.latestSync?.localStackSync?.stackStatus?.verifiedLater?.wwv8080===true&&local.latestSync?.localStackSync?.stackStatus?.verifiedLater?.meridian4317===true&&readRepo('app.js','utf8').includes('inspection ports')&&readRepo('app.js','utf8').includes('chain sqlite')
  if(!local.monitorState||typeof local.monitorState!=='object'||typeof local.monitorState.healthy!=='boolean')errors.push('local backup monitor state is not explicit')
  if(!['present','missing','unavailable'].includes(local.latestSync?.state))errors.push('latest local backup sync state is not explicit')
+if(local.latestSync?.state==='present'&&!checks.localInspectionTruth)errors.push('local inspection restore/service truth is missing')
 if(!checks.offsiteBackupTruth)errors.push('offsite backup ciphertext state is not explicit')
 if(!checks.offsiteRemoteDigestTruth)errors.push('offsite backup remote digest is not verified')
 if(!checks.backupDedupeDeltaTruth)errors.push('backup dedupe delta truth is missing')
