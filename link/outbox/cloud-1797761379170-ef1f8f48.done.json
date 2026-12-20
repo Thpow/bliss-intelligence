@@ -1,0 +1,9 @@
+{
+ "id": "cloud-1797761379170-ef1f8f48",
+ "ok": true,
+ "result": {
+  "code": 0,
+  "out": "{\r\n  \"ok\": true,\r\n  \"timeUtc\": \"2026-12-20T10:09:51Z\",\r\n  \"root\": \"C:\\\\Users\\\\thoma\\\\Documents\\\\wolc\",\r\n  \"actions\": {\r\n    \"postgres\": {\r\n      \"status\": \"already-listening\"\r\n    },\r\n    \"meridian\": {\r\n      \"status\": \"already-listening\"\r\n    },\r\n    \"localLink\": {\r\n      \"status\": \"already-listening\"\r\n    },\r\n    \"wwv\": {\r\n      \"status\": \"already-listening\"\r\n    }\r\n  },\r\n  \"ports\": {\r\n    \"postgres55432\": true,\r\n    \"meridian4317\": true,\r\n    \"localLink4318\": true,\r\n    \"wwv8080\": true\r\n  }\r\n}\r\n",
+  "err": ""
+ }
+}
