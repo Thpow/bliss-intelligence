@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import {writeFileSync,mkdirSync,readFileSync} from 'node:fs'
-import {dirname,join} from 'node:path'
+import {dirname,isAbsolute,join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
 const repoRoot=dirname(dirname(fileURLToPath(import.meta.url)))
@@ -398,7 +398,8 @@ async function geoIndexEndpointChecks(baseUrl){
 
 if(import.meta.url===`file://${process.argv[1]}`){
  const baseUrl=process.argv[2]||'http://127.0.0.1:4317'
- const out=process.argv[3]||'runtime/unification-dashboard-verification.json'
+ const outArg=process.argv[3]||'runtime/unification-dashboard-verification.json'
+ const out=isAbsolute(outArg)?outArg:join(repoRoot,outArg)
  try{
   const payload=await fetchJson(`${baseUrl.replace(/\/$/,'')}/unification-dashboard`)
   const result=evaluateUnifiedDashboard(payload)
@@ -412,13 +413,13 @@ if(import.meta.url===`file://${process.argv[1]}`){
   result.errors.push(...geoIndex.errors)
   result.checks.geoIndexEndpoint=geoIndex.checks
   result.passed=result.errors.length===0
-  mkdirSync('runtime',{recursive:true})
+  mkdirSync(dirname(out),{recursive:true})
   writeFileSync(out,JSON.stringify(result,null,2)+'\n')
   console.log(JSON.stringify(result,null,2))
   if(!result.passed)process.exit(1)
  }catch(error){
   const result={passed:false,errors:[error.message],checks:{},verifiedAt:new Date().toISOString()}
-  mkdirSync('runtime',{recursive:true})
+  mkdirSync(dirname(out),{recursive:true})
   writeFileSync(out,JSON.stringify(result,null,2)+'\n')
   console.log(JSON.stringify(result,null,2))
   process.exit(1)
