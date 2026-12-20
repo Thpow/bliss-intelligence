@@ -52,6 +52,7 @@ export function evaluateUnifiedDashboard(payload,{now=Date.now()}={}){
  checks.readinessRows=(evidence.armedTheoryReadiness?.rows||[]).length
  checks.quantExperiments=(evidence.quantEdgeStatus?.experiments||[]).length
  checks.positionRiskMonitors=(evidence.positionRiskMonitors?.monitors||[]).filter(row=>row.state==='present').length
+checks.positionRiskMonitorFresh=(evidence.positionRiskMonitors?.monitors||[]).filter(row=>row.state==='present').every(row=>Number.isFinite(row.ageSeconds)&&row.ageSeconds<=420)
  checks.executionStatusCaptured=Boolean(evidence.executionStatus?.capturedAt)
  checks.executionAutonomyOff=evidence.executionStatus?.execution?.state?.autonomyEnabled===false
  checks.artifactMirrorExplicit=typeof evidence.artifactMirror?.artifactCount==='number'||evidence.artifactMirror?.state==='unavailable'
@@ -89,6 +90,7 @@ checks.googleNewsTheoryLinks=(evidence.googleNewsCatalyst?.rows||[]).some(row=>(
  if(!checks.readinessRows)errors.push('armed-theory readiness rows are missing')
  if(!checks.quantExperiments)errors.push('quant edge experiment rows are missing')
  if(!checks.positionRiskMonitors)errors.push('live position risk monitor rows are missing')
+if(checks.positionRiskMonitors&&!checks.positionRiskMonitorFresh)errors.push('live position risk monitor telemetry is stale')
  if(!checks.executionStatusCaptured)errors.push('execution status evidence is missing')
  if(!checks.executionAutonomyOff)errors.push('execution autonomy is not explicitly off in replicated evidence')
  if(!checks.artifactMirrorExplicit)errors.push('artifact mirror truth is not explicit in unified evidence')
