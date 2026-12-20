@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {shadowDataGateSnapshot} from '../corpus/shadow-data-gate.mjs'
 
-const coverageRow={theoryId:'T1',inputKind:'market',expectedCompletedDays:20,measuredDays:19,capturedDays:15,unmeasuredDays:1,measurementCoverageRatio:.95,capturedCoverageRatio:.75,measurementSufficient:true,capturedSufficient:true}
+const coverageRow={theoryId:'T1',inputKind:'market',expectedCompletedDays:20,measuredDays:19,capturedDays:15,unmeasuredDays:1,measurementCoverageRatio:.95,capturedCoverageRatio:.75,measurementSufficient:true,capturedSufficient:true,notYetApplicable:false,firstEligibleDay:null}
 const runtimeHealth={schemaVersion:1,scope:'current-runtime',status:'degraded',currentlyDegraded:false,coverageLossObserved:true,degraded:true,cyclesStarted:64,cyclesCompleted:64,cycleFailures:0,cycleConsecutiveFailures:0,lastCycleErrorKind:null,lastCycleFailureAt:null,overlapSkips:0,decisionEventsInserted:1,decisionDuplicates:63,decisionWriteFailures:0,decisionWriteConsecutiveFailures:0,lastDecisionWriteErrorKind:null,lastDecisionWriteFailureAt:null,measurementObservationsEnqueued:17,measurementObservationsWritten:17,measurementObservationsDroppedFull:47,measurementObservationsDroppedClosed:0,measurementWriteFailures:0,measurementWriteConsecutiveFailures:0,lastMeasurementWriteErrorKind:null,lastMeasurementWriteFailureAt:null}
 const fixture={measurement:{inputMeasurementCoverageRatio:.95,inputCapturedCoverageRatio:.75,sparseCoverageDates:['2026-12-01'],unmeasuredDates:['2026-12-02'],inputCoverage:[coverageRow]},rungOneDataGate:{hiddenGateReady:false,inputCoverageSufficient:true,theoryCoverageSufficient:false,dataLayerReady:false,zeroEvaluableRatio:.25}}
 function temp(t){const dir=mkdtempSync(join(tmpdir(),'shadow-gate-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));return join(dir,'fixture.json')}
@@ -31,6 +31,24 @@ test('replicated service evidence is labeled current observation evidence, not a
  assert.equal(result.state,'current')
  assert.equal(result.source,'replicated-service-evidence')
  assert.equal(result.data.rungOneDataGate.dataLayerReady,false)
+})
+
+test('zero-denominator inapplicable future theory truth remains available',t=>{
+ const file=temp(t),now=Date.now()
+ const futureRow={theoryId:'T2',inputKind:'market',expectedCompletedDays:0,measuredDays:0,capturedDays:0,unmeasuredDays:0,measurementCoverageRatio:null,capturedCoverageRatio:null,measurementSufficient:null,capturedSufficient:null,notYetApplicable:true,firstEligibleDay:'2026-12-17'}
+ const futureFixture={
+  measurement:{inputMeasurementCoverageRatio:null,inputCapturedCoverageRatio:null,expectedInputSlots:0,measuredInputSlots:0,capturedInputSlots:0,unmeasuredInputSlots:0,neverMeasuredTheoryIds:[],notYetExpectedTheoryIds:['T2'],sparseCoverageDates:[],unmeasuredDates:[],inputCoverage:[futureRow]},
+  rungOneDataGate:{hiddenGateReady:false,inputCoverageSufficient:false,theoryCoverageSufficient:false,notYetExpectedTheoryCount:1,dataLayerReady:false,zeroEvaluableRatio:null},
+ }
+ writeFileSync(file,JSON.stringify(futureFixture));utimesSync(file,now/1000,now/1000)
+ const result=shadowDataGateSnapshot(file,{now})
+ assert.equal(result.state,'fixture')
+ assert.equal(result.data.measurement.inputMeasurementCoverageRatio,null)
+ assert.equal(result.data.measurement.expectedInputSlots,0)
+ assert.deepEqual(result.data.measurement.notYetExpectedTheoryIds,['T2'])
+ assert.equal(result.data.measurement.inputCoverage[0].notYetApplicable,true)
+ assert.equal(result.data.measurement.inputCoverage[0].measurementCoverageRatio,null)
+ assert.equal(result.data.rungOneDataGate.notYetExpectedTheoryCount,1)
 })
 
 test('null zero-evaluable ratio is truthful unknown, not malformed readiness',t=>{
@@ -76,6 +94,6 @@ test('oversize fixture input is unavailable rather than read into the cockpit',t
 test('evidence cockpit renders fixture-only shadow gate truth with unavailable and stale labels',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8')
  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
- for(const needle of ['shadowDataGatePanel','inputMeasurementCoverageRatio','inputCapturedCoverageRatio','sparseCoverageDates','unmeasuredDates','inputCoverage','hiddenGateReady','inputCoverageSufficient','theoryCoverageSufficient','dataLayerReady','zeroEvaluableRatio','FIXTURE ONLY','UNAVAILABLE','STALE FIXTURE','LIVE-REPLICATED','NO LIVE BROKER READINESS CLAIM','NO EXECUTION AUTHORITY','sasConnectorBridge','connectorbridge','hash-chain replication','read-only projection','shadowRuntimeHealthPanel','runtimehealth','loud queue drops','coverage loss observed','current-runtime counters'])assert.ok(app.includes(needle),needle)
+ for(const needle of ['shadowDataGatePanel','inputMeasurementCoverageRatio','inputCapturedCoverageRatio','sparseCoverageDates','unmeasuredDates','inputCoverage','not yet applicable — zero completed eligible days','no applicable slots','hiddenGateReady','inputCoverageSufficient','theoryCoverageSufficient','dataLayerReady','zeroEvaluableRatio','FIXTURE ONLY','UNAVAILABLE','STALE FIXTURE','LIVE-REPLICATED','NO LIVE BROKER READINESS CLAIM','NO EXECUTION AUTHORITY','sasConnectorBridge','connectorbridge','hash-chain replication','read-only projection','shadowRuntimeHealthPanel','runtimehealth','loud queue drops','coverage loss observed','current-runtime counters'])assert.ok(app.includes(needle),needle)
  assert.ok(server.includes("path==='/sas-shadow-data-gate'"))
 })

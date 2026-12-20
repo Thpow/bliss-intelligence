@@ -12,6 +12,11 @@ const dayCount=value=>Number.isSafeInteger(value)&&value>=0&&value<10000
 const healthCount=value=>Number.isSafeInteger(value)&&value>=0&&value<=1e15
 const nullableLabel=value=>value===null||(typeof value==='string'&&value.length<=120)
 const nullableIsoTime=value=>value===null||(typeof value==='string'&&value.length<=40&&!Number.isNaN(Date.parse(value)))
+const nullableBool=value=>value===null||typeof value==='boolean'
+const optionalBool=value=>value===undefined||typeof value==='boolean'
+const optionalCount=value=>value===undefined||dayCount(value)
+const optionalStringList=value=>value===undefined||stringList(value)
+const optionalNullableLabel=value=>value===undefined||nullableLabel(value)
 const HEALTH_COUNTERS=['cyclesStarted','cyclesCompleted','cycleFailures','cycleConsecutiveFailures','overlapSkips','decisionEventsInserted','decisionDuplicates','decisionWriteFailures','decisionWriteConsecutiveFailures','measurementObservationsEnqueued','measurementObservationsWritten','measurementObservationsDroppedFull','measurementObservationsDroppedClosed','measurementWriteFailures','measurementWriteConsecutiveFailures']
 const HEALTH_ERROR_KINDS=['lastCycleErrorKind','lastDecisionWriteErrorKind','lastMeasurementWriteErrorKind']
 const HEALTH_FAILURE_TIMES=['lastCycleFailureAt','lastDecisionWriteFailureAt','lastMeasurementWriteFailureAt']
@@ -21,8 +26,10 @@ function validCoverageRow(row){
   &&typeof row.theoryId==='string'&&row.theoryId.length>0&&row.theoryId.length<=160
   &&typeof row.inputKind==='string'&&['market','chain','book'].includes(row.inputKind)
   &&dayCount(row.expectedCompletedDays)&&dayCount(row.measuredDays)&&dayCount(row.capturedDays)&&dayCount(row.unmeasuredDays)
-  &&ratio(row.measurementCoverageRatio)&&ratio(row.capturedCoverageRatio)
-  &&typeof row.measurementSufficient==='boolean'&&typeof row.capturedSufficient==='boolean'
+  &&ratioOrNull(row.measurementCoverageRatio)&&ratioOrNull(row.capturedCoverageRatio)
+  &&nullableBool(row.measurementSufficient)&&nullableBool(row.capturedSufficient)
+  &&optionalBool(row.notYetApplicable)
+  &&optionalNullableLabel(row.firstEligibleDay)
 }
 
 function projectRow(row){
@@ -37,6 +44,8 @@ function projectRow(row){
   capturedCoverageRatio:row.capturedCoverageRatio,
   measurementSufficient:row.measurementSufficient,
   capturedSufficient:row.capturedSufficient,
+  notYetApplicable:row.notYetApplicable===true,
+  firstEligibleDay:typeof row.firstEligibleDay==='string'?row.firstEligibleDay:null,
  }
 }
 
@@ -71,14 +80,21 @@ export function projectShadowDataGate(raw){
  const gate=raw?.rungOneDataGate
  const inputCoverage=measurement?.inputCoverage
  if(!measurement||!gate
-  ||!ratio(measurement.inputMeasurementCoverageRatio)
-  ||!ratio(measurement.inputCapturedCoverageRatio)
+  ||!ratioOrNull(measurement.inputMeasurementCoverageRatio)
+  ||!ratioOrNull(measurement.inputCapturedCoverageRatio)
+  ||!optionalCount(measurement.expectedInputSlots)
+  ||!optionalCount(measurement.measuredInputSlots)
+  ||!optionalCount(measurement.capturedInputSlots)
+  ||!optionalCount(measurement.unmeasuredInputSlots)
+  ||!optionalStringList(measurement.neverMeasuredTheoryIds)
+  ||!optionalStringList(measurement.notYetExpectedTheoryIds)
   ||!stringList(measurement.sparseCoverageDates)
   ||!stringList(measurement.unmeasuredDates)
   ||!Array.isArray(inputCoverage)
   ||inputCoverage.length>MAX_ROWS
   ||!inputCoverage.every(validCoverageRow)
   ||!boolKeys(gate,['hiddenGateReady','inputCoverageSufficient','theoryCoverageSufficient','dataLayerReady'])
+  ||!optionalCount(gate.notYetExpectedTheoryCount)
   ||!ratioOrNull(gate.zeroEvaluableRatio)
   ||(raw.runtimeHealth!=null&&!validRuntimeHealth(raw.runtimeHealth))){
   return null
@@ -87,6 +103,12 @@ export function projectShadowDataGate(raw){
   measurement:{
    inputMeasurementCoverageRatio:measurement.inputMeasurementCoverageRatio,
    inputCapturedCoverageRatio:measurement.inputCapturedCoverageRatio,
+   ...(measurement.expectedInputSlots===undefined?{}:{expectedInputSlots:measurement.expectedInputSlots}),
+   ...(measurement.measuredInputSlots===undefined?{}:{measuredInputSlots:measurement.measuredInputSlots}),
+   ...(measurement.capturedInputSlots===undefined?{}:{capturedInputSlots:measurement.capturedInputSlots}),
+   ...(measurement.unmeasuredInputSlots===undefined?{}:{unmeasuredInputSlots:measurement.unmeasuredInputSlots}),
+   ...(measurement.neverMeasuredTheoryIds===undefined?{}:{neverMeasuredTheoryIds:[...measurement.neverMeasuredTheoryIds]}),
+   ...(measurement.notYetExpectedTheoryIds===undefined?{}:{notYetExpectedTheoryIds:[...measurement.notYetExpectedTheoryIds]}),
    sparseCoverageDates:[...measurement.sparseCoverageDates],
    unmeasuredDates:[...measurement.unmeasuredDates],
    inputCoverage:inputCoverage.map(projectRow),
@@ -97,6 +119,7 @@ export function projectShadowDataGate(raw){
    theoryCoverageSufficient:gate.theoryCoverageSufficient,
    dataLayerReady:gate.dataLayerReady,
    zeroEvaluableRatio:gate.zeroEvaluableRatio,
+   ...(gate.notYetExpectedTheoryCount===undefined?{}:{notYetExpectedTheoryCount:gate.notYetExpectedTheoryCount}),
   },
   runtimeHealth:raw.runtimeHealth==null?null:projectRuntimeHealth(raw.runtimeHealth),
  }
