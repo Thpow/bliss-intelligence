@@ -999,6 +999,15 @@ function strataData(){
    coverage:directReconciliation.coverage||{},
    orderCoverage:liveEvidence.orderCoverage||null,
    overlayFillCount:(liveEvidence.orders||[]).filter(order=>order?.directBrokerFillOverlay).length,
+   holdBucketTruth:(()=>{
+    const stats=directReconciliation.holdBucketStats||{}
+    const intraday=stats['intraday-under-6h']||{}
+    const swing=stats['swing-6h-to-36h']||{}
+    return {
+     intradayTrips:intraday.count??0,intradayNet:intraday.netPnl??0,intradayWinRate:intraday.winRate??null,intradayClusters:intraday.correlationClusterCount??0,intradayPositiveClusterRate:intraday.positiveClusterRate??null,
+     swingTrips:swing.count??0,swingNet:swing.netPnl??0,swingWinRate:swing.winRate??null,swingClusters:swing.correlationClusterCount??0
+    }
+   })(),
    residualOpenLots:directReconciliation.residualOpenLots??null,
    authority:'authoritative direct broker FIFO order-cashflow reconciliation',
    reconstructionContrast:'Strata orbital trade cards are FIFO memory/attribution evidence, not authoritative broker P&L; fees/proportional allocation and theory filtering can diverge slightly from direct order-cashflow reconciliation',
