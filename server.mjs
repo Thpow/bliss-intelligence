@@ -994,6 +994,46 @@ function geoEntityTheme(entities){
   top:sorted.slice(0,3).map(e=>({label:e.label||e.entityId,severity:e.severity??null,kind:e.kind||null,pluginId:e.pluginId||null,at:e.timestamp||null,lat:e.latitude??null,lon:e.longitude??null}))
  }
 }
+function buildX402Lane(){
+ const repo=process.env.SAS_REPO_PATH||'../sas-geo-intelligence'
+ const readEvidence=name=>{
+  let text=null
+  try{text=execFileSync('git',['-C',repo,'show',`origin/main:trading-desk/evidence/${name}`],{timeout:10000,maxBuffer:8*1024*1024}).toString()}catch{}
+  if(!text){try{const direct=join(repo,'trading-desk/evidence',name);if(existsSync(direct))text=readFileSync(direct,'utf8')}catch{}}
+  try{return text?JSON.parse(text):null}catch{return null}
+ }
+ let probeName=null,regName=null
+ try{
+  const listing=execFileSync('git',['-C',repo,'ls-tree','origin/main','--name-only','trading-desk/evidence/'],{timeout:10000}).toString()
+  const probes=listing.split('\n').filter(f=>/^trading-desk\/evidence\/x402-bankr-probe-results-/.test(f)).sort()
+  const regs=listing.split('\n').filter(f=>/^trading-desk\/evidence\/x402-distribution-registration-/.test(f)).sort()
+  probeName=probes.length?probes[probes.length-1].split('/').pop():null
+  regName=regs.length?regs[regs.length-1].split('/').pop():null
+ }catch{}
+ if(!probeName)return null
+ const probe=readEvidence(probeName)
+ const reg=regName?readEvidence(regName):null
+ if(!Array.isArray(probe)||!probe.length)return null
+ const regByService={}
+ for(const row of reg?.rows||[]){
+  if(!row.service)continue
+  regByService[row.service]=regByService[row.service]||{}
+  regByService[row.service][row.channel]=row.ok?'registered':'failed'
+ }
+ const endpoints=probe.map(p=>({
+  service:p.name,ok:p.ok===true,status:p.status??null,priceUsd:p.amount!=null?Number(p.amount)/1e6:null,
+  seconds:p.seconds??null,registrations:regByService[p.name]||{}
+ }))
+ return {
+  endpoints,
+  endpointCount:endpoints.length,
+  healthyCount:endpoints.filter(e=>e.ok&&e.status===402).length,
+  paymentMade:reg?.paymentMade===true,
+  generatedAt:reg?.generatedAt||null,
+  meaning:'x402 machine-paid API lane — public-safe data products only. 402-probe health proves payment rails answer correctly; registration is distribution metadata. No revenue proven until first real payment settles downstream.',
+  evidenceFiles:{probe:probeName,registration:regName}
+ }
+}
 function buildGeoEvidence(){
  if(!latestGeoEntities.length)return null
  const inHormuzBox=e=>e.latitude>24&&e.latitude<28.5&&e.longitude>53&&e.longitude<59.5&&(e.kind==='maritime'||/hormuz/i.test(e.pluginId||''))
@@ -1070,6 +1110,7 @@ function strataData(){
   })
   if(laneVerdicts.length)report.researchLanes={rows:laneVerdicts,meaning:'Kalshi research lanes — zero capital at risk, evidence accumulation only, never order authority'}
   report.geoEvidence=buildGeoEvidence()
+  report.x402Lane=buildX402Lane()
   report.ledgerSync={lastRun:sasLedgerSync.lastRun,error:sasLedgerSync.error,path:sasLedgerSync.path,result:sasLedgerSync.result?{orderRows:sasLedgerSync.result.orderRows,orders:sasLedgerSync.result.orders,fills:sasLedgerSync.result.fills}:null}
   if(coachInfo.result?.proposal)report.edgeCoach=coachInfo.result
   return report
