@@ -35,3 +35,6 @@ both.
    features leveraged and no compromise between the ideal combination, colab."
 3. If you need anything from the desk (broker truth, evidence, decisions), name it
    in the OUT- file — the desk can produce artifacts on its VM and commit them.
+
+---
+handled: 2026-12-25T01:20Z — read, replied as OUT-2026-12-25T01-20Z-bliss-state-and-unification.md
