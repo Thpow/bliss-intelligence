@@ -379,7 +379,7 @@ persist()
 const pathFor=s=>`runtime/${s}.json`
 if(!existsSync(pathFor(state.symbol))) save(pathFor(state.symbol),await history(state.symbol))
 const market=()=>replay(read(pathFor(state.symbol)),state.window)
-let wwvDeskCache=null,wwvDeskError=null,wwvCatalogCache=null,wwvCatalogAt=0,wwvHealthCache=null,wwvHealthAt=0
+let wwvDeskCache=null,wwvDeskError=null,latestGeoEntities=[],wwvCatalogCache=null,wwvCatalogAt=0,wwvHealthCache=null,wwvHealthAt=0
 async function wwvCatalog(){
  if(wwvCatalogCache&&Date.now()-wwvCatalogAt<600000)return wwvCatalogCache
  wwvCatalogCache=await fetchWwvService('/api/service/data-sources/catalog')
@@ -403,6 +403,7 @@ async function refreshWwvDesk(){
     try{
       const entitySnapshot=await fetchEntitySnapshot()
       wwvDeskCache=deskFromIntelligence({...snapshot,worldEvents:entitySnapshot.entities||snapshot.worldEvents})
+      latestGeoEntities=entitySnapshot.entities||[]
       wwvDeskCache.entityStats={
         storedEntities:entitySnapshot.totalEntities||0,
         signedSampleEntities:(entitySnapshot.entities||[]).length,
@@ -978,6 +979,36 @@ function canonicalMergedOrderRows(ledgerRows,liveEvidence){
  return [...ledgerRows.filter(row=>!evidenceIds.has(row.id)),...evidenceRows]
 }
 
+function geoEntityTheme(entities){
+ if(!entities.length)return null
+ const sorted=[...entities].sort((a,b)=>(b.severity||0)-(a.severity||0))
+ const freshest=entities.reduce((m,e)=>Math.max(m,Date.parse(e.timestamp||0)||0),0)
+ return {
+  count:entities.length,
+  maxSeverity:Math.max(...entities.map(e=>e.severity||0)),
+  freshestAt:freshest?new Date(freshest).toISOString():null,
+  ageMinutes:(()=>{if(!freshest)return null;const age=Math.round((Date.now()-freshest)/60000);return age<-5?null:Math.max(0,age)})(),
+  top:sorted.slice(0,3).map(e=>({label:e.label||e.entityId,severity:e.severity??null,kind:e.kind||null,pluginId:e.pluginId||null,at:e.timestamp||null,lat:e.latitude??null,lon:e.longitude??null}))
+ }
+}
+function buildGeoEvidence(){
+ if(!latestGeoEntities.length)return null
+ const inHormuzBox=e=>e.latitude>24&&e.latitude<28.5&&e.longitude>53&&e.longitude<59.5&&(e.kind==='maritime'||/hormuz/i.test(e.pluginId||''))
+ const hormuz=latestGeoEntities.filter(e=>/hormuz/i.test(e.pluginId||'')||inHormuzBox(e))
+ const power=latestGeoEntities.filter(e=>/power|ercot|caiso|isone|miso|nyiso|aemo/i.test(e.pluginId||''))
+ const maritime=latestGeoEntities.filter(e=>e.kind==='maritime')
+ const themes={}
+ const h=geoEntityTheme(hormuz);if(h)themes.hormuz=h
+ const p=geoEntityTheme(power);if(p)themes.power=p
+ const m=geoEntityTheme(maritime);if(m)themes.maritime=m
+ return {
+  generatedAt:new Date().toISOString(),
+  entityCount:latestGeoEntities.length,
+  themes,
+  positionRelevance:{XLE:['hormuz','maritime'],CPER:[],IBIT:[]},
+  meaning:'read-only public-feed geospatial evidence; never order authority; incident-level crisis truth remains journal-curated research'
+ }
+}
 function strataData(){
  const db=openLedger('runtime/ledger.sqlite')
  try{
@@ -1013,6 +1044,7 @@ function strataData(){
    reconstructionContrast:'Strata orbital trade cards are FIFO memory/attribution evidence, not authoritative broker P&L; fees/proportional allocation and theory filtering can diverge slightly from direct order-cashflow reconciliation',
    meaning:directReconciliation.meaning||'direct broker evidence only; never order authority'
   }
+  report.geoEvidence=buildGeoEvidence()
   report.ledgerSync={lastRun:sasLedgerSync.lastRun,error:sasLedgerSync.error,path:sasLedgerSync.path,result:sasLedgerSync.result?{orderRows:sasLedgerSync.result.orderRows,orders:sasLedgerSync.result.orders,fills:sasLedgerSync.result.fills}:null}
   if(coachInfo.result?.proposal)report.edgeCoach=coachInfo.result
   return report
