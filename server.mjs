@@ -997,7 +997,7 @@ function geoEntityTheme(entities){
 function buildGeoEvidence(){
  if(!latestGeoEntities.length)return null
  const inHormuzBox=e=>e.latitude>24&&e.latitude<28.5&&e.longitude>53&&e.longitude<59.5&&(e.kind==='maritime'||/hormuz/i.test(e.pluginId||''))
- const hormuz=latestGeoEntities.filter(e=>/hormuz/i.test(e.pluginId||'')||inHormuzBox(e))
+ const hormuz=latestGeoEntities.filter(e=>/hormuz|ukmto/i.test(e.pluginId||'')||inHormuzBox(e))
  const power=latestGeoEntities.filter(e=>/power|ercot|caiso|isone|miso|nyiso|aemo/i.test(e.pluginId||''))
  const maritime=latestGeoEntities.filter(e=>e.kind==='maritime')
  const themes={}
