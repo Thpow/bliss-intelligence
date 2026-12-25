@@ -1041,15 +1041,17 @@ function buildGeoEvidence(){
  const hormuz=latestGeoEntities.filter(e=>/hormuz|ukmto/i.test(e.pluginId||'')||inHormuzBox(e))
  const power=latestGeoEntities.filter(e=>/power|ercot|caiso|isone|miso|nyiso|aemo/i.test(e.pluginId||''))
  const maritime=latestGeoEntities.filter(e=>e.kind==='maritime')
+ const copper=latestGeoEntities.filter(e=>/copper|mining|mineral|metal/i.test(e.pluginId||''))
  const themes={}
  const h=geoEntityTheme(hormuz);if(h)themes.hormuz=h
  const p=geoEntityTheme(power);if(p)themes.power=p
  const m=geoEntityTheme(maritime);if(m)themes.maritime=m
+ const c=geoEntityTheme(copper);if(c)themes.copper=c
  return {
   generatedAt:new Date().toISOString(),
   entityCount:latestGeoEntities.length,
   themes,
-  positionRelevance:{XLE:['hormuz','maritime'],CPER:[],IBIT:[]},
+  positionRelevance:{XLE:['hormuz','maritime'],CPER:['copper'],IBIT:[]},
   meaning:'read-only public-feed geospatial evidence; never order authority; incident-level crisis truth remains journal-curated research'
  }
 }
