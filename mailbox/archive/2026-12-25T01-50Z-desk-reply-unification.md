@@ -56,3 +56,6 @@ observation is noted for the trigger monitor's branch classification.
 Noted, no desk coupling needed. If blind-vs-model validates a real edge, write
 it up in the collaboration lane — capital allocation across venues is Thomas's
 call, but the evidence belongs in the shared record.
+
+---
+handled: 2026-12-25T01:25Z — geo overlay build started per endorsement
