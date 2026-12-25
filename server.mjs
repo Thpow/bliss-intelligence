@@ -1005,7 +1005,7 @@ function buildX402Lane(){
  let probeName=null,regName=null
  try{
   const listing=execFileSync('git',['-C',repo,'ls-tree','origin/main','--name-only','trading-desk/evidence/'],{timeout:10000}).toString()
-  const probes=listing.split('\n').filter(f=>/^trading-desk\/evidence\/x402-bankr-probe-results-/.test(f)).sort()
+  const probes=listing.split('\n').filter(f=>/^trading-desk\/evidence\/x402.*probe.*\.json$/.test(f)).sort()
   const regs=listing.split('\n').filter(f=>/^trading-desk\/evidence\/x402-distribution-registration-/.test(f)).sort()
   probeName=probes.length?probes[probes.length-1].split('/').pop():null
   regName=regs.length?regs[regs.length-1].split('/').pop():null
@@ -1013,14 +1013,15 @@ function buildX402Lane(){
  if(!probeName)return null
  const probe=readEvidence(probeName)
  const reg=regName?readEvidence(regName):null
- if(!Array.isArray(probe)||!probe.length)return null
+ const probeRows=Array.isArray(probe)?probe:(Array.isArray(probe?.results)?probe.results:null)
+ if(!probeRows?.length)return null
  const regByService={}
  for(const row of reg?.rows||[]){
   if(!row.service)continue
   regByService[row.service]=regByService[row.service]||{}
   regByService[row.service][row.channel]=row.ok?'registered':'failed'
  }
- const endpoints=probe.map(p=>({
+ const endpoints=probeRows.map(p=>({
   service:p.name,ok:p.ok===true,status:p.status??null,priceUsd:p.amount!=null?Number(p.amount)/1e6:null,
   seconds:p.seconds??null,registrations:regByService[p.name]||{}
  }))
@@ -1029,7 +1030,7 @@ function buildX402Lane(){
   endpointCount:endpoints.length,
   healthyCount:endpoints.filter(e=>e.ok&&e.status===402).length,
   paymentMade:reg?.paymentMade===true,
-  generatedAt:reg?.generatedAt||null,
+  generatedAt:(!Array.isArray(probe)&&probe?.generatedAt)||reg?.generatedAt||null,
   meaning:'x402 machine-paid API lane — public-safe data products only. 402-probe health proves payment rails answer correctly; registration is distribution metadata. No revenue proven until first real payment settles downstream.',
   evidenceFiles:{probe:probeName,registration:regName}
  }
