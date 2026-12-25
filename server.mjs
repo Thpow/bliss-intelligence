@@ -965,7 +965,10 @@ function liveEvidenceOpenBook(evidence){
   const units=Number(row.units??row.quantity??1)||1
   const cost=Number(row.costBasisPerUnit??row.costBasis??row.cost??0)
   const value=Number(row.valuePerUnit??row.value??cost)
-  return {label,units,cost:cost*units,value:value*units,pnlPct:Number(row.pnlPct??0),source:'broker-truth-evidence',theoryId:row.theoryId||null,structure:row.structure||(isSpread?'vertical-spread':'single-option')}
+  const rules=row.effectiveRules||{}
+  const captureAt=rules.spreadCapturePct!=null&&row.maxValuePerUnit?rules.spreadCapturePct/100*Number(row.maxValuePerUnit)*units:null
+  const stopAt=rules.stopLossPct!=null?cost*(1-rules.stopLossPct/100)*units:null
+  return {label,units,cost:cost*units,value:value*units,pnlPct:Number(row.pnlPct??0),source:'broker-truth-evidence',theoryId:row.theoryId||null,structure:row.structure||(isSpread?'vertical-spread':'single-option'),dte:row.dte??null,expiration:row.expiration||null,captureAt:captureAt!=null?Math.round(captureAt*100)/100:null,stopAt:stopAt!=null?Math.round(stopAt*100)/100:null,takeProfitPct:rules.takeProfitPct??null,minDte:rules.minDte??null}
  })
 }
 
@@ -1044,6 +1047,28 @@ function strataData(){
    reconstructionContrast:'Strata orbital trade cards are FIFO memory/attribution evidence, not authoritative broker P&L; fees/proportional allocation and theory filtering can diverge slightly from direct order-cashflow reconciliation',
    meaning:directReconciliation.meaning||'direct broker evidence only; never order authority'
   }
+  if(report.openBook?.length){
+   const book=report.openBook
+   report.unifiedRisk={
+    positionCount:book.length,
+    totalCost:Math.round(book.reduce((a,p)=>a+(p.cost||0),0)*100)/100,
+    totalValue:Math.round(book.reduce((a,p)=>a+(p.value||0),0)*100)/100,
+    captureUpside:book.some(p=>p.captureAt!=null)?Math.round(book.reduce((a,p)=>a+Math.max(0,(p.captureAt??0)-(p.value||0)),0)*100)/100:null,
+    worstCaseStops:book.every(p=>p.stopAt!=null)?Math.round(book.reduce((a,p)=>a+((p.stopAt??0)-(p.value||0)),0)*100)/100:null,
+    meaning:'defined-risk spread exits are automatic engine decisions; worst case assumes all stops fill at exactly -50% marks, real fills differ (NVO filled -56.75%)'
+   }
+  }
+  const laneRows=(edgeEvidence().verdicts||[]).filter(row=>/taker|blind|band/i.test(String(row.body||'')))
+  const laneLatest=new Map()
+  for(const row of laneRows){
+   const key=(String(row.body||'').match(/adapter ([a-z0-9-]+)/)||[])[1]||'unknown'
+   laneLatest.set(key,row)
+  }
+  const laneVerdicts=[...laneLatest.entries()].slice(0,6).map(([adapter,row])=>{
+   const body=String(row.body||'')
+   return {adapter,at:row.at||row.timestamp||null,summary:body.slice(0,220)}
+  })
+  if(laneVerdicts.length)report.researchLanes={rows:laneVerdicts,meaning:'Kalshi research lanes — zero capital at risk, evidence accumulation only, never order authority'}
   report.geoEvidence=buildGeoEvidence()
   report.ledgerSync={lastRun:sasLedgerSync.lastRun,error:sasLedgerSync.error,path:sasLedgerSync.path,result:sasLedgerSync.result?{orderRows:sasLedgerSync.result.orderRows,orders:sasLedgerSync.result.orders,fills:sasLedgerSync.result.fills}:null}
   if(coachInfo.result?.proposal)report.edgeCoach=coachInfo.result
