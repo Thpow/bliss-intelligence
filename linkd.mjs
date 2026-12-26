@@ -185,7 +185,20 @@ async function pollLoop(){
       const dirty=await sh('git',['status','--porcelain'],WT)
       if(dirty.out){
         const c=await sh('git',['commit','-m',`link: ${pending.length} processed`],WT)
-        if(c.code===0){await sh('git',['push','bliss','agent-link'],WT);lastCommit=Date.now()}
+        if(c.code===0){
+          // The cloud side pushes inbox items to the same branch, so a bare
+          // push races and loses; a rejected push here means the next
+          // reset --hard silently wipes the done files before they ever
+          // publish, and items get reprocessed forever. Rebase-retry instead:
+          // inbox/outbox files are unique per item, so replays never conflict.
+          for(let att=0;att<4;att++){
+            const p=await sh('git',['push','bliss','agent-link'],WT)
+            if(p.code===0){lastCommit=Date.now();break}
+            await sh('git',['fetch','bliss','agent-link'],WT)
+            const rb=await sh('git',['rebase','bliss/agent-link'],WT)
+            if(rb.code!==0){await sh('git',['rebase','--abort'],WT);break}
+          }
+        }
       }
     }
   }finally{pollBusy=false}
