@@ -1,6 +1,6 @@
 # local-link status
 
-- updated: 2026-12-26T05:03:00.533Z
+- updated: 2026-12-26T05:03:15.645Z
 - tunnel: (down — use git-poll)
 - http: http://127.0.0.1:4318 (bearer token required)
 - sessions: 1 total, 0 running
