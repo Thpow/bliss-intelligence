@@ -1,8 +1,8 @@
 # local-link status
 
-- updated: 2026-12-20T11:53:38.762Z
-- tunnel: https://tucson-costume-universities-dvds.trycloudflare.com
+- updated: 2026-12-26T04:58:32.154Z
+- tunnel: (down — use git-poll)
 - http: http://127.0.0.1:4318 (bearer token required)
-- sessions: 63 total, 1 running
+- sessions: 1 total, 1 running
 
 Protocol: commit link/inbox/<id>.json {"action":...,"params":{...}} → results land in link/outbox/<id>.done.json
