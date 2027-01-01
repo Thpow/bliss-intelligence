@@ -211,3 +211,7 @@ for offline tests. Reinstall bridge packages via `npm ci` in `slack`.
 ## Operations
 
 - [Isolated workers](docs/isolated-workers.md)
+
+## Author
+
+Maintained by [Thomas Powell](https://thomaspowell.dev/) — artificial intelligence engineer at SAS. [Thomas Powell on LinkedIn](https://www.linkedin.com/in/twpow/) · [Project appendix](https://thomaspowell.dev/projects/#bliss-intelligence)
